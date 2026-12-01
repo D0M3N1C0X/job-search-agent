@@ -49,7 +49,7 @@ Penta
 Qonto
 Moss
 Pliant
-Payhawk
+Payhawk | payhawkio payhawk
 Billie
 Mondu
 Upvest

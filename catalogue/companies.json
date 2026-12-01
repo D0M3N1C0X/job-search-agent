@@ -2832,17 +2832,17 @@
   },
   {
    "company": "Mindbody",
-   "board_name": "Mindbody",
-   "provider": "greenhouse",
+   "board_name": "",
+   "provider": "ashby",
    "handle": "mindbody",
-   "roles": 19,
-   "europe": 2,
+   "roles": 20,
+   "europe": 4,
    "countries": {
-    "RO": 1,
-    "GB": 1
+    "GB": 3,
+    "ES": 1
    },
    "italian": 1,
-   "verified": "2026-11-03",
+   "verified": "2026-12-01",
    "region": "EU"
   },
   {
@@ -3434,19 +3434,17 @@
   },
   {
    "company": "Parloa",
-   "board_name": "Parloa",
-   "provider": "greenhouse",
+   "board_name": "Parloa Jobs",
+   "provider": "ashby",
    "handle": "parloa",
-   "roles": 42,
+   "roles": 40,
    "europe": 25,
    "countries": {
-    "DE": 20,
-    "GB": 3,
-    "FR": 1,
-    "IT": 1
+    "DE": 24,
+    "FR": 1
    },
-   "italian": 1,
-   "verified": "2026-11-03",
+   "italian": 0,
+   "verified": "2026-12-01",
    "region": "DE"
   },
   {
@@ -3462,6 +3460,27 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "BE"
+  },
+  {
+   "company": "Payhawk",
+   "board_name": "Payhawk",
+   "provider": "greenhouse",
+   "handle": "payhawkio",
+   "roles": 68,
+   "europe": 66,
+   "countries": {
+    "BG": 15,
+    "DE": 13,
+    "GB": 11,
+    "NL": 7,
+    "ES": 7,
+    "FR": 6,
+    "SE": 4,
+    "PL": 3
+   },
+   "italian": 1,
+   "verified": "2026-12-01",
+   "region": "EU"
   },
   {
    "company": "PayPal",
@@ -5292,5 +5311,5 @@
   }
  ],
  "_comment": "European employers whose job board answered on the date shown. Built by tools/catalogue.py from catalogue/candidates/; never edited by hand. 'europe' counts roles placed in Europe, 'italian' those that mention the Italian language.",
- "updated": "2026-11-03"
+ "updated": "2026-12-01"
 }

@@ -8,7 +8,6 @@ reachable from the unit tests, so the commands get exercised directly.
 
 import argparse
 import io
-import shutil
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -21,7 +20,7 @@ from jsa.models import Job
 from jsa.score import score_all
 from jsa.store import Store
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "profile.example"
+from tests._example import copy_example
 
 
 class CliCase(unittest.TestCase):
@@ -30,8 +29,7 @@ class CliCase(unittest.TestCase):
     def setUp(self):
         self._tmp = TemporaryDirectory()
         self.home = Path(self._tmp.name) / "profile"
-        # only the tracked demo files: a local run leaves a database and a cache beside them
-        shutil.copytree(EXAMPLE, self.home, ignore=shutil.ignore_patterns("*.db", ".cache", "output"))
+        copy_example(self.home)
         self.cfg = config.load(self.home)
         self.store = Store(self.cfg.db_path)
 

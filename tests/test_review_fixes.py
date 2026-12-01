@@ -8,7 +8,6 @@ import argparse
 import csv
 import io
 import os
-import shutil
 import unittest
 import zipfile
 import zlib
@@ -25,7 +24,7 @@ from jsa.docx import extract_text
 from jsa.models import Job, canonical
 from jsa.store import Store
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "profile.example"
+from tests._example import copy_example
 
 
 class Response:
@@ -141,7 +140,7 @@ class TestTheCsvExportIsDataNotFormulas(unittest.TestCase):
     def test_formulas_and_stale_links_are_neutralised(self):
         with TemporaryDirectory() as tmp:
             home = Path(tmp) / "profile"
-            shutil.copytree(EXAMPLE, home, ignore=shutil.ignore_patterns("*.db*", "output"))
+            copy_example(home)
             with Store(home / "jobs.db") as store:
                 job = Job(source="greenhouse", company='=HYPERLINK("http://x","a")',
                           title="+HR Advisor", url="https://example.com/1")
@@ -204,7 +203,7 @@ class TestInitIsNotBlockedByALogFile(unittest.TestCase):
     def test_an_existing_profile_still_is_protected(self):
         with TemporaryDirectory() as tmp:
             target = Path(tmp) / "ws"
-            shutil.copytree(EXAMPLE, target)
+            copy_example(target)
             with redirect_stdout(io.StringIO()):
                 code = cli.cmd_init(argparse.Namespace(home=None, path=str(target), force=False))
             self.assertEqual(code, 1)
@@ -251,7 +250,7 @@ class TestTheCachedExampleFollowsThePackage(unittest.TestCase):
     def test_a_changed_example_replaces_the_cached_copy(self):
         with TemporaryDirectory() as tmp:
             package_example = Path(tmp) / "package"
-            shutil.copytree(EXAMPLE, package_example, ignore=shutil.ignore_patterns("*.db*", "output"))
+            copy_example(package_example)
             scratch = Path(tmp) / "cache"
             with mock.patch.object(config, "CHECKOUT", False), \
                  mock.patch.object(config, "EXAMPLE_DIR", package_example), \

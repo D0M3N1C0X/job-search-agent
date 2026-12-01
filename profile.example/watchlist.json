@@ -110,12 +110,6 @@
       "verified": "2026-09-02"
     },
     {
-      "company": "Leapsome",
-      "provider": "ashby",
-      "handle": "leapsome",
-      "verified": "2026-09-02"
-    },
-    {
       "company": "Miro",
       "provider": "ashby",
       "handle": "miro",
@@ -159,9 +153,9 @@
     },
     {
       "company": "Payhawk",
-      "provider": "personio",
-      "handle": "payhawk",
-      "verified": "2026-09-02"
+      "provider": "greenhouse",
+      "handle": "payhawkio",
+      "verified": "2026-12-01"
     },
     {
       "company": "Pleo",

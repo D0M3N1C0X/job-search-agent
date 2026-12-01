@@ -13,3 +13,9 @@ os.environ["JSA_FORMS"] = "off"
 
 # Nor do they look for where a failing board moved.
 os.environ["JSA_REPAIR"] = "off"
+
+# Their databases are thrown away at the end of each test: waiting for the disk
+# to confirm every write, as a real workspace should, cost a third of the run.
+from jsa.store import Store  # noqa: E402
+
+Store.SYNCHRONOUS = "OFF"
