@@ -286,7 +286,7 @@ Ge Healthcare
 Diageo Budapest
 Lensa
 ## BG
-Payhawk
+Payhawk | payhawkio payhawk
 Telerik
 Progress
 Gtmhub

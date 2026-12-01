@@ -8,7 +8,6 @@ filled in by the engine.
 import argparse
 import io
 import json
-import shutil
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -25,7 +24,7 @@ from jsa.score import score_all
 from jsa.store import Store
 from tests.test_cvimport import minimal_pdf
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "profile.example"
+from tests._example import EXAMPLE, copy_example
 MODEL = json.loads((EXAMPLE / "letter.json").read_text())
 
 
@@ -41,7 +40,7 @@ class Workspace(unittest.TestCase):
     def setUp(self):
         self._tmp = TemporaryDirectory()
         self.home = Path(self._tmp.name) / "profile"
-        shutil.copytree(EXAMPLE, self.home, ignore=shutil.ignore_patterns("*.db*", "output"))
+        copy_example(self.home)
         self.cfg = config.load(self.home)
         self.store = Store(self.cfg.db_path)
 

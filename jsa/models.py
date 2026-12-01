@@ -7,6 +7,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field, asdict
+from functools import lru_cache
 from typing import Any
 
 from .util import html_to_text, now, safe_url
@@ -35,12 +36,17 @@ _NOISE = re.compile(
 )
 
 
+@lru_cache(maxsize=4096)
 def canonical(value: str | None) -> str:
-    """Lowercase, punctuation-light form used for matching and dedup."""
+    """Lowercase, punctuation-light form used for matching and dedup.
+
+    Cached: scoring asks for the same description once per track and rule
+    family, a dozen times a posting."""
     if not value:
         return ""
-    value = unicodedata.normalize("NFKD", value)
-    value = "".join(c for c in value if not unicodedata.combining(c))
+    if not value.isascii():  # accents off; plain ASCII has none to strip
+        value = unicodedata.normalize("NFKD", value)
+        value = "".join(c for c in value if not unicodedata.combining(c))
     value = value.lower().replace("&", " and ")
     value = re.sub(r"[^a-z0-9+#/ ]+", " ", value)
     return _WS.sub(" ", value).strip()

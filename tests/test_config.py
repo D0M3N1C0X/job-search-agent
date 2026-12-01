@@ -1,21 +1,20 @@
 """Broken workspaces must produce sentences, not stack traces."""
 
 import json
-import shutil
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from jsa.config import ConfigError, load
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "profile.example"
+from tests._example import copy_example
 
 
 class ConfigCase(unittest.TestCase):
     def setUp(self):
         self._tmp = TemporaryDirectory()
         self.home = Path(self._tmp.name) / "profile"
-        shutil.copytree(EXAMPLE, self.home)
+        copy_example(self.home)
 
     def tearDown(self):
         self._tmp.cleanup()

@@ -85,6 +85,10 @@ CREATE TABLE IF NOT EXISTS meta (
 
 
 class Store:
+    # How hard SQLite works to survive a power cut. NORMAL is right for a real
+    # workspace; the test suite's throwaway databases set OFF (tests/__init__.py).
+    SYNCHRONOUS = "NORMAL"
+
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -95,9 +99,9 @@ class Store:
         # default journal mode those block each other; write-ahead logging lets
         # readers carry on through a write, which is exactly this workload. The
         # busy timeout covers the brief moments that still contend.
+        self.db.execute(f"PRAGMA synchronous = {self.SYNCHRONOUS}")  # before the first write
         self.db.execute("PRAGMA journal_mode = WAL")
         self.db.execute("PRAGMA busy_timeout = 15000")
-        self.db.execute("PRAGMA synchronous = NORMAL")
         self.db.executescript(SCHEMA)
         self.db.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",

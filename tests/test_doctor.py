@@ -1,13 +1,12 @@
 """`jsa doctor` has to work when everything else does not."""
 
-import shutil
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from jsa.doctor import FAIL, OK, WARN, render, run_checks
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "profile.example"
+from tests._example import copy_example
 
 
 def states(report, name):
@@ -38,7 +37,7 @@ class TestDoctor(unittest.TestCase):
     def test_a_healthy_workspace_has_no_failures(self):
         with TemporaryDirectory() as tmp:
             home = Path(tmp) / "profile"
-            shutil.copytree(EXAMPLE, home)
+            copy_example(home)
             report = run_checks(home=home, network=False)
         self.assertEqual(report.failures, [], [c.detail for c in report.failures])
         self.assertEqual(states(report, "Tracks"), [OK])
@@ -46,14 +45,14 @@ class TestDoctor(unittest.TestCase):
     def test_the_network_check_can_be_skipped(self):
         with TemporaryDirectory() as tmp:
             home = Path(tmp) / "profile"
-            shutil.copytree(EXAMPLE, home)
+            copy_example(home)
             report = run_checks(home=home, network=False)
         self.assertEqual(states(report, "Network"), [WARN])
 
     def test_render_marks_every_check_and_ends_with_a_verdict(self):
         with TemporaryDirectory() as tmp:
             home = Path(tmp) / "profile"
-            shutil.copytree(EXAMPLE, home)
+            copy_example(home)
             text = render(run_checks(home=home, network=False), colour=False)
         self.assertIn("✓", text)
         self.assertTrue(text.strip().endswith("improving.") or

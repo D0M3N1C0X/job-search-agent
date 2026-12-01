@@ -9,7 +9,6 @@ it. JSA_HOME and --home override both, for reading and for writing alike.
 import argparse
 import io
 import os
-import shutil
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -20,7 +19,7 @@ from jsa import __main__ as cli
 from jsa import config, demo, install
 from jsa.store import Store
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "profile.example"
+from tests._example import EXAMPLE, copy_example
 
 
 class InstalledCase(unittest.TestCase):
@@ -58,7 +57,7 @@ class TestAnInstalledPackage(InstalledCase):
         config.load()   # and it loads
 
     def test_a_profile_in_the_user_home_is_used_once_it_exists(self):
-        shutil.copytree(EXAMPLE, self.user_home)
+        copy_example(self.user_home)
         self.assertEqual(config.resolve_home(), (self.user_home, False))
 
     def test_jsa_home_wins_over_the_default(self):
@@ -102,7 +101,7 @@ class TestTheDemoStartsClean(unittest.TestCase):
     def test_a_database_left_in_the_example_is_not_copied_into_the_demo(self):
         with TemporaryDirectory() as tmp:
             example = Path(tmp) / "example"
-            shutil.copytree(EXAMPLE, example, ignore=shutil.ignore_patterns("*.db*", "output"))
+            copy_example(example)
             with Store(example / "jobs.db") as stale:
                 stale.db.execute("INSERT INTO meta (key, value) VALUES ('left', 'behind')")
                 stale.db.commit()
