@@ -616,6 +616,11 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     final = max(0, min(100, round(total)))
     if gates:
         verdict = "reject"
+    elif avoid and not (strong or good):
+        # "Senior Security Engineer" at an HR-tech company scores on skills, domain and
+        # location alone, often into review; the track's own avoid list says it is not this job.
+        verdict = "reject"
+        breakdown["title"]["names_another_job"] = True
     elif final >= PASS_AT:
         verdict = "review" if capped else "pass"
         if capped:
@@ -658,6 +663,8 @@ def explain(score: Score) -> str:
             detail = ", ".join(hits[:4]) or "no title keyword"
             if d.get("avoid") and not d["strong"]:
                 detail = f"names another job: {', '.join(d['avoid'][:3])}"
+                if d.get("names_another_job"):
+                    detail += " — rejected on this track"
         elif dim == "skills":
             detail = ", ".join((d["must_have"] + d["nice_to_have"])[:6]) or "no skill overlap"
         elif dim == "domain":

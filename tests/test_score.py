@@ -4,7 +4,7 @@ from pathlib import Path
 
 from jsa.models import Job
 from jsa.score import (
-    detect_language, detect_seniority, required_years, score_all, score_job, check_gates,
+    detect_language, detect_seniority, explain, required_years, score_all, score_job, check_gates,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -166,6 +166,18 @@ class TestScoring(unittest.TestCase):
         posting = job(title="HR Operations Specialist, Japanese Speaking", location="Remote", country="",
                       remote="remote", description="Support employees across the region.")
         self.assertIn("requires Japanese", " ".join(g.reason for g in check_gates(posting, PROFILE)))
+
+    def test_a_title_that_names_another_job_is_not_kept_for_review(self):
+        # An engineering role at an HR-tech company: HR vocabulary in the body,
+        # an "avoid" word in the title. It used to reach review on skills alone.
+        posting = job(title="Senior Platform Engineer", location="Amsterdam, Netherlands", country="NL",
+                      description=("Build the HRIS platform our people team relies on: payroll, onboarding, "
+                                   "leave and employee relations workflows, GDPR, Workday integrations."))
+        named = [s for s in score_all(posting, PROFILE, TRACKS) if s.breakdown["title"]["avoid"]]
+        self.assertTrue(named)                  # "engineer" is on the demo tracks' avoid lists
+        for score in named:
+            self.assertEqual(score.verdict, "reject", score.track)
+            self.assertIn("rejected on this track", explain(score))
 
 
 if __name__ == "__main__":
