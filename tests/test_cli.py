@@ -30,7 +30,8 @@ class CliCase(unittest.TestCase):
     def setUp(self):
         self._tmp = TemporaryDirectory()
         self.home = Path(self._tmp.name) / "profile"
-        shutil.copytree(EXAMPLE, self.home)
+        # only the tracked demo files: a local run leaves a database and a cache beside them
+        shutil.copytree(EXAMPLE, self.home, ignore=shutil.ignore_patterns("*.db", ".cache", "output"))
         self.cfg = config.load(self.home)
         self.store = Store(self.cfg.db_path)
 

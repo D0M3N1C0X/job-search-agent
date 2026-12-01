@@ -268,6 +268,41 @@ _CLAUSE_END = re.compile(r"[.;!?\n]")
 _OWN: dict[str, re.Pattern[str]] = {code: re.compile(own) for code, (_n, own) in LANGUAGES.items() if own}
 
 
+# A CEFR level stated in the same clause as a language, in any of the languages postings are written in: "Deutsch und
+# Englisch, jeweils mindestens auf C1-Niveau", "francais niveau C1", "German (B2 or above)". Names as each language
+# writes the others, accents folded, lower case; English names are matched capitalised by _NAME_WORD.
+_LOCAL_NAMES: dict[str, str] = {
+    "de": r"deutsch(?!land)\w*|allemand|aleman|tedesco|niemieck\w*|duits",
+    "en": r"englisch\w*|anglais|ingles|inglese|angielsk\w*|engels",
+    "fr": r"franzosisch\w*|francais|frances|francese|francusk\w*|frans",
+    "es": r"spanisch\w*|espagnol|espanol|castellano|spagnolo|hiszpansk\w*|spaans",
+    "it": r"italienisch\w*|italien|italiano|italiana|italiaans",
+    "nl": r"niederlandisch\w*|neerlandais|neerlandes|olandese|nederlands|niderlandzk\w*",
+    "pl": r"polnisch\w*|polonais|polaco|polacco|polski\w*|pools",
+    "pt": r"portugiesisch\w*|portugais|portugues|portoghese|portugalsk\w*",
+}
+_LOCAL_RE = {code: re.compile(rf"\b(?:{pat})\b") for code, pat in _LOCAL_NAMES.items()}
+_NAME_LANGUAGE = re.compile(_NAME)            # the language, not "the German team"
+_CEFR_TOKEN = re.compile(r"\b(b2|c1|c2)\b")
+_EITHER_ANY = re.compile(r"/|\b(?:or|oder|ou|o|oppure|lub|of)\b")
+
+
+def _cefr_requirements(text: str) -> list[tuple[list[str], str, bool]]:
+    """Clauses that name one or more languages and a CEFR level: [(codes, level, either)]. A clause that softens the
+    requirement ("von Vorteil", "a plus") asks for nothing."""
+    out = []
+    for clause in re.split(r"[.;!?\n]", text):
+        low = clause.lower()
+        levels = [m.group(1).upper() for m in _CEFR_TOKEN.finditer(low)]
+        if not levels or _SOFT.search(low):
+            continue
+        codes = {code for code, rx in _LOCAL_RE.items() if rx.search(low)}
+        codes |= {_NAMES[m.group(0).capitalize()] for m in _NAME_LANGUAGE.finditer(clause)}
+        if codes:
+            out.append((sorted(codes), max(levels, key=CEFR.index), bool(_EITHER_ANY.search(low))))
+    return out
+
+
 def _folded(value: str) -> str:
     """Accents folded, case kept: language names are told from ordinary words by their capital."""
     value = unicodedata.normalize("NFKD", value or "")
@@ -316,6 +351,11 @@ def language_requirements(job: Job, levels: dict[str, str]) -> list[tuple[str, s
                 continue                                   # either of them, and the profile has one
             for code in codes:
                 ask(code, level)
+    for codes, level, either in _cefr_requirements(text):
+        if either and any(has(c, level) for c in codes):
+            continue
+        for code in codes:
+            ask(code, level)
     for code, own in _OWN.items():
         if code not in need and own.search(lowered):
             ask(code, "C1")
