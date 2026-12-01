@@ -150,6 +150,23 @@ class TestScoring(unittest.TestCase):
                       remote="remote", description="We are a remote-first company.")
         self.assertTrue(any(g.name == "location" for g in check_gates(posting, PROFILE)))
 
+    def test_a_remote_role_placed_outside_europe_is_gated(self):
+        posting = job(title="HR Generalist", location="Home Based - Americas", country="", remote="remote",
+                      description="Remote HR generalist role.")
+        gates = check_gates(posting, PROFILE)
+        self.assertIn("hires in Americas", " ".join(g.reason for g in gates))
+        open_to_europe = job(title="HR Generalist", location="Home Based - Americas; Home based - EMEA",
+                             country="", remote="remote", description="Remote HR generalist role.")
+        self.assertEqual([g.name for g in check_gates(open_to_europe, PROFILE)], [])
+        in_the_title = job(title="HR Operations Specialist, APAC (Full-time)", location="Hybrid", country="",
+                           description="HR operations for the region.")
+        self.assertIn("hires in APAC", " ".join(g.reason for g in check_gates(in_the_title, PROFILE)))
+
+    def test_a_language_from_outside_europe_in_the_title(self):
+        posting = job(title="HR Operations Specialist, Japanese Speaking", location="Remote", country="",
+                      remote="remote", description="Support employees across the region.")
+        self.assertIn("requires Japanese", " ".join(g.reason for g in check_gates(posting, PROFILE)))
+
 
 if __name__ == "__main__":
     unittest.main()

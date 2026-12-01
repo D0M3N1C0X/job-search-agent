@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .config import EXAMPLE_DIR
-from .sources.ats import guess_country
+from .sources.ats import EUROPE as _EUROPE, guess_country
 from .util import write_json
 
 LIBRARY = EXAMPLE_DIR / "tracks.library.json"
@@ -227,8 +227,7 @@ def collect_tracks(library: list[dict[str, Any]]) -> tuple[list[dict[str, Any]],
     return [t for t in library if t["id"] in chosen], chosen
 
 
-EUROPE = """AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV
-MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM XK""".split()
+EUROPE = sorted(_EUROPE)
 
 
 def collect_preferences(languages: list[dict[str, str]]) -> dict[str, Any]:
