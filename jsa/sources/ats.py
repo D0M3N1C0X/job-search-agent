@@ -96,7 +96,7 @@ _add("CH", "switzerland", "schweiz", "suisse", "svizzera", "zurich", "zürich", 
 _add("NO", "norway", "norge", "oslo", "bergen", "trondheim", "stavanger", "tromso")
 _add("IS", "iceland", "island", "reykjavik", "reykjavík")
 _add("LI", "liechtenstein", "vaduz", "schaan")
-_add("GB", "united kingdom", "great britain", "england", "scotland", "wales",
+_add("GB", "united kingdom", "uk", "great britain", "england", "scotland", "wales",
      "northern ireland", "london", "manchester", "birmingham", "edinburgh", "glasgow", "bristol",
      "leeds", "liverpool", "sheffield", "cambridge", "oxford", "reading", "belfast", "cardiff",
      "newcastle", "nottingham", "brighton", "milton keynes", "derby", "colchester", "st albans")
@@ -113,9 +113,11 @@ _add("MC", "monaco")
 _add("SM", "san marino")
 
 # Outside Europe: enough to place a posting so the location gate can reject it.
-_add("US", "united states", "usa", "u.s.", "new york", "chicago", "san francisco", "seattle",
+_add("US", "united states", "usa", "u.s.", "us", "new york", "chicago", "san francisco", "seattle",
      "boston", "austin", "denver", "atlanta", "los angeles", "miami", "washington", "dallas",
      "houston", "philadelphia", "phoenix", "san diego", "framingham", "mountain view",
+     "palo alto", "menlo park", "redwood city", "sunnyvale", "cupertino", "santa clara", "san jose",
+     "san mateo", "la jolla", "raleigh", "pittsburgh", "detroit", "minneapolis", "salt lake city",
      # Cities in states whose abbreviation is also a European country code:
      # "Wilmington, DE" is Delaware, not Germany.
      "wilmington", "dover", "newark", "huntsville", "montgomery", "indianapolis",
@@ -161,6 +163,24 @@ _add("ID", "indonesia", "jakarta")
 _add("VN", "vietnam", "hanoi", "ho chi minh")
 _add("TH", "thailand", "bangkok")
 _add("MY", "malaysia", "kuala lumpur", "bangsar", "penang")
+
+# The countries the product treats as Europe: the wizard's default targets.
+EUROPE = frozenset("""AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV
+MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM XK""".split())
+
+# A remote role placed in a region rather than a country ("Home Based -
+# Americas", "Remote, APAC") still says where the employer hires.
+_REGION_OUTSIDE = re.compile(
+    r"\b(americas|north america|latin america|latam|apac|apj|apjc|asia pacific|anz|oceania)\b")
+_REGION_EUROPE = re.compile(r"\b(emea|europe|european|eu|cet|worldwide|anywhere|global)\b")
+
+
+def outside_europe_region(location: str) -> str:
+    """The non-European region a location names, when it names no European one; else ""."""
+    folded = _fold(location)
+    match = _REGION_OUTSIDE.search(folded)
+    return "" if not match or _REGION_EUROPE.search(folded) else match.group(1)
+
 
 # ATS location strings often end in an ISO country code ("Remote, US",
 # "London, gb"). Only codes the table already knows are accepted, so an

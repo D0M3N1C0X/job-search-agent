@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .models import Job, Score, canonical, normalize_title
+from .sources.ats import EUROPE, outside_europe_region
 
 SCORER_VERSION = "1.2.0"
 
@@ -218,6 +219,10 @@ LANGUAGES: dict[str, tuple[str, str]] = {
     "pt": ("Portuguese", r"portugues\s+(fluente|nativo)|fluencia\s+em\s+portugues"),
     "sv": ("Swedish", ""), "da": ("Danish", ""), "cs": ("Czech", ""), "hu": ("Hungarian", ""),
     "ro": ("Romanian", ""), "fi": ("Finnish", ""), "el": ("Greek", ""), "no": ("Norwegian", ""),
+    # Outside Europe: enough to read "Japanese speaking" or "fluent Mandarin" as a requirement.
+    "ja": ("Japanese", ""), "zh": ("Chinese", ""), "cmn": ("Mandarin", ""), "ko": ("Korean", ""),
+    "ar": ("Arabic", ""), "he": ("Hebrew", ""), "tr": ("Turkish", ""), "ru": ("Russian", ""),
+    "uk": ("Ukrainian", ""), "hi": ("Hindi", ""),
 }
 # How a requirement is worded, in English. The language name keeps its
 # capital, which is what tells "Polish" from "polish our handbook"; everything
@@ -442,6 +447,11 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
         # a posting whose country cannot be determined gets the benefit of the
         # doubt.
         failures.append(Gate("location", f"{job.country} outside target countries"))
+    elif allowed and not job.country and set(allowed) <= EUROPE and (region := outside_europe_region(f"{job.location} / {job.title}")):
+        # "Home Based - Americas" names no country, but it does name where the employer hires;
+        # so does "HR Operations Specialist, APAC" listed as "Hybrid".
+        failures.append(Gate("location", f"hires in {region.upper() if len(region) <= 5 else region.title()}, "
+                                         "outside target countries"))
 
     for term in prefs.get("hard_reject_keywords", []):
         if _matches([term], text):
@@ -606,6 +616,11 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     final = max(0, min(100, round(total)))
     if gates:
         verdict = "reject"
+    elif avoid and not (strong or good):
+        # "Senior Security Engineer" at an HR-tech company scores on skills, domain and
+        # location alone, often into review; the track's own avoid list says it is not this job.
+        verdict = "reject"
+        breakdown["title"]["names_another_job"] = True
     elif final >= PASS_AT:
         verdict = "review" if capped else "pass"
         if capped:
@@ -648,6 +663,8 @@ def explain(score: Score) -> str:
             detail = ", ".join(hits[:4]) or "no title keyword"
             if d.get("avoid") and not d["strong"]:
                 detail = f"names another job: {', '.join(d['avoid'][:3])}"
+                if d.get("names_another_job"):
+                    detail += " — rejected on this track"
         elif dim == "skills":
             detail = ", ".join((d["must_have"] + d["nice_to_have"])[:6]) or "no skill overlap"
         elif dim == "domain":

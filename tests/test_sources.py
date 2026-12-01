@@ -118,6 +118,23 @@ class TestAtsParsers(unittest.TestCase):
         self.assertEqual(ats.guess_country("Birmingham, United Kingdom"), "GB")
         self.assertEqual(ats.guess_country("Tirana, AL"), "AL")
         self.assertEqual(ats.guess_remote("Hybrid - Milan"), "hybrid")
+
+    def test_the_short_names_and_the_us_tech_towns(self):
+        # 300 postings in one run read "Remote US", "US-CA-Menlo Park" or "Remote UK"
+        # and passed the location gate as if their country were unknown.
+        for location, code in [("Remote US", "US"), ("US-CA-Menlo Park", "US"), ("US-WA-Bellevue", "US"),
+                               ("Remote (US)", "US"), ("Palo Alto", "US"), ("Remote UK", "GB"),
+                               ("Campus Milan", "IT"), ("Busto Arsizio, Italy", "IT")]:
+            self.assertEqual(ats.guess_country(location), code, location)
+
+    def test_a_region_says_where_the_employer_hires(self):
+        self.assertEqual(ats.outside_europe_region("Home Based - Americas"), "americas")
+        self.assertEqual(ats.outside_europe_region("Remote, APAC"), "apac")
+        self.assertEqual(ats.outside_europe_region("Asia-Pacific"), "asia pacific")
+        # A role open to Europe too, or a region-free location, is not placed outside it.
+        self.assertEqual(ats.outside_europe_region("Home Based - Americas; Home based - EMEA"), "")
+        self.assertEqual(ats.outside_europe_region("Remote - Europe"), "")
+        self.assertEqual(ats.outside_europe_region("Hybrid"), "")
         self.assertEqual(ats.guess_remote("Fully remote"), "remote")
 
 
