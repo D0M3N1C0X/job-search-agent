@@ -40,6 +40,20 @@ class LanguageRequirements(unittest.TestCase):
         self.assertEqual(asks("fließende Deutschkenntnisse"), [("de", "C1")])
         self.assertEqual(asks("Wymagana biegła znajomość języka polskiego"), [("pl", "C1")])
 
+    def test_a_cefr_level_in_any_language(self):
+        """Blickfeld, Munich, 1 December 2026: the requirement was written in German, with the level as a CEFR code,
+        and passed the gate (score 91, pass) for a candidate with no German."""
+        blickfeld = ("Ausgeprägte schriftliche und mündliche Kommunikationsfähigkeit in Deutsch und Englisch, jeweils "
+                     "mindestens auf C1-Niveau, sowie die Fähigkeit, über Kulturen hinweg Vertrauen aufzubauen.")
+        self.assertEqual(asks(blickfeld), [("de", "C1")])
+        self.assertEqual(asks("Maîtrise du français niveau C1 exigée"), [("fr", "C1")])
+        self.assertEqual(asks("Conoscenza dell'italiano livello B2"), [("it", "B2")])
+        self.assertEqual(asks("German (B2 or above) is required"), [("de", "B2")])
+        self.assertEqual(asks("Język polski na poziomie C1"), [("pl", "C1")])
+        for text in ("Deutschkenntnisse auf B2-Niveau sind von Vorteil", "French at C1 level is a plus",
+                     "Englisch auf C1-Niveau", "Level C1 role in our German team", "Spanish C2"):
+            self.assertEqual(asks(text), [], text)
+
     def test_a_language_in_the_title(self):
         self.assertEqual(asks("", "Swedish-speaking HR Advisor"), [("sv", "C1")])
         self.assertEqual(asks("", "Customer Support (Spanish)"), [])     # the profile is native
