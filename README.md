@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site-assets/cover-dark.png">
-  <img alt="A job search that runs as a pipeline: 21 of 30 held-out postings scored as a person labelled them, none worth applying to thrown away, 380 offline tests." src="site-assets/cover-light.png">
+  <img alt="A job search that runs as a pipeline: 21 of 30 held-out postings scored as a person labelled them, none worth applying to thrown away, 386 offline tests." src="site-assets/cover-light.png">
 </picture>
 
 [![Run it](https://img.shields.io/badge/%E2%96%B6%20Run%20it-1f6feb?style=for-the-badge)](#no-terminal)
