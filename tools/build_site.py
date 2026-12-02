@@ -614,7 +614,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     <a class="btn btn-coral" href="demo/">{c['cta']}</a>
     <a class="btn btn-night" href="{REPO}">GitHub</a>
   </div>
-  <div class="start"><h3>{c['start_h']}</h3><pre>{INSTALL}</pre></div>
+  <div class="start"><h3>{c['start_h']}</h3><pre tabindex="0" aria-label="{c['start_h']}">{INSTALL}</pre></div>
 </section>
 </main>
 
