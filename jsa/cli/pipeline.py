@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import time
 import json
-from typing import Any
+from typing import Any, Callable
 import os
 from pathlib import Path
 from .. import config
@@ -50,7 +50,8 @@ def _watchlist_add(args: argparse.Namespace, handle: str, provider: str, count: 
 TROUBLE_AFTER = 3  # rounds in a row before a watchlist board is reported broken
 
 
-def board_trouble(cfg: config.Config, store: Store, entry: dict, *, probe=None) -> str:
+def board_trouble(cfg: config.Config, store: Store, entry: dict[str, Any], *,
+                  probe: Callable[..., Any] | None = None) -> str:
     """A watchlist board that failed or went empty: find where it moved, else count the rounds.
 
     Companies change ATS without notice; the old board then answers 404, or 200
@@ -81,7 +82,7 @@ def board_trouble(cfg: config.Config, store: Store, entry: dict, *, probe=None) 
     return f"{rounds} round{'s' if rounds > 1 else ''} in a row"
 
 
-def record_trouble(store: Store, entries: list[dict]) -> list[dict]:
+def record_trouble(store: Store, entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The watchlist boards broken for TROUBLE_AFTER rounds or more, saved for the front ends."""
     broken = []
     for e in entries:
@@ -158,7 +159,7 @@ def cmd_fetch(args: argparse.Namespace, cfg: config.Config,
             entries = [e for e in entries if not e.get("catalogue")]
         shared = {"boards": 0, "listed": 0, "new": 0, "failed": 0}
 
-        def fetch(entry: dict) -> tuple[dict, list | None, Exception | None]:
+        def fetch(entry: dict[str, Any]) -> tuple[dict[str, Any], list[Job] | None, Exception | None]:
             try:
                 return entry, ats_sources.fetch_company(
                     entry, cache_dir=cfg.cache_dir, cache_ttl=args.cache_ttl), None
@@ -416,7 +417,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     dashboard. This is what you run on a Monday morning; every other command
     exists for when you want a piece of it on its own.
     """
-    ns = lambda **kw: argparse.Namespace(home=args.home, **kw)  # noqa: E731
+    def ns(**kw: Any) -> argparse.Namespace:
+        return argparse.Namespace(home=args.home, **kw)
+
 
     print(colour("1/4  Fetching", BOLD))
     cmd_fetch(ns(source=args.source, company=None, pages=args.pages,
@@ -430,7 +433,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     print(colour("\n4/4  Shortlist", BOLD))
     cmd_top(ns(min_score=args.min_score, track=None, limit=args.limit,
-               new_only=False, include_closed=False, include_rejected=False))
+               new_only=False, include_closed=False, include_rejected=False, json=False))
 
     cfg = config.load(args.home)
     out = cfg.output_dir / "dashboard.html"

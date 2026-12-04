@@ -7,6 +7,12 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+### Added
+
+- **`--json` on `jsa top`, `jsa show` and `jsa stats`**: data on stdout and
+  nothing else, so `jsa top --json | jq` works; messages such as "nothing
+  above the threshold" go to stderr in that mode.
+
 ### Changed — your database
 
 - **Schema changes now arrive as migrations.** The database records its
@@ -27,6 +33,13 @@ you set up by hand (profile, tracks, database) needs attention.
   and `common`, none over 600 lines (a test keeps it that way). Every command
   and option is unchanged — the `--help` of all of them is identical — and
   `python3 -m jsa` and the `jsa` script work as before.
+- **The scorer is a set of small rules** (`title_rule`, `skills_rule`,
+  `domain_rule`, `location_rule`, `seniority_rule`, `penalty_rule`,
+  `verdict_for`), each tested on its own in `tests/test_score_rules.py`;
+  `score_job` only adds them up. Every score, verdict and breakdown is
+  unchanged on the 160 labelled postings and 400 synthetic ones, on every
+  track, so `SCORER_VERSION` stays 1.2.0.
+- **`mypy --strict` on the whole package**, enforced in CI.
 
 ## [1.2.0] — 2026-11-15
 

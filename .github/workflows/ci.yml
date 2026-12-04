@@ -41,6 +41,8 @@ jobs:
           python -m jsa --version
           python -m jsa score
           python -m jsa top --min-score 0
+          python -m jsa top --min-score 0 --json | python -c "import json, sys; json.load(sys.stdin)"
+          python -m jsa stats --json | python -c "import json, sys; json.load(sys.stdin)"
           python -m jsa demo --no-serve --count 40
           python -m jsa dashboard --out "$RUNNER_TEMP/dashboard.html"
           python - "$RUNNER_TEMP/dashboard.html" <<'PY'

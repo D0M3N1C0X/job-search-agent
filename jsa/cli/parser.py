@@ -124,12 +124,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--include-closed", action="store_true")
     p.add_argument("--include-rejected", action="store_true",
                    help="also show jobs a hard gate rejected")
+    p.add_argument("--json", action="store_true", help="machine-readable output on stdout")
     p.set_defaults(func=cmd_top)
 
     p = sub.add_parser("show", help="full score breakdown for one job")
     p.add_argument("job_id")
     p.add_argument("--description", type=int, nargs="?", const=2000, default=0,
                    help="also print the first N characters of the posting")
+    p.add_argument("--json", action="store_true", help="machine-readable output on stdout")
     p.set_defaults(func=cmd_show)
 
     p = sub.add_parser("add", help="add a posting by hand")
@@ -212,6 +214,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_due)
 
     p = sub.add_parser("stats", help="pipeline and funnel numbers")
+    p.add_argument("--json", action="store_true", help="machine-readable output on stdout")
     p.set_defaults(func=cmd_stats)
 
     p = sub.add_parser("evaluate", help="how often the scorer is right, measured")

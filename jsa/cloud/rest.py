@@ -52,7 +52,8 @@ class Supabase:
             req = urllib.request.Request(url, data=data, method=method, headers=hdrs)  # noqa: S310
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout, context=_SSL) as resp:  # noqa: S310
-                    return resp.read()
+                    received: bytes = resp.read()
+                    return received
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", "replace")[:300]
                 if exc.code not in (429, 500, 502, 503, 504) or attempt == retries:
@@ -68,7 +69,8 @@ class Supabase:
 
     def select(self, table: str, query: dict[str, str] | None = None) -> list[dict[str, Any]]:
         qs = urllib.parse.urlencode(query or {}, safe="(),.*:")
-        return json.loads(self._call("GET", f"/rest/v1/{table}?{qs}") or b"[]")
+        rows: list[dict[str, Any]] = json.loads(self._call("GET", f"/rest/v1/{table}?{qs}") or b"[]")
+        return rows
 
     def upsert(self, table: str, rows: list[dict[str, Any]], *, on_conflict: str) -> int:
         for start in range(0, len(rows), BATCH):

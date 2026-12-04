@@ -457,7 +457,9 @@ def parse_personio(body: str, company: str, *, handle: str = "", domain: str = "
         raise FetchError(f"personio/{handle}: malformed XML ({exc})") from exc
     jobs = []
     for pos in root.iter("position"):
-        get = lambda tag, pos=pos: (pos.findtext(tag) or "").strip()  # noqa: E731
+        def get(tag: str, pos: ET.Element = pos) -> str:
+            return (pos.findtext(tag) or "").strip()
+
         parts = []
         for desc in pos.iter("jobDescription"):
             parts.append(

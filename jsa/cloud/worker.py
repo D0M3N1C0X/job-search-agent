@@ -261,7 +261,8 @@ def main() -> int:
     def jobs_loader() -> list[Job]:
         if "jobs" not in cache or time.monotonic() - cache["at"] > 3600:
             cache["jobs"], cache["at"] = open_jobs(db), time.monotonic()
-        return cache["jobs"]
+        jobs: list[Job] = cache["jobs"]
+        return jobs
 
     if args.once:
         process_imports(db)

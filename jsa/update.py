@@ -28,7 +28,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from . import __version__
-from .config import CHECKOUT, REPO_ROOT
+from .config import CHECKOUT, REPO_ROOT as REPO_ROOT
 from .util import USER_AGENT, FetchError, _SSL, _read_capped
 
 REPOSITORY = "D0M3N1C0X/job-search-agent"

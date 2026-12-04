@@ -159,7 +159,7 @@ class TruncatedResponse(OSError):
 
 
 def _read_capped(resp: Any, url: str) -> bytes:
-    raw = resp.read(MAX_RESPONSE + 1)
+    raw: bytes = resp.read(MAX_RESPONSE + 1)
     if len(raw) > MAX_RESPONSE:
         raise FetchError(f"{url} -> response larger than {MAX_RESPONSE // 2**20} MB, refused")
     # read(n) returns short where read() would raise IncompleteRead.

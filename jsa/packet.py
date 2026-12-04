@@ -24,12 +24,13 @@ def _answers(cfg: Any) -> dict[str, Any]:
     path = cfg.home / "answers.json"
     if not path.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    answers: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return answers
 
 
 def folder_for(cfg: Any, job: Job) -> Path:
     """Where a posting's packet lives: `output/<company>_<role>/`."""
-    return cfg.output_dir / f"{slugify(job.company)}_{slugify(job.title, 32)}"
+    return Path(cfg.output_dir) / f"{slugify(job.company)}_{slugify(job.title, 32)}"
 
 
 def build_packet(

@@ -451,7 +451,9 @@ class Store:
     # --------------------------------------------------------------- stats
 
     def counts(self) -> dict[str, int]:
-        one = lambda sql: self.db.execute(sql).fetchone()[0]  # noqa: E731
+        def one(sql: str) -> int:
+            return int(self.db.execute(sql).fetchone()[0])
+
         return {
             "jobs": one("SELECT COUNT(*) FROM jobs"),
             "open_jobs": one("SELECT COUNT(*) FROM jobs WHERE closed_at IS NULL"),
