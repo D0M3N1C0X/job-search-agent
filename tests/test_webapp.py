@@ -125,3 +125,18 @@ class TestWriteBack(WebCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AssetsCase(unittest.TestCase):
+    """The stylesheet and script ship as package data and end up inlined in the page."""
+
+    def test_assets_are_packaged_and_inlined(self):
+        from importlib import resources
+
+        from jsa import webapp
+        for name, block in (("dashboard.css", webapp.CSS), ("dashboard.js", webapp.JS)):
+            text = (resources.files("jsa") / "assets" / name).read_text(encoding="utf-8")
+            self.assertTrue(text.strip(), name)
+            self.assertEqual(block, "\n" + text)
+        self.assertIn("assets/*.css", Path("pyproject.toml").read_text())
+        self.assertIn("assets/*.js", Path("pyproject.toml").read_text())
