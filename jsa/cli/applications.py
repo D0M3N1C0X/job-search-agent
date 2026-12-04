@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from typing import Any
 import json
 import sys
 from pathlib import Path
@@ -26,7 +27,9 @@ def cmd_daily(args: argparse.Namespace, cfg: config.Config, store: Store) -> int
                         recheck_unsent, send_phone, summarise, write_digest)
 
     if not args.no_fetch:
-        ns = lambda **kw: argparse.Namespace(home=args.home, **kw)  # noqa: E731
+        def ns(**kw: Any) -> argparse.Namespace:
+            return argparse.Namespace(home=args.home, **kw)
+
         cmd_fetch(ns(source=args.source, company=None, pages=2, fast=True, cache_ttl=900))
         cmd_enrich(ns(min_score=30, limit=120))
         cmd_score(ns(rescore=False))

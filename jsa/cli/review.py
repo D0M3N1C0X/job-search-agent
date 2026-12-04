@@ -12,7 +12,10 @@ from ..score import SCORER_VERSION, explain, score_all
 from ..store import Store
 from ..util import (safe_url,
                    spreadsheet_safe)
-from .common import BOLD, RED, colour, verdict_colour, with_workspace
+from .common import BOLD, RED, colour, emit_json, say, verdict_colour, with_workspace
+
+# Left out of `top --json`: the full text and the raw payload. `show --json` has both.
+_HEAVY = ("description", "raw")
 
 
 @with_workspace
@@ -23,8 +26,12 @@ def cmd_top(args: argparse.Namespace, cfg: config.Config,
         include_closed=args.include_closed, include_applied=not args.new_only,
         include_rejected=args.include_rejected,
     )
+    if args.json:
+        emit_json([{k: v for k, v in row.items() if k not in _HEAVY} for row in rows])
     if not rows:
-        print("Nothing above the threshold. Try --min-score 40 or fetch more sources.")
+        say("Nothing above the threshold. Try --min-score 40 or fetch more sources.", as_json=args.json)
+        return 0
+    if args.json:
         return 0
     print(f"{'ID':<10}{'FIT':<5}{'VERDICT':<9}{'TRACK':<17}{'COMPANY':<24}"
           f"{'ROLE':<42}{'LOCATION':<22}STATUS")
@@ -48,8 +55,18 @@ def cmd_show(args: argparse.Namespace, cfg: config.Config,
              store: Store) -> int:
     job = store.get_job(args.job_id)
     if job is None:
-        print(f"No job matching {args.job_id!r}")
+        say(f"No job matching {args.job_id!r}", as_json=args.json)
         return 1
+    if args.json:
+        row = job.to_row()
+        row["raw"] = job.raw
+        emit_json({
+            "job": row,
+            "scores": [{"track": s.track, "score": s.score, "verdict": s.verdict, "breakdown": s.breakdown}
+                       for s in score_all(job, cfg.profile, cfg.tracks)],
+            "application": store.application(job.id),
+        })
+        return 0
     print(f"{colour(job.title, BOLD)}  —  {job.company}")
     print(f"{job.location or 'location n/a'} · {job.remote} · {job.source} · first seen {job.first_seen[:10]}")
     print(job.url)
@@ -105,6 +122,9 @@ def cmd_stats(args: argparse.Namespace, cfg: config.Config,
 
     counts = store.counts()
     stats = funnel_stats(store)
+    if args.json:
+        emit_json({"pipeline": counts, "funnel": stats})
+        return 0
     print(f"{colour('Pipeline', BOLD)}")
     for key, value in counts.items():
         print(f"  {key:<16}{value}")

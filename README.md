@@ -394,13 +394,14 @@ everything ready — documents, answers, checklist — and you press send.
 ```
 jsa/
 ├── models.py      Job, Score; cross-source fingerprinting and dedup
+├── cli/           The commands, one module per area of work; `--json` where another program reads them
 ├── store.py       SQLite: jobs, scores, applications, event log; versioned migrations
-├── score.py       Deterministic scoring, gates, language and seniority detection
+├── score.py       Deterministic scoring: one small rule per part, gates, language and seniority detection
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx
 ├── packet.py      Per-application submission folder
 ├── dashboard.py   Funnel analytics and the page payload
-├── webapp.py      The dashboard interface — CSS, JS and markup, no framework
+├── webapp.py      The dashboard page; its CSS and JS live in assets/, no framework
 ├── serve.py       Local writable dashboard (stdlib http.server, loopback only)
 ├── config.py      Profile resolution (./profile, $JSA_HOME, or the demo)
 └── sources/

@@ -59,7 +59,7 @@ def _body(message: EmailMessage) -> str:
 def _parse(raw: Any) -> EmailMessage:
     """Read one message with the modern parser, whatever the container: mbox files would otherwise
     hand back legacy messages without get_content(), and every body would come out empty."""
-    return cast(EmailMessage, email.message_from_binary_file(raw, policy=email.policy.default))
+    return email.message_from_binary_file(raw, policy=email.policy.default)
 
 
 def _mbox(path: Path) -> Iterator[EmailMessage]:
@@ -76,13 +76,13 @@ def iter_messages(path: Path) -> Iterator[EmailMessage]:
     if path.is_dir():
         for file in sorted(path.iterdir()):
             if file.suffix.lower() in (".eml", ".txt"):
-                yield cast(EmailMessage, email.message_from_bytes(file.read_bytes(), policy=email.policy.default))
+                yield email.message_from_bytes(file.read_bytes(), policy=email.policy.default)
             elif file.suffix.lower() == ".mbox":
                 yield from _mbox(file)
     elif path.suffix.lower() == ".mbox":
         yield from _mbox(path)
     else:
-        yield cast(EmailMessage, email.message_from_bytes(path.read_bytes(), policy=email.policy.default))
+        yield email.message_from_bytes(path.read_bytes(), policy=email.policy.default)
 
 
 def extract(text: str, *, sender: str = "") -> list[Job]:

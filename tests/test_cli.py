@@ -8,8 +8,9 @@ reachable from the unit tests, so the commands get exercised directly.
 
 import argparse
 import io
+import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -38,6 +39,7 @@ class CliCase(unittest.TestCase):
         self._tmp.cleanup()
 
     def ns(self, **kw):
+        kw.setdefault("json", False)
         return argparse.Namespace(home=str(self.home), **kw)
 
     def run_cmd(self, fn, **kw) -> str:
@@ -108,6 +110,41 @@ class TestListing(CliCase):
         out = self.run_cmd(cli.cmd_show, job_id=job.id[:8], description=0)
         for track in (t["id"] for t in self.cfg.tracks):
             self.assertIn(track, out)
+
+
+class TestJsonOutput(CliCase):
+    """--json: stdout carries data another program can parse, and nothing else."""
+
+    TOP = dict(min_score=0, track=None, limit=10, new_only=False, include_closed=False, include_rejected=False)
+
+    def test_top_json_is_a_list_of_jobs_without_their_full_text(self):
+        self.seed(2)
+        rows = json.loads(self.run_cmd(cli.cmd_top, json=True, **self.TOP))
+        self.assertEqual(len(rows), 2)
+        self.assertEqual({r["company"] for r in rows}, {"Company 0", "Company 1"})
+        self.assertIn("breakdown", rows[0])
+        self.assertNotIn("description", rows[0])
+
+    def test_an_empty_shortlist_is_an_empty_list_and_the_message_goes_to_stderr(self):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            out = self.run_cmd(cli.cmd_top, json=True, **self.TOP)
+        self.assertEqual(json.loads(out), [])
+        self.assertIn("Nothing above the threshold", err.getvalue())
+
+    def test_show_json_has_the_job_every_track_and_the_application(self):
+        job = self.seed(1)[0]
+        self.store.set_status(job.id, "shortlisted")
+        data = json.loads(self.run_cmd(cli.cmd_show, job_id=job.id[:8], description=0, json=True))
+        self.assertEqual(data["job"]["id"], job.id)
+        self.assertEqual({s["track"] for s in data["scores"]}, {t["id"] for t in self.cfg.tracks})
+        self.assertEqual(data["application"]["status"], "shortlisted")
+
+    def test_stats_json(self):
+        self.seed(1)
+        data = json.loads(self.run_cmd(cli.cmd_stats, json=True))
+        self.assertEqual(data["pipeline"]["jobs"], 1)
+        self.assertIn("by_status", data["funnel"])
 
 
 class TestScoringCommand(CliCase):

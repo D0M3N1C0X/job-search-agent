@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import argparse
 import functools
+import json
 import sys
+from typing import Callable
+
 from .. import config
 from ..store import Store
 
@@ -21,7 +24,20 @@ WRITE_SLICE = 0.5
 FETCH_WORKERS = 8
 
 
-def with_workspace(fn):
+Command = Callable[[argparse.Namespace, config.Config, Store], int]
+
+
+def emit_json(data: object) -> None:
+    """Data for another program on stdout, and nothing else there: `jsa top --json | jq ...` must parse."""
+    print(json.dumps(data, indent=2, ensure_ascii=False, default=str))
+
+
+def say(text: str, *, as_json: bool = False) -> None:
+    """A message for the person. With --json it goes to stderr, so stdout stays machine-readable."""
+    print(text, file=sys.stderr if as_json else sys.stdout)
+
+
+def with_workspace(fn: Command) -> Callable[[argparse.Namespace], int]:
     """Open the workspace for a command, and close it however the command ends.
 
     Commands return early all over the place — no such job, nothing above the

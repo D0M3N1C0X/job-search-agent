@@ -489,6 +489,127 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
     return failures
 
 
+# --------------------------------------------------------------- the rules
+#
+# Each rule reads the posting against one part of the track or the profile and
+# returns its points with the detail the breakdown shows. score_job adds them up
+# and decides the verdict; nothing else happens there, so each rule can be
+# tested, and read, on its own.
+
+
+def title_rule(title_c: str, text: str, track: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+    """How well the title names the job. A title that names another job ("Payroll & HR Administrator",
+    "Customer Success Manager, HR Tech") is that job, whatever HR vocabulary follows."""
+    titles = track.get("titles", {})
+    avoid = _matches(titles.get("avoid", []), title_c)
+    strong = _matches(titles.get("strong", []), title_c)
+    good = _matches(titles.get("good", []), title_c)
+    weak = _matches(titles.get("weak", []), title_c)
+    if strong:
+        points = WEIGHTS["title"]
+    elif good:
+        points = WEIGHTS["title"] * 0.7
+    elif weak:
+        points = WEIGHTS["title"] * 0.4
+    else:
+        # Nothing in the title, but the body may still describe the job.
+        body_hits = _matches(titles.get("strong", []) + titles.get("good", []), text)
+        points = WEIGHTS["title"] * 0.2 if body_hits else 0.0
+    if avoid and not strong:
+        points = 0.0
+    return points, {"points": round(points, 1), "max": WEIGHTS["title"],
+                    "strong": strong, "good": good, "weak": weak, "avoid": avoid}
+
+
+def skills_rule(text: str, track: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+    """Must-have terms weigh 70%, nice-to-have 30%, each against the number the track calls enough."""
+    must_hits = _matches(track.get("must_have_any", []), text)
+    nice_hits = _matches(track.get("nice_to_have", []), text)
+    must_ratio = min(1.0, len(must_hits) / max(1, track.get("must_have_target", 3)))
+    nice_ratio = min(1.0, len(nice_hits) / max(1, track.get("nice_to_have_target", 5)))
+    points = WEIGHTS["skills"] * (0.7 * must_ratio + 0.3 * nice_ratio)
+    return points, {"points": round(points, 1), "max": WEIGHTS["skills"],
+                    "must_have": must_hits, "nice_to_have": nice_hits}
+
+
+def domain_rule(text: str, track: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+    hits = _matches(track.get("domain", []), text)
+    points = WEIGHTS["domain"] * min(1.0, len(hits) / max(1, track.get("domain_target", 3)))
+    return points, {"points": round(points, 1), "max": WEIGHTS["domain"], "matched": hits}
+
+
+def location_rule(job: Job, prefs: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+    """Remote or a preferred city scores in full; a target country partly; elsewhere little."""
+    preferred = [canonical(c) for c in prefs.get("locations_preferred", [])]
+    loc_c = canonical(job.location)
+    full = WEIGHTS["location"]
+    if job.remote == "remote" and prefs.get("remote_ok", True):
+        points, why = full, "remote"
+    elif any(city and city in loc_c for city in preferred):
+        points, why = full, "preferred city"
+    elif job.country in (prefs.get("countries_allowed") or []):
+        points = full * (0.8 if prefs.get("relocation") else 0.5) + (full * 0.1 if job.remote == "hybrid" else 0)
+        why = f"target country ({job.country})"
+    elif not job.country:
+        points, why = full * 0.5, "location unknown"
+    else:
+        points, why = full * 0.2, f"outside targets ({job.country})"
+    return points, {"points": round(points, 1), "max": full,
+                    "why": why, "value": job.location or "-", "remote": job.remote}
+
+
+def seniority_rule(job: Job, profile: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
+    """Distance from the target levels, less 1.5 points per year asked beyond the profile's.
+
+    The third value is the cap: asking clearly more years than the profile has
+    keeps a posting out of the passes whatever else it scores: it is read, not
+    prepared.
+    """
+    prefs = profile.get("preferences", {})
+    seniority = detect_seniority(job.title, job.description)
+    targets = prefs.get("seniority_target", ["junior", "mid"])
+    years_needed = required_years(job.description)
+    years_have = int(profile.get("years_experience", 0))
+    if seniority in targets:
+        points = WEIGHTS["seniority"]
+    else:
+        distance = abs(SENIORITY_ORDER.index(seniority) - SENIORITY_ORDER.index(targets[-1]))
+        points = max(0.0, WEIGHTS["seniority"] - 4.0 * distance)
+    stretch = max(0, years_needed - years_have)
+    points = max(0.0, points - min(6.0, 1.5 * stretch))
+    detail = {"points": round(points, 1), "max": WEIGHTS["seniority"],
+              "detected": seniority, "years_required": years_needed, "years_profile": years_have}
+    return points, detail, stretch >= YEARS_REVIEW_AT
+
+
+def penalty_rule(title_c: str, text: str, track: dict[str, Any],
+                 prefs: dict[str, Any]) -> tuple[float, dict[str, Any] | None]:
+    """Six points per unwanted term in the posting, twelve more when it is in the title, at most 25.
+
+    In the title the term names the job itself ("Software Engineer, HR Tech"),
+    not something the posting mentions in passing.
+    """
+    anti = track.get("anti", []) + prefs.get("soft_reject_keywords", [])
+    hits = _matches(anti, text)
+    in_title = _matches(anti, title_c)
+    penalty = min(25.0, 6.0 * len(hits) + 12.0 * len(in_title))
+    if not hits:
+        return penalty, None
+    detail: dict[str, Any] = {"points": -round(penalty, 1), "matched": hits}
+    if in_title:
+        detail["in_title"] = in_title
+    return penalty, detail
+
+
+def verdict_for(final: int, *, gated: bool, names_another_job: bool, capped: bool) -> str:
+    """Gates reject; so does a title the track avoids; otherwise the score decides, with the years cap."""
+    if gated or names_another_job:
+        return "reject"
+    if final >= PASS_AT:
+        return "review" if capped else "pass"
+    return "review" if final >= REVIEW_AT else "reject"
+
+
 def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
               text: str | None = None, gates: list[Gate] | None = None) -> Score:
     """Score one job against one positioning track.
@@ -502,133 +623,32 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     title_c = normalize_title(job.title)
     prefs = profile.get("preferences", {})
     breakdown: dict[str, Any] = {}
-    total = 0.0
 
-    # --- title -----------------------------------------------------------
-    titles = track.get("titles", {})
-    # A title that names another job ("Payroll & HR Administrator", "Customer
-    # Success Manager, HR Tech") is that job, whatever HR vocabulary follows.
-    avoid = _matches(titles.get("avoid", []), title_c)
-    strong = _matches(titles.get("strong", []), title_c)
-    good = _matches(titles.get("good", []), title_c)
-    weak = _matches(titles.get("weak", []), title_c)
-    if strong:
-        title_points = WEIGHTS["title"]
-    elif good:
-        title_points = WEIGHTS["title"] * 0.7
-    elif weak:
-        title_points = WEIGHTS["title"] * 0.4
-    else:
-        # Nothing in the title, but the body may still describe the job.
-        body_hits = _matches(titles.get("strong", []) + titles.get("good", []), text)
-        title_points = WEIGHTS["title"] * 0.2 if body_hits else 0.0
-    if avoid and not strong:
-        title_points = 0.0
-    breakdown["title"] = {
-        "points": round(title_points, 1), "max": WEIGHTS["title"],
-        "strong": strong, "good": good, "weak": weak, "avoid": avoid,
-    }
-    total += title_points
+    title_points, breakdown["title"] = title_rule(title_c, text, track)
+    skill_points, breakdown["skills"] = skills_rule(text, track)
+    domain_points, breakdown["domain"] = domain_rule(text, track)
+    location_points, breakdown["location"] = location_rule(job, prefs)
+    sen_points, breakdown["seniority"], capped = seniority_rule(job, profile)
+    penalty, penalties = penalty_rule(title_c, text, track, prefs)
+    if penalties:
+        breakdown["penalties"] = penalties
+    total = title_points + skill_points + domain_points + location_points + sen_points - penalty
 
-    # --- skills ----------------------------------------------------------
-    must = track.get("must_have_any", [])
-    nice = track.get("nice_to_have", [])
-    must_hits = _matches(must, text)
-    nice_hits = _matches(nice, text)
-    must_ratio = min(1.0, len(must_hits) / max(1, track.get("must_have_target", 3)))
-    nice_ratio = min(1.0, len(nice_hits) / max(1, track.get("nice_to_have_target", 5)))
-    skill_points = WEIGHTS["skills"] * (0.7 * must_ratio + 0.3 * nice_ratio)
-    breakdown["skills"] = {
-        "points": round(skill_points, 1), "max": WEIGHTS["skills"],
-        "must_have": must_hits, "nice_to_have": nice_hits,
-    }
-    total += skill_points
-
-    # --- domain ----------------------------------------------------------
-    domain_hits = _matches(track.get("domain", []), text)
-    domain_points = WEIGHTS["domain"] * min(1.0, len(domain_hits) / max(1, track.get("domain_target", 3)))
-    breakdown["domain"] = {
-        "points": round(domain_points, 1), "max": WEIGHTS["domain"], "matched": domain_hits,
-    }
-    total += domain_points
-
-    # --- location --------------------------------------------------------
-    preferred = [canonical(c) for c in prefs.get("locations_preferred", [])]
-    loc_c = canonical(job.location)
-    if job.remote == "remote" and prefs.get("remote_ok", True):
-        location_points, location_why = WEIGHTS["location"], "remote"
-    elif any(city and city in loc_c for city in preferred):
-        location_points, location_why = WEIGHTS["location"], "preferred city"
-    elif job.country in (prefs.get("countries_allowed") or []):
-        base = WEIGHTS["location"] * (0.8 if prefs.get("relocation") else 0.5)
-        location_points = base + (WEIGHTS["location"] * 0.1 if job.remote == "hybrid" else 0)
-        location_why = f"target country ({job.country})"
-    elif not job.country:
-        location_points, location_why = WEIGHTS["location"] * 0.5, "location unknown"
-    else:
-        location_points, location_why = WEIGHTS["location"] * 0.2, f"outside targets ({job.country})"
-    breakdown["location"] = {
-        "points": round(location_points, 1), "max": WEIGHTS["location"],
-        "why": location_why, "value": job.location or "-", "remote": job.remote,
-    }
-    total += location_points
-
-    # --- seniority -------------------------------------------------------
-    seniority = detect_seniority(job.title, job.description)
-    targets = prefs.get("seniority_target", ["junior", "mid"])
-    years_needed = required_years(job.description)
-    years_have = int(profile.get("years_experience", 0))
-    if seniority in targets:
-        sen_points = WEIGHTS["seniority"]
-    else:
-        distance = abs(SENIORITY_ORDER.index(seniority) - SENIORITY_ORDER.index(targets[-1]))
-        sen_points = max(0.0, WEIGHTS["seniority"] - 4.0 * distance)
-    stretch = max(0, years_needed - years_have)
-    sen_points = max(0.0, sen_points - min(6.0, 1.5 * stretch))
-    breakdown["seniority"] = {
-        "points": round(sen_points, 1), "max": WEIGHTS["seniority"],
-        "detected": seniority, "years_required": years_needed, "years_profile": years_have,
-    }
-    # Asking clearly more years than the profile has keeps a posting out of the
-    # passes whatever else it scores: it is read, not prepared.
-    capped = stretch >= YEARS_REVIEW_AT
-    total += sen_points
-
-    # --- penalties -------------------------------------------------------
-    anti = track.get("anti", []) + prefs.get("soft_reject_keywords", [])
-    anti_hits = _matches(anti, text)
-    # In the title the term names the job itself ("Software Engineer, HR Tech"),
-    # not something the posting mentions in passing: it weighs three times as much.
-    in_title = _matches(anti, title_c)
-    penalty = min(25.0, 6.0 * len(anti_hits) + 12.0 * len(in_title))
-    if anti_hits:
-        breakdown["penalties"] = {"points": -round(penalty, 1), "matched": anti_hits}
-        if in_title:
-            breakdown["penalties"]["in_title"] = in_title
-    total -= penalty
-
-    # --- gates -----------------------------------------------------------
     if gates is None:
         gates = check_gates(job, profile, text)
     if gates:
         breakdown["gates"] = [{"gate": g.name, "reason": g.reason} for g in gates]
 
     final = max(0, min(100, round(total)))
-    if gates:
-        verdict = "reject"
-    elif avoid and not (strong or good):
-        # "Senior Security Engineer" at an HR-tech company scores on skills, domain and
-        # location alone, often into review; the track's own avoid list says it is not this job.
-        verdict = "reject"
-        breakdown["title"]["names_another_job"] = True
-    elif final >= PASS_AT:
-        verdict = "review" if capped else "pass"
-        if capped:
-            breakdown["seniority"]["capped"] = True
-    elif final >= REVIEW_AT:
-        verdict = "review"
-    else:
-        verdict = "reject"
+    title = breakdown["title"]
+    # "Senior Security Engineer" at an HR-tech company scores on skills, domain and location alone,
+    # often into review; the track's own avoid list says it is not this job.
+    names_another_job = bool(title["avoid"]) and not (title["strong"] or title["good"])
+    verdict = verdict_for(final, gated=bool(gates), names_another_job=names_another_job, capped=capped)
+    if not gates and names_another_job:
+        title["names_another_job"] = True
+    elif not gates and final >= PASS_AT and capped:
+        breakdown["seniority"]["capped"] = True
 
     breakdown["language"] = detect_language(job.description or job.title)
     breakdown["total"] = final

@@ -290,7 +290,8 @@ def telegram(token: str, method: str, payload: dict[str, Any] | None = None, *,
         TELEGRAM.format(token=token, method=method), data=data, method="POST",
         headers={"Content-Type": "application/json", "User-Agent": USER_AGENT})
     with opener(req, timeout=20, context=_SSL) as resp:
-        return json.loads(resp.read() or b"{}")
+        reply: dict[str, Any] = json.loads(resp.read() or b"{}")
+        return reply
 
 
 def phone_text(summary: dict[str, Any], prepared: Sequence[dict[str, Any]] = ()) -> str | None:
