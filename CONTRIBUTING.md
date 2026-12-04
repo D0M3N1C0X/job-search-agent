@@ -71,6 +71,15 @@ the request; `parse_greenhouse()` turns a payload into `Job` objects. Tests
 exercise the parser against a small captured payload, so adding a provider means
 adding a fixture, not a network call.
 
+**The database schema only moves forward through migrations.** People keep
+months of applications in `jobs.db`, so `SCHEMA` in `jsa/store.py` is the base
+(version 1) and is never edited. To change the schema, append
+`(next_version, "why", [statements])` to `MIGRATIONS`: opening an older file
+copies it to `jobs.db.before-v<N>`, then applies each missing step in its own
+transaction, and a file written by a newer release is refused rather than
+touched. Add a case to `tests/test_migrations.py` that opens a database from the
+previous version and checks its data survived.
+
 **Tests are named after the behaviour they protect**, not the function they
 call. `test_remote_does_not_rescue_a_role_in_an_excluded_country` says what
 breaks if it fails.
