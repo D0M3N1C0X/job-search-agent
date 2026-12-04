@@ -16,7 +16,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from jsa import __main__ as cli
+from jsa import cli
 from jsa import config, install, serve, util
 from jsa.apply import build_apply_page
 from jsa.cvimport import UnreadableCV, read_text

@@ -31,10 +31,10 @@ Homepage = "https://github.com/D0M3N1C0X/job-search-agent"
 Issues = "https://github.com/D0M3N1C0X/job-search-agent/issues"
 
 [project.scripts]
-jsa = "jsa.__main__:main"
+jsa = "jsa.cli:main"
 
 [tool.setuptools]
-packages = ["jsa", "jsa.sources", "jsa.example", "jsa.evaluation", "jsa.catalogue"]
+packages = ["jsa", "jsa.cli", "jsa.sources", "jsa.example", "jsa.evaluation", "jsa.catalogue"]
 
 # The synthetic example profile ships inside the package as jsa/example/, so an
 # installed copy can run the demo and seed a new workspace. In a clone it stays

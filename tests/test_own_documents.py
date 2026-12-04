@@ -14,7 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from jsa import __main__ as cli
+from jsa import cli
 from jsa import config, daily, documents
 from jsa.apply import WRITE, draft_letter, long_date, prepare_packet, unwritten
 from jsa.docx import extract_text

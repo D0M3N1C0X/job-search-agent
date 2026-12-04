@@ -15,7 +15,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from jsa import __main__ as cli
+from jsa import cli
 from jsa import config, demo, install
 from jsa.store import Store
 
