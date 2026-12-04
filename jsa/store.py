@@ -12,10 +12,27 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from .config import ConfigError
 from .models import CLOSED_STATUSES, Job, Score
 from .util import now
 
-SCHEMA_VERSION = 1
+# The schema a new database is created with (SCHEMA below) is version 1. Every
+# change after that is a migration: append (version, why, statements) to
+# MIGRATIONS, never edit SCHEMA or an earlier migration. A database records the
+# version it is at in PRAGMA user_version; opening it applies whatever it is
+# missing, in order, each in its own transaction, after a backup copy.
+MIGRATIONS: list[tuple[int, str, list[str]]] = [
+    # (2, "why the change is needed", ["ALTER TABLE ...", "CREATE INDEX ..."]),
+]
+BASE_VERSION = 1
+
+
+def schema_version() -> int:
+    """The version this code expects: the base schema plus every migration."""
+    return max([BASE_VERSION, *(version for version, _, _ in MIGRATIONS)])
+
+
+SCHEMA_VERSION = schema_version()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -102,12 +119,73 @@ class Store:
         self.db.execute(f"PRAGMA synchronous = {self.SYNCHRONOUS}")  # before the first write
         self.db.execute("PRAGMA journal_mode = WAL")
         self.db.execute("PRAGMA busy_timeout = 15000")
-        self.db.executescript(SCHEMA)
+        try:
+            self.migrate()
+        except BaseException:
+            self.db.close()  # a refused or failed upgrade must not leave the file open
+            raise
+
+    # ------------------------------------------------------------ migrations
+
+    def version(self) -> int:
+        """The schema version the file is at.
+
+        PRAGMA user_version is the record. Databases written before it was used
+        have it at 0 but carry the version in the meta table; a file with no
+        tables at all is new.
+        """
+        version = int(self.db.execute("PRAGMA user_version").fetchone()[0])
+        if version:
+            return version
+        if self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'meta'").fetchone():
+            row = self.db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+            return int(row[0]) if row else BASE_VERSION
+        return 0
+
+    def migrate(self) -> list[int]:
+        """Bring the file up to the version this code expects; returns the versions applied."""
+        target = schema_version()
+        current = self.version()
+        if current > target:
+            raise ConfigError(
+                f"The database at {self.path} was written by a newer job-search-agent "
+                f"(schema {current}; this one knows up to {target}).",
+                "Update with `jsa update` (or `git pull`). Nothing was changed in the file.")
+        if current == 0:
+            self.db.executescript(SCHEMA)  # a new file starts at the base schema
+            self._stamp(BASE_VERSION)
+            current = BASE_VERSION
+        elif self.db.execute("PRAGMA user_version").fetchone()[0] == 0:
+            self._stamp(current)  # adopt user_version on a file from before it was used
+        pending = [m for m in sorted(MIGRATIONS) if m[0] > current]
+        if pending:
+            self.backup(self.path.with_name(f"{self.path.name}.before-v{pending[0][0]}"))
+        for version, _why, statements in pending:
+            self.db.execute("BEGIN")
+            try:
+                for statement in statements:
+                    self.db.execute(statement)
+                self._stamp(version, commit=False)
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
+        return [version for version, _, _ in pending]
+
+    def _stamp(self, version: int, *, commit: bool = True) -> None:
+        self.db.execute(f"PRAGMA user_version = {int(version)}")
         self.db.execute(
-            "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)",
-            (str(SCHEMA_VERSION),),
-        )
-        self.db.commit()
+            "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (str(version),))
+        if commit:
+            self.db.commit()
+
+    def backup(self, target: Path) -> Path:
+        """A consistent copy of the database, taken through SQLite rather than by copying the file."""
+        with sqlite3.connect(target) as copy:
+            self.db.backup(copy)
+        copy.close()
+        return target
 
     def close(self) -> None:
         self.db.close()

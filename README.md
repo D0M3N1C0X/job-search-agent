@@ -394,7 +394,7 @@ everything ready — documents, answers, checklist — and you press send.
 ```
 jsa/
 ├── models.py      Job, Score; cross-source fingerprinting and dedup
-├── store.py       SQLite: jobs, scores, applications, event log
+├── store.py       SQLite: jobs, scores, applications, event log; versioned migrations
 ├── score.py       Deterministic scoring, gates, language and seniority detection
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx

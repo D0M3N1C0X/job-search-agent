@@ -7,6 +7,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+### Changed — your database
+
+- **Schema changes now arrive as migrations.** The database records its
+  version in `PRAGMA user_version`; opening a file from an older release
+  copies it to `jobs.db.before-v<N>` and applies the missing steps one by one,
+  each in a transaction, so a failure leaves the file as it was. A database
+  written by a newer release is refused with a message instead of being
+  changed. Existing workspaces are adopted as version 1 with nothing altered.
+
 ### Changed — for contributors
 
 - **The dashboard's stylesheet and script are real files**: `jsa/assets/dashboard.css`
