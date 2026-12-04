@@ -49,7 +49,7 @@ packages = ["jsa", "jsa.sources", "jsa.example", "jsa.evaluation", "jsa.catalogu
 "jsa.example" = ["*.json"]
 "jsa.evaluation" = ["*.json"]
 "jsa.catalogue" = ["companies.json"]
-"jsa" = ["assets/*.woff2", "assets/OFL.txt"]
+"jsa" = ["assets/*.woff2", "assets/OFL.txt", "assets/*.css", "assets/*.js"]
 
 # Lint runs in CI only (`ruff check .`); nothing here is needed to run the tool.
 # The rules are the ones that find bugs rather than argue about style: pyflakes,

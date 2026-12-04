@@ -7,6 +7,13 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+### Changed — for contributors
+
+- **The dashboard's stylesheet and script are real files**: `jsa/assets/dashboard.css`
+  and `jsa/assets/dashboard.js`, no longer 760 lines of strings inside
+  `jsa/webapp.py` (now 259 lines). The page is byte-for-byte the same and still
+  one self-contained file; CI now runs `node --check` and ESLint on the script.
+
 ## [1.2.0] — 2026-11-15
 
 ### Added — installing and updating
