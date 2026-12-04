@@ -14,7 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from jsa import __main__ as cli
+from jsa import cli
 from jsa import config
 from jsa.models import Job
 from jsa.score import score_all
@@ -314,3 +314,20 @@ class TestEveryCommandRuns(CliCase):
             with self.subTest(command=name):
                 self.assertTrue(callable(actions[0].choices[name].get_default("func")),
                                 f"`jsa {name}` has no function behind it")
+
+
+class CliLayoutCase(unittest.TestCase):
+    """The command line stays a package of small modules, and every command is wired to one of them."""
+
+    def test_every_command_runs_a_function_from_the_cli_package(self):
+        parser = cli.build_parser()
+        sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+        self.assertGreaterEqual(len(sub.choices), 30)
+        for name, p in sub.choices.items():
+            func = p.get_default("func")
+            self.assertTrue(callable(func), name)
+            self.assertTrue(func.__module__.startswith("jsa.cli."), f"{name}: {func.__module__}")
+
+    def test_no_module_grows_back_into_a_monolith(self):
+        for path in Path(cli.__file__).parent.glob("*.py"):
+            self.assertLess(len(path.read_text().splitlines()), 600, path.name)

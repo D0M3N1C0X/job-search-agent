@@ -198,7 +198,7 @@ class BoardTroubleTest(unittest.TestCase):
         self.store.close()
 
     def test_a_board_that_moved_is_followed(self):
-        from jsa.__main__ import board_trouble
+        from jsa.cli import board_trouble
         said = board_trouble(self.cfg, self.store, self.entry, probe=lambda h: [("lever", 0), ("ashby", 51)])
         self.assertIn("moved to ashby", said)
         moved = json.loads((self.home / "watchlist.json").read_text())["companies"][0]
@@ -206,7 +206,7 @@ class BoardTroubleTest(unittest.TestCase):
         self.assertEqual(self.store.get_meta("trouble:lever:qonto"), "")
 
     def test_a_board_with_nowhere_to_go_is_reported_after_three_rounds(self):
-        from jsa.__main__ import board_trouble, record_trouble
+        from jsa.cli import board_trouble, record_trouble
         probes = []
         for _ in range(3):
             board_trouble(self.cfg, self.store, self.entry, probe=lambda h: probes.append(h) or [])
@@ -216,6 +216,6 @@ class BoardTroubleTest(unittest.TestCase):
         self.assertEqual(json.loads(self.store.get_meta("boards:trouble"))[0]["rounds"], 3)
 
     def test_two_possible_homes_are_not_guessed(self):
-        from jsa.__main__ import board_trouble
+        from jsa.cli import board_trouble
         board_trouble(self.cfg, self.store, self.entry, probe=lambda h: [("ashby", 5), ("greenhouse", 9)])
         self.assertEqual(json.loads((self.home / "watchlist.json").read_text())["companies"][0]["provider"], "lever")

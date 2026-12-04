@@ -13,6 +13,11 @@ you set up by hand (profile, tracks, database) needs attention.
   and `jsa/assets/dashboard.js`, no longer 760 lines of strings inside
   `jsa/webapp.py` (now 259 lines). The page is byte-for-byte the same and still
   one self-contained file; CI now runs `node --check` and ESLint on the script.
+- **The command line is a package**, `jsa/cli/`, instead of one 1,586-line
+  `__main__.py`: `workspace`, `pipeline`, `review`, `applications`, `parser`
+  and `common`, none over 600 lines (a test keeps it that way). Every command
+  and option is unchanged — the `--help` of all of them is identical — and
+  `python3 -m jsa` and the `jsa` script work as before.
 
 ## [1.2.0] — 2026-11-15
 
