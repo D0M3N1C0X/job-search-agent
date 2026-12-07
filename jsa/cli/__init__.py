@@ -13,6 +13,7 @@ from ..sources import ats as ats_sources
 from ..util import FetchError, setup_logging
 from .applications import cmd_apply, cmd_autoprepare, cmd_brief, cmd_daily, cmd_docs, cmd_due, cmd_next, cmd_notify, cmd_status
 from .common import BOLD, DIM, FETCH_WORKERS, GREEN, INSTALLER, ISSUES, OFF, RED, WORKSPACE_HELP, WRITE_SLICE, YELLOW, colour, verdict_colour, with_workspace
+from .occupations import cmd_occupations
 from .parser import build_parser
 from .pipeline import TROUBLE_AFTER, board_trouble, cmd_add, cmd_enrich, cmd_fetch, cmd_probe, cmd_reindex, cmd_run, cmd_score, fetch_feeds, record_trouble, warn_about
 from .review import cmd_dashboard, cmd_evaluate, cmd_export, cmd_show, cmd_stats, cmd_top
@@ -56,6 +57,7 @@ __all__ = [
     "cmd_install",
     "cmd_next",
     "cmd_notify",
+    "cmd_occupations",
     "cmd_probe",
     "cmd_reindex",
     "cmd_run",
