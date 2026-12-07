@@ -183,9 +183,15 @@ _SPEND_AFTER = re.compile(r"to spend|spending|budget|allowance|stipend|reimburs|
 _YEAR = re.compile(r"(?:19|20)\d\d")
 _NOT_PAY_BEFORE = re.compile(
     r"(?:bonus|budget|allowance|revenue|funding|raised|turnover|umsatz|fatturato|valuation|"
-    r"investment|series [a-e]|grant|stipend for|reimburse\w*)\W{0,12}$",
+    r"investment|series [a-e]|grant|stipend for|reimburse\w*|equity|rsus?|stock|shares|refresh)\W{0,12}$",
     re.I,
 )
+# Where the words about a figure stop: a period after "plus" or a new bullet belongs to something else
+# ("ab 44000 €* - plus attraktiven monatlichen Benefits" is a yearly figure).
+_CLAUSE_END = re.compile(r"\s(?:plus|zzgl\.?|zuzüglich|oltre a|en plus|in addition)\b|\+|•|;|\.\s|\n", re.I)
+_SENTENCE_START = re.compile(r"•|;|\.\s|\n")
+# "5 .800,00 €": a stray space inside a figure.
+_STRAY_SPACE = re.compile(r"(?<=\d) \.(?=\d{3}\b)")
 _PERIODS = [
     ("year", r"per\s+(?:annum|year)|\bp\.?\s?a\.?(?=\W|$)|annual|yearly|/\s?(?:year|yr|jahr|anno|an|año|rok|jaar|år)\b|"
              r"jährlich|jaehrlich|im jahr|pro jahr|jahresgehalt|\bral\b|annu[oa]|all'anno|l'anno|par an\b|annuel|"
@@ -252,6 +258,11 @@ def parse_amount(token: str) -> float | None:
 
 
 def _period_near(after: str, before: str) -> str:
+    """The period named next to a figure: after it first, then before it, each within its own clause."""
+    cut = _CLAUSE_END.search(after)
+    after = after[: cut.start()] if cut else after
+    starts = list(_SENTENCE_START.finditer(before))
+    before = before[starts[-1].end():] if starts else before
     for window in (after, before):
         best: tuple[int, str] | None = None
         for name, pattern in _PERIODS:
@@ -278,6 +289,7 @@ def _inferred_period(value: float, currency: str) -> str:
 def _candidates(text: str, country: str) -> list[Pay]:
     found: list[Pay] = []
     local = LOCAL_CURRENCY.get(country.upper(), "")
+    text = _STRAY_SPACE.sub(".", text)
     for m in _RANGE.finditer(text):
         a1, a2 = m.group("a1"), m.group("a2")
         tokens = [m.group(k) for k in ("c1", "c2", "c3", "c4")]
@@ -285,7 +297,7 @@ def _candidates(text: str, country: str) -> list[Pay]:
         before, after = text[max(0, m.start() - 90): m.start()], text[m.end(): m.end() + 70]
         context = before[-90:] + " " + after[:50]
         said_pay = bool(_PAY_WORDS.search(context))
-        period = _period_near(after[:40], before[-40:])
+        period = _period_near(after[:40], before[-70:])
         bare = not currency
         if bare:
             # A bare number is pay only when the posting says so in so many words, in the country's money,

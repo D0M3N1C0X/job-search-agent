@@ -71,6 +71,14 @@ class StatedInText(unittest.TestCase):
         self.assertIsNone(read("What we offer: up to 4000 EUR employee referral bonus, fitness."))
         self.assertIsNone(read("Every engineer has €20,000 per year to spend on the best AI tools."))
 
+    def test_mistakes_found_on_the_second_night(self):
+        self.assertEqual(read("Das Jahresgehalt für diese Position startet ab 44000 €* - plus attraktiven "
+                              "monatlichen Benefits."), ("EUR", 44000, None, "year"))
+        self.assertEqual(read("Montiere Wärmepumpen und verdiene bis zu 5 .800,00 € brutto /Monat !"),
+                         ("EUR", None, 5800, "month"))
+        self.assertIsNone(read("Sample Equity grade: 4 New hire equity: $32,000-$48,000 Annual Refresh: $10,000",
+                               "PL"))
+
     def test_a_bonus_after_the_salary_does_not_cancel_it(self):
         self.assertEqual(read("€60,000 plus bonus, salary negotiable"), ("EUR", 60000, 60000, "year"))
         self.assertEqual(read("Salary: €60k base + equity"), ("EUR", 60000, 60000, "year"))
