@@ -33,6 +33,13 @@ you set up by hand (profile, tracks, database) needs attention.
   when fewer than 60% of boards answer publishes nothing. Published to the
   `feed` branch; on a pull request the same run reads every board and reports
   without publishing. It is what the coming web app scores in the browser.
+- **ESCO, the EU classification of occupations and skills, read for the matcher**
+  (`tools/build_esco.py`, `.github/workflows/esco.yml`): about three thousand
+  occupations with their ISCO-08 codes, their names in the 28 ESCO languages
+  and the skills each needs, crawled from the European Commission's web
+  service into one dump, then packed offline into one structure file and one
+  file of names per language. A crawl that reads too little fails instead of
+  writing a thin dataset. The ground for matching any CV, in any language.
 - The demo shows pay and ages: about half its postings state pay in the
   local style, and their dates are relative to today.
 
