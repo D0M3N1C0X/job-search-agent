@@ -173,11 +173,14 @@ _PAY_WORDS = re.compile(
     re.I,
 )
 _NOT_PAY_AFTER = re.compile(
-    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz)\b)(?:[\w-]+\s)?(?:bonus|budget|allowance|voucher|reimburs|relocation|equity|stock|"
+    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz)\b)(?:[\w-]+\s){0,2}(?:bonus|budget|allowance|voucher|reimburs|relocation|equity|stock|"
     r"options|revenue|funding|raised|turnover|umsatz|fatturato|chiffre|valuation|arr\b|investment|"
     r"customers|users|employees|million|billion|bn\b|mln|mld|mio\b|mrd|m\b|b\b)",
     re.I,
 )
+# Words just after a figure that make it money to spend, not pay: "€20,000 per year to spend on tools".
+_SPEND_AFTER = re.compile(r"to spend|spending|budget|allowance|stipend|reimburs|voucher|referral", re.I)
+_YEAR = re.compile(r"(?:19|20)\d\d")
 _NOT_PAY_BEFORE = re.compile(
     r"(?:bonus|budget|allowance|revenue|funding|raised|turnover|umsatz|fatturato|valuation|"
     r"investment|series [a-e]|grant|stipend for|reimburse\w*)\W{0,12}$",
@@ -283,14 +286,18 @@ def _candidates(text: str, country: str) -> list[Pay]:
         context = before[-90:] + " " + after[:50]
         said_pay = bool(_PAY_WORDS.search(context))
         period = _period_near(after[:40], before[-40:])
-        if not currency:
-            # A bare number is pay only when the posting says so in so many words, in the country's money.
+        bare = not currency
+        if bare:
+            # A bare number is pay only when the posting says so in so many words, in the country's money,
+            # and is not a year ("Start date: March 2027 - Salary: 1000€").
             if not (said_pay and local and (period or re.search(r"\bral\b", context, re.I))):
+                continue
+            if _YEAR.fullmatch(a1.strip()) and (not m.group("a2") or _YEAR.fullmatch(m.group("a2").strip())):
                 continue
             currency = local
         if not (said_pay or period):
             continue
-        if _NOT_PAY_AFTER.search(after) or _NOT_PAY_BEFORE.search(before):
+        if _NOT_PAY_AFTER.search(after) or _NOT_PAY_BEFORE.search(before) or _SPEND_AFTER.search(after[:25]):
             continue
         v1 = parse_amount(a1)
         v2 = parse_amount(a2) if a2 else None
@@ -315,9 +322,11 @@ def _candidates(text: str, country: str) -> list[Pay]:
             low, high = (low * 1000 if low else None), (high * 1000 if high else None)
         inferred = not period
         period = period or _inferred_period(low or high or 0, currency)
+        if inferred and period in ("hour", "day"):
+            continue    # an hourly or daily figure is stated as one; a small bare number is a placeholder
         window = before[-60:] + " " + after[:60]
         basis = "net" if _NET.search(window) and not _GROSS.search(window) else ("gross" if _GROSS.search(window) else "")
-        found.append(Pay(currency=currency, low=low, high=high, period=period, source="text",
+        found.append(Pay(currency=currency, low=low, high=high, period=period, source="text" if not bare else "text-bare",
                          period_inferred=inferred, basis=basis,
                          snippet=re.sub(r"\s+", " ", text[max(0, m.start() - 40): m.end() + 30]).strip()))
     return found
@@ -366,9 +375,12 @@ def extract_pay(job: Any, rates: dict[str, float] | None = None) -> Pay | None:
         result = annualise(pay, country, text, rates)
         if result:
             return result
-    for pay in _candidates(text, country):
+    # A figure with its currency beside it beats one that only borrows the country's.
+    candidates = sorted(_candidates(text, country), key=lambda p: p.source == "text-bare")
+    for pay in candidates:
         result = annualise(pay, country, text, rates)
         if result:
+            result.source = "text"
             return result
     return None
 

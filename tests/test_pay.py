@@ -63,6 +63,14 @@ class StatedInText(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNone(read(text))
 
+    def test_mistakes_found_on_the_live_feed(self):
+        # Each of these was read as pay on the first night of the real feed.
+        self.assertEqual(read("Start date: March 2027 - Salary : 1000€ gross per month", "IT"),
+                         ("EUR", 1000, 1000, "month"))
+        self.assertIsNone(read("Total Compensation Range €10 — €10 EUR. Country-specific benefits.", "PT"))
+        self.assertIsNone(read("What we offer: up to 4000 EUR employee referral bonus, fitness."))
+        self.assertIsNone(read("Every engineer has €20,000 per year to spend on the best AI tools."))
+
     def test_a_bonus_after_the_salary_does_not_cancel_it(self):
         self.assertEqual(read("€60,000 plus bonus, salary negotiable"), ("EUR", 60000, 60000, "year"))
         self.assertEqual(read("Salary: €60k base + equity"), ("EUR", 60000, 60000, "year"))
