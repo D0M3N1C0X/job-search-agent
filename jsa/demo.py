@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import random
 import shutil
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -80,6 +81,18 @@ BLOCKS = {
     ],
 }
 
+# Pay as postings in each market state it, when they do. About half do not:
+# the page has to read well both ways.
+PAY_LINES = {
+    "NL": "Salary: €3,800 – €4,900 gross per month, plus 8% holiday allowance.",
+    "DE": "Gehalt: 58.000 € – 68.000 € brutto jährlich.",
+    "PT": "Salário: 1.800 € – 2.300 € brutos mensais.",
+    "ES": "Salario: 32.000€ - 38.000€ brutos anuales.",
+    "IE": "Salary: €45,000 – €55,000 per annum.",
+    "IT": "RAL 32.000 - 38.000 € in base all'esperienza.",
+    "": "Salary range: €50k–€62k per year.",
+}
+
 EXTRAS = [
     "We work in English across all our markets.",
     "Fluent Dutch is required for this role.",
@@ -93,6 +106,10 @@ EXTRAS = [
 def synthesise(count: int = 90) -> list[Job]:
     """Deterministic postings across the whole quality range."""
     rng = random.Random(SEED)
+    # Pay and dates draw from their own generator, so the postings themselves
+    # stay exactly what they were before either existed.
+    extra = random.Random(SEED + 1)
+    today = date.today()
     jobs: list[Job] = []
     for index in range(count):
         bucket = rng.choices(["strong", "middling", "wrong"], weights=[4, 3, 3])[0]
@@ -106,6 +123,11 @@ def synthesise(count: int = 90) -> list[Job]:
         if rng.random() < 0.45:
             lines.append(rng.choice(EXTRAS))
         rng.shuffle(lines)
+        country = guess_country(location)
+        if country in PAY_LINES or location.startswith("Remote"):
+            if extra.random() < 0.55:
+                lines.append(PAY_LINES.get(country, PAY_LINES[""]))
+        posted = (today - timedelta(days=extra.choice([0, 1, 2, 3, 5, 8, 12, 19, 26, 33, 41, 58, 75]))).isoformat()
         jobs.append(Job(
             source=provider,
             source_id=f"demo-{index}",
@@ -115,10 +137,10 @@ def synthesise(count: int = 90) -> list[Job]:
             location=location,
             # Real adapters derive this on the way in; the demo has to do the
             # same or the country gate has nothing to test against.
-            country=guess_country(location),
+            country=country,
             remote=remote,
             description=f"About {company}\n\n" + "\n".join(lines),
-            posted_at="2026-09-01",
+            posted_at=posted,
         ))
     return jobs
 

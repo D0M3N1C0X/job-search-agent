@@ -66,6 +66,58 @@ function landBadge(j) {
 }
 let sortKey = 'score', sortAsc = false, selected = null;
 
+/* Pay as the posting states it, in the posting's currency and period; the
+   gross year in euros only as a note, because a conversion is an estimate. */
+function money(v, cur) {
+  try {
+    return new Intl.NumberFormat(LANG === 'it' ? 'it-IT' : 'en-GB',
+      {style: 'currency', currency: cur, maximumFractionDigits: v < 100 ? 2 : 0}).format(v);
+  } catch { return `${cur} ${Math.round(v)}`; }
+}
+/* One currency sign per range, where the language puts it: "€45,000–55,000", "45.000–55.000 €". */
+function moneyRange(lo, hi, cur) {
+  try {
+    const nf = new Intl.NumberFormat(LANG === 'it' ? 'it-IT' : 'en-GB',
+      {style: 'currency', currency: cur, maximumFractionDigits: hi < 100 ? 2 : 0});
+    const bare = v => nf.formatToParts(v).filter(x => !['currency', 'literal'].includes(x.type) ||
+      (x.type === 'literal' && x.value.trim())).map(x => x.value).join('');
+    return nf.formatToParts(lo)[0].type === 'currency'
+      ? `${nf.format(lo)}–${bare(hi)}` : `${bare(lo)}–${nf.format(hi)}`;
+  } catch { return `${money(lo, cur)}–${money(hi, cur)}`; }
+}
+function payText(p) {
+  if (!p) return '';
+  const lo = p.low, hi = p.high, cur = p.currency;
+  const amount = lo != null && hi != null && lo !== hi ? moneyRange(lo, hi, cur)
+    : lo != null && hi == null ? fmt('pay_from', {v: money(lo, cur)})
+    : hi != null && lo == null ? fmt('pay_upto', {v: money(hi, cur)})
+    : money(lo ?? hi, cur);
+  return `${amount} ${T['per_' + p.period] || ''}${p.basis === 'net' ? ' · ' + T.pay_net : ''}`;
+}
+function payYear(p) {
+  if (!p || p.currency === 'EUR' && p.period === 'year') return '';
+  const v = [p.annual_low_eur, p.annual_high_eur].filter(x => x != null);
+  if (!v.length) return '';
+  const span = v.length === 2 && v[0] !== v[1] ? moneyRange(v[0], v[1], 'EUR') : money(v[0], 'EUR');
+  return fmt('pay_year_eur', {v: span});
+}
+/* Facts that change whether an hour on this posting is well spent. */
+function freshFlags(j) {
+  const f = j.fresh || {}, out = [];
+  for (const flag of f.flags || []) out.push({flag, n: f.reopened});
+  if (f.label === 'old') out.push({flag: 'old', n: f.age_days});
+  return out;
+}
+function freshBadges(j) {
+  const f = j.fresh || {};
+  const age = f.age_days == null ? '' : f.age_days === 0 ? T.age_today
+    : f.age_days === 1 ? T.age_yesterday
+    : fmt(f.label === 'old' ? 'age_old' : 'age_days', {n: f.age_days});
+  const warn = freshFlags(j).filter(x => x.flag !== 'old')
+    .map(x => `<span class="badge warn">${esc(fmt('flag_' + x.flag, {n: x.n}))}</span>`).join('');
+  return (age ? `<span class="badge${f.label === 'old' ? ' warn' : ''}">${esc(age)}</span>` : '') + warn;
+}
+
 /* ---------------------------------------------------------------- theme */
 /* ?theme=light|dark forces the palette for this load — handy for a shared
    link or a screenshot; otherwise the stored choice, otherwise the system. */
@@ -159,7 +211,8 @@ function renderToday() {
 
   $('#deck').innerHTML = picks.map(j => {
     const r = plainReason(j);
-    const badges = (j.italian ? `<span class="badge it">${T.badge_italian}</span>` : '') + landBadge(j);
+    const badges = (j.pay ? `<span class="badge pay">${esc(payText(j.pay))}</span>` : '')
+      + (j.italian ? `<span class="badge it">${T.badge_italian}</span>` : '') + landBadge(j) + freshBadges(j);
     return `<article class="pick" data-id="${esc(j.id)}">
       <div class="score c-${j.verdict}">${j.score}</div>
       <div>
@@ -224,6 +277,8 @@ function visible() {
     if (f('fCountry') && (j.country || '–') !== f('fCountry')) return false;
     if (f('fSource') && j.source !== f('fSource')) return false;
     if ($('#fItalian').checked && !j.italian) return false;
+    if ($('#fPay').checked && !j.pay) return false;
+    if ($('#fFresh').checked && freshFlags(j).some(x => x.flag === 'old' || x.flag === 'evergreen')) return false;
     if (f('fStatus') === '__none' ? j.status : (f('fStatus') && j.status !== f('fStatus'))) return false;
     return true;
   }).sort((a, b) => {
@@ -240,7 +295,8 @@ function renderTable() {
     <tr data-id="${esc(j.id)}" class="${selected === j.id ? 'sel' : ''}">
       <td><span class="chip c-${j.verdict}">${j.score}</span></td>
       <td><div class="role">${esc(j.title)}</div><div class="sub">${esc(j.company)}${
-        j.italian ? ` <span class="tag it">${T.badge_italian}</span>` : ''}</div></td>
+        j.italian ? ` <span class="tag it">${T.badge_italian}</span>` : ''}${
+        j.pay ? ` <span class="tag pay">${esc(payText(j.pay))}</span>` : ''}</div></td>
       <td class="hide">${esc(j.location || '–')}${j.remote !== 'unknown' ? ` <span class="sub">${esc(j.remote)}</span>` : ''}</td>
       <td class="hide"><span class="tag">${esc(j.track)}</span></td>
       <td class="hide"><span class="tag">${esc(j.source)}</span></td>
@@ -255,7 +311,7 @@ document.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {
   if (k === sortKey) sortAsc = !sortAsc; else { sortKey = k; sortAsc = k !== 'score'; }
   renderTable();
 });
-['q','fTrack','fVerdict','fCountry','fSource','fStatus','fItalian'].forEach(id => {
+['q','fTrack','fVerdict','fCountry','fSource','fStatus','fItalian','fPay','fFresh'].forEach(id => {
   const el = $('#' + id);
   el.addEventListener(el.tagName === 'INPUT' && el.type !== 'checkbox' ? 'input' : 'change', renderTable);
 });
@@ -350,9 +406,16 @@ function openJob(id) {
       <dl class="meta">
         <dt>${T.d_track}</dt><dd>${esc(j.track)}</dd>
         <dt>${T.d_source}</dt><dd>${esc(j.source)}</dd>
+        ${j.pay ? `<dt>${T.d_pay}</dt><dd>${esc(payText(j.pay))}${payYear(j.pay)
+          ? `<br><small>${esc(payYear(j.pay))}</small>` : ''}${j.pay.period_inferred
+          ? `<br><small>${esc(T.pay_estimated)}</small>` : ''}</dd>` : ''}
+        ${j.posted_at ? `<dt>${T.d_posted}</dt><dd>${esc(j.posted_at.slice(0,10))}</dd>` : ''}
         <dt>${T.d_first_seen}</dt><dd>${esc((j.first_seen||'').slice(0,10))}</dd>
+        ${j.fresh && j.fresh.verified ? `<dt>${T.d_verified}</dt><dd>${esc(j.fresh.verified)}</dd>` : ''}
         <dt>${T.d_language}</dt><dd>${esc(b.language || '–')}</dd>
       </dl></div>
+    ${freshFlags(j).length ? `<div class="dsec"><h3>${T.d_signals}</h3>${freshFlags(j).map(x =>
+      `<p class="signal"><b>${esc(fmt('flag_' + x.flag, {n: x.n}) || x.flag)}</b> — ${esc(fmt('why_' + x.flag, {n: x.n}))}</p>`).join('')}</div>` : ''}
     ${living}
     <div class="dsec"><h3>${T.your_notes}</h3>
       ${DATA.interactive

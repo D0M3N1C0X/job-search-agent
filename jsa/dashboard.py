@@ -13,7 +13,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from .models import STATUSES
+from .freshness import signals
+from .models import STATUSES, Job
+from .pay import extract_pay
 from .score import SCORER_VERSION
 from .store import Store
 from .config import COMMAND
@@ -130,12 +132,23 @@ def _track_chart(by_track: dict[str, dict[str, int]], width: int = 520) -> str:
 
 # ------------------------------------------------------------- page data
 
+def pay_payload(pay: Any) -> dict[str, Any] | None:
+    """What the page shows of a stated salary: the figures as given and the gross year in euros."""
+    if pay is None:
+        return None
+    return {k: getattr(pay, k) for k in ("currency", "low", "high", "period", "basis", "source",
+                                         "period_inferred", "annual_low_eur", "annual_high_eur")}
+
+
 def collect(store: Store, *, interactive: bool, limit: int = 4000) -> dict[str, Any]:
     """Everything the page needs, as one JSON-serialisable payload."""
     stats = funnel_stats(store)
     rows = store.best_scores(min_score=0, limit=limit, include_closed=True)
+    reopened = store.reopen_counts()
     jobs = []
     for row in rows:
+        posting = Job.from_row(row)
+        pay = extract_pay(posting)
         jobs.append({
             "id": row["id"],
             "company": row["company"],
@@ -157,6 +170,8 @@ def collect(store: Store, *, interactive: bool, limit: int = 4000) -> dict[str, 
             "description": (row["description"] or "")[:DESCRIPTION_CHARS],
             # Read from the whole text: "Italian" is often in the requirements, past the cut.
             "italian": mentions_italian(row["title"], row["description"]),
+            "pay": pay_payload(pay),
+            "fresh": signals(posting, reopened=reopened.get(row["id"], 0)),
         })
     return {
         "generated": now(),

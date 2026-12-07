@@ -7,12 +7,14 @@ import csv
 import json
 from pathlib import Path
 from .. import config
+from ..freshness import signals
 from ..models import STATUSES
+from ..pay import extract_pay
 from ..score import SCORER_VERSION, explain, score_all
 from ..store import Store
 from ..util import (safe_url,
                    spreadsheet_safe)
-from .common import BOLD, RED, colour, emit_json, say, verdict_colour, with_workspace
+from .common import BOLD, RED, YELLOW, colour, emit_json, say, verdict_colour, with_workspace
 
 # Left out of `top --json`: the full text and the raw payload. `show --json` has both.
 _HEAVY = ("description", "raw")
@@ -60,8 +62,11 @@ def cmd_show(args: argparse.Namespace, cfg: config.Config,
     if args.json:
         row = job.to_row()
         row["raw"] = job.raw
+        pay = extract_pay(job)
         emit_json({
             "job": row,
+            "pay": pay.to_dict() if pay else None,
+            "freshness": signals(job, reopened=store.reopen_counts().get(job.id, 0)),
             "scores": [{"track": s.track, "score": s.score, "verdict": s.verdict, "breakdown": s.breakdown}
                        for s in score_all(job, cfg.profile, cfg.tracks)],
             "application": store.application(job.id),
@@ -72,6 +77,21 @@ def cmd_show(args: argparse.Namespace, cfg: config.Config,
     print(job.url)
     if job.closed_at:
         print(colour(f"CLOSED (no longer listed as of {job.closed_at[:10]})", RED))
+    pay = extract_pay(job)
+    if pay:
+        year = ""
+        if not (pay.currency == "EUR" and pay.period == "year") and pay.annual_low_eur:
+            high = f"–{pay.annual_high_eur:,}" if pay.annual_high_eur and pay.annual_high_eur != pay.annual_low_eur else ""
+            year = f"  (≈ €{pay.annual_low_eur:,}{high} a year)"
+        guess = "  period estimated from the figure" if pay.period_inferred else ""
+        print(f"Pay: {pay.label()}{year}{guess}  [{pay.source}]")
+    fresh = signals(job, reopened=store.reopen_counts().get(job.id, 0))
+    if fresh["age_days"] is not None:
+        notes = {"reposted": f"reposted {fresh['reopened']} times", "evergreen": "reads as a talent pool, not a vacancy",
+                 "agency": "an agency, employer not named"}
+        flags = "; ".join(notes[f] for f in fresh["flags"])
+        line = f"Age: {fresh['age_days']} days ({fresh['label']})" + (f" · {flags}" if flags else "")
+        print(colour(line, YELLOW) if fresh["flags"] or fresh["label"] == "old" else line)
     print()
     for score in score_all(job, cfg.profile, cfg.tracks):
         print(explain(score))

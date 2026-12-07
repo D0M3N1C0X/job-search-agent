@@ -220,6 +220,23 @@ unpaid or commission-only terms. Sixteen languages are recognised as
 requirements with no setup, and a language that is only named ("Dutch is a
 plus", "free Dutch lessons") is not one.
 
+### Pay, age and whether a posting is real
+
+Every posting shows the pay it states, when it states one: read from the
+board's own salary field (Ashby, Lever, Adzuna) or from the text, in the
+languages of Europe — "RAL 30-35k", "12 000 – 15 000 zł brutto/mies.",
+"Mindestgehalt € 3.200 brutto monatlich", "45-55 k€ brut annuel". The figure
+is shown as written, in its own currency and period, with the gross year in
+euros beside it so postings in different countries compare. Nothing is
+guessed: a bonus, a learning budget or a funding round is not pay, a salary
+Adzuna predicts is not one the employer stated, and when a posting gives no
+period the page says the period was estimated. "Pay stated" filters the rest out.
+
+Beside it, the facts that decide whether a posting is worth an hour: how many
+days old it is, when it was last seen on the employer's board, whether it left
+the board and came back more than once, whether it is a talent pool rather
+than a vacancy, and whether an agency posts it without naming the employer.
+
 ### Measured, not asserted
 
 `jsa evaluate` scores 130 labelled postings and says how often the verdict
@@ -397,6 +414,9 @@ jsa/
 ├── cli/           The commands, one module per area of work; `--json` where another program reads them
 ├── store.py       SQLite: jobs, scores, applications, event log; versioned migrations
 ├── score.py       Deterministic scoring: one small rule per part, gates, language and seniority detection
+├── pay.py         The pay a posting states: board fields or text, one footing in euros
+├── freshness.py   Age, last seen, reposts, talent pools, agencies
+├── feed.py        The public nightly feed: every catalogue board, one file per country
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx
 ├── packet.py      Per-application submission folder
