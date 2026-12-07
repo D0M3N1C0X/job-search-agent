@@ -25,6 +25,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from ..models import Job, canonical
+from ..pay import LOCAL_CURRENCY, from_adzuna
 from ..util import http_json, log
 from .ats import guess_country, guess_remote
 
@@ -121,6 +122,12 @@ def adzuna_keys(home: Path | None = None) -> tuple[str, str]:
     return app_id, app_key
 
 
+def _adzuna_pay(item: dict[str, Any], market: str) -> dict[str, Any]:
+    currency = LOCAL_CURRENCY.get("GB" if market == "gb" else market.upper(), "")
+    stated = from_adzuna(item, currency) if currency else None
+    return {"pay": stated} if stated else {}
+
+
 def parse_adzuna(data: Any, country: str = "") -> list[Job]:
     jobs: list[Job] = []
     for item in (data or {}).get("results", []) if isinstance(data, dict) else []:
@@ -142,6 +149,7 @@ def parse_adzuna(data: Any, country: str = "") -> list[Job]:
             country=guess_country(location) or ("GB" if country == "gb" else country.upper()),
             remote=guess_remote(location, title, description),
             description=description, posted_at=str(item.get("created") or "")[:10],
+            raw=_adzuna_pay(item, country),
         ))
     return jobs
 

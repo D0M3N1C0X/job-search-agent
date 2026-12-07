@@ -19,6 +19,7 @@ from datetime import date, timedelta
 from typing import Any, Callable
 
 from ..models import Job
+from ..pay import from_ashby, from_lever
 from ..util import FetchError, html_to_text, http_json, http_get, log
 
 PROVIDERS: dict[str, Callable[..., list[Job]]] = {}
@@ -249,6 +250,11 @@ def guess_remote(*fields: Any) -> str:
     return "unknown"
 
 
+def _pay(stated: dict[str, Any] | None) -> dict[str, Any]:
+    """The board's own salary field, kept in `raw` so `pay.extract_pay` prefers it to the text."""
+    return {"pay": stated} if stated else {}
+
+
 def _mk(source: str, company: str, **kw: Any) -> Job:
     location = kw.pop("location", "") or ""
     return Job(
@@ -309,7 +315,8 @@ def parse_lever(data: Any, company: str) -> list[Job]:
             location=cats.get("location", ""),
             description=(body + "\n" + extra).strip(),
             posted_at=str(j.get("createdAt", ""))[:10],
-            raw={"team": cats.get("team"), "commitment": cats.get("commitment")},
+            raw={"team": cats.get("team"), "commitment": cats.get("commitment"),
+                 **_pay(from_lever(j.get("salaryRange")))},
         ))
     return jobs
 
@@ -334,7 +341,8 @@ def parse_ashby(data: Any, company: str) -> list[Job]:
             remote="remote" if j.get("isRemote") else "",
             description=j.get("descriptionPlain") or html_to_text(j.get("descriptionHtml", "")),
             posted_at=str(j.get("publishedAt", ""))[:10],
-            raw={"team": j.get("team"), "employmentType": j.get("employmentType")},
+            raw={"team": j.get("team"), "employmentType": j.get("employmentType"),
+                 **_pay(from_ashby(j.get("compensation")))},
         ))
     return jobs
 

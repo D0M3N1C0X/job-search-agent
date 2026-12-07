@@ -204,15 +204,33 @@ class Store:
         Returns "new" or "seen" so `fetch` can report honest counts.
         """
         row = job.to_row()
-        existing = self.db.execute("SELECT id FROM jobs WHERE id = ?", (job.id,)).fetchone()
+        existing = self.db.execute(
+            "SELECT id, raw, closed_at FROM jobs WHERE id = ?", (job.id,)
+        ).fetchone()
         if existing:
+            # A board's salary field, once read, stays: a later copy of the same
+            # role from a source without one (an alert email) does not erase it.
+            raw = row["raw"]
+            if job.raw.get("pay"):
+                try:
+                    kept = json.loads(existing["raw"] or "{}")
+                except json.JSONDecodeError:
+                    kept = {}
+                raw = json.dumps({**(kept if isinstance(kept, dict) else {}), "pay": job.raw["pay"]},
+                                 ensure_ascii=False)
+            else:
+                raw = existing["raw"]
             self.db.execute(
-                """UPDATE jobs SET last_seen = ?, closed_at = NULL,
+                """UPDATE jobs SET last_seen = ?, closed_at = NULL, raw = ?,
                        description = COALESCE(NULLIF(?, ''), description),
                        url = COALESCE(NULLIF(?, ''), url)
                    WHERE id = ?""",
-                (now(), row["description"], row["url"], job.id),
+                (now(), raw, row["description"], row["url"], job.id),
             )
+            if existing["closed_at"]:
+                # Gone from the board, now back: the same role posted again. How
+                # often that happens is one sign of a posting nobody is hiring for.
+                self.log_event(job.id, "reopened", f"listed again on {job.source}")
             self.db.commit()
             return "seen"
         cols = ", ".join(row)
@@ -246,6 +264,13 @@ class Store:
         else:
             rows = self.db.execute("SELECT * FROM jobs ORDER BY first_seen DESC").fetchall()
         return [Job.from_row(r) for r in rows]
+
+    def reopen_counts(self) -> dict[str, int]:
+        """How many times each posting came back after it had gone from its board."""
+        rows = self.db.execute(
+            "SELECT job_id, COUNT(*) AS n FROM events WHERE kind = 'reopened' GROUP BY job_id"
+        ).fetchall()
+        return {r["job_id"]: r["n"] for r in rows}
 
     def mark_closed(self, jobs: list[Job], source: str) -> int:
         """Flag postings a source stopped listing.

@@ -197,6 +197,8 @@ def render_page(data: dict[str, Any], charts: dict[str, str], *, nonce: str | No
         <input id="q" data-i18n-ph="search" autocomplete="off" aria-label="Search">
       </div>
       <label class="toggle"><input type="checkbox" id="fItalian"><span data-i18n="f_italian">Italian only</span></label>
+      <label class="toggle"><input type="checkbox" id="fPay"><span data-i18n="f_pay">Pay stated</span></label>
+      <label class="toggle"><input type="checkbox" id="fFresh"><span data-i18n="f_fresh">Hide old and talent pools</span></label>
       <select id="fCountry" aria-label="Country">{_options(countries, "Anywhere", "f_countries")}</select>
       <select id="fVerdict" aria-label="Verdict"><option value="" data-i18n="f_verdicts">All verdicts</option><option value="pass">pass</option>
         <option value="review">review</option><option value="reject">reject</option></select>

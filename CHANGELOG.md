@@ -9,6 +9,33 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **Pay, where a posting states it.** Read from the board's own salary field
+  (Ashby with compensation, Lever's `salaryRange`, Adzuna when the figure is
+  not its own prediction) or from the text, in thirteen languages and in
+  euros, złoty, pounds, francs, kronor, koruny, forints and lei: ranges,
+  "from" and "up to", "k", per year, month, week, day or hour, gross or net.
+  A bonus, a budget, revenue or funding is never read as pay, and a figure
+  whose gross year is not a plausible salary is dropped. Shown on the cards,
+  in the table and in `jsa show`, with the gross year in euros (months paid a
+  year counted per country: fourteen in Austria, thirteen in Italy unless the
+  posting says otherwise). A **Pay stated** filter.
+- **Freshness and trust signals** on every posting: its age, when it was last
+  seen on the board, **reposted** when it left the board and came back twice
+  or more, **talent pool** when the title or an explicit sentence says it is
+  not a vacancy, **agency** when an intermediary posts it without naming the
+  employer. A filter hides old postings and talent pools. The database now
+  records a `reopened` event when a closed posting is listed again.
+- **The public nightly feed** (`tools/build_feed.py`, `.github/workflows/feed.yml`):
+  every catalogue board read once a night, one gzip file per European country
+  plus one for remote roles, with pay and freshness on each posting, the state
+  of every board in `sources.json`, and ECB reference rates. A board that fails
+  keeps its postings for three days with the date they were last seen; a night
+  when fewer than 60% of boards answer publishes nothing. Published to the
+  `feed` branch; on a pull request the same run reads every board and reports
+  without publishing. It is what the coming web app scores in the browser.
+- The demo shows pay and ages: about half its postings state pay in the
+  local style, and their dates are relative to today.
+
 - **`--json` on `jsa top`, `jsa show` and `jsa stats`**: data on stdout and
   nothing else, so `jsa top --json | jq` works; messages such as "nothing
   above the threshold" go to stderr in that mode.

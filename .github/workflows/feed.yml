@@ -1,0 +1,74 @@
+name: Feed
+
+# The public feed the web app scores in the browser: every catalogue board,
+# read once a night, published as static files on the `feed` branch (served
+# by raw.githubusercontent.com, which allows any page to read it).
+#
+# On a pull request it reads every board and reports, but publishes nothing:
+# that run is the live check of a change to the sources, pay or freshness.
+# A night when too many boards fail publishes nothing either, and yesterday's
+# feed stays up.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "jsa/feed.py"
+      - "jsa/pay.py"
+      - "jsa/freshness.py"
+      - "jsa/sources/**"
+      - "catalogue/companies.json"
+      - "tools/build_feed.py"
+      - ".github/workflows/feed.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feed-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write   # only the publish step uses it, and only outside pull requests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Last night's feed
+        run: |
+          if git ls-remote --exit-code --heads origin feed >/dev/null 2>&1; then
+            git fetch --depth=1 origin feed
+            git worktree add --detach previous FETCH_HEAD
+          else
+            echo "no feed branch yet: first night"
+          fi
+      - name: Read every board
+        run: |
+          args="--out out --report $GITHUB_STEP_SUMMARY"
+          if [ -d previous ]; then args="$args --previous previous"; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then args="$args --sample-pay 80"; fi
+          python tools/build_feed.py $args
+      - name: Publish to the feed branch
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          cat > README.md <<'MD'
+          # job-search-agent feed
+
+          Built each night by `.github/workflows/feed.yml` from the employer catalogue.
+          `index.json` lists the files, `sources.json` the state of every board. One commit, replaced nightly.
+          MD
+          git init -q -b feed
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Feed for $(date -u +%F)"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" feed
