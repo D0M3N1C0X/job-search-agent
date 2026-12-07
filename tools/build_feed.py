@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, help="read only the first N boards of the catalogue")
     parser.add_argument("--boards", help="comma-separated provider/handle pairs to read instead")
     parser.add_argument("--report", type=Path, help="append a Markdown report here (the workflow's step summary)")
+    parser.add_argument("--sample-pay", type=int, default=0, metavar="N",
+                        help="print N postings with the pay read from them, to check the reading by eye")
     args = parser.parse_args(argv)
 
     boards = load_catalogue()
@@ -50,9 +52,37 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for line in summary(index):
         print(line)
+    sources = json.loads((args.out / "sources.json").read_text(encoding="utf-8"))
     if args.report:
-        write_report(args.report, index, json.loads((args.out / "sources.json").read_text(encoding="utf-8")))
+        write_report(args.report, index, sources)
+    for board in sources["boards"]:
+        if board["state"] != "ok":
+            print(f"  {board['state']:<5} {board['board']}  {board['error'][:140]}")
+    for code, info in sorted(index["countries"].items(), key=lambda kv: -kv[1]["jobs"]):
+        print(f"  {code:<6} {info['jobs']:>6} postings  {info['with_pay']:>5} with pay  {info['bytes'] // 1024:>6} KB")
+    if args.sample_pay:
+        print_pay_sample(args.out, index, args.sample_pay)
     return 0
+
+
+def print_pay_sample(out: Path, index: dict, count: int) -> None:
+    """A seeded sample of what was read as pay, with the words it was read from."""
+    import random
+
+    from jsa.feed import read_json_gz
+
+    found = []
+    for info in index["countries"].values():
+        for posting in (read_json_gz(out / info["file"]) or {}).get("jobs", []):
+            if posting.get("pay"):
+                found.append(posting)
+    random.Random(7).shuffle(found)
+    print(f"\npay sample: {min(count, len(found))} of {len(found)}")
+    for posting in found[:count]:
+        pay = posting["pay"]
+        print(f"- [{posting['country'] or '--'}] {pay['currency']} {pay['low']}–{pay['high']} / {pay['period']}"
+              f"{' (period guessed)' if pay['period_inferred'] else ''} = €{pay['annual_low_eur']}–{pay['annual_high_eur']}"
+              f" [{pay['source']}] « {pay['snippet'][:150]} »")
 
 
 def write_report(path: Path, index: dict, sources: dict) -> None:

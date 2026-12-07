@@ -52,6 +52,7 @@ jobs:
         run: |
           args="--out out --report $GITHUB_STEP_SUMMARY"
           if [ -d previous ]; then args="$args --previous previous"; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then args="$args --sample-pay 80"; fi
           python tools/build_feed.py $args
       - name: Publish to the feed branch
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
