@@ -147,6 +147,23 @@ class GeneratedTracks(unittest.TestCase):
         self.assertIn("arbeitsrecht", score.breakdown["skills"]["must_have"])
 
 
+class Benchmark(unittest.TestCase):
+    def test_the_benchmark_reads_and_runs(self):
+        import importlib.util
+        import json as json_module
+
+        spec = importlib.util.spec_from_file_location("bench", Path("tools/bench_occupations.py"))
+        bench = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bench)
+        cases = json_module.loads(bench.BENCHMARK.read_text(encoding="utf-8"))
+        self.assertEqual(len(cases["profiles"]), 5)
+        result = bench.run(esco(), cases)
+        self.assertEqual(len(result["titles"]), len(cases["titles"]))
+        right = {t["title"] for t in result["titles"] if t["right"]}
+        self.assertIn("Personalreferent (m/w/d)", right)
+        self.assertTrue(all(len(c["isco"][0]) == 4 for c in cases["titles"] + cases["profiles"]))
+
+
 class Command(CliCase):
     def setUp(self):
         super().setUp()

@@ -32,3 +32,16 @@ the next figures are published. A held-out set that has been tuned on is just mo
   these cases, not how often the scorer is right on a real week of postings.
 - For that, `jsa evaluate --mine` compares the scorer with your own decisions: what you prepared or sent against
   what you pressed skip on.
+
+# Occupations
+
+`occupations.json` is the benchmark for the occupation matcher (`jsa occupations`, `jsa/esco.py`), written on
+8 December 2026 before the real ESCO data had been read, so nothing in the matcher was fitted to it:
+
+- **44 job titles** in seven languages, each labelled with the ISCO-08 unit groups a person who knows the job
+  would accept ("Buchhalter" is 2411, 3313 or 4311). Right means the occupation named for the title is in one.
+- **5 synthetic CVs** in five sectors and countries: a Spanish nurse looking at Germany, a Polish Java developer,
+  an Italian accountant, a Dutch warehouse team leader, a French digital marketer. Right means an accepted group
+  is among the first three occupations suggested.
+
+`python3 tools/bench_occupations.py` prints both figures, per language, and every miss.

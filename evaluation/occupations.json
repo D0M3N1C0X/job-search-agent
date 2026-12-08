@@ -1,0 +1,126 @@
+{
+  "_comment": "Benchmark for the occupation matcher (jsa/esco.py), written on 8 December 2026 before the real ESCO data was read, and labelled by hand: the ISCO-08 unit groups a person who knows the job would accept. Synthetic profiles of five people in five sectors and countries; none is a real person. `python3 tools/bench_occupations.py` scores it.",
+  "titles": [
+    {"title": "Personalreferent (m/w/d)", "lang": "de", "isco": ["2423"]},
+    {"title": "Addetta alle risorse umane", "lang": "it", "isco": ["2423", "4416"]},
+    {"title": "Specjalista ds. kadr i płac", "lang": "pl", "isco": ["4416", "2423", "4313"]},
+    {"title": "HR Advisor", "lang": "en", "isco": ["2423"]},
+    {"title": "Recruiter", "lang": "en", "isco": ["2423"]},
+    {"title": "Talent Acquisition Specialist", "lang": "en", "isco": ["2423"]},
+    {"title": "Payroll Specialist", "lang": "en", "isco": ["4313", "2423", "3313"]},
+    {"title": "Software Engineer", "lang": "en", "isco": ["2512"]},
+    {"title": "Senior Backend Developer (Java)", "lang": "en", "isco": ["2512", "2514"]},
+    {"title": "Programista Python", "lang": "pl", "isco": ["2512", "2514"]},
+    {"title": "Softwareentwickler (m/w/d)", "lang": "de", "isco": ["2512", "2514"]},
+    {"title": "Développeur Full Stack H/F", "lang": "fr", "isco": ["2512", "2513", "2514"]},
+    {"title": "Data Analyst", "lang": "en", "isco": ["2511", "2120", "2519", "2529"]},
+    {"title": "Data Scientist", "lang": "en", "isco": ["2511", "2120", "2519"]},
+    {"title": "Buchhalter (m/w/d)", "lang": "de", "isco": ["2411", "3313", "4311"]},
+    {"title": "Contabile", "lang": "it", "isco": ["2411", "3313", "4311"]},
+    {"title": "Księgowa", "lang": "pl", "isco": ["2411", "3313", "4311"]},
+    {"title": "Comptable H/F", "lang": "fr", "isco": ["2411", "3313", "4311"]},
+    {"title": "Financial Controller", "lang": "en", "isco": ["2411", "1211"]},
+    {"title": "Tax Advisor", "lang": "en", "isco": ["2411"]},
+    {"title": "Registered Nurse", "lang": "en", "isco": ["2221", "3221"]},
+    {"title": "Enfermera", "lang": "es", "isco": ["2221", "3221"]},
+    {"title": "Gesundheits- und Krankenpfleger (m/w/d)", "lang": "de", "isco": ["2221", "3221"]},
+    {"title": "Infirmier diplômé d'État", "lang": "fr", "isco": ["2221", "3221"]},
+    {"title": "Pielęgniarka", "lang": "pl", "isco": ["2221", "3221"]},
+    {"title": "Warehouse Operative", "lang": "en", "isco": ["9333", "4321"]},
+    {"title": "Magazijnmedewerker", "lang": "nl", "isco": ["9333", "4321"]},
+    {"title": "Lagerist (m/w/d)", "lang": "de", "isco": ["9333", "4321"]},
+    {"title": "Logistics Coordinator", "lang": "en", "isco": ["4323", "3331", "1324", "4321"]},
+    {"title": "Supply Chain Planner", "lang": "en", "isco": ["1324", "2421", "4323", "3331"]},
+    {"title": "Marketing Manager", "lang": "en", "isco": ["1221", "2431"]},
+    {"title": "Chargé de marketing digital", "lang": "fr", "isco": ["2431"]},
+    {"title": "Social Media Manager", "lang": "en", "isco": ["2432", "2431"]},
+    {"title": "Content Marketing Specialist", "lang": "en", "isco": ["2431", "2641", "2432"]},
+    {"title": "Account Executive", "lang": "en", "isco": ["3322", "2433", "3324", "1221"]},
+    {"title": "Customer Success Manager", "lang": "en", "isco": ["2433", "3322", "1221", "2431", "4222"]},
+    {"title": "Customer Service Representative", "lang": "en", "isco": ["4222", "5244", "4229"]},
+    {"title": "Kundenberater (m/w/d)", "lang": "de", "isco": ["4222", "3322", "5244", "4229"]},
+    {"title": "Electrician", "lang": "en", "isco": ["7411"]},
+    {"title": "Chef de partie", "lang": "fr", "isco": ["3434", "5120"]},
+    {"title": "Project Manager", "lang": "en", "isco": ["1219", "2421", "1213", "1223", "1330"]},
+    {"title": "Product Manager", "lang": "en", "isco": ["1219", "2421", "1223", "2431", "2149"]},
+    {"title": "UX Designer", "lang": "en", "isco": ["2166", "2513"]},
+    {"title": "Store Manager", "lang": "en", "isco": ["1420", "5222"]}
+  ],
+  "profiles": [
+    {
+      "id": "nurse-es-de",
+      "isco": ["2221", "3221"],
+      "profile": {
+        "identity": {"headline": "Enfermera | Registered Nurse"},
+        "languages": [{"code": "es", "level": "native"}, {"code": "en", "level": "B2"}, {"code": "de", "level": "B1"}],
+        "preferences": {"countries_allowed": ["ES", "DE", "AT"]},
+        "skill_groups": {"clinical": {"items": ["Patient care", "Wound care", "Medication administration",
+                                                "Intensive care", "Infection control"]}},
+        "experience": [
+          {"title": "Enfermera de UCI", "bullets": [{"text": "Cared for up to four intensive care patients per shift."}]},
+          {"title": "Enfermera", "bullets": [{"text": "Administered medication and documented care plans."}]}
+        ]
+      }
+    },
+    {
+      "id": "developer-pl",
+      "isco": ["2512", "2513", "2514"],
+      "profile": {
+        "identity": {"headline": "Java Developer"},
+        "languages": [{"code": "pl", "level": "native"}, {"code": "en", "level": "C1"}],
+        "preferences": {"countries_allowed": ["PL", "DE", "NL"]},
+        "skill_groups": {"tech": {"items": ["Java", "Spring Boot", "SQL", "Docker", "Kubernetes", "Git",
+                                            "REST APIs", "Unit testing"]}},
+        "experience": [
+          {"title": "Programista Java", "bullets": [{"text": "Built payment services in Java and Spring Boot."}]},
+          {"title": "Junior Software Engineer", "bullets": [{"text": "Wrote unit tests and fixed defects."}]}
+        ]
+      }
+    },
+    {
+      "id": "accountant-it",
+      "isco": ["2411", "3313", "4311"],
+      "profile": {
+        "identity": {"headline": "Contabile"},
+        "languages": [{"code": "it", "level": "native"}, {"code": "en", "level": "B2"}],
+        "preferences": {"countries_allowed": ["IT", "CH"]},
+        "skill_groups": {"core": {"items": ["Contabilità generale", "Bilancio", "IVA", "Excel", "SAP",
+                                            "Riconciliazioni bancarie"]}},
+        "experience": [
+          {"title": "Impiegata amministrativa contabile", "bullets": [{"text": "Tenuta della contabilità generale e chiusure mensili."}]},
+          {"title": "Contabile", "bullets": [{"text": "Registrazione fatture e liquidazioni IVA."}]}
+        ]
+      }
+    },
+    {
+      "id": "logistics-nl",
+      "isco": ["4321", "4323", "1324", "3341", "9333", "3331"],
+      "profile": {
+        "identity": {"headline": "Warehouse Team Leader"},
+        "languages": [{"code": "nl", "level": "native"}, {"code": "en", "level": "B2"}],
+        "preferences": {"countries_allowed": ["NL", "BE"]},
+        "skill_groups": {"ops": {"items": ["Inventory management", "Warehouse management system", "Forklift",
+                                           "SAP", "Shift planning", "Health and safety"]}},
+        "experience": [
+          {"title": "Teamleider magazijn", "bullets": [{"text": "Led a shift of twelve order pickers."}]},
+          {"title": "Logistics Coordinator", "bullets": [{"text": "Planned inbound deliveries and stock counts."}]}
+        ]
+      }
+    },
+    {
+      "id": "marketing-fr",
+      "isco": ["2431", "2432", "1221"],
+      "profile": {
+        "identity": {"headline": "Chargée de marketing digital"},
+        "languages": [{"code": "fr", "level": "native"}, {"code": "en", "level": "C1"}],
+        "preferences": {"countries_allowed": ["FR", "BE", "LU"]},
+        "skill_groups": {"marketing": {"items": ["SEO", "Google Ads", "Content marketing", "Social media",
+                                                 "Email marketing", "Google Analytics"]}},
+        "experience": [
+          {"title": "Chargée de marketing digital", "bullets": [{"text": "Ran paid search and social campaigns."}]},
+          {"title": "Marketing Assistant", "bullets": [{"text": "Wrote newsletters and blog posts."}]}
+        ]
+      }
+    }
+  ]
+}
