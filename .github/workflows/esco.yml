@@ -1,0 +1,57 @@
+name: ESCO
+
+# The EU classification of occupations and skills, read from the European
+# Commission's web service into one dump on the `esco` branch. The matcher's
+# own files (jsa/data/esco/) are packed from that dump offline, with
+# `python3 tools/build_esco.py pack`, and committed like any other change.
+#
+# ESCO is revised about once a year: run this by hand when it is. A change to
+# the crawler runs it on its pull request too, which is its live check.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "jsa/esco_build.py"
+      - "tools/build_esco.py"
+      - ".github/workflows/esco.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esco
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write   # only to replace the one commit on the `esco` branch
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Read the web service
+        run: python tools/build_esco.py crawl --out out/esco-dump.json.gz --report "$GITHUB_STEP_SUMMARY"
+      - name: Pack it, to check the dump packs
+        run: python tools/build_esco.py pack --dump out/esco-dump.json.gz --out packed
+      - name: Publish the dump to the esco branch
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          cat > README.md <<'MD'
+          # ESCO dump
+
+          Read from the ESCO web service by `.github/workflows/esco.yml`; packed into `jsa/data/esco/` with
+          `python3 tools/build_esco.py pack`. This service uses the ESCO classification of the European Commission.
+          MD
+          git init -q -b esco
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "ESCO dump of $(date -u +%F)"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" esco
