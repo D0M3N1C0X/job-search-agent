@@ -9,7 +9,7 @@ from pathlib import Path
 from .. import config
 from ..feedback import Feedback
 from ..freshness import signals
-from ..models import STATUSES
+from ..models import CLOSED_STATUSES, STATUSES
 from ..pay import extract_pay
 from ..score import SCORER_VERSION, explain, score_all
 from ..store import Store
@@ -183,11 +183,23 @@ def cmd_dashboard(args: argparse.Namespace, cfg: config.Config,
 @with_workspace
 def cmd_export(args: argparse.Namespace, cfg: config.Config,
                store: Store) -> int:
-    rows = store.applications()
+    history = store.application_history()
+    rows = []
+    for row in store.applications():
+        h = history.get(row["job_id"], {})
+        # Where the application got to and how it ended, the two columns a funnel needs. An application
+        # tracked before status events existed falls back to its current status.
+        stage = h.get("furthest_stage") or (row["status"] if row["status"] not in CLOSED_STATUSES else None)
+        outcome = row["status"] if row["status"] in CLOSED_STATUSES else "open"
+        rows.append({**row, "furthest_stage": stage or "", "outcome": outcome,
+                     "first_reply_at": h.get("first_reply_at") or ""})
     out = Path(args.out or (cfg.output_dir / "applications.csv"))
     out.parent.mkdir(parents=True, exist_ok=True)
+    # The first eleven columns are the ones this file always had; the rest are for the funnel check at
+    # d0m3n1c0x.github.io/recruiting-funnel-analytics/tool/job-search.html, which reads the file in the browser.
     fields = ["company", "title", "location", "track", "status", "channel",
-              "created_at", "submitted_at", "last_update", "url", "notes"]
+              "created_at", "submitted_at", "last_update", "url", "notes",
+              "furthest_stage", "outcome", "first_reply_at", "source", "country"]
     # Titles, companies and notes come from feeds and people; a cell starting
     # with = + - or @ is a formula to a spreadsheet, and the URL may predate
     # the check in Job. The file is for reading, so it gets neither.

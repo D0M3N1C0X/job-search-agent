@@ -9,6 +9,14 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **`jsa export` says where each application got to.** Five columns join the
+  eleven it always had: `furthest_stage` (from the status history, so a
+  rejection after the interview no longer reads like one after the CV),
+  `outcome` (open, offer, rejected, withdrawn, ghosted), `first_reply_at` (the
+  employer's first move past "submitted"), `source` and `country`. The file
+  loads as it is into the job-search funnel check of
+  [recruiting-funnel-analytics](https://d0m3n1c0x.github.io/recruiting-funnel-analytics/tool/job-search.html),
+  which reads it in the browser.
 - **The web app: live postings for any CV, in the browser, with nothing to
   install** (`docs/app/`, at https://d0m3n1c0x.github.io/job-search-agent/app/).
   Drop a CV (PDF, Word or text) or type a job title; the page shows what it
