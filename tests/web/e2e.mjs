@@ -10,8 +10,10 @@
 //   - any request goes to another address, uses anything but GET, or carries a word of the CV;
 //   - the worker lets a script send anything out (it must refuse other addresses, POST and bodies);
 //   - what the page keeps on the device holds anything of the CV;
-//   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone;
-//   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus.
+//   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone, in the light or the dark theme: in the
+//     app, on the home page and on a country guide;
+//   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus;
+//   - the summary of the results or the action bar under them does not do what it says.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -140,6 +142,24 @@ await page.waitForSelector('dialog#detail:not([open])', {state: 'attached'});
 check(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('open')),
   'focus did not return to the job after closing the dialog');
 
+// The summary counts what the list holds; the action bar does what the controls above it do.
+const summary = await page.$eval('#results-count .sum-n', (e) => e.textContent);
+check(!(await page.$eval('#summary', (e) => e.hidden)) && /^\d/.test(summary), `no number in the summary: "${summary}"`);
+await page.click('#dock-saved');
+check(await page.$eval('#dock-saved', (e) => e.getAttribute('aria-pressed')) === 'true', 'Saved did not show as pressed');
+check(await page.$eval('#f-saved', (e) => e.checked), 'Saved did not tick "saved only" in the filters');
+check(await page.$$eval('#jobs li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
+  'with nothing saved, "saved only" still lists jobs');
+await page.click('#dock-saved');
+check(await page.$$eval('#jobs li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
+await page.$eval('#filters', (e) => { e.open = false; });
+await page.click('#dock-filters');
+check(await page.$eval('#filters', (e) => e.open && document.activeElement === e.querySelector('summary')),
+  'Filters did not open the filters and move focus to them');
+const download = page.waitForEvent('download');
+await page.click('#dock-export');
+check((await download).suggestedFilename().endsWith('.csv'), 'Export did not download a CSV');
+
 // The worker refuses to send anything anywhere, whatever a script inside it tries.
 const [worker] = page.workers();
 check(Boolean(worker), 'no worker found');
@@ -173,28 +193,58 @@ await page.waitForSelector('#jobs li', {timeout: 120000});
 check(errors.length === 0, `errors in the page: ${errors.slice(0, 3).join(' | ')}`);
 await desktop.close();
 
-// ------------------------------------------------------------------ on a phone
-const phone = await browser.newContext({...devices['iPhone 13'], locale: 'it-IT'});
-const mobile = await phone.newPage();
-await mobile.goto(`${ORIGIN}/app/`);
-check(await mobile.evaluate(() => document.documentElement.lang) === 'it', 'an Italian browser did not get the Italian page');
-const sideways = async (where) => {
-  const wide = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  check(wide <= 1, `the page scrolls sideways on a phone (${where}): ${wide}px`);
-};
-await sideways('start');
-await axe(mobile, 'start, phone');
-await mobile.fill('#title-input', 'Recruiter');
-await mobile.click('#title-form button[type=submit]');
-await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
-await sideways('review');
-await mobile.check('#country-list input[value="IT"]');
-await mobile.click('#review-form button[type=submit]');
-await mobile.waitForSelector('#jobs li', {timeout: 120000});
-await mobile.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
-await sideways('results');
-await axe(mobile, 'results, phone');
-await phone.close();
+// ------------------------------------------------------------------ by a job title, light and dark
+// No CV this time: a title, then the results. On an Italian phone in both themes, and on a desktop in the dark.
+async function byTitle(options, where) {
+  const context = await browser.newContext({...options, locale: 'it-IT'});
+  const mobile = await context.newPage();
+  const seen = [];
+  mobile.on('pageerror', (e) => seen.push(String(e)));
+  await mobile.goto(`${ORIGIN}/app/`);
+  check(await mobile.evaluate(() => document.documentElement.lang) === 'it', 'an Italian browser did not get the Italian page');
+  const sideways = async (view) => {
+    const wide = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(wide <= 1, `the page scrolls sideways (${view}, ${where}): ${wide}px`);
+  };
+  await sideways('start');
+  await axe(mobile, `start, ${where}`);
+  await mobile.fill('#title-input', 'Recruiter');
+  await mobile.click('#title-form button[type=submit]');
+  await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+  await sideways('review');
+  await axe(mobile, `review, ${where}`);
+  await mobile.check('#country-list input[value="IT"]');
+  await mobile.click('#review-form button[type=submit]');
+  await mobile.waitForSelector('#jobs li', {timeout: 120000});
+  await mobile.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+  await sideways('results');
+  await axe(mobile, `results, ${where}`);
+  await mobile.locator('#jobs .open').first().click();
+  await mobile.waitForSelector('dialog#detail[open]');
+  await axe(mobile, `job dialog, ${where}`);
+  check(seen.length === 0, `errors in the page (${where}): ${seen.slice(0, 3).join(' | ')}`);
+  await context.close();
+}
+await byTitle({...devices['iPhone 13']}, 'phone');
+await byTitle({...devices['iPhone 13'], colorScheme: 'dark'}, 'phone, dark');
+await byTitle({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark');
+
+// ------------------------------------------------------------------ the home page and a guide, light and dark
+for (const colorScheme of ['light', 'dark']) {
+  for (const [where, options] of [['desktop', {viewport: {width: 1280, height: 900}}], ['phone', devices['iPhone 13']]]) {
+    const context = await browser.newContext({...options, colorScheme});
+    const site = await context.newPage();
+    for (const path of ['/', '/index.en.html', '/paesi/germania.html']) {
+      await site.goto(`${ORIGIN}${path}`);
+      await axe(site, `${path}, ${where}, ${colorScheme}`);
+      if (where === 'phone') {
+        const wide = await site.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        check(wide <= 1, `${path} scrolls sideways on a phone (${colorScheme}): ${wide}px`);
+      }
+    }
+    await context.close();
+  }
+}
 
 await browser.close();
 server.close();
@@ -205,4 +255,4 @@ if (problems.length) {
   console.error(problems.map((p) => `✗ ${p}`).join('\n'));
   process.exit(1);
 }
-console.log('✓ web app: first results in time, nothing left the site, accessible on desktop and phone');
+console.log('✓ web app: first results in time, nothing left the site, accessible on desktop and phone, light and dark');
