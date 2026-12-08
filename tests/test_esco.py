@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 from jsa import cli, config
-from jsa.esco import Esco, search_languages, suggest, title_key, track_for
+from jsa.esco import Esco, search_languages, split_label, suggest, title_key, track_for
 from jsa.models import Job
 from jsa.score import score_job
 from tests.esco_fixture import packed
@@ -18,7 +18,7 @@ from tests.test_cli import CliCase
 
 
 def esco(languages=None):
-    loaded = Esco.load(languages, packed())
+    loaded = Esco.load(languages, packed(), market=packed() / "market_titles.json")
     assert loaded is not None
     return loaded
 
@@ -38,7 +38,7 @@ class Loading(unittest.TestCase):
         self.assertEqual(e.find("http://data.europa.eu/esco/occupation/hr-officer"), hr)
         self.assertEqual(e.name(hr), "human resources officer")
         self.assertEqual(e.name(hr, "de"), "Personalreferent")
-        self.assertIn("Personalreferentin", e.labels(hr, ["de"]))
+        self.assertIn("personalreferentin", e.labels(hr, ["de"]))
         self.assertEqual(e.group_name("2423"), "Personnel and careers professionals")
         self.assertIsNone(e.find("0000.0"))
 
@@ -62,8 +62,44 @@ class Titles(unittest.TestCase):
         self.assertEqual(esco().classify(""), [])
 
     def test_confidence_is_the_share_of_the_title_covered(self):
-        match = esco().classify("Senior Data Analyst")[0]
+        match = esco().classify("Data Analyst Benelux")[0]
         self.assertEqual((match.label, match.confidence), ("data analyst", 0.67))
+        self.assertEqual(esco().classify("Senior Data Analyst")[0].confidence, 1.0)   # seniority is not the job
+
+    def test_without_a_name_only_a_guess_from_its_rare_words(self):
+        self.assertEqual(esco().classify("Recruitment Wizard"), [])
+        match = esco().guess("Recruitment Wizard")[0]
+        self.assertEqual((match.occupation, match.exact, match.confidence), (esco().find("2423.6"), False, 0.25))
+        self.assertEqual(esco().guess("Wizard of Light Bulb Moments"), [])
+
+    def test_a_lone_word_many_occupations_share_names_none(self):
+        with mock.patch("jsa.esco.GENERIC_TITLE_WORD", 1):   # in the fixture every word is shared by few
+            e = esco()
+            self.assertEqual(e.classify("Accountant"), [])
+            self.assertEqual(e.classify("Chartered Accountant")[0].occupation, e.find("2411.1"))
+            nurse = e.classify("Nurse")[0]                    # a market title still counts alone
+            self.assertEqual((nurse.occupation, nurse.market), (e.find("2221.1"), True))
+
+    def test_a_market_title_comes_before_an_esco_name_of_the_same_length(self):
+        e = esco()
+        found = e.classify("Personnel Assistant")      # and instead of ESCO's own reading of that title
+        self.assertEqual([(m.occupation, m.market) for m in found], [(e.find("2423.3"), True)])
+        self.assertEqual(e.classify("HR Advisor")[0].occupation, e.find("2423.3"))
+        self.assertEqual(e.classify("HR Referentin")[0].occupation, e.find("2423.3"))
+        self.assertEqual(esco(["en"]).classify("HR Referentin"), [])      # only in the languages loaded
+        without = Esco.load(directory=packed(), market=None)
+        self.assertEqual(without.classify("HR Referentin"), [])
+
+    def test_gendered_names_with_a_slash(self):
+        self.assertEqual(split_label("tecnico/tecnica alimentare"), ["tecnico alimentare", "tecnica alimentare"])
+        self.assertEqual(split_label("dog/cat kennel supervisor"), ["dog kennel supervisor", "cat kennel supervisor"])
+        self.assertEqual(split_label("cnc setter/operator"), ["cnc setter", "cnc operator"])
+        self.assertEqual(split_label("Dozent/in für Chemie"), ["Dozent für Chemie", "Dozentin für Chemie"])
+        self.assertEqual(split_label("redactor/a de revista"), ["redactor de revista", "redactora de revista"])
+        self.assertEqual(split_label("Import-/Exportmanager"), ["Exportmanager"])
+        self.assertEqual(split_label("addetto alle vendite/addetta alle vendite"),
+                         ["addetto alle vendite", "addetta alle vendite"])
+        self.assertEqual(split_label("listonoša (m/f)"), ["listonoša"])
 
     def test_title_key(self):
         self.assertEqual(title_key("Buchhalter (m/w/d) – Vollzeit"), "buchhalter vollzeit")
@@ -147,6 +183,34 @@ class GeneratedTracks(unittest.TestCase):
         self.assertIn("arbeitsrecht", score.breakdown["skills"]["must_have"])
 
 
+class CommittedData(unittest.TestCase):
+    """The packed ESCO in jsa/data/esco is read by this version of the matcher, and the market list fits it."""
+
+    def setUp(self):
+        from jsa import esco as esco_module
+        from jsa.feed import read_json_gz
+
+        self.module = esco_module
+        self.index = json.loads((esco_module.DATA_DIR / "index.json").read_text(encoding="utf-8"))
+        self.codes = {row[1] for row in read_json_gz(esco_module.DATA_DIR / "core.json.gz")["occupations"]}
+
+    def test_the_packed_keys_are_what_the_code_makes_today(self):
+        from jsa import esco_build
+
+        self.assertEqual((self.index["pack"], self.index["title_keys"]),
+                         (esco_build.PACK_VERSION, self.module.TITLE_KEYS))
+        self.assertGreater(len(self.index["sample"]), 50)
+        for name, keys in self.index["sample"].items():
+            made = [title_key(part) for part in split_label(name.split(":", 1)[1])]
+            made = list(dict.fromkeys(k for k in made if len(k) >= 3 and len(k.split()) <= self.module.TITLE_MAX_WORDS))
+            self.assertEqual(made, keys, f"{name}: pack again with tools/build_esco.py and bump TITLE_KEYS")
+
+    def test_every_market_title_names_an_occupation_that_exists(self):
+        market = json.loads(self.module.MARKET_FILE.read_text(encoding="utf-8"))["titles"]
+        self.assertEqual([code for code in market if code not in self.codes], [])
+        self.assertGreater(sum(len(t) for langs in market.values() for t in langs.values()), 500)
+
+
 class Benchmark(unittest.TestCase):
     def test_the_benchmark_reads_and_runs(self):
         import importlib.util
@@ -157,11 +221,15 @@ class Benchmark(unittest.TestCase):
         spec.loader.exec_module(bench)
         cases = json_module.loads(bench.BENCHMARK.read_text(encoding="utf-8"))
         self.assertEqual(len(cases["profiles"]), 5)
-        result = bench.run(esco(), cases)
+        result = bench.run(esco, cases)
         self.assertEqual(len(result["titles"]), len(cases["titles"]))
         right = {t["title"] for t in result["titles"] if t["right"]}
         self.assertIn("Personalreferent (m/w/d)", right)
-        self.assertTrue(all(len(c["isco"][0]) == 4 for c in cases["titles"] + cases["profiles"]))
+        for path in bench.SETS.values():      # both sets: labels are ISCO unit groups, no title in both
+            labelled = json_module.loads(path.read_text(encoding="utf-8"))
+            self.assertTrue(all(len(code) == 4 for c in labelled["titles"] + labelled["profiles"] for code in c["isco"]))
+        dev, holdout = (json_module.loads(bench.SETS[k].read_text(encoding="utf-8"))["titles"] for k in ("dev", "holdout"))
+        self.assertFalse({t["title"] for t in dev} & {t["title"] for t in holdout})
 
 
 class Command(CliCase):

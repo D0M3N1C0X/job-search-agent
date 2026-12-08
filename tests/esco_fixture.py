@@ -7,6 +7,7 @@ of the real ~3,000), so only "work in teams" is.
 """
 
 import atexit
+import json
 import shutil
 import tempfile
 from pathlib import Path
@@ -79,6 +80,10 @@ OCCUPATIONS = {
     "team-player": ("9999.1", ISCO + "9999", {"en": ["general worker"]}, ["teamwork"], []),
 }
 
+# A market list of the fixture's own: tests do not depend on the real jsa/data/market_titles.json.
+MARKET = {"2423.3": {"en": ["hr advisor", "personnel assistant"], "de": ["hr referentin"]},
+          "2221.1": {"en": ["nurse"]}, "0000.0": {"en": ["no such occupation"]}}
+
 GROUPS = {
     "1": "Managers", "12": "Administrative and commercial managers", "121": "Business services managers",
     "1212": "Human resource managers", "2": "Professionals", "22": "Health professionals",
@@ -114,5 +119,6 @@ def packed() -> Path:
         folder = Path(tempfile.mkdtemp(prefix="jsa-esco-"))
         atexit.register(shutil.rmtree, folder, True)
         esco_build.pack(dump(), folder, ["en", "de", "it", "pl"])
+        (folder / "market_titles.json").write_text(json.dumps({"titles": MARKET}), encoding="utf-8")
         _PACKED = folder
     return _PACKED

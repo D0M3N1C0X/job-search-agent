@@ -35,13 +35,30 @@ the next figures are published. A held-out set that has been tuned on is just mo
 
 # Occupations
 
-`occupations.json` is the benchmark for the occupation matcher (`jsa occupations`, `jsa/esco.py`), written on
-8 December 2026 before the real ESCO data had been read, so nothing in the matcher was fitted to it:
+Two hand-labelled sets for the occupation matcher (`jsa occupations`, `jsa/esco.py`). Each title is labelled
+with the ISCO-08 unit groups a person who knows the job would accept ("Buchhalter" is 2411, 3313 or 4311);
+right means the occupation named for the title is in one. Each CV is synthetic; right means an accepted group
+is among the first three occupations suggested.
 
-- **44 job titles** in seven languages, each labelled with the ISCO-08 unit groups a person who knows the job
-  would accept ("Buchhalter" is 2411, 3313 or 4311). Right means the occupation named for the title is in one.
-- **5 synthetic CVs** in five sectors and countries: a Spanish nurse looking at Germany, a Polish Java developer,
-  an Italian accountant, a Dutch warehouse team leader, a French digital marketer. Right means an accepted group
-  is among the first three occupations suggested.
+- **`occupations.json`**: 44 titles in seven languages and 5 CVs, written on 8 December 2026 before the real
+  ESCO data had been read. Its first, blind run on ESCO v1.2.0: **25 of 44 titles right, 4 of 5 CVs**. The
+  matcher was then fixed on its misses (market titles, letters, gendered names, generic words), so it is now
+  development data: 43 of 44 and 5 of 5 say only that the fixes do what they were written for. One label was
+  corrected (see the file's comment).
+- **`occupations-holdout.json`**: 61 titles in thirteen languages, none in the first set, and 5 more CVs,
+  written after the blind run and before any fix, and kept out of the market list. Its one measurement, with
+  each case read in the languages a person would load:
 
-`python3 tools/bench_occupations.py` prints both figures, per language, and every miss.
+  | | titles right | titles named | right when named | CVs |
+  |---|---|---|---|---|
+  | before the fixes | 32 of 61 | 44 | 73% | 4 of 5 |
+  | after | 33 of 61 | 36 | **92%** | 5 of 5 |
+
+  The fixes made the matcher precise more than they made it see more: of the titles it now names, 33 of 36 are
+  right. Guessing an occupation from a title's rarer words, when no name matched, was right 6 times in 19, so
+  `classify` does not guess: `guess` is shown as a hint only. German postings scored 0 of 6, mostly vocational
+  titles ESCO does not name ("Pflegefachkraft", "Kaufmann für Büromanagement"). This set has now been read, so
+  changes fitted to its misses make it development data too; the next honest figure needs a third set.
+
+`python3 tools/bench_occupations.py [--set holdout] [--languages all]` prints the figures, per language, and
+every miss.

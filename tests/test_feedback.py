@@ -131,6 +131,7 @@ class ThroughOccupations(unittest.TestCase):
             self.assertIn("en", feedback.esco.languages)
         finally:
             case.tearDown()
+            case.doCleanups()
 
 
 if __name__ == "__main__":

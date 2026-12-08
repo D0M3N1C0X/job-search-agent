@@ -169,7 +169,7 @@ def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str]]:
         if fixed:
             parts.append("(" + "|".join(fixed) + ")")
         pattern = (
-            re.compile(r"(?<![a-z0-9])(?:" + "|".join(parts) + r")(?![a-z0-9])")
+            re.compile(r"(?<!\w)(?:" + "|".join(parts) + r")(?!\w)")
             if parts else None
         )
         _MATCHERS[key] = (pattern, mapping)

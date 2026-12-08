@@ -34,7 +34,7 @@ _HOW = {1.0: "same occupation", 0.9: "a narrower or broader occupation", 0.75: "
 
 
 def title_words(title: str) -> frozenset[str]:
-    return frozenset(w for w in re.findall(r"[a-z0-9+#]+", canonical(title)) if len(w) > 1 and w not in _STOP)
+    return frozenset(w for w in re.findall(r"[\w+#]+", canonical(title)) if len(w) > 1 and w not in _STOP)
 
 
 @dataclass(frozen=True)

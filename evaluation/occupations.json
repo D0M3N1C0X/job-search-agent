@@ -1,5 +1,5 @@
 {
-  "_comment": "Benchmark for the occupation matcher (jsa/esco.py), written on 8 December 2026 before the real ESCO data was read, and labelled by hand: the ISCO-08 unit groups a person who knows the job would accept. Synthetic profiles of five people in five sectors and countries; none is a real person. `python3 tools/bench_occupations.py` scores it.",
+  "_comment": "Benchmark for the occupation matcher (jsa/esco.py), written on 8 December 2026 before the real ESCO data was read, and labelled by hand: the ISCO-08 unit groups a person who knows the job would accept. Synthetic profiles of five people in five sectors and countries; none is a real person. `python3 tools/bench_occupations.py` scores it. One label was corrected after the first run: 'Customer Service Representative' now accepts 4225: ESCO places customer service representatives in ISCO-08 4225 (enquiry clerks), whose work is the same as that of the groups accepted at first. Since that run the matcher has been fitted to this set's misses, so it is development data: the held-out figure is in occupations-holdout.json.",
   "titles": [
     {"title": "Personalreferent (m/w/d)", "lang": "de", "isco": ["2423"]},
     {"title": "Addetta alle risorse umane", "lang": "it", "isco": ["2423", "4416"]},
@@ -37,7 +37,7 @@
     {"title": "Content Marketing Specialist", "lang": "en", "isco": ["2431", "2641", "2432"]},
     {"title": "Account Executive", "lang": "en", "isco": ["3322", "2433", "3324", "1221"]},
     {"title": "Customer Success Manager", "lang": "en", "isco": ["2433", "3322", "1221", "2431", "4222"]},
-    {"title": "Customer Service Representative", "lang": "en", "isco": ["4222", "5244", "4229"]},
+    {"title": "Customer Service Representative", "lang": "en", "isco": ["4222", "4225", "5244", "4229"]},
     {"title": "Kundenberater (m/w/d)", "lang": "de", "isco": ["4222", "3322", "5244", "4229"]},
     {"title": "Electrician", "lang": "en", "isco": ["7411"]},
     {"title": "Chef de partie", "lang": "fr", "isco": ["3434", "5120"]},

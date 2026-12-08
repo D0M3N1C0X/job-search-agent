@@ -48,7 +48,18 @@ you set up by hand (profile, tracks, database) needs attention.
   `tracks.json`: its names in English, the profile's languages and those of
   the countries it searches as titles, the rest of its occupational group as
   good titles, its skills as keywords. A track like any other, so the scorer
-  and its explanations read it unchanged.
+  and its explanations read it unchanged. The ESCO data ships with the tool
+  (`jsa/data/esco/`, 4.6 MB, with what was changed from ESCO in its README),
+  and so does a list of about 680 job titles in eight languages that postings
+  use and ESCO lacks ("HR Advisor", "Chargée RH", "Registered Nurse"). A lone
+  word that names hundreds of occupations ("Specialist", "Manager") names
+  none. On a held-out set of 61 titles in thirteen languages, written before
+  any of this was tuned, an occupation named is right 33 times in 36; a title
+  with no name gets no occupation, and `jsa occupations "<title>"` shows a
+  guess from its rarer words, labelled as one.
+- Matching now keeps every letter: "ł", "ø", "ß" and the like are spelled out
+  ("płac" was read as "p ac") and Greek and Cyrillic words are kept instead of
+  dropped, in titles, keywords and descriptions alike.
 - **"More like this" and "Not for me"** in the dashboard's drawer and with
   `jsa feedback <id> more|less|clear`. A posting gains up to ten points for
   resembling one marked "more like this" and loses up to ten for resembling

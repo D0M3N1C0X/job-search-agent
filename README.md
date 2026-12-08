@@ -222,13 +222,23 @@ languages of the countries it searches, so "Personalreferentin (m/w/d)",
 scorer; the rest of its occupational group as near titles; its skills as
 keywords. `jsa occupations "Buchhalter"` names the occupation of any title.
 
+ESCO names occupations ("human resources officer"), postings use job titles
+("HR Advisor", "Chargée RH"), so a list of about 680 titles in eight
+languages that ESCO lacks maps each to its occupation
+(`jsa/data/market_titles.json`). Measured on 61 titles in thirteen languages
+written before the matcher was tuned (`evaluation/occupations-holdout.json`):
+when it names an occupation it is right 33 times in 36, and it names one for
+36 of the 61; a title it cannot name gets none rather than a wrong one.
+
 Then the person teaches it. **More like this** and **Not for me**, in the
 dashboard or with `jsa feedback`, move similar postings up or down by up to ten
 points: the same role elsewhere, the same or a neighbouring occupation, a title
 sharing most of its words. The breakdown says which posting it resembles and
 how, and a posting marked not for me is set aside.
 
-This service uses the ESCO classification of the European Commission.
+This service uses the ESCO classification of the European Commission. The
+copy in `jsa/data/esco/` keeps only the names the matcher uses, rewritten into
+the form it compares; its README lists the changes.
 
 ### Hard gates
 

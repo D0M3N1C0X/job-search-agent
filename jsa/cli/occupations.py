@@ -11,8 +11,8 @@ from ..store import Store
 from ..util import read_json, write_json
 from .common import BOLD, DIM, colour, emit_json, say, with_workspace
 
-MISSING = ("The ESCO data is not in this copy (jsa/data/esco/). Update with `jsa update`, "
-           "or, in a clone, pull the latest main.")
+MISSING = ("The ESCO data is not in this copy (jsa/data/esco/), or was packed for another version. "
+           "Update with `jsa update`, or, in a clone, pull the latest main.")
 
 
 def _label(esco: Esco, occupation: int) -> str:
@@ -38,7 +38,8 @@ def add_tracks(cfg: config.Config, esco: Esco, codes: list[str]) -> tuple[list[d
 
 @with_workspace
 def cmd_occupations(args: argparse.Namespace, cfg: config.Config, store: Store) -> int:
-    esco = Esco.load()
+    # A title can be in any language; a CV is read, and a track written, in the languages the search covers.
+    esco = Esco.load(None if args.title else search_languages(cfg.profile))
     if esco is None:
         say(MISSING, as_json=args.json)
         return 1
@@ -64,16 +65,22 @@ def cmd_occupations(args: argparse.Namespace, cfg: config.Config, store: Store) 
         return 0 if made and not unknown else 1
     if args.title:
         matches = esco.classify(args.title)
+        guesses = [] if matches else esco.guess(args.title)
         if args.json:
             emit_json([{"code": esco.occupations[m.occupation].code, "name": esco.name(m.occupation),
-                        "matched": m.label, "confidence": m.confidence} for m in matches])
-            return 0
-        if not matches:
-            print(f"No ESCO occupation is named in {args.title!r}.")
-            return 1
+                        "matched": m.label, "confidence": m.confidence, "exact": m.exact}
+                       for m in matches or guesses])
+            return 0 if matches else 1
         for m in matches[:5]:
             print(f"{_label(esco, m.occupation)}   matched {m.label!r}, {int(m.confidence * 100)}% of the title")
-        return 0
+        if matches:
+            return 0
+        print(f"No ESCO occupation is named in {args.title!r}.")
+        if guesses:
+            print("Occupations whose names share its rarer words (a hint, often wrong):")
+            for m in guesses[:3]:
+                print(f"  {_label(esco, m.occupation)}   shares {m.label!r}")
+        return 1
 
     ranked = suggest(esco, cfg.profile, limit=args.limit)
     tracked = {code for t in cfg.tracks for code in t.get("esco", {}).get("occupations", [])}
