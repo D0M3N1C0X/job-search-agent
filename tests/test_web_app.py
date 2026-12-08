@@ -28,6 +28,13 @@ def words() -> dict[str, dict[str, str]]:
     return out
 
 
+def inline_code(page: str) -> list[str]:
+    """Inline scripts, event handler attributes and style attributes: what the page's policy would block."""
+    return (re.findall(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>", page, re.I)
+            + re.findall(r"\son[a-z]+\s*=", page, re.I)
+            + re.findall(r"\sstyle\s*=", page, re.I))
+
+
 class Words(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -82,9 +89,12 @@ class Markup(unittest.TestCase):
         self.assertNotIn("unsafe", policy)
 
     def test_no_inline_script_or_handler(self):
-        self.assertEqual(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", self.page), [])
-        self.assertEqual(re.findall(r"\son[a-z]+=", self.page), [])
-        self.assertNotIn("style=", self.page)
+        self.assertEqual(inline_code(self.page), [])
+        # The check itself: HTML is read without regard to case, so <SCRIPT>, onClick= and STYLE= count too.
+        for sample in ("<SCRIPT>x()</SCRIPT>", '<Script type="module">x()</Script >', '<a onClick="x()">',
+                       '<p STYLE = "color:red">', "<script\n>x()</script>"):
+            self.assertTrue(inline_code(sample), sample)
+        self.assertEqual(inline_code('<script src="app.js"></script><SCRIPT SRC="i18n.js"></SCRIPT>'), [])
 
     def test_no_address_outside_the_site_but_the_code(self):
         links = re.findall(r'(?:src|href)="(https?://[^"]+)"', self.page)
