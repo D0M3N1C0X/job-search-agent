@@ -97,6 +97,18 @@ class Markup(unittest.TestCase):
         for name in ("XMLHttpRequest", "'WebSocket', 'EventSource', 'WebTransport'"):
             self.assertIn(name, worker[:worker.index("const loadedEsco")])
 
+    def test_posting_text_is_never_read_as_html(self):
+        # A posting's title, company and description come from strangers' job boards: they reach the page
+        # as text nodes (el() sets textContent) and its link only when it is http(s).
+        for name in ("app.js", "worker.js"):
+            source = (APP / name).read_text(encoding="utf-8")
+            for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "DOMParser", "eval(",
+                         "new Function"):
+                self.assertNotIn(sink, source, f"{name} uses {sink}")
+        script = (APP / "app.js").read_text(encoding="utf-8")
+        self.assertIn("const safeUrl = (u) => (/^https?:\\/\\//i.test(u || '') ? u : '');", script)
+        self.assertEqual(re.findall(r"(?<!safeUrl\()\b[a-z]\.url\b", script), [])
+
     def test_every_view_has_one_heading(self):
         for view in ("view-start", "view-review", "view-results"):
             section = re.search(rf'<section id="{view}".*?</section>', self.page, re.S).group(0)
