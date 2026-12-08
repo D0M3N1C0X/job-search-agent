@@ -139,6 +139,7 @@ button.badge:hover{color:var(--ink)}
 .btn.pri{background:var(--accent);color:#0B1220}
 .btn.pri:hover{filter:brightness(1.05);background:var(--accent)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.on{background:var(--pass-bg);border-color:var(--pass-bg)}
 
 /* ------------------------------------------------------------ postings */
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}

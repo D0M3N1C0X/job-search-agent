@@ -14,12 +14,15 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .models import Job, Score, canonical, normalize_title
 from .sources.ats import EUROPE, outside_europe_region
 
-SCORER_VERSION = "1.2.0"
+if TYPE_CHECKING:
+    from .feedback import Feedback
+
+SCORER_VERSION = "1.3.0"
 
 # Points available per dimension. They sum to 100.
 WEIGHTS: dict[str, float] = {
@@ -601,9 +604,11 @@ def penalty_rule(title_c: str, text: str, track: dict[str, Any],
     return penalty, detail
 
 
-def verdict_for(final: int, *, gated: bool, names_another_job: bool, capped: bool) -> str:
-    """Gates reject; so does a title the track avoids; otherwise the score decides, with the years cap."""
-    if gated or names_another_job:
+def verdict_for(final: int, *, gated: bool, names_another_job: bool, capped: bool,
+                turned_down: bool = False) -> str:
+    """Gates reject; so does a title the track avoids, or a posting the person marked not for them;
+    otherwise the score decides, with the years cap."""
+    if gated or names_another_job or turned_down:
         return "reject"
     if final >= PASS_AT:
         return "review" if capped else "pass"
@@ -611,7 +616,8 @@ def verdict_for(final: int, *, gated: bool, names_another_job: bool, capped: boo
 
 
 def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
-              text: str | None = None, gates: list[Gate] | None = None) -> Score:
+              text: str | None = None, gates: list[Gate] | None = None,
+              feedback: tuple[float, dict[str, Any] | None, bool] | None = None) -> Score:
     """Score one job against one positioning track.
 
     `text` is the canonicalised posting; `score_all` computes it once and
@@ -633,6 +639,10 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     if penalties:
         breakdown["penalties"] = penalties
     total = title_points + skill_points + domain_points + location_points + sen_points - penalty
+    feedback_points, feedback_detail, turned_down = feedback or (0.0, None, False)
+    if feedback_detail:
+        breakdown["feedback"] = feedback_detail
+        total += feedback_points
 
     if gates is None:
         gates = check_gates(job, profile, text)
@@ -644,7 +654,8 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     # "Senior Security Engineer" at an HR-tech company scores on skills, domain and location alone,
     # often into review; the track's own avoid list says it is not this job.
     names_another_job = bool(title["avoid"]) and not (title["strong"] or title["good"])
-    verdict = verdict_for(final, gated=bool(gates), names_another_job=names_another_job, capped=capped)
+    verdict = verdict_for(final, gated=bool(gates), names_another_job=names_another_job, capped=capped,
+                          turned_down=turned_down)
     if not gates and names_another_job:
         title["names_another_job"] = True
     elif not gates and final >= PASS_AT and capped:
@@ -658,13 +669,15 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     )
 
 
-def score_all(job: Job, profile: dict[str, Any], tracks: list[dict[str, Any]]) -> list[Score]:
+def score_all(job: Job, profile: dict[str, Any], tracks: list[dict[str, Any]],
+              feedback: Feedback | None = None) -> list[Score]:
     """Score a job against every track. The best track is the one to apply on."""
     text = canonical(job.text())
-    # Gates depend on the posting and the profile, never on the track: checked once.
+    # Gates and the person's marks depend on the posting and the profile, never on the track: read once.
     gates = check_gates(job, profile, text)
+    marks = feedback.adjust(job) if feedback is not None else None
     return sorted(
-        (score_job(job, profile, t, text, gates) for t in tracks),
+        (score_job(job, profile, t, text, gates, marks) for t in tracks),
         key=lambda s: s.score, reverse=True,
     )
 
@@ -698,6 +711,11 @@ def explain(score: Score) -> str:
         lines.append(f"  {dim:<10} {d['points']:>5}/{d['max']:<3} {detail}")
     if "penalties" in b:
         lines.append(f"  {'penalty':<10} {b['penalties']['points']:>5}     {', '.join(b['penalties']['matched'])}")
+    for value, word in (("more", "like"), ("less", "unlike")):
+        mark = b.get("feedback", {}).get(value)
+        if mark:
+            lines.append(f"  {'feedback':<10} {b['feedback']['points']:>5}     {word} {mark['title']} at "
+                         f"{mark['company']}: {mark['how']}")
     for gate in b.get("gates", []):
         lines.append(f"  GATE       {gate['gate']}: {gate['reason']}")
     return "\n".join(lines)

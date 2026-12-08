@@ -11,7 +11,7 @@ from .. import config
 from ..config import ConfigError
 from ..sources import ats as ats_sources
 from ..util import FetchError, setup_logging
-from .applications import cmd_apply, cmd_autoprepare, cmd_brief, cmd_daily, cmd_docs, cmd_due, cmd_next, cmd_notify, cmd_status
+from .applications import cmd_apply, cmd_autoprepare, cmd_brief, cmd_daily, cmd_docs, cmd_due, cmd_feedback, cmd_next, cmd_notify, cmd_status
 from .common import BOLD, DIM, FETCH_WORKERS, GREEN, INSTALLER, ISSUES, OFF, RED, WORKSPACE_HELP, WRITE_SLICE, YELLOW, colour, verdict_colour, with_workspace
 from .occupations import cmd_occupations
 from .parser import build_parser
@@ -51,6 +51,7 @@ __all__ = [
     "cmd_enrich",
     "cmd_evaluate",
     "cmd_export",
+    "cmd_feedback",
     "cmd_fetch",
     "cmd_import",
     "cmd_init",

@@ -40,6 +40,25 @@ you set up by hand (profile, tracks, database) needs attention.
   service into one dump, then packed offline into one structure file and one
   file of names per language. A crawl that reads too little fails instead of
   writing a thin dataset. The ground for matching any CV, in any language.
+- **Occupations, from any CV in any EU language** (`jsa occupations`): the
+  ESCO occupations a profile points to, ranked from its job titles and the
+  skills it names, each with the words that earned it; `jsa occupations
+  "<title>"` names the occupation a job title is ("Personalreferentin (m/w/d)"
+  and "HR Officer" are the same one); `--add CODE` writes a track for it into
+  `tracks.json`: its names in English, the profile's languages and those of
+  the countries it searches as titles, the rest of its occupational group as
+  good titles, its skills as keywords. A track like any other, so the scorer
+  and its explanations read it unchanged.
+- **"More like this" and "Not for me"** in the dashboard's drawer and with
+  `jsa feedback <id> more|less|clear`. A posting gains up to ten points for
+  resembling one marked "more like this" and loses up to ten for resembling
+  one marked "not for me" (the posting itself, the same role elsewhere, the
+  same or a neighbouring ESCO occupation, a title sharing most of its words),
+  and the breakdown says which posting it resembles and how. A posting marked
+  "not for me" is rejected. "Not for me" on a Today card marks it too. The
+  next `jsa score` rescores everything when the marks have changed; the
+  dashboard starts it at once. **Scorer 1.3.0**: without marks every score is
+  as in 1.2.0.
 - The demo shows pay and ages: about half its postings state pay in the
   local style, and their dates are relative to today.
 

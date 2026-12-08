@@ -147,10 +147,6 @@ class GeneratedTracks(unittest.TestCase):
         self.assertIn("arbeitsrecht", score.breakdown["skills"]["must_have"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Command(CliCase):
     def setUp(self):
         super().setUp()
@@ -174,21 +170,21 @@ class Command(CliCase):
         self.assertEqual(made[0]["skill_groups"], tracks[0]["skill_groups"])   # lent by the first track
         self.assertIn("personalreferent", made[0]["titles"]["strong"])        # the example searches Germany
 
-    def test_an_unknown_code_is_said(self):
+    def test_a_title_an_unknown_code_and_no_data(self):
+        out = self.run_cmd(cli.cmd_occupations, title="Buchhalterin (m/w/d)", add=None, limit=5, json=True)
+        self.assertEqual(json.loads(out)[0]["code"], "2411.1")
         err = io.StringIO()
         with redirect_stdout(io.StringIO()), redirect_stderr(err):
             code = cli.cmd_occupations(self.ns(title=None, add=["0000.0"], limit=5, json=True))
         self.assertEqual(code, 1)
         self.assertIn("0000.0", err.getvalue())
-
-    def test_a_title(self):
-        out = self.run_cmd(cli.cmd_occupations, title="Buchhalterin (m/w/d)", add=None, limit=5, json=True)
-        self.assertEqual(json.loads(out)[0]["code"], "2411.1")
-
-    def test_no_data_is_a_plain_failure(self):
         with TemporaryDirectory() as tmp, mock.patch("jsa.esco.DATA_DIR", Path(tmp)):
             buf = io.StringIO()
             with redirect_stdout(buf):
                 code = cli.cmd_occupations(self.ns(title=None, add=None, limit=5))
         self.assertEqual(code, 1)
         self.assertIn("not in this copy", buf.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

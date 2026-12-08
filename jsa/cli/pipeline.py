@@ -9,6 +9,7 @@ from typing import Any, Callable
 import os
 from pathlib import Path
 from .. import config
+from ..feedback import Feedback
 from ..models import Job
 from ..score import explain, score_all
 from ..sources import ats as ats_sources
@@ -277,7 +278,12 @@ def cmd_fetch(args: argparse.Namespace, cfg: config.Config,
 @with_workspace
 def cmd_score(args: argparse.Namespace, cfg: config.Config,
               store: Store) -> int:
-    jobs = store.jobs() if args.rescore else [
+    feedback = Feedback.from_store(store, cfg.profile)
+    fingerprint = store.feedback_fingerprint()
+    rescore = args.rescore or fingerprint != store.get_meta("scored_feedback", "0:0")
+    if rescore and not args.rescore:
+        print("Your marks (more like this / not for me) changed since the last scoring: rescoring every posting.")
+    jobs = store.jobs() if rescore else [
         j for j in store.jobs() if not store.db.execute(
             "SELECT 1 FROM scores WHERE job_id = ?", (j.id,)).fetchone()
     ]
@@ -288,7 +294,7 @@ def cmd_score(args: argparse.Namespace, cfg: config.Config,
     # lock, which grew past the busy timeout once a fourth track was added.
     last = time.monotonic()
     for job in jobs:
-        scores = score_all(job, cfg.profile, cfg.tracks)
+        scores = score_all(job, cfg.profile, cfg.tracks, feedback)
         for score in scores:
             store.save_score(score, commit=False)
         verdicts[scores[0].verdict] += 1
@@ -296,6 +302,7 @@ def cmd_score(args: argparse.Namespace, cfg: config.Config,
             store.commit()
             last = time.monotonic()
     store.commit()
+    store.set_meta("scored_feedback", fingerprint)
     print(f"Scored {len(jobs)} job(s): "
           f"{colour(str(verdicts['pass']) + ' pass', GREEN)} · "
           f"{colour(str(verdicts['review']) + ' review', YELLOW)} · "
@@ -357,6 +364,7 @@ def cmd_enrich(args: argparse.Namespace, cfg: config.Config,
         key=lambda pair: -pair[0],
     )
     picked = [job for score, job in ranked if score >= args.min_score][:args.limit]
+    feedback = Feedback.from_store(store, cfg.profile) if picked else None
     print(f"{len(candidates)} postings without a description · {len(picked)} worth fetching")
 
     filled = 0
@@ -384,7 +392,7 @@ def cmd_enrich(args: argparse.Namespace, cfg: config.Config,
         if not job.description:
             continue
         store.upsert_job(job)
-        for score in score_all(job, cfg.profile, cfg.tracks):
+        for score in score_all(job, cfg.profile, cfg.tracks, feedback):
             store.save_score(score)
         filled += 1
     print(f"Filled {filled} description(s) and rescored them.")

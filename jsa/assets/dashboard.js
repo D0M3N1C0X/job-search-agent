@@ -241,7 +241,9 @@ function renderToday() {
       try {
         const res = await fetch('api/job/' + id, {
           method: 'POST', headers: WRITE,
-          body: JSON.stringify({status: btn.dataset.act}),
+          // "Not for me" on a card is the same judgement as in the drawer: the next scoring learns from it.
+          body: JSON.stringify(btn.dataset.act === 'dismissed'
+            ? {status: 'dismissed', feedback: 'less'} : {status: btn.dataset.act}),
         });
         if (!res.ok) throw new Error(await res.text());
         Object.assign(job, await res.json());
@@ -382,6 +384,11 @@ function openJob(id) {
   }).join('');
   const gates = (b.gates || []).map(g => `<div class="gate"><b>${esc(g.gate)}</b> — ${esc(g.reason)}</div>`).join('');
   const pen = b.penalties ? `<div class="gate">${T.d_penalty} ${b.penalties.points} — ${esc((b.penalties.matched||[]).join(', '))}</div>` : '';
+  const marks = ['more', 'less'].filter(k => b.feedback && b.feedback[k]).map(k => {
+    const m = b.feedback[k];
+    return `<div class="gate">${esc(fmt('fb_' + k + '_why', {title: m.title, company: m.company, how: T[HOW[m.how]] || m.how}))}
+      (${b.feedback.points > 0 ? '+' : ''}${b.feedback.points})</div>`;
+  }).join('');
 
   $('#dtitle').textContent = j.title;
   $('#dscore').innerHTML = `<b>${j.score}</b><span>/ 100 · ${esc(j.verdict)}</span>`;
@@ -402,7 +409,7 @@ function openJob(id) {
   $('#dco').innerHTML = `${esc(j.company)} · ${esc(j.location || '–')}${safeUrl(j.url)
     ? ` · <a href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener noreferrer">${T.open_posting}</a>` : ''}`;
   $('#dbody').innerHTML = `
-    <div class="dsec"><h3>${T.why_score}</h3>${bars}${gates}${pen}
+    <div class="dsec"><h3>${T.why_score}</h3>${bars}${gates}${pen}${marks}
       <dl class="meta">
         <dt>${T.d_track}</dt><dd>${esc(j.track)}</dd>
         <dt>${T.d_source}</dt><dd>${esc(j.source)}</dd>
@@ -429,6 +436,12 @@ function openJob(id) {
         : `<div class="readonly">${T.readonly}</div>
            ${j.notes ? `<div class="desc" style="margin-top:9px">${esc(j.notes)}</div>` : ''}`}
     </div>
+    ${DATA.interactive ? `<div class="dsec"><h3>${T.d_feedback}</h3>
+      <div class="row">
+        <button class="btn${j.feedback === 'more' ? ' on' : ''}" id="fbmore" aria-pressed="${j.feedback === 'more'}">${T.fb_more}</button>
+        <button class="btn${j.feedback === 'less' ? ' on' : ''}" id="fbless" aria-pressed="${j.feedback === 'less'}">${T.fb_less}</button>
+      </div>
+      <p class="note" style="margin:8px 2px 0">${T.fb_hint}</p></div>` : ''}
     <div class="dsec"><h3>${T.next_step}</h3>
       <code class="cmd">${esc(DATA.command || 'jsa')} apply ${esc(j.id.slice(0,8))}</code>
       <p class="note" style="margin:8px 2px 10px">${T.apply_hint}</p>
@@ -439,7 +452,11 @@ function openJob(id) {
     try { await navigator.clipboard.writeText(j.id); toast(T.t_copied); }
     catch { toast(T.t_copy_failed); }
   };
-  if (DATA.interactive) $('#save').onclick = () => save(j);
+  if (DATA.interactive) {
+    $('#save').onclick = () => save(j);
+    $('#fbmore').onclick = () => mark(j, 'more');
+    $('#fbless').onclick = () => mark(j, 'less');
+  }
   $('#scrim').classList.add('open'); $('#drawer').classList.add('open');
   renderTable();
 }
@@ -467,6 +484,29 @@ async function save(j) {
   } catch (err) {
     toast(T.t_not_saved + err.message);
   } finally { $('#save').disabled = false; }
+}
+
+// The resemblance named by the scorer, in English, to its key in the page's language.
+const HOW = {'this posting': 'how_this', 'same role, same company': 'how_repost', 'same occupation': 'how_same',
+  'a narrower or broader occupation': 'how_narrower', 'same ISCO unit group': 'how_unit',
+  'same ISCO minor group': 'how_minor', 'a close occupation': 'how_close', 'similar title': 'how_title',
+  'same title': 'how_same_title'};
+
+async function mark(j, value) {
+  const next = j.feedback === value ? '' : value;      // a second press takes the mark back
+  try {
+    const res = await fetch('api/job/' + j.id, {
+      method: 'POST', headers: WRITE, body: JSON.stringify({feedback: next}),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    Object.assign(j, await res.json());
+    openJob(j.id);
+    const run = await fetch('api/rescore', {method: 'POST', headers: WRITE});
+    if (run.ok) { toast(T.t_fb_rescoring); paintRun(await run.json()); watchRun(); }
+    else toast(T.t_fb_saved);                          // a run is going: the next scoring reads the mark
+  } catch (err) {
+    toast(T.t_not_saved + err.message);
+  }
 }
 
 /* ------------------------------------------------------------------ run */

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from .. import __version__
 from ..models import STATUSES
-from .applications import cmd_apply, cmd_autoprepare, cmd_brief, cmd_daily, cmd_docs, cmd_due, cmd_next, cmd_notify, cmd_status
+from .applications import cmd_apply, cmd_autoprepare, cmd_brief, cmd_daily, cmd_docs, cmd_due, cmd_feedback, cmd_next, cmd_notify, cmd_status
 from .common import WORKSPACE_HELP
 from .occupations import cmd_occupations
 from .pipeline import cmd_add, cmd_enrich, cmd_fetch, cmd_probe, cmd_reindex, cmd_run, cmd_score
@@ -218,6 +218,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--channel")
     p.add_argument("--next-action")
     p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("feedback", help="mark a posting 'more like this' or 'not for me'")
+    p.add_argument("job_id")
+    p.add_argument("mark", choices=["more", "less", "clear"],
+                   help="more: more like this · less: not for me · clear: take the mark back")
+    p.set_defaults(func=cmd_feedback)
 
     p = sub.add_parser("due", help="what needs a follow-up")
     p.set_defaults(func=cmd_due)
