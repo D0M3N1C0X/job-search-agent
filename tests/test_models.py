@@ -1,6 +1,8 @@
+import random
+import unicodedata
 import unittest
 
-from jsa.models import Job, canonical, normalize_title
+from jsa.models import Job, canonical, fold_marks, normalize_title
 
 
 class TestNormalisation(unittest.TestCase):
@@ -41,6 +43,22 @@ class TestFingerprint(unittest.TestCase):
         job = self.make(description="<p>Hello <b>world</b></p><ul><li>One</li></ul>")
         self.assertNotIn("<", job.description)
         self.assertIn("Hello world", job.description)
+
+
+class TestFoldMarks(unittest.TestCase):
+    def test_the_same_as_decomposing_the_whole_string(self):
+        def whole(value):
+            return "".join(c for c in unicodedata.normalize("NFKD", value) if not unicodedata.combining(c))
+
+        rng = random.Random(8)
+        alphabet = "abcXYZ 09-_.é\u0301\u0308\u0327ñøłßÅçŞĳﬁ²½한국Λογ\u00a0"
+        for _ in range(500):
+            value = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 24)))
+            self.assertEqual(fold_marks(value), whole(value), repr(value))
+
+    def test_ascii_comes_back_as_it_was(self):
+        text = "HR Business Partner (m/w/d)"
+        self.assertIs(fold_marks(text), text)
 
 
 if __name__ == "__main__":

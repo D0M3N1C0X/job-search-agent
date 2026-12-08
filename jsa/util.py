@@ -66,7 +66,8 @@ def _ssl_context() -> ssl.SSLContext:
 
         context.load_verify_locations(cafile=certifi.where())
     except Exception:  # noqa: BLE001 - we simply have no better bundle to offer
-        log.warning("no CA bundle found — HTTPS verification may fail")
+        if sys.platform != "emscripten":     # in the browser (Pyodide) the engine opens no connection at all
+            log.warning("no CA bundle found — HTTPS verification may fail")
     return context
 
 

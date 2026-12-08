@@ -1,704 +1,829 @@
-/* The online beta: sign in, hand over a CV, pick countries and roles, read
-   the feed the worker scores for you. Everything a person sees comes from
-   Supabase through row-level security; this file holds no secret at all
-   (the anon key in config.js is public by design). No inline handlers: the
-   page's CSP forbids them, so every action goes through data-act below. */
+/* The web app: a CV in, the open jobs that fit it out, in the browser.
+
+   The page holds the interface; worker.js runs the project's Python engine in Pyodide and does all the
+   reading and scoring. What the page keeps on the device (when the person allows it) is in `saved()`:
+   the choices the search starts from, never the CV. No inline handlers or styles: the page's CSP
+   forbids them. */
 (() => {
 'use strict';
 
-const CFG = window.JSA_CONFIG || {};
-const SITE = '../';
-const REDIRECT = location.origin + location.pathname;
-const BUCKET = 'cv-uploads';
-const CV_TYPES = {pdf: 'application/pdf', txt: 'text/plain',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
-const MAX_CV = 5 * 1024 * 1024;
-const TRACKS = ['customer_support', 'hr_advisory', 'hrbp', 'talent_acquisition', 'people_analytics',
-  'hr_consulting', 'learning_development', 'compensation_benefits', 'hr_systems', 'strategy_ops',
-  'sales_account', 'finance_accounting', 'marketing', 'data_analytics', 'software_engineering'];
-const STATUSES = ['shortlisted', 'drafted', 'ready', 'submitted', 'screening', 'interview',
-  'offer', 'rejected', 'withdrawn', 'ghosted'];
-const DIMS = ['title', 'skills', 'domain', 'location', 'seniority'];
+const I18N = window.JSA_I18N;
+const LOCALES = {it: 'it-IT', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', pl: 'pl-PL'};
+const STORE = 'jsa-web';
+const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_OCCUPATIONS = 4;
+const PAGE = 40;
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'];
+const LANGUAGE_CODES = ['en', 'it', 'de', 'fr', 'es', 'pt', 'nl', 'pl', 'ro', 'cs', 'sk', 'hu', 'el', 'sv', 'da',
+  'fi', 'no', 'bg', 'hr', 'sl', 'lt', 'lv', 'et', 'ga', 'mt', 'uk', 'ru', 'tr', 'ar', 'zh', 'ja', 'ko', 'hi'];
+// The names the scorer writes in its reasons ("requires German at ~C1"), to show them in the page's language.
+const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
+  italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
+  finnish: 'fi', greek: 'el', norwegian: 'no', japanese: 'ja', chinese: 'zh', mandarin: 'zh', korean: 'ko',
+  arabic: 'ar', hebrew: 'he', turkish: 'tr', russian: 'ru', ukrainian: 'uk', hindi: 'hi'};
 
-const STR = {
-  it: {
-    beta: 'beta', not_ready_h: 'La beta non è ancora aperta.',
-    not_ready_p: 'Il servizio online si sta preparando. Nel frattempo il sito ha il confronto tra paesi e le guide per trasferirsi.',
-    to_site: 'Vai al sito',
-    login_h: 'Trasferirsi, non solo candidarsi.',
-    login_p: 'Offerte in Europa scelte sul tuo CV, con quanto ti resta in tasca e cosa serve per trasferirti.',
-    apple: 'Continua con Apple', google: 'Continua con Google', or: 'oppure',
-    email_ph: 'La tua email', send_link: 'Mandami il link', link_sent: 'Link inviato a {email}. Aprilo da questo browser.',
-    invite_note: 'Beta privata: entri con l’email a cui è arrivato l’invito. Con Apple scegli «Condividi la mia email», altrimenti Apple ne inventa una che non è in lista.',
-    not_invited: 'Questa email non è tra gli invitati della beta.',
-    auth_error: 'Accesso non riuscito: {msg}',
-    step: 'Passo {n} di 3',
-    cv_h: 'Parti dal tuo CV.', cv_p: 'PDF, Word (.docx) o testo, fino a 5 MB. Lo leggiamo una volta per ricavare il profilo, poi il file viene cancellato.',
-    cv_pick: 'Scegli il file', cv_drop: 'o trascinalo qui', cv_skip: 'Continua senza CV',
-    cv_reading: 'Sto leggendo il CV…', cv_done: 'CV letto. Il profilo è pronto.',
-    cv_failed: 'Non sono riuscito a leggerlo: {msg}', cv_too_big: 'Il file supera 5 MB.',
-    cv_bad_type: 'Formato non supportato: usa PDF, .docx o .txt.',
-    countries_h: 'Dove vorresti lavorare?', countries_p: 'Scegli uno o più paesi. Il numero è il potere d’acquisto dello stipendio netto medio rispetto all’Italia, a prezzi uguali.',
-    roles_h: 'Che lavoro cerchi?', roles_p: 'Scegli fino a 4 aree. Il punteggio di ogni offerta parte da qui.',
-    next: 'Avanti', back: 'Indietro', finish: 'Mostrami le offerte', save: 'Salva', saved: 'Salvato',
-    pick_one: 'Scegline almeno uno.', max_roles: 'Al massimo 4 aree.',
-    tab_jobs: 'Offerte', tab_apps: 'Candidature', tab_countries: 'Paesi', tab_profile: 'Profilo',
-    feed_n: 'offerte per te', feed_it: '{n} chiedono l’italiano',
-    scoring: 'Sto cercando le offerte adatte a te. Di solito serve meno di un minuto.',
-    feed_empty: 'Nessuna offerta per ora con questi paesi e queste aree. Prova ad allargarli dal profilo.',
-    all_countries: 'Tutti i paesi', only_italian: 'Solo con italiano', italian: 'Italiano',
-    remote: 'Da remoto', hybrid: 'Ibrido', open_posting: 'Apri l’annuncio',
-    why: 'Perché questo punteggio', dim_title: 'Ruolo', dim_skills: 'Competenze', dim_domain: 'Settore',
-    dim_location: 'Luogo', dim_seniority: 'Livello', penalty: 'Penalità',
-    living_in: 'Vivere in {c}', vs_italy: 'potere d’acquisto vs Italia', net_avg: 'Netto medio annuo',
-    prices: 'Prezzi vs Italia', unemp: 'Disoccupazione', eurostat: 'Eurostat, dati {y}.',
-    guide: 'Guida al trasferimento', description: 'L’annuncio', status: 'Stato', no_status: 'Nessuno stato',
-    apps_empty: 'Ancora nessuna candidatura. Apri un’offerta e dalle uno stato per seguirla qui.',
-    remove: 'Togli', notes_ph: 'Note per te',
-    countries_tab_h: 'I paesi, a prezzi uguali.', yours: 'nel tuo feed',
-    profile_h: 'Il tuo profilo', signed_as: 'Accesso come {email}', language: 'Lingua',
-    your_countries: 'I tuoi paesi', your_roles: 'Le tue aree', save_rescore: 'Salva e ricalcola',
-    new_cv: 'Carica un nuovo CV', export: 'Scarica i miei dati', sign_out: 'Esci',
-    delete: 'Cancella il mio account', delete_confirm: 'Cancelli account, profilo, punteggi e candidature. Non si torna indietro. Procedo?',
-    deleted: 'Account cancellato. Grazie di aver provato la beta.',
-    privacy: 'Privacy', error: 'Qualcosa è andato storto: {msg}',
-    st_shortlisted: 'In lista', st_drafted: 'Bozza', st_ready: 'Pronta', st_submitted: 'Inviata',
-    st_screening: 'Primo contatto', st_interview: 'Colloquio', st_offer: 'Offerta', st_rejected: 'Rifiutata',
-    st_withdrawn: 'Ritirata', st_ghosted: 'Nessuna risposta',
-    tr_hr_advisory: 'HR ed employee relations', tr_people_analytics: 'People analytics',
-    tr_hr_consulting: 'Consulenza HR', tr_talent_acquisition: 'Selezione e recruiting',
-    tr_learning_development: 'Formazione e sviluppo', tr_compensation_benefits: 'Retribuzioni e benefit',
-    tr_hrbp: 'HR Business Partner', tr_hr_systems: 'Sistemi HR (HRIS)', tr_strategy_ops: 'Strategia e operations',
-    tr_customer_support: 'Assistenza clienti in italiano', tr_sales_account: 'Vendite e account management',
-    tr_finance_accounting: 'Amministrazione e contabilità', tr_marketing: 'Marketing e comunicazione',
-    tr_software_engineering: 'Sviluppo software', tr_data_analytics: 'Dati e analisi',
-  },
-  en: {
-    beta: 'beta', not_ready_h: 'The beta is not open yet.',
-    not_ready_p: 'The online service is being set up. Meanwhile the site has the country comparison and the relocation guides.',
-    to_site: 'Go to the site',
-    login_h: 'Move, not just apply.',
-    login_p: 'Jobs across Europe picked for your CV, with what you keep after tax and what it takes to move.',
-    apple: 'Continue with Apple', google: 'Continue with Google', or: 'or',
-    email_ph: 'Your email', send_link: 'Email me a link', link_sent: 'Link sent to {email}. Open it in this browser.',
-    invite_note: 'Private beta: sign in with the email your invite went to. With Apple, choose “Share My Email”, or Apple makes up one that is not on the list.',
-    not_invited: 'This email is not on the beta invite list.',
-    auth_error: 'Sign-in failed: {msg}',
-    step: 'Step {n} of 3',
-    cv_h: 'Start from your CV.', cv_p: 'PDF, Word (.docx) or plain text, up to 5 MB. It is read once to build your profile, then the file is deleted.',
-    cv_pick: 'Choose a file', cv_drop: 'or drop it here', cv_skip: 'Continue without a CV',
-    cv_reading: 'Reading your CV…', cv_done: 'CV read. Your profile is ready.',
-    cv_failed: 'Could not read it: {msg}', cv_too_big: 'The file is over 5 MB.',
-    cv_bad_type: 'Unsupported format: use PDF, .docx or .txt.',
-    countries_h: 'Where would you like to work?', countries_p: 'Pick one or more countries. The number is the purchasing power of the average net salary against Italy, at equal prices.',
-    roles_h: 'What kind of work?', roles_p: 'Pick up to 4 areas. Every posting is scored from here.',
-    next: 'Next', back: 'Back', finish: 'Show me the jobs', save: 'Save', saved: 'Saved',
-    pick_one: 'Pick at least one.', max_roles: 'Four areas at most.',
-    tab_jobs: 'Jobs', tab_apps: 'Applications', tab_countries: 'Countries', tab_profile: 'Profile',
-    feed_n: 'jobs for you', feed_it: '{n} ask for Italian',
-    scoring: 'Looking for the jobs that fit you. It usually takes under a minute.',
-    feed_empty: 'No jobs yet for these countries and areas. Try widening them from your profile.',
-    all_countries: 'All countries', only_italian: 'Italian only', italian: 'Italian',
-    remote: 'Remote', hybrid: 'Hybrid', open_posting: 'Open the posting',
-    why: 'Why this score', dim_title: 'Role', dim_skills: 'Skills', dim_domain: 'Sector',
-    dim_location: 'Place', dim_seniority: 'Level', penalty: 'Penalty',
-    living_in: 'Living in {c}', vs_italy: 'purchasing power vs Italy', net_avg: 'Average net per year',
-    prices: 'Prices vs Italy', unemp: 'Unemployment', eurostat: 'Eurostat, {y} data.',
-    guide: 'Relocation guide', description: 'The posting', status: 'Status', no_status: 'No status',
-    apps_empty: 'No applications yet. Open a job and give it a status to follow it here.',
-    remove: 'Remove', notes_ph: 'Notes for yourself',
-    countries_tab_h: 'Every country, at equal prices.', yours: 'in your feed',
-    profile_h: 'Your profile', signed_as: 'Signed in as {email}', language: 'Language',
-    your_countries: 'Your countries', your_roles: 'Your areas', save_rescore: 'Save and rescore',
-    new_cv: 'Upload a new CV', export: 'Download my data', sign_out: 'Sign out',
-    delete: 'Delete my account', delete_confirm: 'This deletes your account, profile, scores and applications for good. Go ahead?',
-    deleted: 'Account deleted. Thank you for trying the beta.',
-    privacy: 'Privacy', error: 'Something went wrong: {msg}',
-    st_shortlisted: 'Shortlisted', st_drafted: 'Drafted', st_ready: 'Ready', st_submitted: 'Submitted',
-    st_screening: 'Screening', st_interview: 'Interview', st_offer: 'Offer', st_rejected: 'Rejected',
-    st_withdrawn: 'Withdrawn', st_ghosted: 'No reply',
-    tr_hr_advisory: 'HR & employee relations', tr_people_analytics: 'People analytics',
-    tr_hr_consulting: 'HR consulting', tr_talent_acquisition: 'Talent acquisition',
-    tr_learning_development: 'Learning & development', tr_compensation_benefits: 'Compensation & benefits',
-    tr_hrbp: 'HR business partner', tr_hr_systems: 'HR systems (HRIS)', tr_strategy_ops: 'Strategy & operations',
-    tr_customer_support: 'Customer support in Italian', tr_sales_account: 'Sales & account management',
-    tr_finance_accounting: 'Finance & accounting', tr_marketing: 'Marketing & communication',
-    tr_software_engineering: 'Software engineering', tr_data_analytics: 'Data & analytics',
-  },
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, attrs = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  for (const child of children.flat()) {
+    if (child != null && child !== false) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
 };
+// Posting URLs are written by strangers: only http(s) links are followed.
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 
-/* ---------------------------------------------------------------- state */
+/* ------------------------------------------------------------- state */
 const S = {
-  lang: pickLang(), user: null, profile: null, countries: {}, scores: null, apps: null,
-  view: 'jobs', step: 1, draft: {countries: [], tracks: []}, cv: null,
-  filter: {country: '', italian: false}, open: null, timer: null, flash: '',
+  lang: pickLang(),
+  ready: false, build: {}, feed: null,
+  remember: true,
+  settings: {countries: [], remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}},
+  choices: [],            // occupations offered in the review: {code, name, titles, skills, checked}
+  read: null,             // what the CV gave, for the review
+  rows: [], tracks: [], scoring: false, total: 0,
+  filters: {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', sort: 'score', pay: false, saved: false},
+  limit: PAGE, saved: {}, marksChanged: 0,
+  opener: null, runId: 0,
 };
 
 function pickLang() {
-  try { const v = localStorage.getItem('jsa-lang'); if (v === 'it' || v === 'en') return v; } catch (e) { /* private mode */ }
-  return (navigator.language || 'it').toLowerCase().startsWith('it') ? 'it' : 'en';
-}
-const t = (k, vars) => (STR[S.lang][k] ?? STR.it[k] ?? k).replace(/\{(\w+)\}/g, (_, v) => (vars && vars[v] != null ? vars[v] : ''));
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const safeUrl = u => (/^https:\/\//i.test(String(u || '')) ? String(u) : '');
-const $ = sel => document.querySelector(sel);
-const app = $('#app');
-const num = (n, d = 0) => Number(n).toLocaleString(S.lang === 'it' ? 'it-IT' : 'en-GB', {maximumFractionDigits: d});
-const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n)) + '%';
-const countryName = code => (S.countries[code] ? S.countries[code].facts[S.lang] : code) || code;
-
-function toast(msg) {
-  const el = $('#toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => el.classList.remove('show'), 3200);
-}
-function fail(err) {
-  console.error(err);
-  toast(t('error', {msg: (err && err.message) || String(err)}));
-}
-function stopTimer() { clearTimeout(S.timer); S.timer = null; }
-function poll(fn, ms) {
-  stopTimer();
-  const tick = async () => {
-    let again = false;
-    try { again = await fn(); } catch (e) { fail(e); }
-    if (again) S.timer = setTimeout(tick, ms);
-  };
-  S.timer = setTimeout(tick, ms);
+  const asked = new URLSearchParams(location.search).get('lang');
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(STORE) || '{}').lang; } catch { stored = null; }
+  const browser = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  return [asked, stored, browser, 'en'].find((l) => l && I18N[l]) || 'en';
 }
 
-/* ------------------------------------------------------------- pieces */
-const ICON = {
-  apple: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9C6.1 7 4.5 8 3.6 9.6c-1.8 3.2-.5 7.9 1.3 10.4.9 1.2 1.9 2.6 3.2 2.6s1.8-.8 3.3-.8 2 .8 3.3.8 2.2-1.3 3-2.5c1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.6zM14 5.2c.7-.8 1.2-2 1-3.2-1 0-2.3.7-3 1.5-.7.7-1.2 1.9-1.1 3.1 1.2.1 2.3-.6 3.1-1.4z"/></svg>',
-  google: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9c-.3 1.4-1 2.5-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8C3.9 20.6 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.8 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V7H2.1C1.4 8.5 1 10.2 1 12s.4 3.5 1.1 5l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2C17.5 2.1 15 1 12 1 7.7 1 3.9 3.4 2.1 7l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>',
-  jobs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>',
-  apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>',
-  countries: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
-  profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+const T = (key, vars = {}) => String((I18N[S.lang] || I18N.en)[key] ?? I18N.en[key] ?? key)
+  .replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+const locale = () => LOCALES[S.lang] || 'en-GB';
+const num = (n) => new Intl.NumberFormat(locale()).format(n);
+const euros = (n) => new Intl.NumberFormat(locale(), {style: 'currency', currency: 'EUR', maximumFractionDigits: 0}).format(n);
+const day = (iso) => {
+  const d = new Date(`${String(iso).slice(0, 10)}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) ? String(iso) : new Intl.DateTimeFormat(locale(), {dateStyle: 'medium'}).format(d);
+};
+let regionNames = null, languageNames = null;
+const country = (code) => {
+  try { regionNames = regionNames || new Intl.DisplayNames([locale()], {type: 'region'}); return regionNames.of(code) || code; } catch { return code; }
+};
+const language = (code) => {
+  try { languageNames = languageNames || new Intl.DisplayNames([locale()], {type: 'language'}); return languageNames.of(code) || code; } catch { return code; }
 };
 
-function top() {
-  return `<header class="top"><div class="brand"><i></i>job-search-agent <small>${t('beta')}</small></div>
-    <div class="row"><button class="btn" data-act="lang" aria-label="Language">${S.lang === 'it' ? 'EN' : 'IT'}</button></div></header>`;
+/* ------------------------------------------------------------- saving */
+function saved() {
+  const {countries, remote, languages, years, city, skills, occupations, marks} = S.settings;
+  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved,
+    settings: {countries, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
+    names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
 }
 
-function countryTiles(selected, act) {
-  const codes = Object.keys(S.countries).sort((a, b) => {
-    if (a === 'IT') return 1;
-    if (b === 'IT') return -1;
-    return (S.countries[b].facts.vs ?? -999) - (S.countries[a].facts.vs ?? -999);
+function persist() {
+  try {
+    if (S.remember) localStorage.setItem(STORE, JSON.stringify(saved()));
+    else localStorage.setItem(STORE, JSON.stringify({v: 1, lang: S.lang}));
+  } catch { /* private mode: nothing is kept, which is fine */ }
+}
+
+function restore() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!data || data.v !== 1 || !data.remember || !data.settings) return false;
+    Object.assign(S.settings, data.settings);
+    Object.assign(S.filters, data.filters || {});
+    S.saved = data.saved || {};
+    S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, checked: true, titles: [], skills: []}));
+    return S.settings.occupations && S.settings.occupations.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/* -------------------------------------------------------------- worker */
+const worker = new Worker('worker.js', {type: 'module'});
+let seq = 0;
+const pending = new Map();
+function ask(cmd, args = {}, transfer = []) {
+  return new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, {resolve, reject});
+    worker.postMessage({id, cmd, args}, transfer);
   });
-  return `<div class="tiles">${codes.map(code => {
-    const f = S.countries[code].facts;
-    const line = f.vs != null ? `${signed(f.vs)} · ${t('vs_italy')}` : esc(code);
-    return `<button class="tile" data-act="${act}" data-v="${esc(code)}" aria-pressed="${selected.includes(code)}">
-      <b>${esc(f[S.lang] || code)}</b><span>${line}</span></button>`;
-  }).join('')}</div>`;
 }
-
-function roleTiles(selected, act) {
-  return `<div class="tiles">${TRACKS.map(id => `<button class="tile" data-act="${act}" data-v="${id}"
-    aria-pressed="${selected.includes(id)}"><b>${esc(t('tr_' + id))}</b></button>`).join('')}</div>`;
-}
-
-function statusSelect(current, jobId) {
-  return `<select data-change="status" data-job="${esc(jobId)}" aria-label="${t('status')}">
-    <option value="">${t('no_status')}</option>
-    ${STATUSES.map(s => `<option value="${s}"${s === current ? ' selected' : ''}>${t('st_' + s)}</option>`).join('')}</select>`;
-}
-
-/* ------------------------------------------------------------- screens */
-function renderNotReady() {
-  app.innerHTML = `${top()}<main class="wrap"><div class="auth card">
-    <h1>${t('not_ready_h')}</h1><p>${t('not_ready_p')}</p>
-    <a class="btn pri block" href="${SITE}">${t('to_site')}</a></div></main>`;
-}
-
-function renderLogin(message) {
-  const providers = (CFG.providers || []).filter(p => p === 'apple' || p === 'google');
-  app.innerHTML = `${top()}<main class="wrap"><div class="auth">
-    <div class="card" style="display:flex;flex-direction:column;gap:14px">
-      <h1>${t('login_h')}</h1><p>${t('login_p')}</p>
-      ${providers.map(p => `<button class="btn block ${p === 'apple' ? 'dark' : ''}" data-act="oauth" data-v="${p}">${ICON[p]}${t(p)}</button>`).join('')}
-      ${providers.length ? `<div class="or">${t('or')}</div>` : ''}
-      <form id="magic" class="row" novalidate>
-        <input type="email" name="email" required autocomplete="email" placeholder="${t('email_ph')}" aria-label="${t('email_ph')}">
-        <button class="btn pri block" type="submit">${t('send_link')}</button>
-      </form>
-      ${message ? `<p class="note" role="alert" style="color:var(--accent-ink)">${esc(message)}</p>` : ''}
-      <p class="note">${t('invite_note')}</p>
-    </div>
-    <p class="note" style="text-align:center"><a href="privacy.html">${t('privacy')}</a> · <a href="${SITE}">${t('to_site')}</a></p>
-  </div></main>`;
-}
-
-function steps(n) {
-  return `<p class="note" style="margin:0 0 8px">${t('step', {n})}</p>
-    <div class="steps">${[1, 2, 3].map(i => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
-}
-
-function renderCvBox() {
-  const cv = S.cv;
-  if (cv && cv.state === 'reading') {
-    return `<div class="drop"><div class="spin"></div><b>${t('cv_reading')}</b></div>`;
+worker.onmessage = (event) => {
+  const m = event.data;
+  if (m.type === 'result') {
+    const p = pending.get(m.id);
+    pending.delete(m.id);
+    if (p) (m.ok ? p.resolve(m.result) : p.reject(new Error(m.error)));
+  } else if (m.type === 'status') {
+    onStatus(m);
+  } else if (m.type === 'progress') {
+    onProgress(m);
+  } else if (m.type === 'partial' && m.id === S.runId) {
+    S.rows = m.rows;
+    S.total = m.total;
+    renderResults(true);
   }
-  return `<label class="drop" id="drop">
-      <b>${t('cv_pick')}</b><span class="note">${t('cv_drop')}</span>
-      <input type="file" id="cvfile" accept=".pdf,.docx,.txt" hidden>
-      <span class="btn pri">${t('cv_pick')}</span></label>
-    ${cv && cv.state === 'done' ? `<p class="note" style="color:var(--ink)"><b>✓ ${t('cv_done')}</b></p>` : ''}
-    ${cv && cv.state === 'failed' ? `<p class="note" role="alert" style="color:var(--accent-ink)">${esc(cv.msg)}</p>` : ''}`;
+};
+worker.onerror = (event) => fail(T('engine_failed', {msg: event.message || 'worker'}));
+
+function onStatus(m) {
+  if (m.stage === 'ready') {
+    S.ready = true;
+    S.build = m.build || {};
+    S.feed = m.feed;
+    say(T('engine_ready'));
+    renderFoot();
+    if (S.autostart) { S.autostart = false; run(); }
+  } else if (m.stage === 'failed') {
+    fail(T('engine_failed', {msg: m.error}));
+  } else if (m.stage === 'loading') {
+    say(T('engine_loading'));
+  }
 }
 
-function renderOnboarding() {
-  const d = S.draft;
-  let body;
-  if (S.step === 1) {
-    body = `${steps(1)}<h2 class="h">${t('cv_h')}</h2><p class="note">${t('cv_p')}</p>
-      <div style="margin:18px 0">${renderCvBox()}</div>
-      <div class="row spread"><button class="btn" data-act="step" data-v="2">${t('cv_skip')}</button>
-        <button class="btn pri" data-act="step" data-v="2" ${S.cv && S.cv.state === 'done' ? '' : 'hidden'}>${t('next')}</button></div>`;
-  } else if (S.step === 2) {
-    body = `${steps(2)}<h2 class="h">${t('countries_h')}</h2><p class="note">${t('countries_p')}</p>
-      ${countryTiles(d.countries, 'pick-country')}
-      <div class="row spread"><button class="btn" data-act="step" data-v="1">${t('back')}</button>
-        <button class="btn pri" data-act="step" data-v="3">${t('next')}</button></div>`;
+function onProgress(m) {
+  if (m.id !== S.runId) return;
+  const box = $('#progress-box');
+  box.hidden = false;
+  if (m.stage === 'feed') {
+    $('#progress-label').textContent = T('loading_jobs');
+    $('#progress').removeAttribute('value');
   } else {
-    body = `${steps(3)}<h2 class="h">${t('roles_h')}</h2><p class="note">${t('roles_p')}</p>
-      ${roleTiles(d.tracks, 'pick-role')}
-      <div class="row spread"><button class="btn" data-act="step" data-v="2">${t('back')}</button>
-        <button class="btn pri" data-act="finish">${t('finish')}</button></div>`;
+    $('#progress-label').textContent = T('scoring', {done: num(m.scored), total: num(m.total)});
+    $('#progress').max = Math.max(1, m.total);
+    $('#progress').value = m.scored;
   }
-  app.innerHTML = `${top()}<main class="wrap"><div class="card" style="max-width:820px;margin:0 auto">${body}</div></main>`;
 }
 
-function tabs() {
-  return `<nav class="tabs" aria-label="Menu">${['jobs', 'apps', 'countries', 'profile'].map(v =>
-    `<button class="tab" data-act="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}>${ICON[v]}${t('tab_' + v)}</button>`).join('')}</nav>`;
+/* ------------------------------------------------------------ messages */
+function say(text) { $('#status').textContent = text; }
+function fail(text) {
+  const box = $('#alert');
+  box.textContent = text;
+  box.hidden = false;
+}
+function clearAlert() { $('#alert').hidden = true; $('#alert').textContent = ''; }
+
+function show(view) {
+  for (const v of ['start', 'review', 'results']) $(`#view-${v}`).hidden = v !== view;
+  S.view = view;
+  const heading = view === 'start' ? null : $(`#h-${view}`);
+  if (heading) heading.focus();
+  window.scrollTo(0, 0);
 }
 
-function visibleScores() {
-  return (S.scores || []).filter(s => s.job && !s.job.closed_at
-    && (!S.filter.country || s.job.country === S.filter.country)
-    && (!S.filter.italian || s.job.italian));
+/* ------------------------------------------------------------ language */
+function applyLang() {
+  document.documentElement.lang = S.lang;
+  regionNames = null;
+  languageNames = null;
+  document.title = `${T('title')} · job-search-agent`;
+  document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = T(node.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach((node) => { node.placeholder = T(node.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((node) => { node.setAttribute('aria-label', T(node.dataset.i18nAria)); });
+  const pick = $('#lang');
+  pick.replaceChildren(...Object.keys(I18N).map((code) => el('option', {value: code, selected: code === S.lang}, I18N[code].lang_name)));
+  renderFoot();
+  if (S.view === 'review') renderReview();
+  if (S.view === 'results') renderResults();
 }
 
-function jobCard(s) {
-  const j = s.job;
-  const badges = [
-    j.country ? `<span class="badge">${esc(countryName(j.country))}</span>` : '',
-    j.remote === 'remote' ? `<span class="badge">${t('remote')}</span>` : j.remote === 'hybrid' ? `<span class="badge">${t('hybrid')}</span>` : '',
-    j.italian ? `<span class="badge it">${t('italian')}</span>` : '',
-  ].join('');
-  return `<button class="job" data-act="open" data-v="${esc(j.id)}">
-    <span class="score ${s.verdict === 'review' ? 'review' : ''}">${s.score}</span>
-    <span><h3>${esc(j.title)}</h3><div class="where">${esc(j.company)} · ${esc(j.location || '–')}</div>
-    <div class="badges">${badges}</div></span></button>`;
+/* --------------------------------------------------------------- start */
+async function readFile(file) {
+  clearAlert();
+  if (!file) return;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (!['pdf', 'docx', 'txt', 'md'].includes(ext)) { fail(T('cv_type')); return; }
+  if (file.size > MAX_BYTES) { fail(T('cv_too_big')); return; }
+  say(T('reading'));
+  const data = new Uint8Array(await file.arrayBuffer());
+  try {
+    const out = await ask('readCv', {name: file.name, data, settings: {ui: S.lang}}, [data.buffer]);
+    if (!out.ok) { fail(`${T('cv_failed', {msg: out.error})} ${T('cv_hint')}`); say(''); return; }
+    S.read = out.read;
+    const keep = S.settings.marks;
+    S.settings = {skills: [], ...out.settings, occupations: [], marks: keep || {}};
+    if (S.feed && S.settings.countries.some((c) => !(S.feed.countries || {})[c])) {
+      S.settings.countries = S.settings.countries.filter((c) => (S.feed.countries || {})[c]);
+    }
+    offer(out.suggestions);
+    say('');
+    renderReview();
+    show('review');
+  } catch (e) {
+    fail(T('error', {msg: e.message}));
+  } finally {
+    $('#cv').value = '';
+  }
 }
 
-function renderJobs() {
-  if (S.scores === null) return `<div class="empty"><div class="spin" style="margin:0 auto"></div></div>`;
-  const list = visibleScores();
-  const italian = list.filter(s => s.job.italian).length;
-  const inFeed = [...new Set((S.scores || []).map(s => s.job && s.job.country).filter(Boolean))].sort();
-  const waiting = S.scoring ? `<div class="sec row" style="margin-bottom:14px"><div class="spin"></div><span>${t('scoring')}</span></div>` : '';
-  return `${waiting}<section class="hero"><div><b>${num(list.length)}</b></div>
-      <div><span>${t('feed_n')}</span><div class="note" style="color:#C9D1E0">${t('feed_it', {n: num(italian)})}</div></div></section>
-    <div class="filters">
-      <select data-change="filter-country" aria-label="${t('all_countries')}"><option value="">${t('all_countries')}</option>
-        ${inFeed.map(c => `<option value="${esc(c)}"${c === S.filter.country ? ' selected' : ''}>${esc(countryName(c))}</option>`).join('')}</select>
-      <label class="toggle"><input type="checkbox" data-change="filter-italian" ${S.filter.italian ? 'checked' : ''}> ${t('only_italian')}</label>
-    </div>
-    ${list.length ? `<div class="list">${list.map(jobCard).join('')}</div>`
-      : S.scoring ? '' : `<div class="empty card">${t('feed_empty')}</div>`}`;
+async function fromTitle(title) {
+  clearAlert();
+  say(T('reading'));
+  try {
+    const out = await ask('fromTitle', {title, settings: {...S.settings, ui: S.lang}});
+    S.read = {titles: [title], skills: 0, roles: 0, missing: []};
+    offer(out.suggestions);
+    say('');
+    renderReview();
+    show('review');
+  } catch (e) {
+    fail(T('error', {msg: e.message}));
+  }
 }
 
-function renderApps() {
-  if (S.apps === null) return `<div class="empty"><div class="spin" style="margin:0 auto"></div></div>`;
-  if (!S.apps.length) return `<div class="empty card">${t('apps_empty')}</div>`;
-  return `<h2 class="h">${t('tab_apps')}</h2><div class="list">${S.apps.map(a => `
-    <div class="job" style="grid-template-columns:1fr">
-      <span><h3>${esc(a.job ? a.job.title : a.job_id)}</h3>
-        <div class="where">${esc(a.job ? a.job.company : '')}${a.job && a.job.location ? ' · ' + esc(a.job.location) : ''}</div></span>
-      <div class="row">${statusSelect(a.status, a.job_id)}
-        ${a.job && safeUrl(a.job.url) ? `<a class="btn" href="${esc(safeUrl(a.job.url))}" target="_blank" rel="noopener noreferrer">${t('open_posting')}</a>` : ''}
-        <button class="btn" data-act="unapply" data-v="${esc(a.job_id)}">${t('remove')}</button></div>
-    </div>`).join('')}</div>`;
+function offer(suggestions) {
+  const best = suggestions[0] ? suggestions[0].score : 0;
+  S.choices = suggestions.map((s, i) => ({...s, checked: i === 0 || (i < 2 && s.score >= best * 0.6)}));
+}
+
+/* -------------------------------------------------------------- review */
+function occupationsChosen() { return S.choices.filter((c) => c.checked).map((c) => c.code); }
+
+function renderReview() {
+  const read = S.read || {titles: [], missing: []};
+  const box = $('#read');
+  box.replaceChildren();
+  if (read.titles && read.titles.length) {
+    box.append(el('h2', {text: T('read_titles')}), el('ul', {class: 'tags'}, read.titles.map((t) => el('li', {text: t}))));
+  } else if (S.read) {
+    box.append(el('p', {class: 'small', text: T('read_none')}));
+  }
+  renderChoices();
+  renderSkills();
+  renderCountries();
+  renderLanguages();
+  $('#years').value = S.settings.years || 0;
+  $('#city').value = S.settings.city || '';
+  $('#remote').checked = S.settings.remote !== false;
+  $('#remember').checked = S.remember;
+}
+
+function renderChoices() {
+  const list = $('#occ-list');
+  list.replaceChildren(...S.choices.map((c, i) => {
+    const id = `occ-${i}`;
+    const why = [c.titles && c.titles.length ? T('occ_why_titles', {list: c.titles.join(', ')}) : '',
+      c.skills && c.skills.length ? T('occ_why_skills', {list: c.skills.slice(0, 4).join(', ')}) : ''].filter(Boolean).join(' · ');
+    const input = el('input', {type: 'checkbox', id, checked: c.checked, 'aria-describedby': why ? `${id}-why` : null,
+      onchange: (e) => {
+        if (e.target.checked && occupationsChosen().length >= MAX_OCCUPATIONS) {
+          e.target.checked = false;
+          fieldError('#occ-error', T('occ_max'));
+          return;
+        }
+        c.checked = e.target.checked;
+        fieldError('#occ-error', '');
+      }});
+    return el('li', {class: 'choice'}, input,
+      el('label', {for: id}, el('span', {class: 'name', text: capital(c.name)}), el('span', {class: 'code', text: ` ${c.code}`})),
+      why ? el('p', {id: `${id}-why`, class: 'small why', text: why}) : null);
+  }));
+}
+
+function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+function fieldError(sel, text) {
+  const node = $(sel);
+  node.textContent = text;
+  node.hidden = !text;
+}
+
+async function findOccupation() {
+  const title = $('#occ-search').value.trim();
+  const out = $('#occ-found');
+  if (!title) return;
+  readReviewForm();
+  const found = await ask('find', {title, settings: {...S.settings, ui: S.lang}});
+  out.replaceChildren();
+  if (!found.length) { out.append(el('p', {class: 'small', text: T('occ_none')})); return; }
+  out.append(el('p', {class: 'small', text: found[0].exact ? T('occ_found') : T('occ_guess')}),
+    el('ul', {class: 'found'}, found.map((f) => el('li', {},
+      el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: () => addChoice(f)}, `+ ${capital(f.name)} (${f.code})`)))));
+}
+
+function addChoice(f) {
+  const existing = S.choices.find((c) => c.code === f.code);
+  const room = occupationsChosen().length < MAX_OCCUPATIONS;
+  if (existing) existing.checked = existing.checked || room;
+  else S.choices.push({...f, titles: [], skills: [], checked: room});
+  if (!room) fieldError('#occ-error', T('occ_max'));
+  $('#occ-found').replaceChildren();
+  $('#occ-search').value = '';
+  renderChoices();
+}
+
+function renderSkills() {
+  const skills = S.settings.skills || (S.settings.skills = []);
+  const list = $('#skill-list');
+  list.replaceChildren(...skills.map((skill, i) => el('li', {}, skill,
+    el('button', {type: 'button', 'aria-label': `${T('remove')}: ${skill}`, onclick: () => {
+      skills.splice(i, 1);
+      renderSkills();
+      const left = document.querySelectorAll('#skill-list button');
+      (left[Math.min(i, left.length - 1)] || $('#skill-add')).focus();
+    }}, '×'))));
+  if (!skills.length) list.append(el('li', {class: 'none', text: T('skills_none')}));
+}
+
+function addSkill() {
+  const input = $('#skill-add');
+  const skill = input.value.trim().replace(/\s+/g, ' ');
+  const skills = S.settings.skills || (S.settings.skills = []);
+  if (skill && skill.length <= 40 && !skills.some((x) => x.toLowerCase() === skill.toLowerCase()) && skills.length < 20) skills.push(skill);
+  input.value = '';
+  renderSkills();
+  input.focus();
 }
 
 function renderCountries() {
-  const mine = (S.profile && S.profile.countries) || [];
-  const codes = Object.keys(S.countries).filter(c => c !== 'IT')
-    .sort((a, b) => (S.countries[b].facts.vs ?? -999) - (S.countries[a].facts.vs ?? -999));
-  return `<h2 class="h">${t('countries_tab_h')}</h2><p class="note">${t('countries_p')}</p>
-    <div class="list" style="margin-top:14px">${codes.map(code => {
-      const c = S.countries[code], f = c.facts;
-      return `<div class="sec">
-        <div class="row spread"><h4 style="margin:0">${esc(f[S.lang])}${mine.includes(code) ? ` <span class="badge it">${t('yours')}</span>` : ''}</h4>
-          <b style="font-size:28px;letter-spacing:-.04em;color:${f.vs < 0 ? 'var(--ink-3)' : 'var(--accent-ink)'}">${f.vs != null ? signed(f.vs) : '–'}</b></div>
-        <dl class="meta"><dt>${t('net_avg')}</dt><dd>${f.net != null ? '€ ' + num(f.net) : '–'}</dd>
-          <dt>${t('prices')}</dt><dd>${f.prices != null ? signed(f.prices) : '–'}</dd>
-          ${f.unemployment != null ? `<dt>${t('unemp')}</dt><dd>${num(f.unemployment, 1)}%</dd>` : ''}</dl>
-        ${safeUrl(c.guide_url) ? `<a class="btn" style="margin-top:10px" href="${esc(safeUrl(c.guide_url))}" target="_blank" rel="noopener">${t('guide')}</a>` : ''}
-      </div>`;
-    }).join('')}</div><p class="note">${t('eurostat', {y: 2023})}</p>`;
+  const box = $('#country-list');
+  const countries = Object.entries((S.feed && S.feed.countries) || {}).filter(([code]) => code !== 'remote')
+    .sort((a, b) => country(a[0]).localeCompare(country(b[0]), locale()));
+  const all = !S.settings.countries.length && S.countriesAll;
+  const allBox = el('label', {class: 'chip'}, el('input', {type: 'checkbox', id: 'country-all', checked: all,
+    onchange: (e) => { S.countriesAll = e.target.checked; if (e.target.checked) S.settings.countries = []; renderCountries(); }}),
+  ` ${T('countries_all')}`);
+  box.replaceChildren(allBox, ...countries.map(([code, info]) => el('label', {class: 'chip'},
+    el('input', {type: 'checkbox', value: code, checked: S.settings.countries.includes(code), disabled: all,
+      onchange: (e) => {
+        S.settings.countries = e.target.checked ? [...S.settings.countries, code] : S.settings.countries.filter((c) => c !== code);
+        fieldError('#country-error', '');
+      }}),
+    ` ${country(code)} `, el('span', {class: 'count', text: num(info.jobs)}))));
+  if (!countries.length) box.append(el('p', {class: 'small', text: T('feed_none')}));
 }
 
-function renderProfile() {
-  const d = S.draft;
-  return `<h2 class="h">${t('profile_h')}</h2><p class="note">${t('signed_as', {email: esc(S.user.email || '')})}</p>
-    <div class="sec" style="margin-top:14px"><h4>${t('your_countries')}</h4>${countryTiles(d.countries, 'pick-country')}
-      <h4>${t('your_roles')}</h4>${roleTiles(d.tracks, 'pick-role')}
-      <button class="btn pri" data-act="save-prefs">${t('save_rescore')}</button></div>
-    <div class="sec" style="margin-top:12px"><h4>${t('new_cv')}</h4>${renderCvBox()}</div>
-    <div class="sec row" style="margin-top:12px">
-      <button class="btn" data-act="export">${t('export')}</button>
-      <button class="btn" data-act="signout">${t('sign_out')}</button>
-      <a class="btn" href="privacy.html">${t('privacy')}</a>
-      <button class="btn" data-act="delete" style="color:var(--accent-ink)">${t('delete')}</button></div>`;
+function renderLanguages() {
+  const list = $('#language-list');
+  list.replaceChildren(...S.settings.languages.map((l, i) => {
+    const id = `lang-${i}`;
+    return el('li', {class: 'lang-row'},
+      el('label', {for: id, class: 'name', text: language(l.code)}),
+      el('select', {id, 'aria-label': `${T('level')}: ${language(l.code)}`,
+        onchange: (e) => { l.level = e.target.value; }},
+      LEVELS.map((lv) => el('option', {value: lv, selected: lv === l.level}, lv === 'native' ? T('level_native') : lv))),
+      el('button', {type: 'button', class: 'btn btn-light small-btn', 'aria-label': `${T('remove')}: ${language(l.code)}`,
+        onclick: () => { S.settings.languages.splice(i, 1); renderLanguages(); }}, T('remove')));
+  }));
+  const add = $('#language-add');
+  const have = new Set(S.settings.languages.map((l) => l.code));
+  add.replaceChildren(el('option', {value: ''}, `+ ${T('language_add')}`),
+    ...LANGUAGE_CODES.filter((c) => !have.has(c)).map((c) => [c, language(c)])
+      .sort((a, b) => a[1].localeCompare(b[1], locale()))
+      .map(([c, name]) => el('option', {value: c}, name)));
 }
 
-function renderMain() {
-  const views = {jobs: renderJobs, apps: renderApps, countries: renderCountries, profile: renderProfile};
-  app.innerHTML = `${top()}<main class="wrap">${views[S.view]()}</main>${tabs()}${renderSheet()}`;
-  bindDrop();
+function readReviewForm() {
+  S.settings.years = Math.max(0, Math.min(50, parseInt($('#years').value, 10) || 0));
+  S.settings.city = $('#city').value.trim();
+  S.settings.remote = $('#remote').checked;
+  S.remember = $('#remember').checked;
+  S.settings.occupations = occupationsChosen();
 }
 
-function bars(b) {
-  return DIMS.filter(d => b[d] && b[d].max).map(d => {
-    const x = b[d], pct = Math.max(0, Math.min(100, Math.round(100 * x.points / x.max)));
-    const hits = d === 'title' ? [...(x.strong || []), ...(x.good || []), ...(x.weak || [])]
-      : d === 'skills' ? [...(x.must_have || []), ...(x.nice_to_have || [])]
-      : d === 'domain' ? (x.matched || []) : [];
-    return `<div class="bar"><span>${t('dim_' + d)}</span><i><b class="${pct < 40 ? 'low' : ''}" style="width:${pct}%"></b></i>
-      <span class="num">${num(x.points, 1)}/${x.max}</span></div>
-      ${hits.length ? `<div class="hits">${esc(hits.slice(0, 8).join(' · '))}</div>` : ''}`;
-  }).join('') + (b.penalties ? `<div class="hits">${t('penalty')} ${b.penalties.points}: ${esc((b.penalties.matched || []).join(', '))}</div>` : '');
+function submitReview(e) {
+  e.preventDefault();
+  readReviewForm();
+  let bad = null;
+  if (!S.settings.occupations.length) { fieldError('#occ-error', T('occ_pick')); bad = bad || '#occ-search'; }
+  if (!S.settings.countries.length && !S.countriesAll) { fieldError('#country-error', T('countries_pick')); bad = bad || '#country-all'; }
+  if (bad) { $(bad).focus(); return; }
+  persist();
+  run();
 }
 
-function renderSheet() {
-  const s = S.open && (S.scores || []).find(x => x.job && x.job.id === S.open);
-  if (!s) return '';
-  const j = s.job, c = S.countries[j.country], f = c && c.facts;
-  const status = ((S.apps || []).find(a => a.job_id === j.id) || {}).status || '';
-  const living = f && f.vs != null ? `<div class="sec"><div class="row spread">
-      <div><h4 style="margin:0">${t('living_in', {c: esc(f[S.lang])})}</h4><span class="note">${t('vs_italy')}</span></div>
-      <b style="font-size:34px;letter-spacing:-.04em;color:var(--accent-ink)">${signed(f.vs)}</b></div>
-      <dl class="meta"><dt>${t('net_avg')}</dt><dd>€ ${num(f.net)}</dd><dt>${t('prices')}</dt><dd>${signed(f.prices)}</dd>
-        ${f.unemployment != null ? `<dt>${t('unemp')}</dt><dd>${num(f.unemployment, 1)}%</dd>` : ''}</dl>
-      <p class="note">${t('eurostat', {y: f.year})}</p>
-      ${safeUrl(c.guide_url) ? `<a class="btn" href="${esc(safeUrl(c.guide_url))}" target="_blank" rel="noopener">${t('guide')}</a>` : ''}</div>` : '';
-  return `<div class="sheet open" data-act="close-sheet"><div class="in" role="dialog" aria-modal="true" aria-label="${esc(j.title)}">
-    <div class="head"><div class="row spread"><span class="big">${s.score}</span>
-      <button class="close" data-act="close-sheet" aria-label="Chiudi">×</button></div>
-      <h3 style="margin:0;font-size:20px;line-height:1.25">${esc(j.title)}</h3>
-      <div style="color:#C9D1E0">${esc(j.company)} · ${esc(j.location || '–')}</div>
-      <div class="row">${safeUrl(j.url) ? `<a class="btn pri" href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener noreferrer">${t('open_posting')}</a>` : ''}
-        ${statusSelect(status, j.id)}</div></div>
-    <div class="body">
-      <div class="sec"><h4>${t('why')}</h4>${bars(s.breakdown || {})}</div>
-      ${living}
-      ${j.description ? `<div class="sec"><h4>${t('description')}</h4><div class="desc">${esc(j.description)}…</div></div>` : ''}
-    </div></div></div>`;
-}
-
-/* --------------------------------------------------------------- data */
-let db = null;
-
-async function loadCountries() {
-  const {data, error} = await db.from('countries').select('code,facts,guide_url');
-  if (error) throw error;
-  S.countries = Object.fromEntries((data || []).map(r => [r.code, r]));
-}
-
-async function loadProfile() {
-  const {data, error} = await db.from('profiles').select('user_id,tracks,countries,lang,onboarded')
-    .eq('user_id', S.user.id).maybeSingle();
-  if (error) throw error;
-  S.profile = data;
-  let chosen = null;
-  try { chosen = localStorage.getItem('jsa-lang'); } catch (e) { /* private mode */ }
-  if (data && data.lang && !chosen) S.lang = data.lang;
-  S.draft = {countries: [...((data && data.countries) || [])], tracks: [...((data && data.tracks) || [])]};
-}
-
-async function loadScores() {
-  const {data, error} = await db.from('scores')
-    .select('score,verdict,track,breakdown,job:jobs(id,company,title,location,country,remote,url,italian,description,closed_at)')
-    .eq('user_id', S.user.id).order('score', {ascending: false}).limit(600);
-  if (error) throw error;
-  S.scores = data || [];
-}
-
-async function loadApps() {
-  const {data, error} = await db.from('applications')
-    .select('job_id,status,notes,updated_at,job:jobs(id,company,title,location,url)')
-    .eq('user_id', S.user.id).order('updated_at', {ascending: false});
-  if (error) throw error;
-  S.apps = data || [];
-}
-
-async function requestScoring() {
-  const {error} = await db.from('score_requests').upsert({user_id: S.user.id, requested_at: new Date().toISOString()});
-  if (error) throw error;
+/* -------------------------------------------------------------- results */
+async function run() {
+  clearAlert();
+  if (!S.feed || !S.feed.countries || !Object.keys(S.feed.countries).length) {
+    show('results');
+    fail(T('feed_none'));
+    return;
+  }
+  const id = seq + 1;     // the id ask() is about to use: progress and partial results carry it
+  S.runId = id;
+  S.rows = [];
   S.scoring = true;
-  poll(async () => {
-    const {data, error: e} = await db.from('score_requests').select('user_id').eq('user_id', S.user.id);
-    if (e) throw e;
-    if (data && data.length) return true;
-    S.scoring = false;
-    await loadScores();
-    if (S.profile && S.profile.onboarded) renderMain();
-    return false;
-  }, 5000);
-}
-
-async function uploadCv(file) {
-  const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (!CV_TYPES[ext]) { S.cv = {state: 'failed', msg: t('cv_bad_type')}; return rerender(); }
-  if (file.size > MAX_CV) { S.cv = {state: 'failed', msg: t('cv_too_big')}; return rerender(); }
-  S.cv = {state: 'reading'};
-  rerender();
+  S.limit = PAGE;
+  S.marksChanged = 0;
+  $('#marks-box').hidden = true;
+  $('#progress-box').hidden = false;
+  $('#progress-label').textContent = T('loading_jobs');
+  $('#progress').removeAttribute('value');
+  show('results');
+  renderResults();
   try {
-    const path = `${S.user.id}/${crypto.randomUUID()}.${ext}`;
-    const up = await db.storage.from(BUCKET).upload(path, file, {contentType: CV_TYPES[ext], upsert: false});
-    if (up.error) throw up.error;
-    const {data, error} = await db.from('cv_imports').insert({path}).select('id').single();
-    if (error) throw error;
-    poll(async () => {
-      const r = await db.from('cv_imports').select('status,error').eq('id', data.id).single();
-      if (r.error) throw r.error;
-      if (r.data.status === 'pending') return true;
-      S.cv = r.data.status === 'done' ? {state: 'done'} : {state: 'failed', msg: t('cv_failed', {msg: r.data.error || '?'})};
-      if (r.data.status === 'done' && S.profile && S.profile.onboarded) await requestScoring();
-      else await loadProfile();
-      rerender();
-      return false;
-    }, 3000);
+    const out = await ask('run', {settings: {...S.settings, ui: S.lang}, feed: S.feed});
+    if (S.runId !== id) return;
+    S.scoring = false;
+    if (!out.ok) { $('#progress-box').hidden = true; renderResults(); fail(T('error', {msg: out.error})); return; }
+    S.rows = out.rows;
+    S.tracks = out.tracks;
+    S.total = out.total;
+    for (const t of out.tracks) {
+      const choice = S.choices.find((c) => c.code === t.code);
+      if (choice) choice.name = t.label;
+    }
+    if (out.missing && out.missing.length) fail(T('feed_missing', {list: out.missing.map((c) => (c === 'remote' ? T('remote') : country(c))).join(', ')}));
+    persist();
+    $('#progress-box').hidden = true;
+    renderResults();
+    $('#h-results').focus();
   } catch (e) {
-    S.cv = {state: 'failed', msg: t('cv_failed', {msg: e.message || String(e)})};
-    rerender();
+    S.scoring = false;
+    $('#progress-box').hidden = true;
+    renderResults();
+    fail(T('error', {msg: e.message}));
   }
 }
 
-async function savePrefs(onboarding) {
-  const d = S.draft;
-  if (!d.countries.length || !d.tracks.length) { toast(t('pick_one')); return; }
-  const row = {user_id: S.user.id, countries: d.countries, tracks: d.tracks, lang: S.lang,
-    updated_at: new Date().toISOString()};
-  if (onboarding) row.onboarded = true;
-  const {error} = await db.from('profiles').upsert(row, {onConflict: 'user_id'});
-  if (error) throw error;
-  await loadProfile();
-  S.scores = S.scores || [];
-  await requestScoring();
-  S.view = 'jobs';
-  renderMain();
-  if (!onboarding) toast(t('saved'));
+function payOf(row) {
+  const p = row.pay;
+  if (!p) return null;
+  return {low: p.annual_low_eur, high: p.annual_high_eur};
 }
 
-async function setStatus(jobId, status) {
-  if (!status) {
-    const {error} = await db.from('applications').delete().eq('user_id', S.user.id).eq('job_id', jobId);
-    if (error) throw error;
-  } else {
-    const {error} = await db.from('applications').upsert(
-      {user_id: S.user.id, job_id: jobId, status, updated_at: new Date().toISOString()}, {onConflict: 'user_id,job_id'});
-    if (error) throw error;
-  }
-  await loadApps();
-  toast(t('saved'));
+function filtered() {
+  const f = S.filters;
+  const min = parseInt(f.minPay, 10) || 0;
+  const q = f.search.trim().toLowerCase();
+  const rows = S.rows.filter((r) => {
+    if (f.level === 'good' && r.score < 70) return false;
+    if (f.level === 'review' && (r.verdict === 'reject')) return false;
+    if (f.country && (f.country === 'remote' ? r.country : r.country !== f.country)) return false;
+    if (f.mode === 'remote' && r.remote !== 'remote') return false;
+    if (f.mode === 'flex' && !['remote', 'hybrid'].includes(r.remote)) return false;
+    if (f.occ !== '' && String(r.track) !== f.occ) return false;
+    const pay = payOf(r);
+    if (f.pay && !pay) return false;
+    if (min && !(pay && (pay.high || pay.low || 0) >= min)) return false;
+    if (f.saved && !S.saved[r.id]) return false;
+    if (q && !`${r.title} ${r.company}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (f.sort === 'new') rows.sort((a, b) => String(b.posted || b.verified).localeCompare(String(a.posted || a.verified)) || b.score - a.score);
+  if (f.sort === 'pay') rows.sort((a, b) => ((payOf(b) || {}).high || (payOf(b) || {}).low || 0) - ((payOf(a) || {}).high || (payOf(a) || {}).low || 0) || b.score - a.score);
+  return rows;
 }
 
-async function exportData() {
-  const tables = {profiles: 'user_id', applications: 'user_id', scores: 'user_id', cv_imports: 'user_id'};
-  const out = {exported_at: new Date().toISOString(), email: S.user.email};
-  for (const [name, col] of Object.entries(tables)) {
-    const {data, error} = await db.from(name).select('*').eq(col, S.user.id);
-    if (error) throw error;
-    out[name] = data;
+function renderFilters() {
+  const f = S.filters;
+  $('#f-level').value = f.level;
+  $('#f-mode').value = f.mode;
+  $('#f-sort').value = f.sort;
+  $('#f-min-pay').value = f.minPay;
+  $('#f-search').value = f.search;
+  $('#f-pay').checked = f.pay;
+  $('#f-saved').checked = f.saved;
+  const countries = [...new Set(S.rows.map((r) => r.country || 'remote'))].sort((a, b) => country(a).localeCompare(country(b), locale()));
+  $('#f-country').replaceChildren(el('option', {value: ''}, T('f_any')),
+    ...countries.map((c) => el('option', {value: c, selected: c === f.country}, c === 'remote' ? T('remote') : country(c))));
+  const occBox = $('#f-occ-box');
+  occBox.hidden = S.tracks.length < 2;
+  $('#f-occ').replaceChildren(el('option', {value: ''}, T('f_any')),
+    ...S.tracks.map((t, i) => el('option', {value: String(i), selected: String(i) === f.occ}, capital(t.label))));
+}
+
+function renderResults(partial = false) {
+  renderFilters();
+  const good = S.rows.filter((r) => r.verdict === 'pass').length;
+  const review = S.rows.filter((r) => r.verdict === 'review').length;
+  $('#results-count').textContent = S.rows.length || !S.scoring
+    ? T('results_count', {good: num(good), review: num(review), total: num(S.rows.length)})
+    : '';
+  if (partial) say(T('partial'));
+  else if (!S.scoring) say('');
+  $('#jobs').setAttribute('aria-busy', S.scoring ? 'true' : 'false');
+  const rows = filtered();
+  const shown = rows.slice(0, S.limit);
+  $('#jobs').replaceChildren(...shown.map(card));
+  $('#no-results').hidden = rows.length > 0 || S.scoring;
+  $('#shown').textContent = rows.length ? T('shown', {shown: num(shown.length), total: num(rows.length)}) : '';
+  const more = $('#more');
+  more.hidden = rows.length <= S.limit;
+  more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
+  renderMarks();
+}
+
+function renderMarks() {
+  const box = $('#marks-box');
+  box.hidden = !S.marksChanged || S.scoring;
+  $('#marks-text').textContent = T('marks_pending', {n: num(S.marksChanged)});
+}
+
+const VERDICT = {pass: 'v_pass', review: 'v_review', reject: 'v_reject'};
+
+function payText(row) {
+  const pay = payOf(row);
+  if (!pay || (!pay.low && !pay.high)) return '';
+  const amount = pay.low && pay.high && pay.low !== pay.high ? `${euros(pay.low)}–${euros(pay.high)}` : euros(pay.high || pay.low);
+  return T('per_year', {amount});
+}
+
+function ageText(row) {
+  if (row.age == null) return '';
+  if (row.age <= 0) return T('age_today');
+  const rtf = new Intl.RelativeTimeFormat(locale(), {numeric: 'auto'});
+  return T('age_days', {when: row.age < 60 ? rtf.format(-row.age, 'day') : rtf.format(-Math.round(row.age / 30), 'month')});
+}
+
+function card(row) {
+  const place = [row.location || (row.country ? country(row.country) : ''), row.remote === 'remote' ? T('remote') : row.remote === 'hybrid' ? T('hybrid') : '']
+    .filter(Boolean).join(' · ');
+  const facts = [payText(row), ageText(row), ...(row.flags || []).map((f) => T(`flag_${f}`)),
+    S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : '',
+    S.saved[row.id] ? T('saved_badge') : ''].filter(Boolean);
+  const titleId = `t-${row.id}`;
+  return el('li', {class: 'job'},
+    el('article', {'aria-labelledby': titleId},
+      el('p', {class: `score s-${row.verdict}`}, el('span', {class: 'n', text: String(row.score)}), el('span', {class: 'v', text: T(VERDICT[row.verdict])})),
+      el('div', {class: 'body'},
+        el('h2', {id: titleId}, el('button', {type: 'button', class: 'open', 'data-id': row.id, onclick: (e) => openDetail(row.id, e.currentTarget)}, row.title)),
+        el('p', {class: 'meta'}, el('strong', {text: row.company}), place ? ` · ${place}` : ''),
+        facts.length ? el('p', {class: 'facts'}, facts.map((f) => el('span', {text: f}))) : null)));
+}
+
+/* -------------------------------------------------------------- detail */
+async function openDetail(id, opener) {
+  S.opener = opener;
+  const d = await ask('detail', {id});
+  if (!d) return;
+  const body = $('#d-body');
+  body.replaceChildren(...detailView(id, d));
+  const dialog = $('#detail');
+  if (!dialog.open) dialog.showModal();
+  $('#d-title').focus();
+}
+
+function closeDetail() {
+  const dialog = $('#detail');
+  if (dialog.open) dialog.close();
+}
+
+function detailView(id, d) {
+  const p = d.posting;
+  const b = d.breakdown;
+  const row = S.rows.find((r) => r.id === id) || {};
+  const url = safeUrl(p.url);
+  const mark = (S.settings.marks[id] || {}).value || '';
+  const out = [];
+  out.push(el('p', {class: `score s-${d.verdict} big`}, el('span', {class: 'n', text: String(d.score)}), el('span', {class: 'v', text: T(VERDICT[d.verdict])})));
+  out.push(el('h2', {id: 'd-title', tabindex: '-1', text: p.title}));
+  out.push(el('p', {class: 'meta'}, el('strong', {text: p.company}),
+    ` · ${[p.location || (p.country ? country(p.country) : ''), p.remote === 'remote' ? T('remote') : p.remote === 'hybrid' ? T('hybrid') : ''].filter(Boolean).join(' · ')}`));
+  const actions = el('div', {class: 'actions'});
+  if (url) actions.append(el('a', {class: 'btn btn-coral', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})));
+  actions.append(el('button', {type: 'button', class: 'btn btn-light', 'aria-pressed': S.saved[id] ? 'true' : 'false',
+    onclick: () => { toggleSaved(id, p); refreshDetail(id); }}, S.saved[id] ? T('unsave') : T('save')));
+  actions.append(el('button', {type: 'button', class: 'btn btn-light', 'aria-pressed': mark === 'more' ? 'true' : 'false',
+    onclick: () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id); }}, T('more_like')));
+  actions.append(el('button', {type: 'button', class: 'btn btn-light', 'aria-pressed': mark === 'less' ? 'true' : 'false',
+    onclick: () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id); }}, T('not_for_me')));
+  out.push(actions);
+  if (mark) out.push(el('p', {class: 'small', role: 'status', text: mark === 'more' ? T('marked_more') : T('marked_less')}));
+
+  out.push(el('h3', {text: T('why', {score: d.score})}));
+  if (S.tracks.length > 1) out.push(el('p', {class: 'small', text: T('why_track', {name: d.track})}));
+  out.push(el('ul', {class: 'dims'}, dims(b)));
+  if (d.others && d.others.length) out.push(el('p', {class: 'small', text: T('others', {list: d.others.map((o) => `${o.track} ${o.score}`).join(', ')})}));
+  if (b.gates && b.gates.length) {
+    out.push(el('h3', {text: T('gates_h')}), el('ul', {class: 'gates'}, b.gates.map((g) => el('li', {text: gateText(g)}))));
   }
-  const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'}));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'job-search-agent-dati.json';
-  document.body.appendChild(a);
+  out.push(el('h3', {text: T('facts_h')}));
+  const facts = [payText(row) ? T('pay_stated', {amount: payText(row)}) : T('fact_pay_none')];
+  if (p.verified) facts.push(T('fact_verified', {date: day(p.verified)}));
+  if (p.posted_at) facts.push(T('fact_posted', {date: day(p.posted_at)}));
+  else if (p.first_seen) facts.push(T('fact_first', {date: day(p.first_seen)}));
+  if (p.source) facts.push(T('fact_source', {source: p.source}));
+  out.push(el('ul', {class: 'facts-list'}, facts.map((f) => el('li', {text: f}))));
+  out.push(el('h3', {text: T('description_h')}), el('div', {class: 'description', text: p.description || ''}));
+  if (p.description_cut) out.push(el('p', {class: 'small', text: T('description_cut')}));
+  return out;
+}
+
+async function refreshDetail(id) {
+  const d = await ask('detail', {id});
+  if (d) $('#d-body').replaceChildren(...detailView(id, d));
+  renderResults();
+}
+
+function dims(b) {
+  const items = [];
+  const line = (key, d, detail) => items.push(el('li', {},
+    el('span', {class: 'dim', text: T(key)}),
+    el('span', {class: 'bar', 'aria-hidden': 'true'}, el('i', {'data-w': d.max ? Math.max(0, d.points) / d.max : 0})),
+    el('span', {class: 'pts', text: T('points', {p: num(d.points), max: num(d.max)})}),
+    el('span', {class: 'detail', text: detail})));
+  if (b.title) {
+    const t = b.title;
+    const hits = [...t.strong, ...t.good, ...t.weak];
+    line('d_title', t, t.avoid && t.avoid.length && !t.strong.length ? T('another_job', {list: t.avoid.slice(0, 3).join(', ')}) : (hits.slice(0, 4).join(', ') || T('no_title_hit')));
+  }
+  if (b.skills) line('d_skills', b.skills, [...b.skills.must_have, ...b.skills.nice_to_have].slice(0, 8).join(', ') || T('no_skill_hit'));
+  if (b.domain) line('d_domain', b.domain, b.domain.matched.slice(0, 6).join(', ') || T('no_domain_hit'));
+  if (b.location) line('d_location', b.location, placeText(b.location));
+  if (b.seniority) {
+    const s = b.seniority;
+    const level = T(`lvl_${s.detected}`);
+    let text = s.years_required ? T('sen_line', {level, asked: s.years_required, have: s.years_profile}) : T('sen_none', {level});
+    if (s.capped) text += ` — ${T('sen_capped')}`;
+    line('d_seniority', s, text);
+  }
+  if (b.penalties) items.push(el('li', {}, el('span', {class: 'dim', text: T('d_penalty')}), el('span', {class: 'bar', 'aria-hidden': 'true'}),
+    el('span', {class: 'pts', text: num(b.penalties.points)}), el('span', {class: 'detail', text: b.penalties.matched.join(', ')})));
+  if (b.feedback) {
+    const f = b.feedback;
+    const like = f.more ? T('fb_like', {title: f.more.title, company: f.more.company}) : '';
+    const unlike = f.less ? T('fb_unlike', {title: f.less.title, company: f.less.company}) : '';
+    items.push(el('li', {}, el('span', {class: 'dim', text: T('d_feedback')}), el('span', {class: 'bar', 'aria-hidden': 'true'}),
+      el('span', {class: 'pts', text: (f.points > 0 ? '+' : '') + num(f.points)}), el('span', {class: 'detail', text: [like, unlike].filter(Boolean).join('; ')})));
+  }
+  return items;
+}
+
+function placeText(l) {
+  const why = String(l.why || '');
+  let m;
+  if (why === 'remote') return T('loc_remote');
+  if (why === 'preferred city') return `${l.value} — ${T('loc_city')}`;
+  if ((m = why.match(/^target country \((\w*)\)/))) return `${l.value} — ${T('loc_country', {c: country(m[1])})}`;
+  if (why === 'location unknown') return T('loc_unknown');
+  if ((m = why.match(/^outside targets \((\w*)\)/))) return `${l.value} — ${T('loc_outside', {c: country(m[1])})}`;
+  return `${l.value} — ${why}`;
+}
+
+function gateText(g) {
+  const reason = String(g.reason || '');
+  let m;
+  if (g.gate === 'language' && (m = reason.match(/requires (.+?) at ~(\w+) \(profile: (.+?)\)/))) {
+    const code = ENGLISH_NAMES[m[1].toLowerCase()] || m[1].toLowerCase();
+    const have = m[3] === 'none' ? T('gate_none') : (m[3] === 'native' ? T('level_native') : m[3]);
+    return T('gate_language', {lang: language(code), need: m[2] === 'native' ? T('level_native') : m[2], have});
+  }
+  if (g.gate === 'experience' && (m = reason.match(/asks (\d+) years \(profile: (\d+)\)/))) return T('gate_experience', {asked: m[1], have: m[2]});
+  if (g.gate === 'keyword' && (m = reason.match(/mentions '(.+)'/))) return T('gate_keyword', {w: m[1]});
+  if (g.gate === 'location') return T('gate_location');
+  if (g.gate === 'seniority') return T('gate_seniority');
+  if (g.gate === 'terms') return T('gate_terms');
+  return T('gate_other', {reason});
+}
+
+/* --------------------------------------------------- marks and saving */
+function setMark(id, p, value) {
+  const before = (S.settings.marks[id] || {}).value || '';
+  if (value) S.settings.marks[id] = {value, title: p.title, company: p.company};
+  else delete S.settings.marks[id];
+  if (before !== value) S.marksChanged += 1;
+  const row = S.rows.find((r) => r.id === id);
+  if (row) row.mark = value;
+  persist();
+}
+
+function toggleSaved(id, p) {
+  if (S.saved[id]) delete S.saved[id];
+  else S.saved[id] = {title: p.title, company: p.company, url: safeUrl(p.url)};
+  persist();
+}
+
+/* -------------------------------------------------------------- export */
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const a = el('a', {href: url, download: name});
+  document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/* ------------------------------------------------------------ routing */
-function rerender() {
-  if (!S.user) return renderLogin();
-  if (!S.profile || !S.profile.onboarded) return renderOnboarding();
-  return renderMain();
-}
-
-async function enter(user) {
-  S.user = user;
-  try {
-    await Promise.all([loadCountries(), loadProfile()]);
-    if (S.profile && S.profile.onboarded) {
-      S.scores = null;
-      renderMain();
-      await Promise.all([loadScores(), loadApps()]);
-      const pending = await db.from('score_requests').select('user_id').eq('user_id', user.id);
-      if (pending.data && pending.data.length) { S.scoring = true; requestScoring().catch(fail); }
-    }
-  } catch (e) { fail(e); }
-  rerender();
-}
-
-function bindDrop() {
-  const drop = $('#drop');
-  if (!drop) return;
-  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
-  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-  drop.addEventListener('drop', e => {
-    e.preventDefault();
-    drop.classList.remove('over');
-    const file = e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) uploadCv(file);
-  });
-}
-
-function toggle(list, v, max) {
-  const i = list.indexOf(v);
-  if (i >= 0) { list.splice(i, 1); return true; }
-  if (max && list.length >= max) { toast(t('max_roles')); return false; }
-  list.push(v);
-  return true;
-}
-
-document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-act]');
-  if (!el) return;
-  const act = el.dataset.act, v = el.dataset.v;
-  // A click inside the sheet must not close it; only the backdrop and the × do.
-  if (act === 'close-sheet' && el.classList.contains('sheet') && e.target !== el) return;
-  try {
-    switch (act) {
-      case 'lang':
-        S.lang = S.lang === 'it' ? 'en' : 'it';
-        try { localStorage.setItem('jsa-lang', S.lang); } catch (_) { /* private mode */ }
-        document.documentElement.lang = S.lang;
-        if (S.profile) db.from('profiles').update({lang: S.lang}).eq('user_id', S.user.id).then(() => {});
-        return S.configured ? rerender() : renderNotReady();
-      case 'oauth': {
-        const {error} = await db.auth.signInWithOAuth({provider: v, options: {redirectTo: REDIRECT}});
-        if (error) renderLogin(t('auth_error', {msg: error.message}));
-        return;
-      }
-      case 'step': {
-        const n = Number(v);
-        if (n === 3 && !S.draft.countries.length) return toast(t('pick_one'));
-        stopTimer();
-        S.step = n;
-        return renderOnboarding();
-      }
-      case 'pick-country':
-        toggle(S.draft.countries, v);
-        el.setAttribute('aria-pressed', S.draft.countries.includes(v));
-        return;
-      case 'pick-role':
-        if (toggle(S.draft.tracks, v, 4)) el.setAttribute('aria-pressed', S.draft.tracks.includes(v));
-        return;
-      case 'finish': return await savePrefs(true);
-      case 'save-prefs': return await savePrefs(false);
-      case 'view':
-        S.view = v;
-        S.open = null;
-        if (v === 'profile') S.draft = {countries: [...(S.profile.countries || [])], tracks: [...(S.profile.tracks || [])]};
-        renderMain();
-        window.scrollTo(0, 0);
-        return;
-      case 'open': S.open = v; return renderMain();
-      case 'close-sheet': S.open = null; return renderMain();
-      case 'unapply': await setStatus(v, ''); return renderMain();
-      case 'export': return await exportData();
-      case 'signout':
-        stopTimer();
-        await db.auth.signOut();
-        return;
-      case 'delete': {
-        if (!window.confirm(t('delete_confirm'))) return;
-        const {error} = await db.rpc('delete_my_account');
-        if (error) throw error;
-        stopTimer();
-        S.flash = t('deleted');
-        await db.auth.signOut();
-        return;
-      }
-    }
-  } catch (err) { fail(err); }
-});
-
-document.addEventListener('change', async e => {
-  const el = e.target;
-  if (el.id === 'cvfile' && el.files && el.files[0]) return uploadCv(el.files[0]);
-  const what = el.dataset && el.dataset.change;
-  try {
-    if (what === 'filter-country') { S.filter.country = el.value; renderMain(); }
-    else if (what === 'filter-italian') { S.filter.italian = el.checked; renderMain(); }
-    else if (what === 'status') { await setStatus(el.dataset.job, el.value); if (S.view === 'apps') renderMain(); }
-  } catch (err) { fail(err); }
-});
-
-document.addEventListener('submit', async e => {
-  if (e.target.id !== 'magic') return;
-  e.preventDefault();
-  const email = (new FormData(e.target).get('email') || '').toString().trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
-  const btn = e.target.querySelector('button');
-  btn.disabled = true;
-  const {error} = await db.auth.signInWithOtp({email, options: {emailRedirectTo: REDIRECT, shouldCreateUser: true}});
-  if (error) {
-    btn.disabled = false;
-    const invite = error.status === 403 || /invit/i.test(error.message || '');
-    return renderLogin(invite ? t('not_invited') : t('auth_error', {msg: error.message}));
+function exportCsv() {
+  const cell = (v) => {
+    const s = String(v ?? '');
+    // A cell starting with = + - @ would run as a formula in a spreadsheet: posting text is not ours.
+    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    return /[",\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const lines = [T('csv_head')];
+  for (const r of filtered()) {
+    const pay = payOf(r) || {};
+    lines.push([r.score, T(VERDICT[r.verdict]), r.title, r.company, r.location, r.country, r.remote,
+      pay.low || '', pay.high || '', r.posted || r.verified, safeUrl(r.url)].map(cell).join(','));
   }
-  renderLogin(t('link_sent', {email}));
-});
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && S.open) { S.open = null; renderMain(); }
-});
-
-/* -------------------------------------------------------------- start */
-function start() {
-  document.documentElement.lang = S.lang;
-  S.configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CFG.supabaseUrl || '') && !!CFG.supabaseAnonKey
-    && !!(window.supabase && window.supabase.createClient);
-  if (!S.configured) return renderNotReady();
-  db = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey,
-    {auth: {flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true}});
-
-  // An OAuth refusal (the invite hook included) comes back in the URL.
-  const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
-  const oauthError = params.get('error_description') || params.get('error');
-  if (oauthError) history.replaceState(null, '', REDIRECT);
-
-  let currentId;  // undefined until the first event, so "signed out" renders too
-  db.auth.onAuthStateChange((_event, session) => {
-    const user = session ? session.user : null;
-    const id = user ? user.id : null;
-    if (id === currentId) return;
-    currentId = id;
-    stopTimer();
-    if (user) {
-      if (location.search.includes('code=')) history.replaceState(null, '', REDIRECT);
-      enter(user);
-    } else {
-      Object.assign(S, {user: null, profile: null, scores: null, apps: null, view: 'jobs', step: 1, cv: null, open: null});
-      const msg = S.flash || (oauthError ? (/invit|403/i.test(oauthError) ? t('not_invited') : t('auth_error', {msg: oauthError})) : '');
-      S.flash = '';
-      renderLogin(msg);
-    }
-  });
+  download(`jobs-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8', `﻿${lines.join('\r\n')}\r\n`);
 }
 
-start();
+async function exportTracks() {
+  const data = await ask('exportTracks');
+  download('tracks-web.json', 'application/json', `${JSON.stringify(data, null, 2)}\n`);
+}
+
+async function forget() {
+  try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
+  await ask('forget');
+  S.settings = {countries: [], remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}};
+  S.choices = [];
+  S.rows = [];
+  S.saved = {};
+  S.read = null;
+  S.runId = 0;
+  show('start');
+  say(T('forgotten'));
+}
+
+/* -------------------------------------------------------------- footer */
+function renderFoot() {
+  const f = S.feed;
+  $('#feed-line').textContent = f && f.postings
+    ? T('feed_line', {date: day(f.generated), postings: num(f.postings), boards: num((f.boards || {}).ok || 0)})
+    : (S.ready ? T('feed_none') : '');
+  $('#engine-line').textContent = S.build.esco ? T('foot_engine', {esco: S.build.esco, scorer: S.build.scorer}) : '';
+}
+
+/* -------------------------------------------------------------- wiring */
+function wire() {
+  $('#lang').addEventListener('change', (e) => { S.lang = e.target.value; applyLang(); persist(); });
+  $('#cv').addEventListener('change', (e) => readFile(e.target.files[0]));
+  const drop = $('#drop');
+  for (const name of ['dragenter', 'dragover']) {
+    drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.add('over'); });
+  }
+  for (const name of ['dragleave', 'drop']) {
+    drop.addEventListener(name, () => drop.classList.remove('over'));
+  }
+  drop.addEventListener('drop', (e) => { e.preventDefault(); readFile(e.dataTransfer.files[0]); });
+  // A file dropped anywhere else must not make the browser open it and leave the page.
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
+  $('#title-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = $('#title-input').value.trim();
+    if (title) fromTitle(title);
+  });
+  $('#review-form').addEventListener('submit', submitReview);
+  $('#review-back').addEventListener('click', () => show('start'));
+  $('#occ-find').addEventListener('click', findOccupation);
+  $('#skill-add-btn').addEventListener('click', addSkill);
+  $('#skill-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } });
+  $('#occ-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); findOccupation(); } });
+  $('#language-add').addEventListener('change', (e) => {
+    if (e.target.value) S.settings.languages.push({code: e.target.value, name: language(e.target.value), level: 'B2'});
+    renderLanguages();
+    const rows = document.querySelectorAll('#language-list select');
+    if (rows.length) rows[rows.length - 1].focus();
+  });
+  const filters = {
+    '#f-level': ['level', 'value'], '#f-country': ['country', 'value'], '#f-mode': ['mode', 'value'], '#f-occ': ['occ', 'value'],
+    '#f-min-pay': ['minPay', 'value'], '#f-search': ['search', 'value'], '#f-sort': ['sort', 'value'],
+    '#f-pay': ['pay', 'checked'], '#f-saved': ['saved', 'checked'],
+  };
+  for (const [sel, [key, prop]] of Object.entries(filters)) {
+    $(sel).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => {
+      S.filters[key] = e.target[prop];
+      S.limit = PAGE;
+      renderResults();
+      persist();
+    });
+  }
+  $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
+  $('#more').addEventListener('click', () => {
+    const next = document.querySelectorAll('#jobs > li').length;
+    S.limit += PAGE;
+    renderResults();
+    const first = document.querySelectorAll('#jobs .open')[next];
+    if (first) first.focus();
+  });
+  $('#rescore').addEventListener('click', run);
+  $('#change').addEventListener('click', () => { renderReview(); show('review'); });
+  $('#new-cv').addEventListener('click', () => show('start'));
+  $('#export-csv').addEventListener('click', exportCsv);
+  $('#export-tracks').addEventListener('click', exportTracks);
+  $('#forget').addEventListener('click', forget);
+  $('#d-close').addEventListener('click', closeDetail);
+  const dialog = $('#detail');
+  dialog.addEventListener('close', () => { if (S.opener && document.contains(S.opener)) S.opener.focus(); });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDetail(); });
+  // Bars are drawn from data-w through the CSSOM: style attributes are refused by the CSP.
+  new MutationObserver(() => {
+    document.querySelectorAll('.bar i[data-w]').forEach((i) => { i.style.width = `${Math.round(Number(i.dataset.w) * 100)}%`; i.removeAttribute('data-w'); });
+  }).observe(document.body, {childList: true, subtree: true});
+}
+
+wire();
+applyLang();
+show('start');
+if (restore()) {
+  S.autostart = true;
+  say(T('welcome_back'));
+}
 })();

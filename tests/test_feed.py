@@ -118,5 +118,29 @@ class Shards(unittest.TestCase):
         self.assertEqual(shard_for(job("A", "x", "Head office")), "")
 
 
+class ReadingAShard(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def test_gzipped_or_already_unzipped(self):
+        import gzip
+
+        (self.folder / "a.json.gz").write_bytes(gzip.compress(b'{"jobs": [1]}'))
+        (self.folder / "b.json.gz").write_bytes(b'{"jobs": [2]}')       # a web server that unzipped it
+        self.assertEqual(read_json_gz(self.folder / "a.json.gz"), {"jobs": [1]})
+        self.assertEqual(read_json_gz(self.folder / "b.json.gz"), {"jobs": [2]})
+
+    def test_unreadable_is_none(self):
+        import gzip
+
+        (self.folder / "cut.json.gz").write_bytes(gzip.compress(b'{"jobs": []}')[:12])
+        (self.folder / "html.json.gz").write_bytes(b"<html>not found</html>")
+        for name in ("cut.json.gz", "html.json.gz", "missing.json.gz"):
+            self.assertIsNone(read_json_gz(self.folder / name), name)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,11 +12,11 @@ narrowed and explained.
 from __future__ import annotations
 
 import re
-import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
-from .models import Job, Score, canonical, normalize_title
+from .models import Job, Score, canonical, fold_marks, normalize_title
 from .sources.ats import EUROPE, outside_europe_region
 
 if TYPE_CHECKING:
@@ -80,6 +80,7 @@ YEARS_REJECT_AT = 5
 INTERN_UNTIL_YEARS = 2
 
 
+@lru_cache(maxsize=64)
 def detect_language(text: str) -> str:
     """Best-guess language of a posting, used to choose the cover-letter language."""
     sample = canonical((text or "")[:4000])
@@ -97,6 +98,7 @@ _REPORTING_LINE = re.compile(
     r"coaching from|partner(s|ing)? with|on behalf of)\b[^.;\n]*", re.I)
 
 
+@lru_cache(maxsize=64)
 def detect_seniority(title: str, description: str = "") -> str:
     """The level of the role: from the title, or failing that from the posting's opening.
 
@@ -118,6 +120,7 @@ def detect_seniority(title: str, description: str = "") -> str:
 _DECADE = re.compile(r"\b(?:a|one) decade\b([^.;\n]{0,70})", re.I)
 
 
+@lru_cache(maxsize=64)
 def required_years(text: str) -> int:
     """Highest 'N years of experience' figure the posting asks for; a range counts from its lower end."""
     text = text or ""
@@ -137,16 +140,26 @@ def required_years(text: str) -> int:
 # Keyword lists are reused across thousands of postings, so each list is
 # compiled once into a single alternation and matched in one pass. Searching
 # term by term meant hundreds of scans of every description; this is one.
-_MATCHERS: dict[tuple[str, ...], tuple[re.Pattern[str] | None, dict[str, str]]] = {}
+#
+# The alternation is the definition; `_matches` gets the same answer faster.
+# A term can only match where the posting has its first word, so each list is
+# indexed by first word, each posting by where its words are, and only those
+# places are tried, in the order and with the precedence the alternation
+# would use. The regex itself runs only for the rare list with a term that
+# does not start with a letter or digit.
+_MATCHERS: dict[tuple[str, ...], tuple[re.Pattern[str] | None, dict[str, str],
+                                        dict[str, list[tuple[int, int, str]]], bool]] = {}
 
 
 # A keyword of four letters or more also matches its plain plural: "dashboard"
 # finds "dashboards" and "hr policy" finds "hr policies". Shorter ones do not,
 # because "hr" must not find "hrs".
 _PLURAL_FROM = 4
+_RUN = re.compile(r"\w+")
 
 
-def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str]]:
+def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str],
+                                        dict[str, list[tuple[int, int, str]]], bool]:
     key = tuple(terms)
     if key not in _MATCHERS:
         mapping: dict[str, str] = {}
@@ -157,34 +170,99 @@ def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str]]:
                 last = needle.rsplit(" ", 1)[-1]
                 if len(last) >= _PLURAL_FROM and last.endswith("y") and last[-2] not in "aeiou":
                     mapping.setdefault(needle[:-1] + "ies", term)
-        plural = sorted((re.escape(n) for n in mapping
+        plural = sorted((n for n in mapping
                          if len(n.rsplit(" ", 1)[-1]) >= _PLURAL_FROM and not n.endswith("s")),
                         key=len, reverse=True)
-        fixed = sorted((re.escape(n) for n in mapping
+        fixed = sorted((n for n in mapping
                         if len(n.rsplit(" ", 1)[-1]) < _PLURAL_FROM or n.endswith("s")),
                        key=len, reverse=True)
         parts = []
         if plural:
-            parts.append("(" + "|".join(plural) + ")(?:s|es)?")
+            parts.append("(" + "|".join(map(re.escape, plural)) + ")(?:s|es)?")
         if fixed:
-            parts.append("(" + "|".join(fixed) + ")")
+            parts.append("(" + "|".join(map(re.escape, fixed)) + ")")
         pattern = (
             re.compile(r"(?<!\w)(?:" + "|".join(parts) + r")(?!\w)")
             if parts else None
         )
-        _MATCHERS[key] = (pattern, mapping)
+        # (group, -length, needle) by first word: the alternation tries the plural group, then the fixed
+        # one, each longest first; two needles of one length cannot both start at the same place.
+        index: dict[str, list[tuple[int, int, str]]] = {}
+        regex_only = False
+        for group, needles in ((0, plural), (1, fixed)):
+            for needle in needles:
+                first = _RUN.match(needle)
+                if first is None:
+                    regex_only = True
+                    continue
+                index.setdefault(first.group(0), []).append((group, -len(needle), needle))
+        for entries in index.values():
+            entries.sort()
+        _MATCHERS[key] = (pattern, mapping, index, regex_only)
     return _MATCHERS[key]
+
+
+# Where each word of a recent haystack starts, by the word and by the word less a plural ending.
+_RUNS: dict[str, tuple[dict[str, list[int]], dict[int, str]]] = {}
+
+
+def _runs(haystack: str) -> tuple[dict[str, list[int]], dict[int, str]]:
+    found = _RUNS.get(haystack)
+    if found is None:
+        if len(_RUNS) > 16:
+            _RUNS.clear()
+        starts: dict[str, list[int]] = {}
+        word_at: dict[int, str] = {}
+        for m in _RUN.finditer(haystack):
+            word, at = m.group(0), m.start()
+            word_at[at] = word
+            starts.setdefault(word, []).append(at)
+            if word.endswith("s"):
+                starts.setdefault(word[:-1], []).append(at)
+                if word.endswith("es"):
+                    starts.setdefault(word[:-2], []).append(at)
+        found = _RUNS[haystack] = (starts, word_at)
+    return found
+
+
+def _boundary(text: str, at: int) -> bool:
+    """(?!\\w) at `at`."""
+    return at >= len(text) or not (text[at].isalnum() or text[at] == "_")
 
 
 def _matches(terms: list[str], haystack: str) -> list[str]:
     """Which of `terms` appear in `haystack` (already canonicalised)."""
-    pattern, mapping = _matcher(terms)
+    pattern, mapping, index, regex_only = _matcher(terms)
     if pattern is None:
         return []
     hits = set()
-    for match in pattern.finditer(haystack):
-        found = next(g for g in match.groups() if g)
-        hits.add(mapping[found])
+    if regex_only:
+        for match in pattern.finditer(haystack):
+            found = next(g for g in match.groups() if g)
+            hits.add(mapping[found])
+        return [term for term in terms if term in hits]
+    starts, word_at = _runs(haystack)
+    places = sorted({at for word in index.keys() & starts.keys() for at in starts[word]})
+    reached = 0
+    for at in places:
+        if at < reached:
+            continue
+        word = word_at[at]
+        tried = [e for w in {word, word[:-1] if word.endswith("s") else word,
+                             word[:-2] if word.endswith("es") else word} for e in index.get(w, ())]
+        for group, _, needle in sorted(tried):
+            if not haystack.startswith(needle, at):
+                continue
+            end = at + len(needle)
+            if group == 0 and haystack.startswith("s", end) and _boundary(haystack, end + 1):
+                end += 1
+            elif group == 0 and haystack.startswith("es", end) and _boundary(haystack, end + 2):
+                end += 2
+            elif not _boundary(haystack, end):
+                continue
+            hits.add(mapping[needle])
+            reached = end
+            break
     return [term for term in terms if term in hits]
 
 
@@ -313,8 +391,7 @@ def _cefr_requirements(text: str) -> list[tuple[list[str], str, bool]]:
 
 def _folded(value: str) -> str:
     """Accents folded, case kept: language names are told from ordinary words by their capital."""
-    value = unicodedata.normalize("NFKD", value or "")
-    return "".join(c for c in value if not unicodedata.combining(c))
+    return fold_marks(value or "")
 
 
 def language_requirements(job: Job, levels: dict[str, str]) -> list[tuple[str, str]]:
@@ -387,8 +464,7 @@ _PATTERNS: dict[str, re.Pattern[str]] = {}
 
 def _plain(value: str) -> str:
     """Lowercase, accents folded, punctuation kept."""
-    value = unicodedata.normalize("NFKD", value or "")
-    return "".join(c for c in value if not unicodedata.combining(c)).lower()
+    return fold_marks(value or "").lower()
 
 
 def _compiled(pattern: str) -> re.Pattern[str]:

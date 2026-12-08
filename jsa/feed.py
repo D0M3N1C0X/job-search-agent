@@ -29,6 +29,7 @@ import gzip
 import io
 import json
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
@@ -119,10 +120,11 @@ def ecb_rates(get: Callable[..., str] = http_get) -> tuple[dict[str, float], str
 # ----------------------------------------------------------------- state
 
 def read_json_gz(path: Path) -> Any:
+    """A gzipped JSON file, or the same JSON already unzipped (a web server may serve it so); None if unreadable."""
     try:
-        with gzip.open(path, "rt", encoding="utf-8") as handle:
-            return json.load(handle)
-    except (OSError, ValueError):
+        raw = path.read_bytes()
+        return json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+    except (OSError, ValueError, EOFError, zlib.error):
         return None
 
 

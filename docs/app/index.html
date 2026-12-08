@@ -3,22 +3,202 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<!-- Everything comes from this site. The worker that reads the CV locks its own requests down the same
+     way (worker.js); tests/web/e2e.mjs checks both in a real browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex">
-<meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)">
-<title>job-search-agent · beta</title>
+<meta name="description" content="Offerte di lavoro attive delle aziende europee, scelte sul tuo CV nel browser: il CV non lascia il dispositivo.">
+<meta name="theme-color" content="#F6F7FA">
+<title>Offerte di lavoro in Europa per il tuo CV · job-search-agent</title>
 <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="app" aria-live="polite"></div>
-<div class="toast" id="toast" role="status"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"
-        integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R"
-        crossorigin="anonymous"></script>
-<script src="config.js"></script>
+<a class="skip" href="#main" data-i18n="skip">Vai al contenuto</a>
+<header class="top wrap">
+  <a class="brand" href="../"><i aria-hidden="true"></i>job-search-agent<span class="sub" data-i18n="brand_sub">Ricerca di lavoro in Europa</span></a>
+  <label class="lang-pick"><span class="visually-hidden">Lingua · Language</span>
+    <select id="lang"></select>
+  </label>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+  <div id="alert" class="alert" role="alert" hidden></div>
+
+  <!-- 1. Start: a CV, or a job title -->
+  <section id="view-start" aria-labelledby="h-start">
+    <h1 id="h-start" data-i18n="h1">Le offerte giuste per il tuo CV, in tutta Europa.</h1>
+    <p class="lede" data-i18n="lede"></p>
+    <div id="drop" class="drop">
+      <p class="drop-title" data-i18n="drop_title">Trascina qui il tuo CV</p>
+      <p class="drop-or" data-i18n="drop_or">oppure</p>
+      <label class="btn btn-coral" for="cv"><span data-i18n="drop_pick">Scegli il file</span></label>
+      <input id="cv" class="file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-describedby="drop-types private">
+      <p id="drop-types" class="small" data-i18n="drop_types"></p>
+    </div>
+    <p id="private" class="private"><span data-i18n="private_short"></span></p>
+    <details class="how">
+      <summary data-i18n="private_more">Come fai a esserne sicuro</summary>
+      <p data-i18n="private_body"></p>
+    </details>
+    <form id="title-form" class="title-form">
+      <h2 data-i18n="no_cv">Non hai il CV a portata di mano?</h2>
+      <label for="title-input" data-i18n="title_label">Scrivi il mestiere che cerchi</label>
+      <div class="row">
+        <input id="title-input" type="text" maxlength="120" autocomplete="off" data-i18n-ph="title_ph" required>
+        <button class="btn btn-night" type="submit" data-i18n="title_go">Cerca</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 2. Review: what was read, and the choices the score starts from -->
+  <section id="view-review" aria-labelledby="h-review" hidden>
+    <h1 id="h-review" tabindex="-1" data-i18n="review_h">Ecco cosa ho letto</h1>
+    <p class="lede" data-i18n="review_p"></p>
+    <div id="read" class="read"></div>
+    <form id="review-form" novalidate>
+      <fieldset id="occupations">
+        <legend data-i18n="occ_legend">Mestieri da cercare</legend>
+        <p class="small" id="occ-help" data-i18n="occ_help"></p>
+        <ul id="occ-list" class="choices"></ul>
+        <div class="add">
+          <label for="occ-search" data-i18n="occ_add">Aggiungi un mestiere</label>
+          <div class="row">
+            <input id="occ-search" type="search" maxlength="120" autocomplete="off" data-i18n-ph="occ_add_ph">
+            <button id="occ-find" class="btn btn-light" type="button" data-i18n="title_go">Cerca</button>
+          </div>
+          <div id="occ-found" aria-live="polite"></div>
+        </div>
+        <p id="occ-error" class="field-error" hidden></p>
+      </fieldset>
+
+      <fieldset id="skills">
+        <legend data-i18n="skills_legend">Competenze da cercare nelle offerte</legend>
+        <p class="small" data-i18n="skills_help"></p>
+        <ul id="skill-list" class="skill-list"></ul>
+        <label for="skill-add" data-i18n="skill_add">Aggiungi una competenza</label>
+        <div class="row">
+          <input id="skill-add" type="text" maxlength="40" autocomplete="off" data-i18n-ph="skill_add_ph">
+          <button id="skill-add-btn" class="btn btn-light" type="button" data-i18n="add">Aggiungi</button>
+        </div>
+      </fieldset>
+
+      <fieldset id="countries">
+        <legend data-i18n="countries_legend">Paesi</legend>
+        <p class="small" data-i18n="countries_help"></p>
+        <div id="country-list" class="chips"></div>
+        <label class="check"><input id="remote" type="checkbox" checked> <span data-i18n="remote_label"></span></label>
+        <p id="country-error" class="field-error" hidden></p>
+      </fieldset>
+
+      <fieldset id="languages">
+        <legend data-i18n="languages_legend">Lingue</legend>
+        <p class="small" data-i18n="languages_help"></p>
+        <ul id="language-list" class="langs"></ul>
+        <div class="row">
+          <label for="language-add" class="visually-hidden" data-i18n="language_add">Aggiungi una lingua</label>
+          <select id="language-add"></select>
+        </div>
+      </fieldset>
+
+      <div class="pair">
+        <div>
+          <label for="years" data-i18n="years_label">Anni di esperienza</label>
+          <input id="years" type="number" min="0" max="50" step="1" inputmode="numeric">
+        </div>
+        <div>
+          <label for="city" data-i18n="city_label">Città dove vivi (facoltativo)</label>
+          <input id="city" type="text" maxlength="60" autocomplete="address-level2">
+        </div>
+      </div>
+
+      <label class="check"><input id="remember" type="checkbox" checked aria-describedby="remember-help"> <span data-i18n="remember"></span></label>
+      <p id="remember-help" class="small" data-i18n="remember_help"></p>
+
+      <div class="actions">
+        <button class="btn btn-coral" type="submit" data-i18n="show_jobs">Mostra le offerte</button>
+        <button id="review-back" class="btn btn-light" type="button" data-i18n="back">Indietro</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 3. Results -->
+  <section id="view-results" aria-labelledby="h-results" hidden>
+    <div class="results-head">
+      <h1 id="h-results" tabindex="-1" data-i18n="results_h">Offerte per te</h1>
+      <p id="results-count" class="lede"></p>
+      <div id="progress-box" class="progress-box" hidden>
+        <label for="progress" id="progress-label"></label>
+        <progress id="progress" max="1" value="0"></progress>
+      </div>
+      <div id="marks-box" class="marks-box" hidden>
+        <p id="marks-text"></p>
+        <button id="rescore" class="btn btn-night" type="button" data-i18n="rescore">Ricalcola</button>
+      </div>
+    </div>
+
+    <details id="filters" class="filters" open>
+      <summary data-i18n="filters">Filtri</summary>
+      <form id="filter-form" class="filter-grid">
+        <label><span data-i18n="f_level">Quali</span>
+          <select id="f-level">
+            <option value="review" data-i18n="f_level_review"></option>
+            <option value="good" data-i18n="f_level_good"></option>
+            <option value="all" data-i18n="f_level_all"></option>
+          </select>
+        </label>
+        <label><span data-i18n="f_country">Paese</span><select id="f-country"></select></label>
+        <label><span data-i18n="f_mode">Modalità</span>
+          <select id="f-mode">
+            <option value="" data-i18n="f_mode_any"></option>
+            <option value="remote" data-i18n="f_mode_remote"></option>
+            <option value="flex" data-i18n="f_mode_flex"></option>
+          </select>
+        </label>
+        <label id="f-occ-box"><span data-i18n="f_occ">Mestiere</span><select id="f-occ"></select></label>
+        <label><span data-i18n="f_min_pay">Lordo annuo minimo (€)</span><input id="f-min-pay" type="number" min="0" step="1000" inputmode="numeric"></label>
+        <label><span data-i18n="f_search">Cerca</span><input id="f-search" type="search" maxlength="80"></label>
+        <label><span data-i18n="f_sort">Ordina per</span>
+          <select id="f-sort">
+            <option value="score" data-i18n="sort_score"></option>
+            <option value="new" data-i18n="sort_new"></option>
+            <option value="pay" data-i18n="sort_pay"></option>
+          </select>
+        </label>
+        <label class="check"><input id="f-pay" type="checkbox"> <span data-i18n="f_pay"></span></label>
+        <label class="check"><input id="f-saved" type="checkbox"> <span data-i18n="f_saved"></span></label>
+      </form>
+    </details>
+
+    <p id="shown" class="small" aria-live="polite"></p>
+    <ol id="jobs" class="jobs" aria-busy="false"></ol>
+    <p id="no-results" class="empty" hidden data-i18n="no_results"></p>
+    <button id="more" class="btn btn-light more" type="button" hidden></button>
+
+    <div class="tools">
+      <button id="change" class="btn btn-light" type="button" data-i18n="change">Cambia la ricerca</button>
+      <button id="new-cv" class="btn btn-light" type="button" data-i18n="new_cv">Ricomincia con un altro CV</button>
+      <button id="export-csv" class="btn btn-light" type="button" data-i18n="export_csv">Scarica la lista (CSV)</button>
+      <button id="export-tracks" class="btn btn-light" type="button" data-i18n="export_tracks"></button>
+      <button id="forget" class="btn btn-light" type="button" data-i18n="forget"></button>
+    </div>
+  </section>
+</main>
+
+<dialog id="detail" aria-labelledby="d-title">
+  <div class="dialog-inner">
+    <button id="d-close" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+    <div id="d-body"></div>
+  </div>
+</dialog>
+
+<footer class="foot wrap">
+  <p id="feed-line"></p>
+  <p id="engine-line"></p>
+  <p><a href="https://github.com/D0M3N1C0X/job-search-agent" data-i18n="foot_code">Codice aperto</a> · <a href="../" data-i18n="foot_site">Il sito</a></p>
+</footer>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""A feed for the browser test: made from the hand-written postings in evaluation/, never from real ones.
+
+    python3 tests/web/fixture_feed.py OUT [--copies N]
+
+Each benchmark posting is placed in several countries and work modes, under made-up company names, so the
+app has a few thousand postings to read: enough to time it, the same every run.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT))
+
+from jsa.feed import write_json_gz  # noqa: E402
+from jsa.sources.ats import guess_country  # noqa: E402
+
+COUNTRIES = ["IT", "DE", "NL", "PL", "ES", "FR"]
+MODES = ["onsite", "hybrid", "remote", "unknown"]
+CITIES = {"IT": "Milano, Italia", "DE": "Berlin, Deutschland", "NL": "Amsterdam, Netherlands",
+          "PL": "Kraków, Polska", "ES": "Madrid, España", "FR": "Paris, France"}
+
+
+def build(out: Path, copies: int = 3) -> dict:
+    postings = json.loads((ROOT / "evaluation" / "postings.json").read_text(encoding="utf-8"))
+    shards: dict[str, list[dict]] = {}
+    n = 0
+    for copy in range(copies):
+        for i, p in enumerate(postings):
+            n += 1
+            home = guess_country(p.get("location", ""))
+            country = home if copy == 0 and home in COUNTRIES else COUNTRIES[(i + copy) % len(COUNTRIES)]
+            remote = MODES[(i + copy) % len(MODES)]
+            shard = "remote" if remote == "remote" and copy == 2 else country
+            pay = None
+            if i % 3 == 0:
+                low = 38000 + (i % 7) * 4000
+                pay = {"currency": "EUR", "low": low, "high": low + 9000, "period": "year", "source": "text",
+                       "period_inferred": False, "basis": "gross", "annual_low_eur": low, "annual_high_eur": low + 9000,
+                       "snippet": ""}
+            shards.setdefault(shard, []).append({
+                "id": f"fx{n:05d}", "company": f"{p['company']} {copy + 1}", "title": p["title"],
+                "url": f"https://jobs.example.org/{n}", "location": CITIES[country] if shard != "remote" else "Remote, Europe",
+                "country": country if shard != "remote" else "", "remote": remote, "source": "greenhouse",
+                "posted_at": f"2026-11-{1 + n % 28:02d}", "first_seen": "2026-11-01", "verified": "2026-12-08",
+                "description": p["description"], "description_cut": False, "pay": pay,
+                "fresh": {"age_days": 7 + n % 30, "label": "recent", "reopened": 0, "flags": []},
+            })
+    out.mkdir(parents=True, exist_ok=True)
+    countries = {}
+    for shard, items in sorted(shards.items()):
+        name = f"jobs-{shard}.json.gz"
+        size = write_json_gz(out / name, {"version": 1, "generated": "2026-12-08", "shard": shard, "jobs": items})
+        countries[shard] = {"file": name, "jobs": len(items), "bytes": size,
+                            "with_pay": sum(1 for x in items if x["pay"])}
+    index = {"version": 1, "generated": "2026-12-08", "boards": {"ok": 120, "empty": 4, "error": 2},
+             "postings": sum(c["jobs"] for c in countries.values()), "outside_europe": 0, "carried_over": 0,
+             "changes": {}, "rates": {"note": "test", "eur_per": {}}, "countries": countries}
+    (out / "index.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
+    return index
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--copies", type=int, default=3)
+    args = parser.parse_args()
+    index = build(args.out, args.copies)
+    print(f"{index['postings']} postings in {len(index['countries'])} files")

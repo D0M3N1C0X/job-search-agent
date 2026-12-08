@@ -1,10 +1,11 @@
 import json
+import random
 import unittest
 from pathlib import Path
 
-from jsa.models import Job
+from jsa.models import Job, canonical
 from jsa.score import (
-    detect_language, detect_seniority, explain, required_years, score_all, score_job, check_gates,
+    _matcher, _matches, detect_language, detect_seniority, explain, required_years, score_all, score_job, check_gates,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -178,6 +179,38 @@ class TestScoring(unittest.TestCase):
         for score in named:
             self.assertEqual(score.verdict, "reject", score.track)
             self.assertIn("rejected on this track", explain(score))
+
+
+class TestKeywordShortcut(unittest.TestCase):
+    """`_matches` looks only where a term's first word is; it must find what the alternation finds."""
+
+    POOL = ["hr", "hrs", "policy", "policies", "data", "dashboard", "dashboards", "analyst", "people", "class",
+            "classes", "box", "boxes", "sap", "c", "net", "node", "js", "ux", "a", "employee", "relations", "law",
+            "c++", "c#", "node.js", ".net", "e-commerce", "s", "es", "_x", "x_", "search", "searches",
+            "approach", "approaches", "searchess"]
+    SEPARATORS = [" ", " ", " ", "-", ".", "/", "+", ", ", "#"]
+
+    @staticmethod
+    def alternation(terms, haystack):
+        pattern, mapping, _, _ = _matcher(terms)
+        hits = {mapping[next(g for g in m.groups() if g)] for m in pattern.finditer(haystack)} if pattern else set()
+        return [t for t in terms if t in hits]
+
+    def test_the_same_hits_as_the_alternation(self):
+        rng = random.Random(20261208)
+        for _ in range(40):                 # each list compiles once; ten postings each
+            terms = list(dict.fromkeys(" ".join(rng.choice(self.POOL) for _ in range(rng.randint(1, 3)))
+                                       for _ in range(rng.randint(1, 8))))
+            for _ in range(10):
+                haystack = "".join(rng.choice(self.POOL) + rng.choice(self.SEPARATORS)
+                                   for _ in range(rng.randint(0, 30)))
+                self.assertEqual(_matches(terms, haystack), self.alternation(terms, haystack), (terms, haystack))
+
+    def test_plurals_and_boundaries(self):
+        self.assertEqual(_matches(["hr policy", "dashboard", "hr"], "hr policies and dashboards for hrs"),
+                         ["hr policy", "dashboard"])
+        self.assertEqual(_matches(["data"], "a database"), [])
+        self.assertEqual(_matches(["c++", "node.js"], canonical("C++ and Node.js")), ["c++", "node.js"])
 
 
 if __name__ == "__main__":
