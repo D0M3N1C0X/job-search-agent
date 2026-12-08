@@ -29,6 +29,12 @@ OPEN_STATUSES = {"shortlisted", "drafted", "ready", "submitted", "screening", "i
 CLOSED_STATUSES = {"offer", "rejected", "withdrawn", "ghosted"}
 
 _WS = re.compile(r"\s+")
+_NOT_WORD_ASCII = re.compile(r"[^a-z0-9+#/ ]+")
+_NOT_WORD = re.compile(r"[^\w+#/ ]+|_+")
+# Latin letters that Unicode does not decompose into a base letter and an accent.
+_LETTERS = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "æ": "ae", "Æ": "Ae", "œ": "oe", "Œ": "Oe",
+                          "ß": "ss", "ẞ": "Ss", "đ": "d", "Đ": "D", "ð": "d", "Ð": "D", "þ": "th", "Þ": "Th",
+                          "ı": "i", "ħ": "h", "Ħ": "H", "ŀ": "l", "Ŀ": "L"})
 _NOISE = re.compile(
     r"\b(m/f/d|f/m/d|w/m/d|m/w/d|all genders|remote|hybrid|onsite|full[- ]time|part[- ]time|"
     r"contract|permanent|temporary|fixed[- ]term|internship|maternity cover|\d{4})\b",
@@ -44,11 +50,14 @@ def canonical(value: str | None) -> str:
     family, a dozen times a posting."""
     if not value:
         return ""
-    if not value.isascii():  # accents off; plain ASCII has none to strip
-        value = unicodedata.normalize("NFKD", value)
-        value = "".join(c for c in value if not unicodedata.combining(c))
-    value = value.lower().replace("&", " and ")
-    value = re.sub(r"[^a-z0-9+#/ ]+", " ", value)
+    if value.isascii():
+        value = _NOT_WORD_ASCII.sub(" ", value.lower().replace("&", " and "))
+        return _WS.sub(" ", value).strip()
+    # Accents off ("é" is "e" plus an accent), then the letters that carry no accent to take off ("ł", "ß").
+    value = unicodedata.normalize("NFKD", value.translate(_LETTERS))
+    value = "".join(c for c in value if not unicodedata.combining(c))
+    # Other scripts keep their letters: "Счетоводител" and "Λογιστής" are words, not punctuation.
+    value = _NOT_WORD.sub(" ", value.lower().replace("&", " and "))
     return _WS.sub(" ", value).strip()
 
 

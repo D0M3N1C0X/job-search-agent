@@ -1,6 +1,7 @@
 # How fit scoring works
 
-Scoring is a pure function of `(job, profile, track)`. The same posting always
+Scoring is a pure function of `(job, profile, track)`, plus the person's own
+marks when there are any (below). The same posting always
 produces the same number, and the number always comes with a breakdown showing
 which words earned which points. Nothing here calls a language model.
 
@@ -61,6 +62,20 @@ advisory track and gets one that leads with case work and jurisdictions.
 
 If the engine keeps picking the wrong track, that is a bug in
 `profile/tracks.json`, not a reason to override a job by hand. Use `/tune`.
+
+## The person's marks
+
+"More like this" and "not for me" (the dashboard, or `jsa feedback <id>
+more|less|clear`) are kept in the event log and read at every scoring. A
+posting's resemblance to a marked one is, best first: the posting itself (1);
+the same title at the same company, in another city (1); the same ESCO
+occupation (1), a narrower or broader one (0.9), the same ISCO unit group
+(0.75) or minor group (0.5); the share of title words the two have in common.
+Below 0.5 nothing moves. The posting gains ten points times its resemblance to
+the closest "more like this" and loses ten times its resemblance to the closest
+"not for me", and the breakdown names that posting and how it resembles it. A
+posting marked "not for me" is rejected whatever it scores. Without marks,
+every score is what it would be without this section.
 
 ## How often it is right
 

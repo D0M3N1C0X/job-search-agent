@@ -7,6 +7,7 @@ import csv
 import json
 from pathlib import Path
 from .. import config
+from ..feedback import Feedback
 from ..freshness import signals
 from ..models import STATUSES
 from ..pay import extract_pay
@@ -59,6 +60,8 @@ def cmd_show(args: argparse.Namespace, cfg: config.Config,
     if job is None:
         say(f"No job matching {args.job_id!r}", as_json=args.json)
         return 1
+    feedback = Feedback.from_store(store, cfg.profile)
+    mark = store.feedback().get(job.id, "")
     if args.json:
         row = job.to_row()
         row["raw"] = job.raw
@@ -68,7 +71,8 @@ def cmd_show(args: argparse.Namespace, cfg: config.Config,
             "pay": pay.to_dict() if pay else None,
             "freshness": signals(job, reopened=store.reopen_counts().get(job.id, 0)),
             "scores": [{"track": s.track, "score": s.score, "verdict": s.verdict, "breakdown": s.breakdown}
-                       for s in score_all(job, cfg.profile, cfg.tracks)],
+                       for s in score_all(job, cfg.profile, cfg.tracks, feedback)],
+            "feedback": mark,
             "application": store.application(job.id),
         })
         return 0
@@ -92,8 +96,10 @@ def cmd_show(args: argparse.Namespace, cfg: config.Config,
         flags = "; ".join(notes[f] for f in fresh["flags"])
         line = f"Age: {fresh['age_days']} days ({fresh['label']})" + (f" · {flags}" if flags else "")
         print(colour(line, YELLOW) if fresh["flags"] or fresh["label"] == "old" else line)
+    if mark:
+        print({"more": "You marked it: more like this.", "less": "You marked it: not for me."}[mark])
     print()
-    for score in score_all(job, cfg.profile, cfg.tracks):
+    for score in score_all(job, cfg.profile, cfg.tracks, feedback):
         print(explain(score))
     application = store.application(job.id)
     if application:

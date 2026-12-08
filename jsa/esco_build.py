@@ -312,7 +312,7 @@ class Crawl:
 
 # ---------------------------------------------------------------- packing for the matcher
 
-PACK_VERSION = 1
+PACK_VERSION = 2
 
 
 def pack(dump: dict[str, Any], out: Path, languages: Iterable[str] = LANGUAGES) -> dict[str, Any]:
@@ -320,11 +320,34 @@ def pack(dump: dict[str, Any], out: Path, languages: Iterable[str] = LANGUAGES) 
 
     The core file holds the structure, by position: occupations as
     [uuid, ESCO code, ISCO group, parent position or -1, essential skill
-    positions, optional skill positions], skills as [uuid, type], groups as
-    [code, labels position]. A language file holds the names at the same
-    positions, preferred first, so a browser loads only the languages it needs.
+    positions, optional skill positions], skills as their type, groups as
+    their ISCO code. A language file holds, at the same positions, each
+    occupation's preferred name to show, its names as the matcher compares
+    them (`title_key`: [from the preferred name], [from the others]), each
+    skill's names in `canonical` form, and each group's name; a browser loads
+    only the languages it needs, and loading does no text work.
+
+    Only the names the matcher can use are kept: occupation names short
+    enough to be a job title, skill names short enough to be written in a
+    posting as they are. `index.json` records `TITLE_KEYS`, and a few names
+    with their keys so the tests can tell when the packed keys are stale.
     """
     import json
+
+    from .esco import KEYWORD_MAX_WORDS, SKILL_MAX_WORDS, TITLE_KEYS, TITLE_MAX_WORDS, split_label, title_key
+    from .models import canonical
+
+    def keys(names: list[str]) -> list[str]:
+        out = [title_key(part) for name in names for part in split_label(name)]
+        return list(dict.fromkeys(k for k in out if len(k) >= 3 and len(k.split()) <= TITLE_MAX_WORDS))
+
+    def titles(names: list[str]) -> list[list[str]]:
+        preferred = keys(names[:1])
+        return [preferred, [k for k in keys(names[1:]) if k not in preferred]]
+
+    def keywords(names: list[str], kind: str) -> list[str]:
+        longest = KEYWORD_MAX_WORDS if kind == "knowledge" else SKILL_MAX_WORDS
+        return list(dict.fromkeys(k for n in names if len(k := canonical(n)) >= 3 and len(k.split()) <= longest))
 
     out.mkdir(parents=True, exist_ok=True)
     occ_uris = sorted(dump["occupations"], key=lambda u: (dump["occupations"][u]["code"], u))
@@ -343,21 +366,32 @@ def pack(dump: dict[str, Any], out: Path, languages: Iterable[str] = LANGUAGES) 
         occupations.append([uri.rsplit("/", 1)[-1], occ["code"], occ["code"].split(".")[0], parent(occ),
                             [skill_pos[s] for s in occ["essential"] if s in skill_pos],
                             [skill_pos[s] for s in occ["optional"] if s in skill_pos]])
-    skills = [[u.rsplit("/", 1)[-1], dump["skills"][u].get("type", "")] for u in skill_uris]
+    skills = [dump["skills"][u].get("type", "") for u in skill_uris]   # by position; their URIs are in the dump
     groups_by_code = {isco_code(u): g for u, g in dump["groups"].items()}
     files: dict[str, int] = {"core.json.gz": write_json_gz(out / "core.json.gz", {
         "occupations": occupations, "skills": skills, "groups": group_codes})}
     counts: dict[str, dict[str, int]] = {}
+    sample: dict[str, list[str]] = {}
+    def shown(names: list[str]) -> str:
+        return (split_label(names[0]) or [""])[0] if names else ""
+
     for lang in languages:
-        names = {
-            "occupations": [dump["occupations"][u]["labels"].get(lang, []) for u in occ_uris],
-            "skills": [dump["skills"][u]["labels"].get(lang, []) for u in skill_uris],
+        names: dict[str, list[Any]] = {
+            "occupations": [shown(dump["occupations"][u]["labels"].get(lang, [])) for u in occ_uris],
+            "titles": [titles(dump["occupations"][u]["labels"].get(lang, [])) for u in occ_uris],
+            "skills": [keywords(dump["skills"][u]["labels"].get(lang, []), dump["skills"][u].get("type", ""))
+                       for u in skill_uris],
             "groups": [(groups_by_code[c]["labels"].get(lang) or [""])[0] for c in group_codes],
         }
-        counts[lang] = {kind: sum(1 for n in values if n) for kind, values in names.items()}
+        counts[lang] = {kind: sum(1 for n in names[kind] if n) for kind in ("occupations", "skills", "groups")}
+        for at in (0, len(occ_uris) // 2, len(occ_uris) - 1):      # spot checks for the tests: name -> keys
+            label = dump["occupations"][occ_uris[at]]["labels"].get(lang, [])
+            if label:
+                sample[f"{lang}:{label[0]}"] = keys(label[:1])
         name = f"labels-{lang}.json.gz"
         files[name] = write_json_gz(out / name, names)
-    index = {"pack": PACK_VERSION, "source": dump.get("source", API), "version": dump.get("version", ""),
+    index = {"pack": PACK_VERSION, "title_keys": TITLE_KEYS, "sample": sample,
+             "source": dump.get("source", API), "version": dump.get("version", ""),
              "built": dump.get("built", ""), "attribution": dump.get("attribution", ATTRIBUTION),
              "counts": {"occupations": len(occupations), "skills": len(skills), "groups": len(group_codes)},
              "named": counts, "files": files}

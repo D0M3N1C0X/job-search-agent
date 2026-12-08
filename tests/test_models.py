@@ -7,6 +7,12 @@ class TestNormalisation(unittest.TestCase):
     def test_canonical_strips_punctuation_and_case(self):
         self.assertEqual(canonical("HR Advisor (m/f/d) — Italian!"), "hr advisor m/f/d italian")
 
+    def test_canonical_keeps_every_letter(self):
+        # Letters Unicode does not split into a base and an accent, and whole other scripts.
+        self.assertEqual(canonical("Specjalista ds. kadr i płac"), "specjalista ds kadr i plac")
+        self.assertEqual(canonical("Straße, Søborg, Æblevej"), "strasse soborg aeblevej")
+        self.assertEqual(canonical("Счетоводител / Λογιστής"), "счетоводител / λογιστης")
+
     def test_normalize_title_removes_boilerplate(self):
         self.assertEqual(normalize_title("Senior HR Advisor (m/f/d) - Full-time"), "senior hr advisor")
         self.assertEqual(normalize_title("People Analytics Analyst — Remote 2026"), "people analytics analyst")

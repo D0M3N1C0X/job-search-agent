@@ -1,0 +1,470 @@
+{
+ "attribution": "This service uses the ESCO classification of the European Commission.",
+ "built": "2026-12-08",
+ "counts": {
+  "groups": 619,
+  "occupations": 3039,
+  "skills": 13492
+ },
+ "files": {
+  "core.json.gz": 314145,
+  "labels-ar.json.gz": 98216,
+  "labels-bg.json.gz": 198953,
+  "labels-cs.json.gz": 145795,
+  "labels-da.json.gz": 152067,
+  "labels-de.json.gz": 195940,
+  "labels-el.json.gz": 193538,
+  "labels-en.json.gz": 322218,
+  "labels-es.json.gz": 156725,
+  "labels-et.json.gz": 129692,
+  "labels-fi.json.gz": 159672,
+  "labels-fr.json.gz": 128267,
+  "labels-ga.json.gz": 75192,
+  "labels-hr.json.gz": 158291,
+  "labels-hu.json.gz": 158587,
+  "labels-is.json.gz": 108592,
+  "labels-it.json.gz": 144313,
+  "labels-lt.json.gz": 164804,
+  "labels-lv.json.gz": 124371,
+  "labels-mt.json.gz": 198159,
+  "labels-nl.json.gz": 234018,
+  "labels-no.json.gz": 112707,
+  "labels-pl.json.gz": 130750,
+  "labels-pt.json.gz": 113421,
+  "labels-ro.json.gz": 196097,
+  "labels-sk.json.gz": 136642,
+  "labels-sl.json.gz": 150976,
+  "labels-sv.json.gz": 133531,
+  "labels-uk.json.gz": 128796
+ },
+ "named": {
+  "ar": {
+   "groups": 0,
+   "occupations": 3039,
+   "skills": 3691
+  },
+  "bg": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 2413
+  },
+  "cs": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 4037
+  },
+  "da": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 7149
+  },
+  "de": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 7245
+  },
+  "el": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 3912
+  },
+  "en": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 4908
+  },
+  "es": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 3384
+  },
+  "et": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 7166
+  },
+  "fi": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 7294
+  },
+  "fr": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 2329
+  },
+  "ga": {
+   "groups": 0,
+   "occupations": 3039,
+   "skills": 2727
+  },
+  "hr": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 4053
+  },
+  "hu": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 4481
+  },
+  "is": {
+   "groups": 0,
+   "occupations": 3039,
+   "skills": 6083
+  },
+  "it": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 2650
+  },
+  "lt": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 4039
+  },
+  "lv": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 4405
+  },
+  "mt": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 2178
+  },
+  "nl": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 6782
+  },
+  "no": {
+   "groups": 576,
+   "occupations": 3039,
+   "skills": 7375
+  },
+  "pl": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 3814
+  },
+  "pt": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 3143
+  },
+  "ro": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 3677
+  },
+  "sk": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 3933
+  },
+  "sl": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 4110
+  },
+  "sv": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 6837
+  },
+  "uk": {
+   "groups": 619,
+   "occupations": 3039,
+   "skills": 3940
+  }
+ },
+ "pack": 2,
+ "sample": {
+  "ar:\u0636\u0627\u0628\u0637 \u0642\u0648\u0627\u062a \u062c\u0648\u064a\u0629": [
+   "\u0636\u0627\u0628\u0637 \u0642\u0648\u0627\u062a \u062c\u0648\u064a\u0629"
+  ],
+  "ar:\u0641\u0646\u064a \u0623\u0633\u0646\u0627\u0646 \u0627\u0644\u062e\u064a\u0648\u0644": [
+   "\u0641\u0646\u064a \u0627\u0633\u0646\u0627\u0646 \u0627\u0644\u062e\u064a\u0648\u0644"
+  ],
+  "ar:\u0645\u0631\u0634\u062f / \u0645\u0631\u0634\u062f\u0629": [
+   "\u0645\u0631\u0634\u062f",
+   "\u0645\u0631\u0634\u062f\u0629"
+  ],
+  "bg:\u0437\u044a\u0431\u0435\u043d \u0442\u0435\u0445\u043d\u0438\u043a \u043f\u043e \u043a\u043e\u043d\u0435\u0442\u0435/\u0437\u044a\u0431\u043d\u0430 \u0442\u0435\u0445\u043d\u0438\u0447\u043a\u0430 \u043f\u043e \u043a\u043e\u043d\u0435\u0442\u0435": [
+   "\u0437\u044a\u0431\u0435\u043d \u0442\u0435\u0445\u043d\u0438\u043a \u043f\u043e \u043a\u043e\u043d\u0435\u0442\u0435",
+   "\u0437\u044a\u0431\u043d\u0430 \u0442\u0435\u0445\u043d\u0438\u0447\u043a\u0430 \u043f\u043e \u043a\u043e\u043d\u0435\u0442\u0435"
+  ],
+  "bg:\u043e\u0444\u0438\u0446\u0435\u0440 \u043e\u0442 \u0432\u043e\u0435\u043d\u043d\u043e\u0432\u044a\u0437\u0434\u0443\u0448\u043d\u0438\u0442\u0435 \u0441\u0438\u043b\u0438": [
+   "\u043e\u0444\u0438\u0446\u0435\u0440 \u043e\u0442 \u0432\u043e\u0435\u043d\u043d\u043e\u0432\u044a\u0437\u0434\u0443\u0448\u043d\u0438\u0442\u0435 \u0441\u0438\u043b\u0438"
+  ],
+  "bg:\u0440\u0430\u0437\u043f\u043e\u0440\u0435\u0434\u0438\u0442\u0435\u043b, \u043a\u0438\u043d\u043e, \u0442\u0435\u0430\u0442\u044a\u0440 \u0438 \u0434\u0440\u0443\u0433\u0438": [
+   "\u0440\u0430\u0437\u043f\u043e\u0440\u0435\u0434\u0438\u0442\u0435\u043b \u043a\u0438\u043d\u043e \u0442\u0435\u0430\u0442\u044a\u0440 \u0438 \u0434\u0440\u0443\u0433\u0438"
+  ],
+  "cs:bilet\u00e1\u0159/bilet\u00e1\u0159ka": [
+   "biletar",
+   "biletarka"
+  ],
+  "cs:ko\u0148sk\u00fd zubn\u00ed technik/ko\u0148sk\u00e1 zubn\u00ed techni\u010dka": [
+   "konsky zubni technik",
+   "konska zubni technicka"
+  ],
+  "cs:leteck\u00fd d\u016fstojn\u00edk/leteck\u00e1 d\u016fstojnice": [
+   "letecky dustojnik",
+   "letecka dustojnice"
+  ],
+  "da:officer i flyvev\u00e5bnet": [
+   "officer i flyvevabnet"
+  ],
+  "da:plac\u00f8r": [
+   "placor"
+  ],
+  "da:tandtekniker til heste": [
+   "tandtekniker til heste"
+  ],
+  "de:Luftwaffenoffizier/Luftwaffenoffizierin": [
+   "luftwaffenoffizier",
+   "luftwaffenoffizierin"
+  ],
+  "de:Pferdezahntechniker/Pferdezahntechnikerin": [
+   "pferdezahntechniker",
+   "pferdezahntechnikerin"
+  ],
+  "de:Platzanweiser/Platzanweiserin": [
+   "platzanweiser",
+   "platzanweiserin"
+  ],
+  "el:\u03b1\u03be\u03b9\u03c9\u03bc\u03b1\u03c4\u03b9\u03ba\u03cc\u03c2 \u03c0\u03bf\u03bb\u03b5\u03bc\u03b9\u03ba\u03ae\u03c2 \u03b1\u03b5\u03c1\u03bf\u03c0\u03bf\u03c1\u03af\u03b1\u03c2": [
+   "\u03b1\u03be\u03b9\u03c9\u03bc\u03b1\u03c4\u03b9\u03ba\u03bf\u03c2 \u03c0\u03bf\u03bb\u03b5\u03bc\u03b9\u03ba\u03b7\u03c2 \u03b1\u03b5\u03c1\u03bf\u03c0\u03bf\u03c1\u03b9\u03b1\u03c2"
+  ],
+  "el:\u03c4\u03b1\u03be\u03b9\u03b8\u03ad\u03c4\u03b7\u03c2/\u03c4\u03b1\u03be\u03b9\u03b8\u03ad\u03c4\u03c1\u03b9\u03b1": [
+   "\u03c4\u03b1\u03be\u03b9\u03b8\u03b5\u03c4\u03b7\u03c2",
+   "\u03c4\u03b1\u03be\u03b9\u03b8\u03b5\u03c4\u03c1\u03b9\u03b1"
+  ],
+  "el:\u03c5\u03c0\u03b5\u03cd\u03b8\u03c5\u03bd\u03bf\u03c2 \u03bf\u03b4\u03bf\u03bd\u03c4\u03b9\u03b1\u03c4\u03c1\u03b9\u03ba\u03ae\u03c2 \u03c0\u03b5\u03c1\u03af\u03b8\u03b1\u03bb\u03c8\u03b7\u03c2 \u03b1\u03bb\u03cc\u03b3\u03c9\u03bd/\u03c5\u03c0\u03b5\u03cd\u03b8\u03c5\u03bd\u03b7 \u03bf\u03b4\u03bf\u03bd\u03c4\u03b9\u03b1\u03c4\u03c1\u03b9\u03ba\u03ae\u03c2 \u03c0\u03b5\u03c1\u03af\u03b8\u03b1\u03bb\u03c8\u03b7\u03c2 \u03b1\u03bb\u03cc\u03b3\u03c9\u03bd": [
+   "\u03c5\u03c0\u03b5\u03c5\u03b8\u03c5\u03bd\u03bf\u03c2 \u03bf\u03b4\u03bf\u03bd\u03c4\u03b9\u03b1\u03c4\u03c1\u03b9\u03ba\u03b7\u03c2 \u03c0\u03b5\u03c1\u03b9\u03b8\u03b1\u03bb\u03c8\u03b7\u03c2 \u03b1\u03bb\u03bf\u03b3\u03c9\u03bd",
+   "\u03c5\u03c0\u03b5\u03c5\u03b8\u03c5\u03bd\u03b7 \u03bf\u03b4\u03bf\u03bd\u03c4\u03b9\u03b1\u03c4\u03c1\u03b9\u03ba\u03b7\u03c2 \u03c0\u03b5\u03c1\u03b9\u03b8\u03b1\u03bb\u03c8\u03b7\u03c2 \u03b1\u03bb\u03bf\u03b3\u03c9\u03bd"
+  ],
+  "en:air force officer": [
+   "air force officer"
+  ],
+  "en:equine dental technician": [
+   "equine dental technician"
+  ],
+  "en:usher": [
+   "usher"
+  ],
+  "es:acomodador/acomodadora": [
+   "acomodador",
+   "acomodadora"
+  ],
+  "es:oficial del Ej\u00e9rcito del Aire": [
+   "oficial del ejercito del aire"
+  ],
+  "es:t\u00e9cnico dental equino/t\u00e9cnica dental equina": [
+   "tecnico dental equino",
+   "tecnica dental equina"
+  ],
+  "et:hobuslaste hambatehnik": [
+   "hobuslaste hambatehnik"
+  ],
+  "et:kohan\u00e4itaja": [
+   "kohanaitaja"
+  ],
+  "et:\u00f5huv\u00e4eohvitser": [
+   "ohuvaeohvitser"
+  ],
+  "fi:hevosten hammasteknikko": [
+   "hevosten hammasteknikko"
+  ],
+  "fi:ilmavoimien upseeri": [
+   "ilmavoimien upseeri"
+  ],
+  "fi:paikann\u00e4ytt\u00e4j\u00e4": [
+   "paikannayttaja"
+  ],
+  "fr:officier de l'arm\u00e9e de l'air": [
+   "officier de l armee de l air"
+  ],
+  "fr:ouvreur de salle de spectacles/ouvreuse de salle de spectacles": [
+   "ouvreur de salle de spectacles",
+   "ouvreuse de salle de spectacles"
+  ],
+  "fr:technicien dentiste \u00e9quin/technicienne dentiste \u00e9quin": [
+   "technicien dentiste equin",
+   "technicienne dentiste equin"
+  ],
+  "ga:oifigeach de chuid an aerfh\u00f3rsa": [
+   "oifigeach de chuid an aerfhorsa"
+  ],
+  "ga:teicneoir fiacla capall": [
+   "teicneoir fiacla capall"
+  ],
+  "ga:uis\u00e9ir": [
+   "uiseir"
+  ],
+  "hr:biljeter/biljeterka": [
+   "biljeter",
+   "biljeterka"
+  ],
+  "hr:zubarski tehni\u010dar / zubarska tehni\u010darka za konje": [
+   "zubarski tehnicar za konje",
+   "zubarska tehnicarka za konje"
+  ],
+  "hr:\u010dasnik/\u010dasnica ratnog zrakoplovstva": [
+   "casnik ratnog zrakoplovstva",
+   "casnica ratnog zrakoplovstva"
+  ],
+  "hu:a l\u00e9gier\u0151 tisztje": [
+   "a legiero tisztje"
+  ],
+  "hu:jegyszed\u0151": [
+   "jegyszedo"
+  ],
+  "hu:l\u00f3fogtechnikus": [
+   "lofogtechnikus"
+  ],
+  "is:hestatannt\u00e6knir": [
+   "hestatanntaeknir"
+  ],
+  "is:li\u00f0sforingi \u00ed flugher": [
+   "lidsforingi i flugher"
+  ],
+  "is:s\u00e6tav\u00edsa": [
+   "saetavisa"
+  ],
+  "it:maschera": [
+   "maschera"
+  ],
+  "it:tecnico addetto alle cure dentali per equini": [
+   "tecnico addetto alle cure dentali per equini"
+  ],
+  "it:ufficiale dell\u2019aeronautica militare": [
+   "ufficiale dell aeronautica militare"
+  ],
+  "lt:arkli\u0173 dant\u0173 technikas": [
+   "arkliu dantu technikas"
+  ],
+  "lt:karini\u0173 oro paj\u0117g\u0173 karininkas": [
+   "kariniu oro pajegu karininkas"
+  ],
+  "lt:tvarkos pri\u017ei\u016br\u0117tojas": [
+   "tvarkos priziuretojas"
+  ],
+  "lv:gaisa sp\u0113ku virsnieks": [
+   "gaisa speku virsnieks"
+  ],
+  "lv:vietu ier\u0101d\u012bt\u0101js": [
+   "vietu ieraditajs"
+  ],
+  "lv:zirgu zobu tehni\u0137is": [
+   "zirgu zobu tehnikis"
+  ],
+  "mt:tekniku dentali ekwini": [
+   "tekniku dentali ekwini"
+  ],
+  "mt:uffi\u010bjal tal-forzi tal-ajru": [
+   "ufficjal tal forzi tal ajru"
+  ],
+  "mt:usher": [
+   "usher"
+  ],
+  "nl:officier luchtmacht": [
+   "officier luchtmacht"
+  ],
+  "nl:paardentandarts": [
+   "paardentandarts"
+  ],
+  "nl:servicemedewerker bioscoop, theater": [
+   "servicemedewerker bioscoop theater"
+  ],
+  "no:offiser i luftforsvar": [
+   "offiser i luftforsvar"
+  ],
+  "no:plasshenviser": [
+   "plasshenviser"
+  ],
+  "no:tanntekniker, hest": [
+   "tanntekniker hest"
+  ],
+  "pl:bileter/bileterka": [
+   "bileter",
+   "bileterka"
+  ],
+  "pl:oficer si\u0142 powietrznych": [
+   "oficer sil powietrznych"
+  ],
+  "pl:technik dentystyczny dla koni": [
+   "technik dentystyczny dla koni"
+  ],
+  "pt:Arrumador de salas de espet\u00e1culos/Arrumadora de salas de espet\u00e1culos": [
+   "arrumador de salas de espetaculos",
+   "arrumadora de salas de espetaculos"
+  ],
+  "pt:Oficial da For\u00e7a A\u00e9rea": [
+   "oficial da forca aerea"
+  ],
+  "pt:T\u00e9cnico dent\u00e1rio equino/T\u00e9cnica dent\u00e1ria equina": [
+   "tecnico dentario equino",
+   "tecnica dentaria equina"
+  ],
+  "ro:ofi\u021ber for\u021be aeriene": [
+   "ofiter forte aeriene"
+  ],
+  "ro:plasator/plasatoare": [
+   "plasator",
+   "plasatoare"
+  ],
+  "ro:tehnician stomatologie ecvin\u0103/tehnician\u0103 stomatologie ecvin\u0103": [
+   "tehnician stomatologie ecvina",
+   "tehniciana stomatologie ecvina"
+  ],
+  "sk:leteck\u00fd d\u00f4stojn\u00edk/leteck\u00e1 d\u00f4stojn\u00ed\u010dka": [
+   "letecky dostojnik",
+   "letecka dostojnicka"
+  ],
+  "sk:uv\u00e1dza\u010d/uv\u00e1dza\u010dka": [
+   "uvadzac",
+   "uvadzacka"
+  ],
+  "sk:zubn\u00fd technik/zubn\u00e1 techni\u010dka pre kone": [
+   "zubny technik pre kone",
+   "zubna technicka pre kone"
+  ],
+  "sl:hostesnik/hostesa": [
+   "hostesnik",
+   "hostesa"
+  ],
+  "sl:zobozdravstveni/zobozdravstvena tehnica za konje": [
+   "zobozdravstveni tehnica za konje",
+   "zobozdravstvena tehnica za konje"
+  ],
+  "sl:\u010dastnik/\u010dastnica letalstva": [
+   "castnik letalstva",
+   "castnica letalstva"
+  ],
+  "sv:flygvapenofficer": [
+   "flygvapenofficer"
+  ],
+  "sv:h\u00e4sttandtekniker": [
+   "hasttandtekniker"
+  ],
+  "sv:publikv\u00e4rd": [
+   "publikvard"
+  ],
+  "uk:\u0431\u0456\u043b\u0435\u0442\u0435\u0440/\u0431\u0456\u043b\u0435\u0442\u0435\u0440\u043a\u0430": [
+   "\u0431\u0456\u043b\u0435\u0442\u0435\u0440",
+   "\u0431\u0456\u043b\u0435\u0442\u0435\u0440\u043a\u0430"
+  ],
+  "uk:\u0437\u0443\u0431\u043d\u0438\u0439 \u0442\u0435\u0445\u043d\u0456\u043a \u0434\u043b\u044f \u043a\u043e\u043d\u0435\u0439": [
+   "\u0437\u0443\u0431\u043d\u0438\u0438 \u0442\u0435\u0445\u043d\u0456\u043a \u0434\u043b\u044f \u043a\u043e\u043d\u0435\u0438"
+  ],
+  "uk:\u043e\u0444\u0456\u0446\u0435\u0440 \u0432\u0456\u0439\u0441\u044c\u043a\u043e\u0432\u043e-\u043f\u043e\u0432\u0456\u0442\u0440\u044f\u043d\u0438\u0445 \u0441\u0438\u043b/\u043e\u0444\u0456\u0446\u0435\u0440\u043a\u0430 \u0432\u0456\u0439\u0441\u044c\u043a\u043e\u0432\u043e-\u043f\u043e\u0432\u0456\u0442\u0440\u044f\u043d\u0438\u0445 \u0441\u0438\u043b": [
+   "\u043e\u0444\u0456\u0446\u0435\u0440 \u0432\u0456\u0438\u0441\u044c\u043a\u043e\u0432\u043e \u043f\u043e\u0432\u0456\u0442\u0440\u044f\u043d\u0438\u0445 \u0441\u0438\u043b",
+   "\u043e\u0444\u0456\u0446\u0435\u0440\u043a\u0430 \u0432\u0456\u0438\u0441\u044c\u043a\u043e\u0432\u043e \u043f\u043e\u0432\u0456\u0442\u0440\u044f\u043d\u0438\u0445 \u0441\u0438\u043b"
+  ]
+ },
+ "source": "https://ec.europa.eu/esco/api",
+ "title_keys": 1,
+ "version": "v1.2.0"
+}

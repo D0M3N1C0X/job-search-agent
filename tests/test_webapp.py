@@ -101,7 +101,7 @@ class TestWriteBack(WebCase):
     def test_status_and_note_are_saved(self):
         result = apply_update(self.store, self.job.id,
                               {"status": "shortlisted", "notes": "Worth a call."})
-        self.assertEqual(result, {"status": "shortlisted", "notes": "Worth a call."})
+        self.assertEqual(result, {"status": "shortlisted", "notes": "Worth a call.", "feedback": ""})
         self.assertEqual(self.store.application(self.job.id)["notes"], "Worth a call.")
 
     def test_unknown_status_is_refused(self):

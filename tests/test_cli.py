@@ -22,12 +22,17 @@ from jsa.score import score_all
 from jsa.store import Store
 
 from tests._example import copy_example
+from tests.esco_fixture import packed
 
 
 class CliCase(unittest.TestCase):
     """A throwaway workspace built from the bundled demo profile."""
 
     def setUp(self):
+        # The synthetic ESCO, not the real one in jsa/data/esco: tests stay fast and independent of its data.
+        patcher = mock.patch("jsa.esco.DATA_DIR", packed())
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self._tmp = TemporaryDirectory()
         self.home = Path(self._tmp.name) / "profile"
         copy_example(self.home)

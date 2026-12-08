@@ -6,7 +6,7 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-from jsa import esco_build as eb
+from jsa import esco, esco_build as eb
 from jsa.feed import read_json_gz
 from jsa.util import FetchError
 
@@ -203,11 +203,13 @@ class Packing(unittest.TestCase):
         self.assertEqual(index["named"]["de"]["occupations"], 1)
         uuid, code, isco, parent, essential, optional = core["occupations"][1]
         self.assertEqual((uuid, code, isco, parent), ("hr-case-officer", "2423.3.1", "2423", 0))
-        self.assertEqual(en["occupations"][1], ["HR case officer", "employee relations officer"])
-        self.assertEqual(de["occupations"][1], [])
-        skill_names = [en["skills"][i][0] for i in core["occupations"][0][4]]
-        self.assertEqual(skill_names, ["advise on HR policy", "labour law"])
-        self.assertEqual([core["skills"][i][1] for i in core["occupations"][0][5]], ["knowledge"])
+        self.assertEqual(en["occupations"][1], "HR case officer")
+        self.assertEqual(en["titles"][1], [["hr case officer"], ["employee relations officer"]])
+        self.assertEqual((de["occupations"][1], de["titles"][1]), ("", [[], []]))
+        self.assertEqual(index["title_keys"], esco.TITLE_KEYS)
+        skill_names = [en["skills"][i] for i in core["occupations"][0][4]]
+        self.assertEqual(skill_names, [[], ["labour law"]])   # "advise on HR policy" is not how postings write it
+        self.assertEqual([core["skills"][i] for i in core["occupations"][0][5]], ["knowledge"])
         self.assertEqual(de["groups"][core["groups"].index("2423")], "Personalfachleute")
 
 

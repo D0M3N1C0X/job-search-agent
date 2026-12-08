@@ -145,6 +145,7 @@ def collect(store: Store, *, interactive: bool, limit: int = 4000) -> dict[str, 
     stats = funnel_stats(store)
     rows = store.best_scores(min_score=0, limit=limit, include_closed=True)
     reopened = store.reopen_counts()
+    marks = store.feedback()
     jobs = []
     for row in rows:
         posting = Job.from_row(row)
@@ -172,6 +173,7 @@ def collect(store: Store, *, interactive: bool, limit: int = 4000) -> dict[str, 
             "italian": mentions_italian(row["title"], row["description"]),
             "pay": pay_payload(pay),
             "fresh": signals(posting, reopened=reopened.get(row["id"], 0)),
+            "feedback": marks.get(row["id"], ""),
         })
     return {
         "generated": now(),

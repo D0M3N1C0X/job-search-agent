@@ -57,7 +57,7 @@ class Run:
     def running(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
 
-    def start(self, home: Path, args: list[str]) -> bool:
+    def start(self, home: Path, args: list[str], command: str = "run") -> bool:
         # --home is not optional: without it the child resolves its own
         # workspace, and a dashboard showing the demo would run against
         # ./profile and write into a database nobody is looking at.
@@ -67,7 +67,7 @@ class Run:
             self.lines.clear()
             self.returncode = None
             self.proc = subprocess.Popen(
-                [sys.executable, "-u", "-m", "jsa", "--home", str(home), "run", *args],
+                [sys.executable, "-u", "-m", "jsa", "--home", str(home), command, *args],
                 # A clone runs `-m jsa` from the repository; an installed copy
                 # from the workspace, never from inside site-packages.
                 cwd=REPO_ROOT if CHECKOUT else home,
@@ -195,6 +195,13 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(409, {"error": "a run is already in progress"})
             return
+        if path == "/api/rescore":
+            # After a "more like this" or "not for me": `jsa score` sees the marks changed and rescores all.
+            if RUN.start(self.cfg.home, [], command="score"):
+                self._json(202, RUN.state())
+            else:
+                self._json(409, {"error": "a run is already in progress"})
+            return
         if not path.startswith("/api/job/"):
             self._json(404, {"error": "not found"})
             return
@@ -233,7 +240,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def apply_update(store: Store, job_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """Apply a status and/or note change; return the fields the page re-renders.
+    """Apply a status, note or feedback change; return the fields the page re-renders.
 
     Kept out of the handler so it can be tested without a socket.
     """
@@ -241,7 +248,12 @@ def apply_update(store: Store, job_id: str, payload: dict[str, Any]) -> dict[str
 
     status = payload.get("status")
     notes = payload.get("notes")
+    feedback = payload.get("feedback")
 
+    if feedback is not None:
+        if feedback not in ("more", "less", ""):
+            raise ValueError(f"unknown feedback: {feedback}")
+        store.set_feedback(job_id, feedback)
     if isinstance(notes, str):
         store.set_notes(job_id, notes.strip())
     if status:
@@ -250,7 +262,8 @@ def apply_update(store: Store, job_id: str, payload: dict[str, Any]) -> dict[str
         store.set_status(job_id, status)
 
     application = store.application(job_id) or {}
-    return {"status": application.get("status") or "", "notes": application.get("notes") or ""}
+    return {"status": application.get("status") or "", "notes": application.get("notes") or "",
+            "feedback": store.feedback().get(job_id, "")}
 
 
 def serve(cfg: Any, *, host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:

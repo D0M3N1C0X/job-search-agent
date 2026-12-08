@@ -1,0 +1,143 @@
+{
+  "_comment": "Held-out benchmark for the occupation matcher, written on 8 December 2026 after the first blind run on occupations.json (25 of 44 titles, 4 of 5 CVs) and BEFORE any fix that run suggested, so no fix was fitted to it. Labelled by hand: the ISCO-08 unit groups a person who knows the job would accept. None of these titles is in occupations.json. Synthetic profiles of five people; none is a real person. `python3 tools/bench_occupations.py --set holdout` scores it. Once a figure on it has been quoted, changes fitted to its misses make it development data like the first set.",
+  "titles": [
+    {"title": "Junior Accountant", "lang": "en", "isco": ["2411", "3313", "4311"]},
+    {"title": "HR Business Partner", "lang": "en", "isco": ["2423", "1212"]},
+    {"title": "Frontend Developer (React)", "lang": "en", "isco": ["2512", "2513", "2514"]},
+    {"title": "DevOps Engineer", "lang": "en", "isco": ["2512", "2522", "2523", "2529"]},
+    {"title": "IT Support Technician", "lang": "en", "isco": ["3512", "3513"]},
+    {"title": "Sales Manager DACH", "lang": "en", "isco": ["1221", "2433", "3322"]},
+    {"title": "Bookkeeper", "lang": "en", "isco": ["3313", "4311"]},
+    {"title": "Forklift Driver", "lang": "en", "isco": ["8344"]},
+    {"title": "Delivery Driver", "lang": "en", "isco": ["8322", "8332", "9621"]},
+    {"title": "Receptionist", "lang": "en", "isco": ["4226"]},
+    {"title": "Physiotherapist", "lang": "en", "isco": ["2264"]},
+    {"title": "Pharmacist", "lang": "en", "isco": ["2262"]},
+    {"title": "Mechanical Engineer", "lang": "en", "isco": ["2144"]},
+    {"title": "Graphic Designer", "lang": "en", "isco": ["2166"]},
+    {"title": "Office Manager", "lang": "en", "isco": ["3341", "1219", "3343", "4110"]},
+    {"title": "Executive Assistant", "lang": "en", "isco": ["3343", "4120"]},
+    {"title": "Quality Assurance Engineer", "lang": "en", "isco": ["2519", "2149", "3119", "2141"]},
+    {"title": "Business Analyst", "lang": "en", "isco": ["2421", "2511"]},
+    {"title": "Teaching Assistant", "lang": "en", "isco": ["5312"]},
+    {"title": "Kitchen Porter", "lang": "en", "isco": ["9412"]},
+    {"title": "Translator", "lang": "en", "isco": ["2643"]},
+    {"title": "Legal Counsel", "lang": "en", "isco": ["2611"]},
+    {"title": "Procurement Specialist", "lang": "en", "isco": ["3323", "2421", "1324", "3324"]},
+    {"title": "Pflegefachkraft (m/w/d)", "lang": "de", "isco": ["2221", "3221"]},
+    {"title": "Elektroniker für Betriebstechnik (m/w/d)", "lang": "de", "isco": ["7411", "7412", "7421", "3113"]},
+    {"title": "Sachbearbeiter Buchhaltung (m/w/d)", "lang": "de", "isco": ["4311", "3313", "2411"]},
+    {"title": "Vertriebsmitarbeiter im Außendienst (m/w/d)", "lang": "de", "isco": ["3322", "2433"]},
+    {"title": "Kaufmann für Büromanagement (m/w/d)", "lang": "de", "isco": ["4110", "4120", "3343", "4311", "3341"]},
+    {"title": "Lagermitarbeiter (m/w/d)", "lang": "de", "isco": ["9333", "4321"]},
+    {"title": "Assistant RH H/F", "lang": "fr", "isco": ["4416", "2423", "3343"]},
+    {"title": "Aide-soignant H/F", "lang": "fr", "isco": ["5321"]},
+    {"title": "Commercial terrain H/F", "lang": "fr", "isco": ["3322", "2433"]},
+    {"title": "Développeur Java H/F", "lang": "fr", "isco": ["2512", "2514"]},
+    {"title": "Responsable logistique H/F", "lang": "fr", "isco": ["1324", "4323"]},
+    {"title": "Impiegata amministrativa", "lang": "it", "isco": ["4110", "4311", "3343", "4120", "3313"]},
+    {"title": "Sviluppatore software", "lang": "it", "isco": ["2512", "2514"]},
+    {"title": "Magazziniere", "lang": "it", "isco": ["9333", "4321"]},
+    {"title": "Cameriere di sala", "lang": "it", "isco": ["5131"]},
+    {"title": "Infermiere", "lang": "it", "isco": ["2221", "3221"]},
+    {"title": "Responsabile del personale", "lang": "it", "isco": ["1212", "2423"]},
+    {"title": "Contable", "lang": "es", "isco": ["2411", "3313", "4311"]},
+    {"title": "Dependiente de tienda", "lang": "es", "isco": ["5223"]},
+    {"title": "Técnico de mantenimiento", "lang": "es", "isco": ["7233", "7412", "7411", "3115", "7126"]},
+    {"title": "Verpleegkundige", "lang": "nl", "isco": ["2221", "3221"]},
+    {"title": "Boekhouder", "lang": "nl", "isco": ["3313", "4311", "2411"]},
+    {"title": "Klantenservice medewerker", "lang": "nl", "isco": ["4222", "4225", "5244", "4229"]},
+    {"title": "Vrachtwagenchauffeur", "lang": "nl", "isco": ["8332"]},
+    {"title": "Kierowca kat. C+E", "lang": "pl", "isco": ["8332"]},
+    {"title": "Magazynier", "lang": "pl", "isco": ["9333", "4321"]},
+    {"title": "Specjalista ds. rekrutacji", "lang": "pl", "isco": ["2423"]},
+    {"title": "Przedstawiciel handlowy", "lang": "pl", "isco": ["3322", "2433"]},
+    {"title": "Analityk danych", "lang": "pl", "isco": ["2511", "2120", "2519", "2529"]},
+    {"title": "Enfermeiro", "lang": "pt", "isco": ["2221", "3221"]},
+    {"title": "Técnico de contabilidade", "lang": "pt", "isco": ["3313", "4311", "2411"]},
+    {"title": "Sjuksköterska", "lang": "sv", "isco": ["2221", "3221"]},
+    {"title": "Lagerarbetare", "lang": "sv", "isco": ["9333", "4321"]},
+    {"title": "Účetní", "lang": "cs", "isco": ["2411", "3313", "4311"]},
+    {"title": "Kuchař", "lang": "cs", "isco": ["5120", "3434"]},
+    {"title": "Programator", "lang": "ro", "isco": ["2512", "2513", "2514"]},
+    {"title": "Λογιστής", "lang": "el", "isco": ["2411", "3313", "4311"]},
+    {"title": "Счетоводител", "lang": "bg", "isco": ["2411", "3313", "4311"]}
+  ],
+  "profiles": [
+    {
+      "id": "teacher-ro",
+      "isco": ["2341", "2342", "2330", "5312"],
+      "profile": {
+        "identity": {"headline": "Profesor pentru învățământul primar"},
+        "languages": [{"code": "ro", "level": "native"}, {"code": "en", "level": "B2"}],
+        "preferences": {"countries_allowed": ["RO"]},
+        "skill_groups": {"teaching": {"items": ["Lesson planning", "Classroom management", "Curriculum",
+                                                "Child development", "Assessment"]}},
+        "experience": [
+          {"title": "Profesor pentru învățământul primar", "bullets": [{"text": "Taught a class of 24 pupils in years one to four."}]},
+          {"title": "Învățător", "bullets": [{"text": "Planned lessons and met parents each term."}]}
+        ]
+      }
+    },
+    {
+      "id": "electrician-de",
+      "isco": ["7411", "7412", "7421", "3113"],
+      "profile": {
+        "identity": {"headline": "Elektroniker für Energie- und Gebäudetechnik"},
+        "languages": [{"code": "de", "level": "native"}, {"code": "en", "level": "A2"}],
+        "preferences": {"countries_allowed": ["DE", "AT"]},
+        "skill_groups": {"trade": {"items": ["Electrical installation", "Wiring", "Circuit breakers",
+                                             "Electrical safety", "Lighting systems", "PLC"]}},
+        "experience": [
+          {"title": "Elektroniker für Energie- und Gebäudetechnik", "bullets": [{"text": "Installed and tested wiring in new residential buildings."}]},
+          {"title": "Elektriker", "bullets": [{"text": "Replaced distribution boards and lighting."}]}
+        ]
+      }
+    },
+    {
+      "id": "cook-it",
+      "isco": ["5120", "3434"],
+      "profile": {
+        "identity": {"headline": "Cuoco"},
+        "languages": [{"code": "it", "level": "native"}, {"code": "fr", "level": "B1"}],
+        "preferences": {"countries_allowed": ["IT", "FR"]},
+        "skill_groups": {"kitchen": {"items": ["Food preparation", "Menu planning", "HACCP", "Food safety",
+                                               "Kitchen management"]}},
+        "experience": [
+          {"title": "Capo partita", "bullets": [{"text": "Ran the pasta station for 120 covers a night."}]},
+          {"title": "Cuoco", "bullets": [{"text": "Prepared mise en place and kept HACCP records."}]}
+        ]
+      }
+    },
+    {
+      "id": "data-analyst-pt",
+      "isco": ["2511", "2120", "2519", "2521", "2529", "2421"],
+      "profile": {
+        "identity": {"headline": "Analista de Dados"},
+        "languages": [{"code": "pt", "level": "native"}, {"code": "en", "level": "C1"}, {"code": "es", "level": "B2"}],
+        "preferences": {"countries_allowed": ["PT", "ES"]},
+        "skill_groups": {"data": {"items": ["SQL", "Python", "Power BI", "Data visualisation", "Statistics",
+                                            "Excel"]}},
+        "experience": [
+          {"title": "Analista de Dados", "bullets": [{"text": "Built sales dashboards in Power BI for twelve stores."}]},
+          {"title": "Business Intelligence Analyst", "bullets": [{"text": "Wrote SQL reports on customer churn."}]}
+        ]
+      }
+    },
+    {
+      "id": "sales-se",
+      "isco": ["3322", "2433", "1221", "3324", "1420"],
+      "profile": {
+        "identity": {"headline": "Säljare B2B"},
+        "languages": [{"code": "sv", "level": "native"}, {"code": "en", "level": "C1"}],
+        "preferences": {"countries_allowed": ["SE", "DK", "NO"]},
+        "skill_groups": {"sales": {"items": ["B2B sales", "CRM", "Salesforce", "Negotiation",
+                                             "Account management", "Cold calling"]}},
+        "experience": [
+          {"title": "Säljare", "bullets": [{"text": "Sold office equipment to 60 business accounts."}]},
+          {"title": "Account Manager", "bullets": [{"text": "Renewed annual contracts with existing customers."}]}
+        ]
+      }
+    }
+  ]
+}

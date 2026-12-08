@@ -346,6 +346,23 @@ def cmd_status(args: argparse.Namespace, cfg: config.Config,
     return 0
 
 
+FEEDBACK_WORDS = {"more": "more", "less": "less", "clear": ""}
+
+
+@with_workspace
+def cmd_feedback(args: argparse.Namespace, cfg: config.Config, store: Store) -> int:
+    """Mark a posting "more like this" or "not for me"; the next scoring reads it."""
+    job = store.get_job(args.job_id)
+    if job is None:
+        print(f"No job matching {args.job_id!r}")
+        return 1
+    store.set_feedback(job.id, FEEDBACK_WORDS[args.mark])
+    said = {"more": "more like this", "less": "not for me", "clear": "mark taken back"}[args.mark]
+    print(f"{job.company} — {job.title}: {colour(said, BOLD)}")
+    print(f"`{config.COMMAND} score` applies it to every posting; `{config.COMMAND} show <id>` says what it moved.")
+    return 0
+
+
 @with_workspace
 def cmd_due(args: argparse.Namespace, cfg: config.Config,
             store: Store) -> int:

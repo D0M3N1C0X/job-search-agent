@@ -459,6 +459,31 @@ class Store:
             rows = self.db.execute("SELECT * FROM events ORDER BY at").fetchall()
         return [dict(r) for r in rows]
 
+    # ------------------------------------------------------------- feedback
+
+    def set_feedback(self, job_id: str, value: str) -> None:
+        """"more" (more like this), "less" (not for me), or "" to take a mark back. Kept as events: the last one counts."""
+        if value not in ("more", "less", ""):
+            raise ValueError(f"unknown feedback: {value}")
+        self.log_event(job_id, "feedback", value)
+        self.db.commit()
+
+    def feedback(self) -> dict[str, str]:
+        """The standing mark on each posting that has one."""
+        marks: dict[str, str] = {}
+        for row in self.db.execute(
+                "SELECT job_id, detail FROM events WHERE kind = 'feedback' ORDER BY at, id").fetchall():
+            if row["detail"]:
+                marks[row["job_id"]] = row["detail"]
+            else:
+                marks.pop(row["job_id"], None)
+        return marks
+
+    def feedback_fingerprint(self) -> str:
+        """Changes whenever a mark is given or taken back: scores made before it are out of date."""
+        row = self.db.execute("SELECT COUNT(*), MAX(id) FROM events WHERE kind = 'feedback'").fetchone()
+        return f"{row[0]}:{row[1] or 0}"
+
     # ---------------------------------------------------------------- meta
 
     def get_meta(self, key: str, default: str = "") -> str:

@@ -210,6 +210,36 @@ HR Advisor with Italian   →  hr_advisory       →  case work and jurisdiction
 Human Capital Consultant  →  big4_consulting   →  advisory framing, client language
 ```
 
+### Any CV, any language
+
+Tracks need not be written by hand. `jsa occupations` reads the profile against
+**ESCO**, the European Commission's classification of about three thousand
+occupations in 28 languages, and ranks the occupations it points to, each with
+the job titles and skills that earned it. `jsa occupations --add 2423.3` turns
+one into a track: its names in English, in the profile's languages and in the
+languages of the countries it searches, so "Personalreferentin (m/w/d)",
+"Addetta alle risorse umane" and "HR Officer" are all the same title to the
+scorer; the rest of its occupational group as near titles; its skills as
+keywords. `jsa occupations "Buchhalter"` names the occupation of any title.
+
+ESCO names occupations ("human resources officer"), postings use job titles
+("HR Advisor", "Chargée RH"), so a list of about 680 titles in eight
+languages that ESCO lacks maps each to its occupation
+(`jsa/data/market_titles.json`). Measured on 61 titles in thirteen languages
+written before the matcher was tuned (`evaluation/occupations-holdout.json`):
+when it names an occupation it is right 33 times in 36, and it names one for
+36 of the 61; a title it cannot name gets none rather than a wrong one.
+
+Then the person teaches it. **More like this** and **Not for me**, in the
+dashboard or with `jsa feedback`, move similar postings up or down by up to ten
+points: the same role elsewhere, the same or a neighbouring occupation, a title
+sharing most of its words. The breakdown says which posting it resembles and
+how, and a posting marked not for me is set aside.
+
+This service uses the ESCO classification of the European Commission. The
+copy in `jsa/data/esco/` keeps only the names the matcher uses, rewritten into
+the form it compares; its README lists the changes.
+
 ### Hard gates
 
 Some things are not a matter of degree. A role demanding native Polish from a
@@ -417,6 +447,9 @@ jsa/
 ├── pay.py         The pay a posting states: board fields or text, one footing in euros
 ├── freshness.py   Age, last seen, reposts, talent pools, agencies
 ├── feed.py        The public nightly feed: every catalogue board, one file per country
+├── esco.py        Occupations in 28 languages: what a title is, what a CV points to, tracks from them
+├── esco_build.py  ESCO read from the Commission's web service, packed into jsa/data/esco/
+├── feedback.py    "More like this" / "not for me", read back into the score with its reason
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx
 ├── packet.py      Per-application submission folder

@@ -1,0 +1,375 @@
+{
+  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know.",
+  "titles": {
+    "2423.3": {
+      "en": ["hr advisor", "hr adviser", "hr generalist", "hr specialist", "hr officer", "hr consultant", "people partner", "people advisor", "people operations specialist", "employee relations advisor"],
+      "de": ["personalreferent", "personalreferentin", "hr referent", "hr referentin", "hr generalist", "hr generalistin", "hr spezialist", "hr spezialistin"],
+      "fr": ["chargé rh", "chargée rh", "chargé de ressources humaines", "chargée de ressources humaines", "généraliste rh", "chargé de mission rh", "chargée de mission rh"],
+      "it": ["hr generalist", "hr specialist", "specialista risorse umane"],
+      "es": ["técnico de recursos humanos", "técnica de recursos humanos", "técnico de rrhh", "técnica de rrhh", "generalista de recursos humanos"],
+      "nl": ["hr adviseur", "hr-adviseur", "personeelsadviseur", "hr medewerker", "hr-medewerker"],
+      "pl": ["specjalista ds. kadr", "specjalistka ds. kadr", "specjalista ds. kadr i płac", "specjalistka ds. kadr i płac", "specjalista ds. personalnych", "specjalista ds. hr", "specjalistka ds. hr"],
+      "pt": ["técnico de recursos humanos", "técnica de recursos humanos"]
+    },
+    "1212.2": {
+      "en": ["head of hr", "head of people", "hr director", "people director", "chief people officer", "hr lead"],
+      "de": ["personalleiter", "personalleiterin", "leiter personal", "leiterin personal", "hr manager", "hr managerin"],
+      "fr": ["responsable rh", "responsable ressources humaines", "responsable des ressources humaines", "drh", "directeur des ressources humaines", "directrice des ressources humaines"],
+      "it": ["hr manager", "responsabile risorse umane", "responsabile hr", "direttore risorse umane"],
+      "es": ["director de recursos humanos", "directora de recursos humanos", "jefe de recursos humanos", "jefa de recursos humanos"],
+      "nl": ["hr manager", "hoofd hr", "personeelsmanager"],
+      "pl": ["kierownik działu kadr", "dyrektor hr", "hr manager"]
+    },
+    "2423.6": {
+      "en": ["recruiter", "talent acquisition specialist", "talent acquisition partner", "talent acquisition consultant", "technical recruiter", "it recruiter", "recruitment specialist", "recruitment partner", "talent sourcer", "sourcer"],
+      "de": ["recruiter", "recruiterin", "talent acquisition specialist"],
+      "fr": ["chargé de recrutement", "chargée de recrutement", "recruteur", "recruteuse"],
+      "it": ["recruiter", "selezionatore", "selezionatrice", "addetto alla selezione", "addetta alla selezione"],
+      "es": ["reclutador", "reclutadora", "técnico de selección", "técnica de selección"],
+      "nl": ["recruiter", "corporate recruiter", "werving en selectie adviseur"],
+      "pl": ["rekruter", "rekruterka", "it recruiter"]
+    },
+    "4313.1": {
+      "en": ["payroll specialist", "payroll administrator", "payroll officer", "payroll coordinator", "payroll analyst"],
+      "de": ["lohnbuchhalter", "lohnbuchhalterin", "entgeltabrechner", "entgeltabrechnerin", "payroll specialist"],
+      "fr": ["gestionnaire de paie", "gestionnaire paie", "technicien paie", "technicienne paie"],
+      "it": ["addetto paghe", "addetta paghe", "addetto paghe e contributi", "addetta paghe e contributi", "payroll specialist"],
+      "es": ["técnico de nóminas", "técnica de nóminas"],
+      "nl": ["salarisadministrateur", "payroll medewerker", "salarisadministratie medewerker"],
+      "pl": ["specjalista ds. płac", "specjalistka ds. płac"]
+    },
+    "4416.1": {
+      "en": ["hr assistant", "hr administrator", "people operations assistant", "hr coordinator"],
+      "de": ["personalsachbearbeiter", "personalsachbearbeiterin", "hr assistenz"],
+      "fr": ["gestionnaire rh", "gestionnaire administration du personnel"],
+      "it": ["hr assistant", "impiegato ufficio personale", "impiegata ufficio personale", "addetto risorse umane", "addetta risorse umane"],
+      "es": ["administrativo de recursos humanos", "administrativa de recursos humanos", "auxiliar de recursos humanos"],
+      "nl": ["hr assistent", "personeelsadministrateur"],
+      "pl": ["asystent hr", "asystentka hr"]
+    },
+    "2512.4": {
+      "en": ["software engineer", "backend developer", "back end developer", "back-end developer", "backend engineer", "full stack developer", "full-stack developer", "fullstack developer", "full stack engineer", "java developer", "python developer", "c# developer", ".net developer", "golang developer", "ruby developer", "node.js developer", "programmer"],
+      "de": ["softwareentwickler", "softwareentwicklerin", "software entwickler", "software entwicklerin", "software engineer", "backend entwickler", "java entwickler", "python entwickler", "full stack entwickler"],
+      "fr": ["développeur full stack", "développeuse full stack", "développeur backend", "développeuse backend", "développeur back end", "ingénieur logiciel", "ingénieure logiciel", "développeur python", "développeur php"],
+      "it": ["sviluppatore java", "sviluppatrice java", "sviluppatore backend", "sviluppatore full stack", "software engineer", "programmatore", "programmatrice"],
+      "es": ["desarrollador de software", "desarrolladora de software", "desarrollador backend", "desarrollador full stack", "programador", "programadora"],
+      "nl": ["softwareontwikkelaar", "software ontwikkelaar", "backend developer", "java developer"],
+      "pl": ["programistka", "programista java", "programista python", "inżynier oprogramowania", "backend developer"],
+      "pt": ["desenvolvedor de software", "programador", "engenheiro de software"]
+    },
+    "2513.5": {
+      "en": ["wordpress developer", "shopify developer"]
+    },
+    "2512.7": {
+      "en": ["site reliability engineer", "platform engineer"]
+    },
+    "2511.4": {
+      "en": ["data scientist", "machine learning scientist"],
+      "de": ["data scientist"],
+      "fr": ["data scientist"],
+      "it": ["data scientist"],
+      "es": ["científico de datos", "científica de datos"],
+      "nl": ["data scientist"],
+      "pl": ["data scientist"]
+    },
+    "2511.11": {
+      "en": ["machine learning engineer", "ml engineer", "ai engineer"]
+    },
+    "2511.3": {
+      "en": ["data analyst", "bi analyst", "reporting analyst", "insights analyst"],
+      "de": ["datenanalyst", "datenanalystin", "data analyst"],
+      "fr": ["analyste de données", "data analyst"],
+      "it": ["data analyst", "analista dati"],
+      "es": ["analista de datos"],
+      "nl": ["data analist", "data analyst"]
+    },
+    "2511.20": {
+      "en": ["data engineer", "analytics engineer", "etl developer", "big data engineer"]
+    },
+    "2522.1": {
+      "en": ["system administrator", "systems administrator", "sysadmin"],
+      "de": ["systemadministrator", "systemadministratorin"],
+      "fr": ["administrateur système", "administratrice système"],
+      "it": ["amministratore di sistema", "sistemista"],
+      "es": ["administrador de sistemas", "administradora de sistemas"],
+      "nl": ["systeembeheerder"]
+    },
+    "3512.1": {
+      "en": ["service desk agent", "helpdesk agent", "help desk analyst", "service desk analyst"],
+      "fr": ["technicien helpdesk", "technicienne helpdesk"],
+      "nl": ["servicedesk medewerker", "helpdesk medewerker"]
+    },
+    "2519.7": {
+      "en": ["software tester", "qa tester", "manual tester", "test automation engineer"]
+    },
+    "1330.7": {
+      "en": ["it project manager", "technical project manager"]
+    },
+    "1223.1": {
+      "en": ["product manager", "product owner"],
+      "de": ["produktmanager", "produktmanagerin", "product owner"],
+      "fr": ["chef de produit", "cheffe de produit", "product owner"],
+      "nl": ["product owner"]
+    },
+    "2513.3": {
+      "en": ["ui designer", "ui/ux designer", "ux/ui designer"]
+    },
+    "2511.19": {
+      "en": ["ux researcher", "user researcher"]
+    },
+    "1219.6": {
+      "en": ["project manager", "project lead"],
+      "de": ["projektmanager", "projektmanagerin", "projektleiter", "projektleiterin"],
+      "fr": ["chef de projet", "cheffe de projet"],
+      "it": ["project manager", "responsabile di progetto"],
+      "es": ["jefe de proyecto", "jefa de proyecto"],
+      "nl": ["projectmanager", "projectleider"],
+      "pl": ["kierownik projektu"]
+    },
+    "2221.2": {
+      "en": ["registered nurse", "staff nurse", "general nurse"],
+      "de": ["gesundheits- und krankenpfleger", "gesundheits- und krankenpflegerin", "krankenpfleger", "krankenpflegerin", "krankenschwester", "pflegefachfrau", "pflegefachmann"],
+      "fr": ["infirmier", "infirmière", "infirmier diplômé d'état", "infirmière diplômée d'état"],
+      "es": ["enfermera", "enfermero", "enfermera generalista", "enfermero generalista"],
+      "pl": ["pielęgniarka", "pielęgniarz"]
+    },
+    "5321.1": {
+      "en": ["care assistant", "healthcare assistant"],
+      "de": ["pflegehelfer", "pflegehelferin", "pflegeassistent", "pflegeassistentin"]
+    },
+    "9333.8": {
+      "en": ["warehouse operative", "warehouse associate", "warehouse worker", "warehouse assistant"],
+      "de": ["fachkraft für lagerlogistik", "lagerhelfer", "lagerhelferin"],
+      "fr": ["magasinier", "magasinière"],
+      "es": ["mozo de almacén", "moza de almacén", "operario de almacén", "operaria de almacén"],
+      "nl": ["magazijnmedewerker", "logistiek medewerker"]
+    },
+    "9333.8.1": {
+      "en": ["order picker", "picker packer"],
+      "fr": ["préparateur de commandes", "préparatrice de commandes"],
+      "nl": ["orderpicker"]
+    },
+    "8344.1": {
+      "de": ["staplerfahrer", "staplerfahrerin"],
+      "fr": ["cariste"],
+      "it": ["carrellista"],
+      "es": ["carretillero", "carretillera"],
+      "nl": ["heftruckchauffeur"]
+    },
+    "8332.2": {
+      "en": ["lorry driver", "truck driver", "hgv driver"],
+      "de": ["lkw-fahrer", "lkw-fahrerin", "berufskraftfahrer", "berufskraftfahrerin"],
+      "fr": ["chauffeur poids lourd", "conducteur poids lourd"],
+      "it": ["camionista", "autista camion"],
+      "es": ["camionero", "camionera", "conductor de camión"]
+    },
+    "1324.3": {
+      "en": ["logistics manager", "head of logistics"],
+      "de": ["logistikleiter", "logistikleiterin", "leiter logistik"],
+      "it": ["responsabile logistica"],
+      "es": ["jefe de logística", "responsable de logística"],
+      "nl": ["logistiek manager"],
+      "pl": ["kierownik logistyki"]
+    },
+    "1324.8": {
+      "en": ["supply chain manager", "head of supply chain"]
+    },
+    "3331.2": {
+      "en": ["logistics specialist", "shipping coordinator"],
+      "de": ["speditionskaufmann", "speditionskauffrau"]
+    },
+    "4321.1": {
+      "en": ["inventory specialist", "stock controller", "inventory controller"]
+    },
+    "2411.1": {
+      "en": ["staff accountant", "general ledger accountant", "gl accountant"],
+      "de": ["finanzbuchhalter", "finanzbuchhalterin", "bilanzbuchhalter", "bilanzbuchhalterin"],
+      "fr": ["comptable", "comptable général", "comptable générale"],
+      "it": ["contabile", "impiegato contabile", "impiegata contabile", "addetto contabilità", "addetta contabilità"],
+      "pl": ["księgowa", "księgowy", "główna księgowa", "główny księgowy"]
+    },
+    "2411.1.8": {
+      "en": ["financial controller", "finance controller", "controller"],
+      "de": ["controller", "controllerin"],
+      "fr": ["contrôleur de gestion", "contrôleuse de gestion"],
+      "it": ["controller", "controller di gestione"],
+      "es": ["controller financiero", "controller financiera"]
+    },
+    "2411.1.12": {
+      "en": ["tax advisor", "tax adviser", "tax consultant"],
+      "de": ["steuerberater", "steuerberaterin"],
+      "fr": ["conseiller fiscal", "conseillère fiscale", "fiscaliste"],
+      "it": ["consulente fiscale"],
+      "es": ["asesor fiscal", "asesora fiscal"],
+      "nl": ["belastingadviseur"],
+      "pl": ["doradca podatkowy"]
+    },
+    "2413.1": {
+      "en": ["finance analyst", "fp&a analyst"],
+      "de": ["finanzanalyst", "finanzanalystin"]
+    },
+    "3313.1": {
+      "en": ["accounts payable clerk", "accounts payable specialist", "accounts receivable clerk", "accounts receivable specialist"],
+      "de": ["kreditorenbuchhalter", "kreditorenbuchhalterin", "debitorenbuchhalter", "debitorenbuchhalterin"]
+    },
+    "3322.1": {
+      "en": ["account executive", "sales executive", "sales representative", "business development representative", "sales development representative", "inside sales representative", "field sales representative"],
+      "de": ["aussendienstmitarbeiter", "außendienstmitarbeiter", "außendienstmitarbeiterin"],
+      "fr": ["attaché commercial", "attachée commerciale", "ingénieur commercial", "ingénieure commerciale"],
+      "it": ["agente di commercio", "venditore", "venditrice"],
+      "es": ["ejecutivo de ventas", "ejecutiva de ventas", "representante de ventas"],
+      "nl": ["sales executive"],
+      "pl": ["specjalista ds. sprzedaży"]
+    },
+    "2431.5": {
+      "en": ["business developer", "new business manager"]
+    },
+    "4222.1": {
+      "en": ["customer service agent", "customer support agent", "customer support specialist", "customer care agent", "customer service advisor", "customer service specialist"],
+      "de": ["kundenberater", "kundenberaterin", "kundenservice mitarbeiter", "kundenservicemitarbeiter"],
+      "fr": ["conseiller clientèle", "conseillère clientèle", "chargé de clientèle", "chargée de clientèle", "téléconseiller", "téléconseillère"],
+      "it": ["operatore customer care", "operatrice customer care", "addetto customer service", "addetta customer service", "addetto assistenza clienti", "addetta assistenza clienti"],
+      "es": ["agente de atención al cliente"],
+      "pl": ["konsultant infolinii", "specjalista ds. obsługi klienta"]
+    },
+    "2431.8": {
+      "en": ["customer success manager", "client success manager", "customer experience manager"]
+    },
+    "5223.4": {
+      "en": ["retail assistant", "sales associate", "store associate", "retail sales associate"],
+      "de": ["verkäufer", "verkäuferin"],
+      "fr": ["vendeur", "vendeuse", "conseiller de vente", "conseillère de vente"],
+      "it": ["commesso", "commessa", "addetto vendite", "addetta vendite", "addetto alle vendite", "addetta alle vendite"],
+      "nl": ["verkoopmedewerker"],
+      "pl": ["sprzedawca", "sprzedawczyni"]
+    },
+    "1420.4": {
+      "en": ["store manager", "retail store manager"],
+      "de": ["filialleiter", "filialleiterin"],
+      "fr": ["directeur de magasin", "directrice de magasin"],
+      "it": ["store manager", "responsabile punto vendita"],
+      "es": ["encargado de tienda", "encargada de tienda", "jefe de tienda"],
+      "nl": ["bedrijfsleider", "filiaalmanager"],
+      "pl": ["kierownik sklepu"]
+    },
+    "1221.3.2": {
+      "de": ["marketingmanager", "marketingmanagerin"],
+      "fr": ["responsable marketing", "directeur marketing", "directrice marketing"],
+      "it": ["marketing manager", "responsabile marketing"],
+      "es": ["responsable de marketing"]
+    },
+    "1221.5": {
+      "en": ["performance marketing manager", "growth marketing manager", "online marketing manager"],
+      "de": ["online marketing manager", "online marketing managerin"]
+    },
+    "2431.10": {
+      "en": ["marketing specialist", "performance marketing specialist", "ppc specialist", "sem specialist", "content marketing specialist", "content marketing manager", "marketeer"],
+      "de": ["online marketing spezialist", "marketing spezialist", "marketing spezialistin"],
+      "fr": ["chargé de marketing", "chargée de marketing", "chargé de marketing digital", "chargée de marketing digital", "chargé de marketing web", "chargée de marketing web"],
+      "it": ["specialista marketing"],
+      "es": ["técnico de marketing", "técnica de marketing"],
+      "nl": ["marketing medewerker"],
+      "pl": ["specjalista ds. marketingu", "specjalistka ds. marketingu"]
+    },
+    "2432.5": {
+      "en": ["social media manager", "social media specialist", "community manager", "social media marketing manager"],
+      "fr": ["community manager", "chargé de communication digitale", "chargée de communication digitale"],
+      "it": ["social media manager"],
+      "es": ["community manager"]
+    },
+    "2431.1": {
+      "en": ["copywriter", "content writer"]
+    },
+    "1222.1": {
+      "en": ["communications manager", "head of communications", "pr manager"]
+    },
+    "2513.2": {
+      "en": ["seo specialist", "seo manager", "seo consultant"]
+    },
+    "3434.1": {
+      "en": ["chef", "sous chef", "chef de partie", "commis chef"],
+      "fr": ["chef de partie", "sous-chef", "commis de cuisine"]
+    },
+    "5120.1": {
+      "en": ["prep cook"],
+      "de": ["koch", "köchin"],
+      "fr": ["cuisinier", "cuisinière"],
+      "es": ["cocinero", "cocinera"],
+      "nl": ["kok"],
+      "pl": ["kucharz", "kucharka"]
+    },
+    "5131.2": {
+      "en": ["waitress", "waiting staff"],
+      "de": ["kellner", "kellnerin", "servicekraft"],
+      "fr": ["serveur", "serveuse"],
+      "es": ["camarero", "camarera"],
+      "nl": ["ober", "bediening"],
+      "pl": ["kelner", "kelnerka"]
+    },
+    "9412.1": {
+      "de": ["küchenhilfe"]
+    },
+    "7411.1": {
+      "fr": ["électricien", "électricienne"],
+      "it": ["elettricista"],
+      "es": ["electricista"],
+      "pl": ["elektryk"]
+    },
+    "7126.8": {
+      "de": ["anlagenmechaniker shk"],
+      "fr": ["plombier"],
+      "it": ["idraulico"],
+      "es": ["fontanero", "fontanera"],
+      "nl": ["loodgieter"],
+      "pl": ["hydraulik"]
+    },
+    "2341.1": {
+      "de": ["grundschullehrer", "grundschullehrerin"],
+      "fr": ["professeur des écoles"],
+      "it": ["maestra elementare", "maestro elementare"],
+      "es": ["maestro de primaria", "maestra de primaria"],
+      "nl": ["leerkracht basisonderwijs"]
+    },
+    "2611.1": {
+      "en": ["attorney"],
+      "de": ["rechtsanwalt", "rechtsanwältin"],
+      "fr": ["avocat", "avocate"],
+      "it": ["avvocato"],
+      "es": ["abogado", "abogada"],
+      "nl": ["advocaat"],
+      "pl": ["adwokat", "radca prawny"]
+    },
+    "3411.7": {
+      "en": ["paralegal"],
+      "de": ["rechtsanwaltsfachangestellte", "rechtsanwaltsfachangestellter"]
+    },
+    "2142.1": {
+      "de": ["bauingenieur", "bauingenieurin"],
+      "fr": ["ingénieur génie civil", "ingénieure génie civil"],
+      "it": ["ingegnere civile"],
+      "es": ["ingeniero civil", "ingeniera civil"]
+    },
+    "2151.1": {
+      "de": ["elektroingenieur", "elektroingenieurin"],
+      "it": ["ingegnere elettrico"],
+      "es": ["ingeniero eléctrico", "ingeniera eléctrica"]
+    },
+    "3343.1": {
+      "en": ["admin assistant"],
+      "fr": ["assistant administratif", "assistante administrative"],
+      "it": ["assistente amministrativo", "assistente amministrativa"],
+      "es": ["auxiliar administrativo", "auxiliar administrativa"],
+      "nl": ["administratief medewerker"],
+      "pl": ["asystent administracyjny", "asystentka administracyjna"]
+    },
+    "2421.2": {
+      "en": ["strategy consultant"],
+      "de": ["unternehmensberater", "unternehmensberaterin"],
+      "it": ["consulente aziendale"],
+      "es": ["consultor de negocio", "consultora de negocio"]
+    },
+    "1321.2.3": {
+      "en": ["head of operations"]
+    }
+  }
+}
