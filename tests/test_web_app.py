@@ -74,6 +74,115 @@ class Words(unittest.TestCase):
         self.assertEqual(self.words["en"]["lang_name"], "English")
 
 
+_ROOT = re.compile(r"(?<![\w-]):root\s*\{([^}]*)\}")
+_DARK = re.compile(r"@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]*)\}")
+_HEX = re.compile(r"#([0-9a-fA-F]{6})\b")
+_RGBA = re.compile(r"rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)")
+
+
+def themes(css: str) -> dict[str, dict[str, str]]:
+    """A stylesheet's colour tokens: the first :root block, and the same with what the dark theme replaces."""
+    light = dict(re.findall(r"--([a-z0-9-]+)\s*:\s*([^;]+?)\s*(?:;|$)", _ROOT.search(css).group(1)))
+    dark = dict(light, **dict(re.findall(r"--([a-z0-9-]+)\s*:\s*([^;]+?)\s*(?:;|$)", _DARK.search(css).group(1))))
+    return {"light": light, "dark": dark}
+
+
+def colour(value: str) -> tuple[float, float, float, float]:
+    if m := _HEX.fullmatch(value.strip()):
+        h = m.group(1)
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 1.0
+    if m := _RGBA.fullmatch(value.strip()):
+        return float(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4))
+    raise ValueError(f"not a colour: {value!r}")
+
+
+def over(top: tuple[float, float, float, float], under: tuple[float, ...]) -> tuple[float, float, float, float]:
+    a = top[3]
+    return a * top[0] + (1 - a) * under[0], a * top[1] + (1 - a) * under[1], a * top[2] + (1 - a) * under[2], 1.0
+
+
+def contrast(fg: tuple[float, ...], bg: tuple[float, ...]) -> float:
+    """WCAG 2.2 contrast ratio of two opaque colours."""
+    def luminance(c: tuple[float, ...]) -> float:
+        ch = [v / 255 for v in c[:3]]
+        r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in ch)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    hi, lo = sorted((luminance(fg), luminance(bg)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+BLACK, WHITE = (0.0, 0.0, 0.0, 1.0), (255.0, 255.0, 255.0, 1.0)
+# Text at 4.5:1 or more on what it sits on; field borders and the focus ring at 3:1 (WCAG 1.4.3, 1.4.11).
+TEXT = [("ink", "bg"), ("body", "bg"), ("muted", "bg"), ("ink", "card"), ("body", "card"), ("muted", "card"),
+        ("link", "bg"), ("link", "card"), ("on-coral", "coral")]
+APP_TEXT = [("pass", "pass-bg"), ("review", "review-bg"), ("reject", "reject-bg"), ("error", "error-bg"), ("ok", "ok-bg"),
+            ("on-night", "night"), ("ink", "chosen"), ("body", "chosen"), ("body", "card-2"), ("muted", "card-2"),
+            ("link", "drop")]
+SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("coral", "night"), ("night-text", "night"),
+             ("night-text", "night3"), ("night-muted", "night2"), ("warn", "warn-bg")]
+UI = [("field", "card"), ("field", "bg"), ("link", "bg"), ("link", "card")]
+
+
+def site_css(path: Path) -> str:
+    return re.search(r"<style>(.*?)</style>", path.read_text(encoding="utf-8"), re.S).group(1)
+
+
+class Colours(unittest.TestCase):
+    """Light and dark, the colours keep their contrast: also on glass, whatever passes under it."""
+
+    pages = {
+        "app": ((APP / "app.css").read_text(encoding="utf-8"), TEXT + APP_TEXT),
+        "home": (site_css(APP.parent / "index.html"), TEXT + SITE_TEXT),
+        "guide": (site_css(APP.parent / "paesi" / "germania.html"), TEXT + SITE_TEXT),
+    }
+
+    def test_text_and_borders(self):
+        for page, (css, text) in self.pages.items():
+            for theme, tokens in themes(css).items():
+                for pairs, least in ((text, 4.5), (UI, 3.0)):
+                    for fg, bg in pairs:
+                        ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
+                        self.assertGreaterEqual(ratio, least, f"{page}, {theme}: --{fg} on --{bg} is {ratio:.2f}:1")
+
+    def test_glass_holds_with_black_or_white_underneath(self):
+        for page, (css, _) in self.pages.items():
+            for theme, tokens in themes(css).items():
+                for under in (BLACK, WHITE):
+                    surface = over(colour(tokens["glass"]), under)
+                    for fg in ("ink", "body"):
+                        ratio = contrast(colour(tokens[fg]), surface)
+                        self.assertGreaterEqual(ratio, 4.5, f"{page}, {theme}: --{fg} on --glass is {ratio:.2f}:1")
+
+    def test_muted_text_stays_readable_over_the_glows(self):
+        for page, (css, _) in self.pages.items():
+            for theme, tokens in themes(css).items():
+                for glow in ("glow-1", "glow-2"):
+                    ground = over(colour(tokens[glow]), colour(tokens["bg"]))
+                    for fg in ("muted", "link"):
+                        ratio = contrast(colour(tokens[fg]), ground)
+                        self.assertGreaterEqual(ratio, 4.5, f"{page}, {theme}: --{fg} over --{glow} is {ratio:.2f}:1")
+
+    def test_the_dark_theme_follows_the_system(self):
+        for page, (css, _) in self.pages.items():
+            self.assertTrue("color-scheme:light dark" in css.replace(": ", ":"), page)
+            self.assertNotEqual(themes(css)["dark"]["bg"], themes(css)["light"]["bg"], page)
+
+    def test_glass_turns_solid_when_asked_or_unsupported(self):
+        for page, (css, _) in self.pages.items():
+            flat = css.replace(" ", "")
+            for query in ("@supportsnot((backdrop-filter:blur(1px))or(-webkit-backdrop-filter:blur(1px)))",
+                          "@media(prefers-reduced-transparency:reduce)", "@media(prefers-contrast:more)",
+                          "@media(forced-colors:active)", "@media(prefers-reduced-motion:reduce)"):
+                self.assertTrue(query in flat, f"{page}: {query}")
+
+    def test_the_contrast_check_itself(self):
+        self.assertAlmostEqual(contrast(BLACK, WHITE), 21.0, places=2)
+        self.assertAlmostEqual(contrast(colour("#767676"), WHITE), 4.54, places=2)
+        self.assertEqual(over(colour("rgba(255,255,255,0.5)"), BLACK)[:3], (127.5, 127.5, 127.5))
+        self.assertEqual(themes(":root{--a:#000000;--b:#111111}\n@media (prefers-color-scheme:dark){:root{--a:#FFFFFF}}"),
+                         {"light": {"a": "#000000", "b": "#111111"}, "dark": {"a": "#FFFFFF", "b": "#111111"}})
+
+
 class Markup(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

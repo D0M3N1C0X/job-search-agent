@@ -487,6 +487,7 @@ function renderFilters() {
   $('#f-search').value = f.search;
   $('#f-pay').checked = f.pay;
   $('#f-saved').checked = f.saved;
+  $('#dock-saved').setAttribute('aria-pressed', String(f.saved));
   const countries = [...new Set(S.rows.map((r) => r.country || 'remote'))].sort((a, b) => country(a).localeCompare(country(b), locale()));
   $('#f-country').replaceChildren(el('option', {value: ''}, T('f_any')),
     ...countries.map((c) => el('option', {value: c, selected: c === f.country}, c === 'remote' ? T('remote') : country(c))));
@@ -500,9 +501,15 @@ function renderResults(partial = false) {
   renderFilters();
   const good = S.rows.filter((r) => r.verdict === 'pass').length;
   const review = S.rows.filter((r) => r.verdict === 'review').length;
-  $('#results-count').textContent = S.rows.length || !S.scoring
-    ? T('results_count', {good: num(good), review: num(review), total: num(S.rows.length)})
-    : '';
+  // The summary: how many are worth a look, out of how many read, and how fresh the feed is.
+  $('#summary').hidden = !S.rows.length && S.scoring;
+  $('#results-count').replaceChildren(el('span', {class: 'sum-n', text: num(good + review)}), ' ',
+    el('span', {text: T('sum_of', {total: num(S.rows.length)})}));
+  $('#sum-chips').replaceChildren(...[
+    el('li', {class: 'good', text: T('sum_good', {n: num(good)})}),
+    el('li', {class: 'review', text: T('sum_review', {n: num(review)})}),
+    S.feed && S.feed.generated ? el('li', {text: T('sum_feed', {date: day(S.feed.generated)})}) : null,
+  ].filter(Boolean));
   if (partial) say(T('partial'));
   else if (!S.scoring) say('');
   $('#jobs').setAttribute('aria-busy', S.scoring ? 'true' : 'false');
@@ -803,6 +810,19 @@ function wire() {
     const first = document.querySelectorAll('#jobs .open')[next];
     if (first) first.focus();
   });
+  // The action bar: the filters panel, saved only, the CSV, as the controls above do them.
+  $('#dock-filters').addEventListener('click', () => {
+    const box = $('#filters');
+    box.open = true;
+    box.querySelector('summary').focus();
+  });
+  $('#dock-saved').addEventListener('click', () => {
+    S.filters.saved = !S.filters.saved;
+    S.limit = PAGE;
+    renderResults();
+    persist();
+  });
+  $('#dock-export').addEventListener('click', exportCsv);
   $('#rescore').addEventListener('click', run);
   $('#change').addEventListener('click', () => { renderReview(); show('review'); });
   $('#new-cv').addEventListener('click', () => show('start'));
