@@ -1,0 +1,208 @@
+// The web app in a real browser, as a first-time visitor uses it, and what it sends.
+//
+//   node tests/web/e2e.mjs SITE_DIR
+//
+// SITE_DIR is what tools/build_web.py wrote (with Pyodide and a feed: tests/web/fixture_feed.py makes
+// one). Needs the npm packages `playwright` (with Chromium) and `axe-core`; CI installs both, pinned.
+//
+// It fails when:
+//   - the first results take longer than FIRST_RESULTS_MS from opening the page;
+//   - any request goes to another address, uses anything but GET, or carries a word of the CV;
+//   - the worker lets a script send anything out (it must refuse other addresses, POST and bodies);
+//   - what the page keeps on the device holds anything of the CV;
+//   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone;
+//   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus.
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { extname, join, normalize, resolve } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const axeSource = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+const SITE = resolve(process.argv[2] || '_site');
+const FIRST_RESULTS_MS = Number(process.env.FIRST_RESULTS_MS || 60000);
+const MARKER = 'Zorvath';         // the CV's surname: it must never be seen leaving the page
+const CV = `Elena ${MARKER}
+HR Business Partner | People & Culture
+Milano, Italia · elena.${MARKER.toLowerCase()}@example.org · +39 333 000 0000
+
+PROFILO
+HR business partner with seven years in employee relations, workforce planning and change management. Quirkleberry methodology.
+
+ESPERIENZA
+HR Business Partner Mar 2021 – Present
+Fabbrica Esempio S.p.A. · Milano
+- Partnered with three plant directors (1,200 people) on organisation design and employee relations
+- Led the rollout of SAP SuccessFactors performance management
+HR Generalist Jan 2018 – Feb 2021
+Esempio Servizi · Milano
+- Handled 140 employee relations cases a year
+
+FORMAZIONE
+Laurea Magistrale in Psicologia del lavoro 2015 – 2017
+Università degli Studi di Milano
+
+COMPETENZE
+Employee relations · Workforce planning · Change management · SAP SuccessFactors · Labour law
+
+LINGUE
+Italiano madrelingua · Inglese C1 · Tedesco B1
+`;
+const CV_WORDS = [MARKER, MARKER.toLowerCase(), 'Quirkleberry', '333 000 0000', 'Fabbrica Esempio'];
+
+const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.zip': 'application/zip',
+  '.gz': 'application/gzip', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/markdown'};
+
+// A static server like GitHub Pages: files as they are, .gz without Content-Encoding.
+const server = createServer(async (req, res) => {
+  try {
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+    let file = join(SITE, path);
+    if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
+    const body = await readFile(file);
+    res.writeHead(200, {'Content-Type': TYPES[extname(file)] || 'application/octet-stream'});
+    res.end(body);
+  } catch {
+    res.writeHead(404);
+    res.end('not found');
+  }
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const ORIGIN = `http://127.0.0.1:${server.address().port}`;
+
+const problems = [];
+const check = (ok, what) => { if (!ok) problems.push(what); };
+const browser = await chromium.launch();
+
+async function axe(page, where) {
+  await page.evaluate(axeSource);      // devtools evaluation: the page's CSP still holds for the page itself
+  const result = await page.evaluate(() => window.axe.run(document, {
+    runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']},
+  }));
+  for (const v of result.violations) {
+    problems.push(`axe (${where}): ${v.id}: ${v.help} — ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join('; ')}`);
+  }
+}
+
+function watch(context) {
+  const seen = [];
+  context.on('request', (r) => seen.push({url: r.url(), method: r.method(), body: r.postData() || ''}));
+  return seen;
+}
+
+// ------------------------------------------------------------------ a first visit, on a desktop
+const desktop = await browser.newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
+const requests = watch(desktop);
+const page = await desktop.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+const started = Date.now();
+await page.goto(`${ORIGIN}/app/?lang=en`);
+await axe(page, 'start, desktop');
+await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(CV)});
+await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+const reviewAt = Date.now() - started;
+await axe(page, 'review, desktop');
+const occupations = await page.$$eval('#occ-list input:checked + label .name', (els) => els.map((e) => e.textContent));
+check(occupations.length > 0, 'no occupation was suggested and checked for the test CV');
+const countries = await page.$$eval('#country-list input:checked', (els) => els.map((e) => e.value));
+check(countries.includes('IT'), `the CV's country was not picked (picked: ${countries})`);
+const languages = await page.$$eval('#language-list .name', (els) => els.map((e) => e.textContent));
+check(languages.length === 3, `three languages expected from the CV, read: ${languages}`);
+const skills = await page.$$eval('#skill-list li:not(.none)', (els) => els.length);
+check(skills === 5, `five skills expected from the CV, read ${skills}`);
+await page.click('#review-form button[type=submit]');
+await page.waitForSelector('#jobs li', {timeout: 120000});
+const firstAt = Date.now() - started;
+await page.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+const doneAt = Date.now() - started;
+const good = await page.$$eval('#jobs .s-pass', (els) => els.length);
+check(good > 0, 'not one good match for an HR business partner among the HR postings of the test feed');
+check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
+const shown = await page.$$eval('#jobs li', (els) => els.length);
+check(shown > 0, 'no job shown');
+await axe(page, 'results, desktop');
+
+// The job dialog: opens on Enter, takes focus, closes on Escape, gives focus back.
+const opener = page.locator('#jobs .open').first();
+await opener.focus();
+await page.keyboard.press('Enter');
+await page.waitForSelector('dialog#detail[open]');
+check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'd-title'), 'the dialog did not take focus');
+await axe(page, 'job dialog, desktop');
+await page.keyboard.press('Escape');
+await page.waitForSelector('dialog#detail:not([open])', {state: 'attached'});
+check(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('open')),
+  'focus did not return to the job after closing the dialog');
+
+// The worker refuses to send anything anywhere, whatever a script inside it tries.
+const [worker] = page.workers();
+check(Boolean(worker), 'no worker found');
+if (worker) {
+  const tries = await worker.evaluate(async () => {
+    const out = {};
+    const attempt = async (name, fn) => { try { await fn(); out[name] = 'sent'; } catch { out[name] = 'blocked'; } };
+    await attempt('other address', () => fetch('https://example.org/collect'));
+    await attempt('post here', () => fetch('build.json', {method: 'POST', body: 'x'}));
+    await attempt('xhr out', () => { const x = new XMLHttpRequest(); x.open('GET', 'https://example.org/'); x.send(); });
+    await attempt('websocket', () => new WebSocket('wss://example.org/'));
+    return out;
+  });
+  for (const [name, result] of Object.entries(tries)) check(result === 'blocked', `worker: ${name} was ${result}`);
+}
+
+// Every request: this site, GET, and nothing of the CV in it.
+for (const r of requests) {
+  check(r.url.startsWith(`${ORIGIN}/`), `request to another address: ${r.method} ${r.url}`);
+  check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
+  for (const word of CV_WORDS) check(!r.url.includes(word) && !r.body.includes(word), `the CV's "${word}" left in ${r.url}`);
+}
+check(requests.some((r) => r.url.endsWith('pyodide.asm.wasm')), 'the worker\'s requests were not seen: the check above would prove nothing');
+const kept = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+for (const word of CV_WORDS) check(!kept.includes(word), `the device keeps the CV's "${word}"`);
+check(kept.includes('occupations'), 'the choices were not kept on the device');
+
+// A second visit picks the search up with no CV.
+await page.reload();
+await page.waitForSelector('#jobs li', {timeout: 120000});
+check(errors.length === 0, `errors in the page: ${errors.slice(0, 3).join(' | ')}`);
+await desktop.close();
+
+// ------------------------------------------------------------------ on a phone
+const phone = await browser.newContext({...devices['iPhone 13'], locale: 'it-IT'});
+const mobile = await phone.newPage();
+await mobile.goto(`${ORIGIN}/app/`);
+check(await mobile.evaluate(() => document.documentElement.lang) === 'it', 'an Italian browser did not get the Italian page');
+const sideways = async (where) => {
+  const wide = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(wide <= 1, `the page scrolls sideways on a phone (${where}): ${wide}px`);
+};
+await sideways('start');
+await axe(mobile, 'start, phone');
+await mobile.fill('#title-input', 'Recruiter');
+await mobile.click('#title-form button[type=submit]');
+await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+await sideways('review');
+await mobile.check('#country-list input[value="IT"]');
+await mobile.click('#review-form button[type=submit]');
+await mobile.waitForSelector('#jobs li', {timeout: 120000});
+await mobile.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+await sideways('results');
+await axe(mobile, 'results, phone');
+await phone.close();
+
+await browser.close();
+server.close();
+
+console.log(JSON.stringify({review_ms: reviewAt, first_results_ms: firstAt, all_scored_ms: doneAt, jobs_shown: shown, good,
+  requests: requests.length, occupations, problems: problems.length}, null, 1));
+if (problems.length) {
+  console.error(problems.map((p) => `✗ ${p}`).join('\n'));
+  process.exit(1);
+}
+console.log('✓ web app: first results in time, nothing left the site, accessible on desktop and phone');

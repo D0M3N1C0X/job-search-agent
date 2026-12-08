@@ -9,6 +9,41 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **The web app: live postings for any CV, in the browser, with nothing to
+  install** (`docs/app/`, at https://d0m3n1c0x.github.io/job-search-agent/app/).
+  Drop a CV (PDF, Word or text) or type a job title; the page shows what it
+  read (occupations, skills, countries, languages, years) for the person to
+  correct, then scores last night's feed with it and lists the postings best
+  first, each with the breakdown of its score. Filters for country, remote,
+  pay and occupation, "more like this" and "not for me", saved postings, the
+  list as CSV and the occupations as a `tracks.json` for the desktop app.
+  Italian and English, WCAG 2.2 AA, usable on a phone. The CV is read by the
+  same Python engine, which Pyodide runs in the browser (`jsa/web.py`): the
+  page and its worker fetch from the site itself and nowhere else, with GET
+  only, and the worker refuses any other request whatever a script inside it
+  tries. Only the settings the person confirmed are kept on the device, and
+  that can be switched off; never the CV. A browser test
+  (`tests/web/e2e.mjs`) checks all of this on every change, axe included, on
+  a desktop and a phone. On the feed of 8 December, the first results appear
+  10 seconds after the page opens.
+- **The site is built and published by `.github/workflows/site.yml`**:
+  `docs/`, the engine, ESCO, Pyodide (pinned, and checked against its
+  published digest) and the night's feed, all on the same address
+  (`tools/build_web.py`). It runs after every feed and on every change to
+  the site or the engine, runs the browser test on a feed made from the
+  hand-written test postings, and publishes to GitHub Pages only when it
+  passes.
+- **CVs in eight languages**, for `jsa import` and the web app alike: section
+  headings, date ranges ("03/2019 – heute", "sty 2020 – obecnie", "janv. 2021
+  – aujourd'hui"), language names and levels ("Englisch verhandlungssicher",
+  "Polski ojczysty") in English, Italian, German, French, Spanish, Polish,
+  Dutch and Portuguese. Years of experience are counted from the roles'
+  dates, overlapping roles once, and written to the profile.
+- Tracks made from ESCO count the titles postings use, from the market list,
+  as strong titles beside ESCO's own names: "HR Business Partner" now scores
+  as a human resources officer's title. The market list gained "HR Business
+  Partner" and "HRBP" (see `evaluation/README.md` on what that does to the
+  held-out figure).
 - **Pay, where a posting states it.** Read from the board's own salary field
   (Ashby with compensation, Lever's `salaryRange`, Adzuna when the figure is
   not its own prediction) or from the text, in thirteen languages and in
@@ -88,6 +123,20 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Changed — for contributors
 
+- **The scorer is twice as fast, with the same results**: 594 postings a
+  second on two tracks against 285, on the real feed. A keyword list is
+  matched only where a posting has one of its first words, with the
+  precedence the regular expression would use; the detectors of language,
+  seniority and years are cached per posting; accents are folded only where
+  a text has any. Every score, verdict and breakdown was compared before and
+  after on 1,751 postings, each read with eight ESCO tracks and with the
+  example's own, and a test now checks the shortcut against the expression
+  on random lists and texts. `SCORER_VERSION` stays
+  1.3.0.
+- `read_json_gz` reads a shard that a web server has already unzipped;
+  `cvimport.read_bytes`, `pdftext.extract_bytes` and `docx.extract_text`
+  read a file held in memory.
+- The old cloud beta's page moved from `docs/app/` to `cloud/web/`.
 - **The dashboard's stylesheet and script are real files**: `jsa/assets/dashboard.css`
   and `jsa/assets/dashboard.js`, no longer 760 lines of strings inside
   `jsa/webapp.py` (now 259 lines). The page is byte-for-byte the same and still
@@ -104,6 +153,11 @@ you set up by hand (profile, tracks, database) needs attention.
   unchanged on the 160 labelled postings and 400 synthetic ones, on every
   track, so `SCORER_VERSION` stays 1.2.0.
 - **`mypy --strict` on the whole package**, enforced in CI.
+
+### Fixed
+
+- `jsa import` no longer puts the email address and phone number into the
+  location when the CV writes them on the city's line.
 
 ## [1.2.0] — 2026-11-15
 

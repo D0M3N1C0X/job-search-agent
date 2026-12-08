@@ -220,6 +220,14 @@ class Esco:
                 out += [key for key in [*preferred, *others] if key not in out]
         return out
 
+    def market_labels(self, occupation: int, languages: Iterable[str] | None = None) -> list[str]:
+        """The titles postings use for an occupation that ESCO lacks (market_titles.json), as compared."""
+        by_language = self.market.get(self.occupations[occupation].code, {})
+        out: list[str] = []
+        for lang in languages or self.languages:
+            out += [key for key in (title_key(t) for t in by_language.get(lang, [])) if key and key not in out]
+        return out
+
     def skill_labels(self, skill: int, languages: Iterable[str] | None = None) -> list[str]:
         """A skill's names in these languages, in `canonical` form."""
         out: list[str] = []
@@ -474,8 +482,10 @@ def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],
     main = occupations[0]
     own = list(dict.fromkeys(o for occ in occupations for o in [occ, *esco.children(occ)]))
     near = [o for occ in occupations for o in esco.siblings(occ) if o not in own]
-    strong = list(dict.fromkeys(t for o in own for t in esco.labels(o, langs)))
-    good = [t for t in dict.fromkeys(x for o in near for x in esco.labels(o, langs)) if t not in strong]
+    # The titles postings write ("HR Business Partner", "Personalreferentin") count with ESCO's own names.
+    strong = list(dict.fromkeys(t for o in own for t in [*esco.labels(o, langs), *esco.market_labels(o, langs)]))
+    good = [t for t in dict.fromkeys(x for o in near for x in [*esco.labels(o, langs), *esco.market_labels(o, langs)])
+            if t not in strong]
     essential = [s for o in occupations for s in esco.occupations[o].essential]
     optional = [s for o in occupations for s in esco.occupations[o].optional]
     group_knowledge = [s for o in [*own, *near] for s in esco.occupations[o].essential

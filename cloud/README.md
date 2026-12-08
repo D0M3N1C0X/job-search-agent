@@ -6,7 +6,7 @@ Tutto il codice è pronto. Servono gli account, che crei tu. Nessuna chiave segr
 |---|---|---|
 | Database, accessi, archivio CV | Supabase, regione **Frankfurt (eu-central-1)** | gratis per la beta |
 | Worker (lettura CV e punteggi) | VM Ubuntu 24.04 nell'UE (es. Hetzner CX22) | circa 4–5 €/mese |
-| App web | GitHub Pages, `docs/app/` | gratis |
+| App web | GitHub Pages, `cloud/web/` (spenta: il sito pubblica ora l’app nel browser, `docs/app/`) | gratis |
 | Accesso con Apple | Apple Developer Program | 99 $/anno |
 | Email dei link di accesso | SMTP tuo (es. Brevo, UE) | gratis sotto le soglie |
 
@@ -19,7 +19,7 @@ Tutto il codice è pronto. Servono gli account, che crei tu. Nessuna chiave segr
    - Site URL e Redirect URL: `https://d0m3n1c0x.github.io/job-search-agent/app/`
 5. Vai in Authentication → SMTP e imposta un SMTP tuo.
    L'SMTP predefinito di Supabase scrive solo ai membri del progetto, quindi agli invitati il link non arriverebbe.
-6. Copia l'URL del progetto e la chiave **anon/publishable** in `docs/app/config.js`. Quella chiave è pubblica per natura.
+6. Copia l'URL del progetto e la chiave **anon/publishable** in `cloud/web/config.js`. Quella chiave è pubblica per natura.
 
 ## 2. Google
 1. In Google Cloud apri Credenziali e crea un client OAuth di tipo **Applicazione web**.
@@ -56,5 +56,5 @@ insert into public.beta_allowlist (email, note) values ('nome@example.com', 'ami
 ```
 
 ## Prima di aprire
-- Fai rivedere `docs/app/privacy.html` (è una bozza) e completa i campi tra parentesi quadre.
+- Fai rivedere `cloud/web/privacy.html` (è una bozza) e completa i campi tra parentesi quadre.
 - Fai una prova completa con la tua email: accesso, CV, paesi, aree, feed, «Scarica i miei dati», «Cancella il mio account».

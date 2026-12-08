@@ -42,6 +42,20 @@ _NOISE = re.compile(
 )
 
 
+_NON_ASCII = re.compile(r"[^\x00-\x7f]+")
+
+
+def _no_marks(match: re.Match[str]) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", match.group(0)) if not unicodedata.combining(c))
+
+
+def fold_marks(value: str) -> str:
+    """NFKD, combining marks dropped. Only the non-ASCII stretches are decomposed: ASCII decomposes to
+    itself and every mark is dropped wherever it sits, so the result is the same as for the whole
+    string, without a Python-level step for every letter of a long posting."""
+    return value if value.isascii() else _NON_ASCII.sub(_no_marks, value)
+
+
 @lru_cache(maxsize=4096)
 def canonical(value: str | None) -> str:
     """Lowercase, punctuation-light form used for matching and dedup.
@@ -54,8 +68,7 @@ def canonical(value: str | None) -> str:
         value = _NOT_WORD_ASCII.sub(" ", value.lower().replace("&", " and "))
         return _WS.sub(" ", value).strip()
     # Accents off ("é" is "e" plus an accent), then the letters that carry no accent to take off ("ł", "ß").
-    value = unicodedata.normalize("NFKD", value.translate(_LETTERS))
-    value = "".join(c for c in value if not unicodedata.combining(c))
+    value = fold_marks(value.translate(_LETTERS))
     # Other scripts keep their letters: "Счетоводител" and "Λογιστής" are words, not punctuation.
     value = _NOT_WORD.sub(" ", value.lower().replace("&", " and "))
     return _WS.sub(" ", value).strip()

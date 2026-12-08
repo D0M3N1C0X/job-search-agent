@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the public site in docs/ — a landing page and a live demo.
 
-GitHub Pages serves docs/ on the main branch. The landing page is generated, not
+GitHub Pages serves docs/ through .github/workflows/site.yml, which adds the web app's
+engine, data and feed (tools/build_web.py). The landing page is generated, not
 written: every number on it comes from catalogue/companies.json and
 relocation/countries.json at build time, so it can never drift from the data
 it describes. The demo is the real dashboard on synthetic data.
@@ -52,7 +53,7 @@ COPY = {
         "h1": "Quanto vale il tuo stipendio a {city}?",
         "lede": "Prima di candidarti, sappi dove stai andando. Offerte vere da {companies} aziende "
                 "europee e, per ogni paese, i conti fatti con i dati ufficiali.",
-        "cta": "Apri la demo", "cta2": "Confronta i paesi",
+        "cta": "Trova offerte per il tuo CV", "cta_demo": "Apri la demo", "cta2": "Confronta i paesi",
         "from": "Da Italia", "to": "a",
         "card_line": "di potere d'acquisto per lo stipendio netto medio, già tolti i prezzi.",
         "card_line_neg": "di potere d'acquisto per lo stipendio netto medio, già tolti i prezzi.",
@@ -105,7 +106,7 @@ COPY = {
         "h1": "What is your salary worth in {city}?",
         "lede": "Know where you are going before you apply. Real postings from {companies} European "
                 "employers and, for every country, the sums done with official data.",
-        "cta": "Open the demo", "cta2": "Compare countries",
+        "cta": "Find jobs for your CV", "cta_demo": "Open the demo", "cta2": "Compare countries",
         "from": "From Italy", "to": "to",
         "card_line": "purchasing power for the average net salary, prices already accounted for.",
         "card_line_neg": "purchasing power for the average net salary, prices already accounted for.",
@@ -537,7 +538,8 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     <h1 id="headline">{escape(c['h1'].format(city=city))}</h1>
     <p class="lede">{escape(c['lede'].format(**fmt))}</p>
     <div class="ctas">
-      <a class="btn btn-coral" href="demo/">{c['cta']}</a>
+      <a class="btn btn-coral" href="app/">{c['cta']}</a>
+      <a class="btn btn-light" href="demo/">{c['cta_demo']}</a>
       <a class="btn btn-light" href="#paesi">{c['cta2']}</a>
     </div>
   </div>
@@ -611,7 +613,8 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
   <h2>{escape(c['final_h'])}</h2>
   <p>{escape(c['final_p'])}</p>
   <div class="ctas" style="justify-content:center">
-    <a class="btn btn-coral" href="demo/">{c['cta']}</a>
+    <a class="btn btn-coral" href="app/">{c['cta']}</a>
+    <a class="btn btn-light" href="demo/">{c['cta_demo']}</a>
     <a class="btn btn-night" href="{REPO}">GitHub</a>
   </div>
   <div class="start"><h3>{c['start_h']}</h3><pre tabindex="0" aria-label="{c['start_h']}">{INSTALL}</pre></div>
@@ -767,7 +770,8 @@ def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, c
     <h1>Lavorare in {escape(name)} da italiano.</h1>
     <p class="lede">I passi per sistemarti: registrazione, tasse, sanità, casa e banca. Ogni frase rimanda alla fonte ufficiale da cui è presa.</p>
     <p class="lede" style="font-size:16px;margin-top:12px">{len(hiring)} aziende del nostro catalogo assumono in {escape(name)}, con {roles} offerte aperte.</p>
-    <div class="ctas"><a class="btn btn-coral" href="../demo/">Apri la demo</a></div>
+    <div class="ctas"><a class="btn btn-coral" href="../app/">Trova offerte per il tuo CV</a>
+      <a class="btn btn-light" href="../demo/">Apri la demo</a></div>
   </div>
   {visual}
 </section>
@@ -826,7 +830,7 @@ def main() -> int:
     print(f"  docs/paesi/  {len(guides)} guide")
     for path in (DOCS / "index.html", DOCS / "index.en.html", demo / "index.html"):
         print(f"  {path.relative_to(ROOT)}  {path.stat().st_size / 1024:.0f} KB")
-    print("\nGitHub Pages: Settings → Pages → Source: main / docs")
+    print("\nGitHub Pages: Settings → Pages → Source: GitHub Actions (.github/workflows/site.yml)")
     return 0
 
 

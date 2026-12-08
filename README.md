@@ -9,6 +9,10 @@
 [![Open the dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](#the-dashboard)
 [![CI](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml)
 
+**[Find jobs for your CV, in your browser →](https://d0m3n1c0x.github.io/job-search-agent/app/)** —
+drop a CV and see live postings from European employers, scored and explained, in about ten
+seconds. No account, nothing to install, and the CV never leaves the page.
+
 **[Try the live dashboard →](https://d0m3n1c0x.github.io/job-search-agent/demo/)** — the real
 thing on synthetic data, in English or Italian, nothing to install.
 
@@ -179,6 +183,31 @@ reply, where good postings actually come from.
 | **Work** | `jsa serve` | The dashboard as a local app: filter, read the full breakdown, change a status, keep a note — written straight to SQLite |
 
 All of it in one command: `jsa run` (add `--serve` to open the dashboard when it finishes).
+
+### In the browser
+
+[The web app](https://d0m3n1c0x.github.io/job-search-agent/app/) is the same
+engine with nothing to install. Drop a CV, or type a job title; it shows what it
+read (occupations, skills, countries, languages, years) so you can correct it,
+then scores the postings of the night's feed in the countries you chose (about
+twenty thousand across Europe, from employers' own boards) and lists them best
+first, with the reason for each score. Filters for country, remote and pay, "more like this" and "not for me",
+saved postings, and the list as a CSV. Italian and English, keyboard and screen
+reader friendly, usable on a phone.
+
+The CV is read in the browser by the Python package itself, run by
+[Pyodide](https://pyodide.org). The page and its worker fetch from the site and
+nowhere else, with GET only, and the worker refuses anything else a script inside
+it tries: no server ever receives the CV, and only the settings you confirmed are
+kept on your device. That is checked, not promised: on every change,
+[`tests/web/e2e.mjs`](tests/web/e2e.mjs) opens the app in Chromium, drops a CV with
+marker words in it, and fails if any request leaves the site or carries one of
+them, if the device keeps one, if the first results take more than a minute, or if
+[axe](https://github.com/dequelabs/axe-core) finds a WCAG 2.2 AA problem on a
+desktop or a phone.
+
+The desktop app adds what a browser tab cannot: your own boards and alerts, the
+CV and letter for each application, and the record of what you sent.
 
 ### The dashboard
 
@@ -449,6 +478,7 @@ jsa/
 ├── feed.py        The public nightly feed: every catalogue board, one file per country
 ├── esco.py        Occupations in 28 languages: what a title is, what a CV points to, tracks from them
 ├── esco_build.py  ESCO read from the Commission's web service, packed into jsa/data/esco/
+├── web.py         The web app's engine: the same scorer, run in the browser by Pyodide
 ├── feedback.py    "More like this" / "not for me", read back into the score with its reason
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx
@@ -461,6 +491,8 @@ jsa/
     ├── ats.py       Eight ATS providers, fetch split from parse
     ├── linkedin.py  Guest search, best effort
     └── mailbox.py   Job-alert email parsing
+
+docs/app/          The web app's page, its worker and its words; tools/build_web.py puts the site together
 ```
 
 Every adapter separates fetching from parsing, so the whole source layer is

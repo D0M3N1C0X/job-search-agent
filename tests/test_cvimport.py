@@ -11,7 +11,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
 
-from jsa.cvimport import UnreadableCV, Draft, parse, read_text, to_profile, _heading
+from datetime import date
+
+from jsa.cvimport import (UnreadableCV, Draft, language_code, parse, read_bytes, read_text, to_profile,
+                          years_of_experience, _heading)
 from jsa import pdftext
 from jsa.pdftext import extract, legibility
 from jsa.util import read_json
@@ -285,6 +288,123 @@ class TestPdfText(unittest.TestCase):
         self.assertGreater(legibility("Employee relations and HR policy, 2026."), 0.95)
         self.assertLess(legibility("\x01\x9a\xffÍÑkpãº9A&^>n#?QY>kDMý"), 0.6)
         self.assertEqual(legibility(""), 0.0)
+
+
+GERMAN = """Jonas Beispiel
+Personalreferent
+München, Deutschland · jonas@example.org
+
+BERUFSERFAHRUNG
+Personalreferent 03/2019 – heute
+Beispiel GmbH · München
+- Betreuung von 400 Mitarbeitenden
+Personalsachbearbeiter 01.2016 bis 02.2019
+Muster AG · Augsburg
+
+AUSBILDUNG
+B.A. Personalmanagement 2012 – 2015
+Hochschule München
+
+KENNTNISSE
+Arbeitsrecht · SAP HCM · Lohnabrechnung
+
+SPRACHKENNTNISSE
+Deutsch Muttersprache · Englisch verhandlungssicher · Französisch Grundkenntnisse
+"""
+
+POLISH = """Anna Przykład
+Kraków, Polska
+
+DOŚWIADCZENIE ZAWODOWE
+Specjalista ds. kadr sty 2020 – obecnie
+Przykład Sp. z o.o. · Kraków
+Asystent HR wrz 2018 – gru 2019
+Firma SA · Kraków
+
+UMIEJĘTNOŚCI
+Prawo pracy · Płace · Excel
+
+JĘZYKI
+Polski ojczysty · Angielski B2 · Niemiecki podstawowy
+"""
+
+FRENCH = """EXPÉRIENCE PROFESSIONNELLE
+Chargée RH janv. 2021 – aujourd'hui
+Exemple SAS · Lyon
+
+LANGUES
+Français langue maternelle · Anglais courant · Espagnol intermédiaire
+"""
+
+
+class TestCVsInOtherLanguages(unittest.TestCase):
+    """CVs across Europe are written in their own language: headings, dates and levels included."""
+
+    def test_a_german_cv(self):
+        d = parse(GERMAN, "text")
+        self.assertEqual([r["title"] for r in d.experience], ["Personalreferent", "Personalsachbearbeiter"])
+        self.assertEqual((d.experience[0]["start"], d.experience[0]["end"]), ("03/2019", "heute"))
+        self.assertEqual((d.experience[1]["start"], d.experience[1]["end"]), ("01.2016", "02.2019"))
+        self.assertEqual(d.education[0]["institution"], "Hochschule München")
+        self.assertEqual(d.skills, ["Arbeitsrecht", "SAP HCM", "Lohnabrechnung"])
+        self.assertEqual([(x["code"], x["level"]) for x in d.languages], [("de", "native"), ("en", "C1"), ("fr", "A2")])
+        self.assertEqual((d.location, d.country), ("München, Deutschland", "DE"))
+
+    def test_a_polish_cv(self):
+        d = parse(POLISH, "text")
+        self.assertEqual([r["company"] for r in d.experience], ["Przykład Sp. z o.o.", "Firma SA"])
+        self.assertEqual(d.experience[0]["end"], "obecnie")
+        self.assertEqual([(x["code"], x["level"]) for x in d.languages], [("pl", "native"), ("en", "B2"), ("de", "A2")])
+        self.assertEqual(d.country, "PL")
+
+    def test_a_french_cv(self):
+        d = parse(FRENCH, "text")
+        self.assertEqual((d.experience[0]["start"], d.experience[0]["end"]), ("janv. 2021", "aujourd'hui"))
+        self.assertEqual([(x["code"], x["level"]) for x in d.languages], [("fr", "native"), ("en", "C1"), ("es", "B1")])
+
+    def test_language_names_in_any_of_the_languages_read(self):
+        self.assertEqual([language_code(n) for n in ("Deutsch", "Inglés", "Język polski", "Français", "Klingon")],
+                         ["de", "en", "pl", "fr", ""])
+
+    def test_the_contact_line_is_not_the_location(self):
+        d = parse("Elena Esempio\nMilano, Italia · elena@example.org · +39 333 000 0000\n\nCOMPETENZE\nPaghe\n", "text")
+        self.assertEqual((d.location, d.country, d.email), ("Milano, Italia", "IT", "elena@example.org"))
+
+
+class TestYearsOfExperience(unittest.TestCase):
+    TODAY = date(2026, 12, 8)
+
+    def years(self, *spans):
+        return years_of_experience([{"start": a, "end": b} for a, b in spans], self.TODAY)
+
+    def test_dates_in_several_forms_and_languages(self):
+        self.assertEqual(years_of_experience(parse(GERMAN, "text").experience, self.TODAY), 11)   # 01.2016 to today
+        self.assertEqual(years_of_experience(parse(POLISH, "text").experience, self.TODAY), 8)
+
+    def test_overlapping_roles_count_once(self):
+        self.assertEqual(self.years(("Jan 2018", "Dec 2020"), ("Jun 2019", "Jan 2020")), 3)
+
+    def test_a_year_alone_covers_the_whole_year(self):
+        self.assertEqual(self.years(("2019", "2021")), 3)
+
+    def test_unreadable_or_backwards_ranges_are_skipped(self):
+        self.assertEqual(self.years(("soon", "2020"), ("2022", "2020")), 0)
+
+    def test_present_is_today(self):
+        self.assertEqual(self.years(("Dec 2016", "Present")), 10)
+
+    def test_at_most_fifty(self):
+        self.assertEqual(self.years(("1900", "Present")), 50)
+
+
+class TestReadingFromMemory(unittest.TestCase):
+    def test_the_same_reading_as_from_disk(self):
+        text, how = read_bytes(ENGLISH.encode(), "cv.txt")
+        self.assertEqual((text.strip(), how), (ENGLISH.strip(), "text"))
+
+    def test_an_unknown_kind_of_file_is_refused(self):
+        with self.assertRaises(UnreadableCV):
+            read_bytes(b"MZ\x90\x00", "cv.exe")
 
 
 if __name__ == "__main__":

@@ -14,37 +14,60 @@ it reports its own gaps instead of quietly inventing structure.
 
 from __future__ import annotations
 
+import io
 import re
 import zipfile
 import zlib
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from .docx import extract_text as docx_text
-from .pdftext import extract as pdf_text
+from .models import canonical
+from .pdftext import extract_bytes as pdf_bytes
 from .pdftext import legibility
 from .sources.ats import guess_country
 
-# Section headings, English and Italian. Matched on a whole line.
+# Section headings in the languages CVs across Europe are written in. Matched on a whole line,
+# compared without accents, spaces or punctuation: "Doświadczenie zawodowe" is "doswiadczeniezawodowe".
 SECTIONS: dict[str, list[str]] = {
-    "summary": ["profile", "summary", "professional summary", "about", "profilo",
-                "sommario", "chi sono"],
+    "summary": ["profile", "summary", "professional summary", "about", "about me", "profilo",
+                "sommario", "chi sono", "profil", "kurzprofil", "zusammenfassung", "uber mich",
+                "resume", "a propos", "perfil", "perfil profesional", "resumen", "sobre mi",
+                "podsumowanie", "o mnie", "profiel", "samenvatting", "over mij", "resumo", "sobre mim"],
     "experience": ["experience", "professional experience", "work experience",
-                   "employment", "esperienza", "esperienze", "esperienza professionale",
-                   "esperienze lavorative"],
+                   "employment", "employment history", "work history", "esperienza", "esperienze",
+                   "esperienza professionale", "esperienze lavorative", "esperienze professionali",
+                   "berufserfahrung", "erfahrung", "beruflicher werdegang", "werdegang", "praxiserfahrung",
+                   "experience professionnelle", "experiences professionnelles", "parcours professionnel",
+                   "experiencia", "experiencia profesional", "experiencia laboral", "doswiadczenie",
+                   "doswiadczenie zawodowe", "przebieg kariery", "werkervaring", "ervaring", "loopbaan",
+                   "experiencia profissional"],
     "education": ["education", "academic background", "formazione", "istruzione",
-                  "formazione accademica"],
+                  "formazione accademica", "ausbildung", "bildung", "bildungsweg", "studium",
+                  "formation", "education et formation", "etudes", "educacion", "formacion",
+                  "formacion academica", "estudios", "wyksztalcenie", "edukacja", "opleiding",
+                  "opleidingen", "educacao", "formacao", "formacao academica"],
     "skills": ["skills", "core skills", "technical skills", "key skills", "competenze",
-               "competenze tecniche", "competenze chiave"],
+               "competenze tecniche", "competenze chiave", "kenntnisse", "fahigkeiten", "kompetenzen",
+               "fachkenntnisse", "it kenntnisse", "competences", "competences techniques", "habilidades",
+               "competencias", "conocimientos", "umiejetnosci", "kompetencje", "vaardigheden",
+               "competenties", "competencias tecnicas"],
     "languages": ["languages", "languages & certifications", "languages and certifications",
-                  "lingue", "lingue e certificazioni"],
-    "certifications": ["certifications", "certificates", "certificazioni", "attestati"],
-    "projects": ["projects", "portfolio", "progetti", "people analytics projects"],
+                  "lingue", "lingue e certificazioni", "sprachen", "sprachkenntnisse", "langues",
+                  "idiomas", "jezyki", "jezyki obce", "znajomosc jezykow", "talen", "talenkennis",
+                  "linguas"],
+    "certifications": ["certifications", "certificates", "certificazioni", "attestati", "zertifikate",
+                       "zertifizierungen", "certificats", "certificaciones", "certificados", "certyfikaty",
+                       "certificaten", "certificeringen", "certificacoes"],
+    "projects": ["projects", "portfolio", "progetti", "people analytics projects", "projekte", "projets",
+                 "proyectos", "projekty", "projecten", "projetos"],
     "research": ["research", "publications", "research & publications", "pubblicazioni",
-                 "ricerca e pubblicazioni"],
+                 "ricerca e pubblicazioni", "publikationen", "forschung", "publicaciones", "publikacje"],
     "additional": ["additional experience", "other experience", "altre esperienze",
-                   "esperienze aggiuntive", "volunteering"],
+                   "esperienze aggiuntive", "volunteering", "ehrenamt", "benevolat", "voluntariado",
+                   "wolontariat", "vrijwilligerswerk"],
 }
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
@@ -52,15 +75,75 @@ PHONE = re.compile(r"\+?\d[\d\s().\-/]{7,}\d")
 LINKEDIN = re.compile(r"(?:https?://)?(?:[\w-]+\.)?linkedin\.com/in/[\w%-]+", re.I)
 GITHUB = re.compile(r"(?:https?://)?(?:www\.)?github\.com/[\w.-]+", re.I)
 
+# Month names and abbreviations in English, Italian, German, French, Spanish, Polish, Dutch and Portuguese.
 MONTH = (r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec"
-         r"|Gen|Mag|Giu|Lug|Ago|Set|Ott|Dic)[a-z]*")
-# "Apr 2026 – Present", "2021 – 2025", "Nov 2025 - Jan 2026", "May – Oct 2025"
+         r"|Gen|Mag|Giu|Lug|Ago|Set|Ott|Dic"
+         r"|Mär|Mrz|Mai|Okt|Dez|Janv|Févr|Fév|Avr|Juin|Juil|Août|Déc|Ene|Abr|Sty|Lut|Kwi|Maj|Cze|Lip|Sie|Wrz"
+         r"|Paź|Lis|Gru|Mrt|Mei|Fev|Out|Dez)\w*\.?")
+PRESENT = (r"Presente|Present|Current|Now|Attuale|Today|oggi|heute|aktuell|derzeit|jetzt|bis heute|présent"
+           r"|aujourd'hui|actuel|actualidad|actual|obecnie|nadal|heden|nu|atual|hoje")
+_WHEN = rf"(?:(?:{MONTH}\s*|\d{{1,2}}\s*[./]\s*)?\d{{4}}|{MONTH})"
+# "Apr 2026 – Present", "2021 – 2025", "Nov 2025 - Jan 2026", "May – Oct 2025", "03/2019 – 06/2022",
+# "seit 2021" is not a range and is not read.
 DATE_RANGE = re.compile(
-    rf"((?:{MONTH}\s*)?\d{{4}}|{MONTH})\s*[–—−-]\s*"
-    rf"((?:{MONTH}\s*)?\d{{4}}|{MONTH}|Presente|Present|Attuale|Today|oggi)",
+    rf"({_WHEN})\s*(?:[–—−-]|\b(?:to|until|bis|à|al|do|tot|até)\b)\s*({_WHEN}|{PRESENT})",
     re.I,
 )
-LEVEL = re.compile(r"\b(A1|A2|B1|B2|C1|C2|native|madrelingua|mother ?tongue|fluent)\b", re.I)
+# Levels as CVs write them, in the same languages; what they mean in CEFR terms is in LEVEL_MEANS.
+LEVEL = re.compile(
+    r"\b(A1|A2|B1|B2|C1|C2|native(?: speaker)?|madrelingua|mother ?tongue|first language|fluent|bilingual"
+    r"|muttersprache|muttersprachlich|langue maternelle|natif|native|nativo|nativa|lengua materna|ojczysty"
+    r"|moedertaal|língua materna|fließend|fliessend|verhandlungssicher|courant|fluido|fluida|fluente|biegły"
+    r"|vloeiend|advanced|avanzato|avancé|avanzado|zaawansowany|gevorderd|intermediate|intermedio"
+    r"|intermédiaire|średniozaawansowany|basic|base|elementary|grundkenntnisse|notions|básico|podstawowy"
+    r"|basis)\b", re.I)
+LEVEL_MEANS = {
+    "native": ("native", "native speaker", "madrelingua", "mother tongue", "first language", "bilingual",
+               "muttersprache", "muttersprachlich", "langue maternelle", "natif", "nativo", "nativa",
+               "lengua materna", "ojczysty", "moedertaal", "lingua materna"),
+    "C1": ("fluent", "fliessend", "verhandlungssicher", "courant", "fluido", "fluida", "fluente", "biegly",
+           "vloeiend", "advanced", "avanzato", "avance", "avanzado", "zaawansowany", "gevorderd"),
+    "B1": ("intermediate", "intermedio", "intermediaire", "sredniozaawansowany"),
+    "A2": ("basic", "base", "elementary", "grundkenntnisse", "notions", "basico", "podstawowy", "basis"),
+}
+# A language's name in English, Italian, its own tongue, German, French, Spanish, Polish, Dutch, Portuguese.
+LANGUAGE_NAMES = {
+    "en": "english inglese englisch anglais ingles angielski engels",
+    "it": "italian italiano italienisch italien wloski italiaans",
+    "de": "german tedesco deutsch allemand aleman niemiecki duits alemao",
+    "fr": "french francese franzosisch francais frances francuski frans",
+    "es": "spanish spagnolo spanisch espagnol espanol castellano hiszpanski spaans espanhol",
+    "pt": "portuguese portoghese portugiesisch portugais portugues portugalski portugees",
+    "nl": "dutch flemish olandese fiammingo niederlandisch neerlandais neerlandes holenderski nederlands vlaams",
+    "pl": "polish polacco polnisch polonais polaco polski pools",
+    "ro": "romanian rumeno rumanisch roumain rumano rumunski roemeens romana",
+    "cs": "czech ceco tschechisch tcheque checo czeski tsjechisch cestina",
+    "sk": "slovak slovacco slowakisch slovaque eslovaco slowacki slowaaks slovencina",
+    "hu": "hungarian ungherese ungarisch hongrois hungaro wegierski hongaars magyar",
+    "el": "greek greco griechisch grec griego grecki grieks",
+    "sv": "swedish svedese schwedisch suedois sueco szwedzki zweeds svenska",
+    "da": "danish danese danisch danois danes dunski deens dansk",
+    "fi": "finnish finlandese finnisch finnois finlandes finski fins suomi",
+    "no": "norwegian norvegese norwegisch norvegien noruego norweski noors norsk",
+    "bg": "bulgarian bulgaro bulgarisch bulgare bulgarski bulgaars",
+    "hr": "croatian croato kroatisch croate croata chorwacki hrvatski",
+    "sr": "serbian serbo serbisch serbe serbio serbski",
+    "sl": "slovenian slovene sloveno slowenisch esloveno slowenski sloveens",
+    "lt": "lithuanian lituano litauisch lituanien litewski litouws",
+    "lv": "latvian lettone lettisch letton leton lotewski lets",
+    "et": "estonian estone estnisch estonien estonio estonski ests",
+    "ga": "irish gaelic irlandese",
+    "mt": "maltese",
+    "uk": "ukrainian ucraino ukrainisch ukrainien ucraniano ukrainski oekraiens",
+    "ru": "russian russo russisch russe ruso rosyjski",
+    "tr": "turkish turco turkisch turc turecki turks",
+    "ar": "arabic arabo arabisch arabe arabski",
+    "zh": "chinese mandarin cinese chinesisch chinois chino chinski chinees",
+    "ja": "japanese giapponese japanisch japonais japones japonski japans",
+    "ko": "korean coreano koreanisch coreen koreanski",
+    "hi": "hindi",
+}
+LANGUAGE_CODES = {name: code for code, names in LANGUAGE_NAMES.items() for name in names.split()}
 SPLIT = re.compile(r"\s*[·•|;]\s*|\s{3,}")
 BULLET = re.compile(r"^\s*[•·▪◦\-–—*]\s*")
 
@@ -101,39 +184,58 @@ def read_text(path: str | Path) -> tuple[str, str]:
     file = Path(path).expanduser()
     if not file.exists():
         raise UnreadableCV(f"{file} does not exist.")
-    suffix = file.suffix.lower()
     if file.stat().st_size > MAX_CV_BYTES:
         raise UnreadableCV(f"{file.name} is {file.stat().st_size // 2**20} MB — too large to be a CV.")
+    if file.suffix.lower() not in READABLE:
+        raise UnreadableCV(f"I cannot read {file.suffix.lower() or 'that file'}. Supported: .docx, .pdf, .txt")
+    return read_bytes(file.read_bytes(), file.name)
 
+
+READABLE = (".docx", ".pdf", ".txt", ".md", ".text")
+
+
+def read_bytes(data: bytes, name: str) -> tuple[str, str]:
+    """`read_text` for a CV already in memory, as the web app holds it: `name` says what kind of file it is."""
+    suffix = Path(name).suffix.lower()
+    if len(data) > MAX_CV_BYTES:
+        raise UnreadableCV(f"{name} is {len(data) // 2**20} MB — too large to be a CV.")
     if suffix == ".docx":
         try:
-            text, how = docx_text(file), "docx"
+            text, how = docx_text(io.BytesIO(data)), "docx"
         except (zipfile.BadZipFile, KeyError, ValueError, zlib.error, EOFError,
                 NotImplementedError) as exc:
             # Usually an old .doc renamed to .docx, or a file still syncing.
             raise UnreadableCV(
-                f"{file.name} is not a readable .docx ({type(exc).__name__}: {exc}).\n"
+                f"{name} is not a readable .docx ({type(exc).__name__}: {exc}).\n"
                 "  Open it in Word or Pages and save it again as .docx, or export it as PDF."
             ) from exc
     elif suffix == ".pdf":
-        text, how = pdf_text(file), "pdf"
+        text, how = pdf_bytes(data), "pdf"
         quality = legibility(text)
         if not text or quality < 0.85:
             raise UnreadableCV(
-                f"{file.name} did not yield readable text ({quality:.0%} usable characters).\n"
+                f"{name} did not yield readable text ({quality:.0%} usable characters).\n"
                 "  This happens with scanned PDFs and with some exporters that embed fonts\n"
                 "  without a character map. Export the same CV as .docx and import that, or\n"
                 "  paste the text into a .txt file and import that instead."
             )
-    elif suffix in (".txt", ".md", ".text"):
-        text, how = file.read_text(encoding="utf-8", errors="replace"), "text"
+    elif suffix in READABLE:
+        text, how = data.decode("utf-8", errors="replace"), "text"
     else:
         raise UnreadableCV(
             f"I cannot read {suffix or 'that file'}. Supported: .docx, .pdf, .txt"
         )
     if len(text.strip()) < 200:
-        raise UnreadableCV(f"{file.name} contains almost no text ({len(text.strip())} characters).")
+        raise UnreadableCV(f"{name} contains almost no text ({len(text.strip())} characters).")
     return text, how
+
+
+def _folded(text: str) -> str:
+    """Letters only, without accents: how headings and level words are compared."""
+    return re.sub(r"[^a-z]", "", canonical(text))
+
+
+_HEADINGS = {_folded(label): section for section, labels in SECTIONS.items() for label in labels}
 
 
 def _heading(line: str) -> str | None:
@@ -143,13 +245,12 @@ def _heading(line: str) -> str | None:
     headings ("P R O F E S S I O N A L  S U M M A R Y") and a PDF preserves
     that faithfully.
     """
-    cleaned = re.sub(r"[^a-zàèéìòù]", "", line.lower())
+    if len(line) > 60:
+        return None
+    cleaned = _folded(line)
     if not cleaned or len(cleaned) > 42:
         return None
-    for section, labels in SECTIONS.items():
-        if any(cleaned == label.replace(" ", "").replace("&", "") for label in labels):
-            return section
-    return None
+    return _HEADINGS.get(cleaned)
 
 
 def split_sections(text: str) -> dict[str, list[str]]:
@@ -195,11 +296,26 @@ def _identity(header: list[str], draft: Draft) -> None:
         if not draft.location:
             for line in header[1:5]:
                 if code := guess_country(line):
-                    draft.location, draft.country = line, code
+                    # "Milano, Italia · elena@example.org · +39 …": the place, without the contact details.
+                    place = [p for p in SPLIT.split(line) if p.strip() and not EMAIL.search(p) and not PHONE.search(p)]
+                    draft.location, draft.country = " · ".join(place) or line, code
                     break
 
 
+_LEVEL_OF = {_folded(word): level for level, words in LEVEL_MEANS.items() for word in words}
+
+
+def language_code(name: str) -> str:
+    """The ISO 639-1 code of a language named in any of the CV languages read here; "" if unknown."""
+    words = canonical(name).split()
+    for word in words:
+        if word in LANGUAGE_CODES:
+            return LANGUAGE_CODES[word]
+    return ""
+
+
 def _languages(lines: list[str], draft: Draft) -> None:
+    seen = {lang["code"] for lang in draft.languages}
     for line in lines:
         for piece in SPLIT.split(line):
             piece = piece.strip()
@@ -207,12 +323,16 @@ def _languages(lines: list[str], draft: Draft) -> None:
             if found is None:
                 continue
             level = found.group(1)
-            name = re.sub(r"[(),]", " ", piece.replace(level, "")).strip(" -–—:")
-            if 2 <= len(name) <= 24:
-                normalised = {"madrelingua": "native", "mother tongue": "native",
-                              "fluent": "C1"}.get(level.lower(), level.upper())
-                draft.languages.append({"code": name[:2].lower(), "name": name.title(),
-                                        "level": "native" if normalised == "NATIVE" else normalised})
+            name = re.sub(r"[(),:]", " ", piece.replace(level, "")).strip(" -–—:")
+            name = re.sub(r"\s+", " ", name)
+            if not 2 <= len(name) <= 24:
+                continue
+            code = language_code(name)
+            if code and code in seen:
+                continue
+            normalised = level.upper() if re.fullmatch(r"[ABC][12]", level, re.I) else _LEVEL_OF.get(_folded(level), "C1")
+            seen.add(code)
+            draft.languages.append({"code": code, "name": name.title(), "level": normalised})
 
 
 def _skills(lines: list[str], draft: Draft) -> None:
@@ -246,6 +366,57 @@ def _experience(lines: list[str], draft: Draft) -> None:
         entry["bullets"].append({"text": BULLET.sub("", line), "tracks": ["*"]})
     if entry:
         draft.experience.append(entry)
+
+
+_MONTHS = [
+    "jan gen ene sty janv", "feb fev lut fevr", "mar mrz mrt", "apr abr avr kwi",
+    "may mag mai maj mei", "jun giu juin cze", "jul lug juil lip", "aug ago aout sie",
+    "sep set wrz sept", "oct ott okt out paz", "nov lis", "dec dic dez gru",
+]
+
+
+def _month(word: str) -> int:
+    folded = canonical(word)[:4]
+    for number, names in enumerate(_MONTHS, start=1):
+        if any(folded.startswith(name) for name in names.split()):
+            return number
+    return 0
+
+
+def _point(text: str, today: date, *, end: bool) -> int | None:
+    """A date of a range as months since year 0; the present when it says so, None when unreadable."""
+    if re.fullmatch(PRESENT, text.strip(), re.I):
+        return today.year * 12 + today.month - 1
+    year = re.search(r"\d{4}", text)
+    if not year:
+        return None
+    month = 0
+    if number := re.match(r"\s*(\d{1,2})\s*[./]", text):
+        month = int(number.group(1)) if 1 <= int(number.group(1)) <= 12 else 0
+    elif word := re.match(r"\s*([^\W\d]+)", text):
+        month = _month(word.group(1))
+    # A year alone covers the whole year: "2019 – 2021" is three calendar years, at most.
+    month = month or (12 if end else 1)
+    return int(year.group(0)) * 12 + month - 1
+
+
+def years_of_experience(experience: list[dict[str, Any]], today: date | None = None) -> int:
+    """Whole years the roles of a CV cover, overlaps counted once. 0 when no role has readable dates."""
+    today = today or date.today()
+    spans: list[tuple[int, int]] = []
+    for role in experience:
+        start = _point(str(role.get("start", "")), today, end=False)
+        stop = _point(str(role.get("end", "")), today, end=True)
+        if start is None or stop is None or stop < start:
+            continue
+        spans.append((start, stop + 1))
+    months, reach = 0, -1
+    for start, stop in sorted(spans):
+        start = max(start, reach)
+        if stop > start:
+            months += stop - start
+            reach = stop
+    return min(50, months // 12)
 
 
 def _education(lines: list[str], draft: Draft) -> None:
@@ -327,6 +498,8 @@ def to_profile(draft: Draft, base: dict[str, Any]) -> dict[str, Any]:
         profile["languages"] = draft.languages
     if draft.experience:
         profile["experience"] = draft.experience
+        if years := years_of_experience(draft.experience):
+            profile["years_experience"] = years
     if draft.education:
         profile["education"] = draft.education
     if draft.certifications:

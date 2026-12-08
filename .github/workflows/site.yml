@@ -1,0 +1,138 @@
+name: Site
+
+# The public site on GitHub Pages: docs/ as committed, and the web app with everything it runs on (the
+# engine, packed ESCO, Pyodide and last night's feed), all served from the same address. The app fetches
+# nothing from anywhere else: tools/build_web.py puts it together.
+#
+# Before anything is published, the app is opened in a real browser on a feed made from the hand-written
+# test postings: first results in time, no request leaving the site or carrying a word of the CV, WCAG 2.2
+# AA on a desktop and a phone (tests/web/e2e.mjs). A failure there publishes nothing, and the site that is
+# up stays up.
+#
+# Runs after each night's feed, on every change to the site or the engine, and by hand. On a pull request
+# it builds and tests, and publishes nothing.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "jsa/**"
+      - "tools/build_web.py"
+      - "tests/web/**"
+      - ".github/workflows/site.yml"
+  workflow_run:
+    workflows: [Feed]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "jsa/**"
+      - "tools/build_web.py"
+      - "tests/web/**"
+      - ".github/workflows/site.yml"
+
+permissions:
+  contents: read
+
+# One deployment at a time and none cut short; a pull request's newer push replaces its older run.
+concurrency:
+  group: site-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PLAYWRIGHT_VERSION: "1.63.0"
+  AXE_VERSION: "4.14.1"
+
+jobs:
+  build:
+    # After the Feed workflow only when it published: a night it did not, yesterday's site stays up.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Pyodide, checked against the digest pinned in tools/build_web.py
+        run: |
+          read -r version integrity < <(python -c "import sys; sys.path.insert(0, 'tools'); import build_web as b; print(b.PYODIDE_VERSION, b.PYODIDE_INTEGRITY)")
+          mkdir -p "$RUNNER_TEMP/pyodide" && cd "$RUNNER_TEMP/pyodide"
+          npm pack "pyodide@$version" --silent >/dev/null
+          actual="sha512-$(openssl dgst -sha512 -binary "pyodide-$version.tgz" | base64 -w0)"
+          if [ "$actual" != "$integrity" ]; then
+            echo "::error::pyodide-$version.tgz is $actual, tools/build_web.py pins $integrity"
+            exit 1
+          fi
+          tar -xzf "pyodide-$version.tgz"
+          echo "PYODIDE_DIR=$RUNNER_TEMP/pyodide/package" >> "$GITHUB_ENV"
+
+      - name: Last night's feed
+        run: |
+          if git ls-remote --exit-code --heads origin feed >/dev/null 2>&1; then
+            git fetch --depth=1 origin feed
+            git worktree add --detach "$RUNNER_TEMP/feed" FETCH_HEAD
+            echo "FEED_ARGS=--feed $RUNNER_TEMP/feed" >> "$GITHUB_ENV"
+          else
+            echo "::warning::no feed branch yet: the site goes up saying the jobs are not ready. Run the Feed workflow."
+          fi
+
+      - name: Browser and accessibility checker for the test (pinned, not part of the project)
+        run: |
+          mkdir -p "$RUNNER_TEMP/webtools" && cd "$RUNNER_TEMP/webtools"
+          echo '{"private": true}' > package.json
+          npm install --no-audit --no-fund --save-exact "playwright@$PLAYWRIGHT_VERSION" "axe-core@$AXE_VERSION"
+          npx playwright install --with-deps chromium
+
+      - name: Test the app in a browser, on the test feed
+        run: |
+          python tests/web/fixture_feed.py "$RUNNER_TEMP/fixture" --copies 15
+          python tools/build_web.py --out "$RUNNER_TEMP/test-site" --pyodide "$PYODIDE_DIR" --feed "$RUNNER_TEMP/fixture"
+          NODE_PATH="$RUNNER_TEMP/webtools/node_modules" node tests/web/e2e.mjs "$RUNNER_TEMP/test-site"
+
+      - name: Build the site, with last night's feed
+        run: |
+          # shellcheck disable=SC2086 # FEED_ARGS is empty or one flag and its folder
+          python tools/build_web.py --out _site --pyodide "$PYODIDE_DIR" $FEED_ARGS
+          {
+            echo "### Site"
+            echo '```json'
+            cat _site/app/build.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write      # to deploy to Pages
+      id-token: write   # to prove the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Until the repository's Pages source is "GitHub Actions", Pages publishes docs/ from the branch and
+      # a deployment from here is refused. Say so plainly instead of failing every night.
+      - name: Pages publishes from this workflow?
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || echo "not enabled")
+          echo "type=$type" >> "$GITHUB_OUTPUT"
+          if [ "$type" != "workflow" ]; then
+            echo "::warning::GitHub Pages is set to '$type', so nothing was deployed. Settings > Pages > Source: GitHub Actions, then run this workflow."
+          fi
+      - id: deployment
+        if: steps.source.outputs.type == 'workflow'
+        uses: actions/deploy-pages@v5

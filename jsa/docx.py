@@ -15,6 +15,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from html import unescape
+from typing import IO
 from xml.sax.saxutils import escape
 
 # A4 in twips (1/1440 inch), with 0.75" margins.
@@ -191,8 +192,8 @@ class Document:
         return out
 
 
-def extract_text(path: str | Path) -> str:
-    """Read a .docx back as plain text — no dependency, works on any .docx."""
+def extract_text(path: str | Path | IO[bytes]) -> str:
+    """Read a .docx back as plain text — no dependency, works on any .docx, on disk or in memory."""
     import re
 
     with zipfile.ZipFile(path) as z:

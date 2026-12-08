@@ -60,5 +60,9 @@ is among the first three occupations suggested.
   titles ESCO does not name ("Pflegefachkraft", "Kaufmann für Büromanagement"). This set has now been read, so
   changes fitted to its misses make it development data too; the next honest figure needs a third set.
 
+  One such change already: "HR Business Partner", one of its misses, was added to the market list afterwards
+  (with "HRBP" and two variants), because the web app's browser test reads an HR business partner's CV and an
+  occupation that common cannot go unnamed. The script now prints 34 of 61; the measurement is still 33.
+
 `python3 tools/bench_occupations.py [--set holdout] [--languages all]` prints the figures, per language, and
 every miss.

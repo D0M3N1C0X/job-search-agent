@@ -1,0 +1,432 @@
+"""The web app's engine: the same scorer, run in the visitor's browser by Pyodide.
+
+The page is static. Its worker fetches the packed ESCO files and the night's feed from the
+site's own address, writes them into Pyodide's in-memory file system, and calls `Engine`.
+The CV arrives as the bytes of the file the person picked and is read in memory: nothing in
+this module opens a connection or writes a file, so what a CV says stays in the tab that
+read it.
+
+Every method takes and returns plain values (str, int, float, bool, list, dict), so the
+worker passes them through Pyodide's converters with no glue of its own. The same methods
+run under CPython, which is how the tests drive them.
+
+    engine = Engine(esco_dir, feed_dir)
+    engine.read_cv(data, "cv.pdf")            # what was read, for the person to check
+    engine.configure(settings)                # countries, languages, years, occupations
+    engine.load_feed(engine.shards(available))  # the shards the worker fetched
+    while not engine.score(500)["done"]: ...  # in steps, so the page can show progress
+    engine.results()                          # one compact row per posting, best first
+    engine.detail(job_id)                     # the posting and why it scored so
+
+The worker reaches these through `dispatch`, which takes a method's name, its arguments as JSON and,
+for `read_cv`, the file's bytes, and answers JSON: only the methods named in CALLS can be called.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from .cvimport import UnreadableCV, parse, read_bytes, to_profile
+from .esco import Esco, search_languages, suggest, track_for
+from .feed import read_json_gz
+from .feedback import VALUES, Feedback
+from .models import Job
+from .score import CEFR, SCORER_VERSION, score_all
+
+ENGINE_VERSION = 1
+SUGGESTIONS = 6             # occupations offered after reading a CV
+MAX_OCCUPATIONS = 4         # occupations searched at once: each is a track the scorer reads every posting with
+UI_LANGUAGES = ("it", "en", "de", "fr", "es", "pl")
+
+
+def base_profile() -> dict[str, Any]:
+    """A profile with nothing in it but the defaults the scorer needs."""
+    return {
+        "identity": {},
+        "years_experience": 0,
+        "summaries": {"cv": ""},
+        "skill_groups": {"cv": {"label": "Skills", "items": []}},
+        "experience": [],
+        "education": [],
+        "languages": [],
+        "certifications": [],
+        "preferences": {
+            "target_titles": [],
+            "locations_preferred": [],
+            "countries_allowed": [],
+            "countries_blocked": [],
+            "relocation": True,
+            "remote_ok": True,
+            "seniority_target": ["junior", "mid"],
+            "seniority_reject": [],
+            "language_gates": [],
+            "hard_reject_keywords": [],
+            "soft_reject_keywords": [],
+        },
+    }
+
+
+def seniority_for(years: int) -> list[str]:
+    """The levels a person with these years of experience is read against."""
+    if years < 2:
+        return ["intern", "junior"]
+    if years < 5:
+        return ["junior", "mid"]
+    if years < 10:
+        return ["mid", "senior"]
+    return ["senior", "head"]
+
+
+def _city(location: str) -> str:
+    """The first part of "München, Deutschland" or "Milano · Italia"."""
+    return re.split(r"\s*[,·|/(]\s*", location.strip(), maxsplit=1)[0].strip()
+
+
+def _languages(entries: Any) -> list[dict[str, str]]:
+    out: list[dict[str, str]] = []
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        code = str(entry.get("code", "")).lower()
+        level = str(entry.get("level", ""))
+        if re.fullmatch(r"[a-z]{2}", code) and code not in {e["code"] for e in out}:
+            out.append({"code": code, "name": str(entry.get("name", "")) or code,
+                        "level": level if level in CEFR else "B2"})
+    return out
+
+
+MAX_SKILLS = 20
+
+
+def _skills(items: Any) -> list[str]:
+    """Skills as keywords to look for: short phrases, at most MAX_SKILLS, no duplicates."""
+    out: list[str] = []
+    for item in items or []:
+        text = re.sub(r"\s+", " ", str(item)).strip(" .,;:-–·")
+        if 2 <= len(text) <= 40 and len(text.split()) <= 4 and text.lower() not in {o.lower() for o in out}:
+            out.append(text)
+    return out[:MAX_SKILLS]
+
+
+def _job(posting: dict[str, Any]) -> Job:
+    job = Job(source=str(posting.get("source", "")), company=str(posting.get("company", "")),
+              title=str(posting.get("title", "")), url=str(posting.get("url", "")),
+              location=str(posting.get("location", "")), country=str(posting.get("country", "")),
+              remote=str(posting.get("remote", "unknown")), posted_at=str(posting.get("posted_at", "")),
+              id=str(posting.get("id", "")), first_seen=str(posting.get("first_seen", "")),
+              last_seen=str(posting.get("verified", "")))
+    # The feed holds text already: __post_init__ would read any "<...>" in it as a tag.
+    job.description = str(posting.get("description", ""))
+    return job
+
+
+class Engine:
+    def __init__(self, esco_dir: str | Path, feed_dir: str | Path, today: str | None = None):
+        self.esco_dir = Path(esco_dir)
+        self.feed_dir = Path(feed_dir)
+        self.today = today or date.today().isoformat()
+        self.esco: Esco | None = None
+        self.esco_languages: tuple[str, ...] = ()
+        self.ui = "en"
+        self.profile = base_profile()     # what the scorer reads: made from the settings
+        self.cv = base_profile()          # what the CV said, until occupations are chosen
+        self.occupations: list[int] = []
+        self.tracks: list[dict[str, Any]] = []
+        self.marks: dict[str, dict[str, str]] = {}
+        self.postings: dict[str, dict[str, Any]] = {}
+        self.order: list[str] = []
+        self.scores: dict[str, Any] = {}
+        self.position = 0
+        self._marks: Feedback | None = None
+
+    # -------------------------------------------------------------- ESCO
+
+    def languages_for(self, settings: dict[str, Any] | None = None) -> list[str]:
+        """The ESCO name files to fetch: English, the person's languages, the searched countries', the page's."""
+        profile = self._scoring_profile(settings) if settings is not None else self.profile
+        if (settings or {}).get("ui") in UI_LANGUAGES:
+            self.ui = str((settings or {})["ui"])      # names are shown in the page's language from here on
+        ui = self.ui
+        packed = set(self._packed_languages())
+        return [lang for lang in dict.fromkeys(search_languages(profile) + [ui]) if lang in packed]
+
+    def _packed_languages(self) -> list[str]:
+        try:
+            index = json.loads((self.esco_dir / "index.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return [n[len("labels-"):-len(".json.gz")] for n in index.get("files", {}) if n.startswith("labels-")]
+
+    def load_esco(self, languages: list[str]) -> dict[str, Any]:
+        """Read the ESCO files the worker wrote into `esco_dir` for these languages."""
+        wanted = tuple(sorted(set(languages) | {"en"}))
+        if self.esco is None or wanted != self.esco_languages:
+            self.esco = Esco.load(wanted, directory=self.esco_dir)
+            self.esco_languages = wanted if self.esco else ()
+        if self.esco is None:
+            return {"ok": False, "error": "esco"}
+        return {"ok": True, "version": self.esco.index.get("version", ""), "languages": list(self.esco.languages)}
+
+    def _loaded(self) -> Esco:
+        if self.esco is None:
+            raise RuntimeError("ESCO is not loaded: call load_esco first")
+        return self.esco
+
+    def _name(self, occupation: int) -> str:
+        return self._loaded().name(occupation, self.ui)
+
+    def _occupation(self, occupation: int) -> dict[str, Any]:
+        occ = self._loaded().occupations[occupation]
+        return {"code": occ.code, "isco": occ.isco, "name": self._name(occupation), "uri": occ.uri}
+
+    # ------------------------------------------------------------- input
+    #
+    # What a CV says is held here, in memory, only until the person has chosen the occupations to search:
+    # `suggestions` reads it. Scoring reads the settings alone (countries, languages, years, city), which
+    # are all the page keeps on the device.
+
+    def read_cv(self, data: bytes, filename: str) -> dict[str, Any]:
+        """Read a CV. Returns the settings it suggests and what was read, for the person to check, or why not."""
+        try:
+            text, how = read_bytes(bytes(data), filename)
+        except UnreadableCV as exc:
+            return {"ok": False, "error": str(exc).split("\n")[0]}
+        draft = parse(text, how)
+        self.cv = to_profile(draft, base_profile())
+        self.cv["identity"] = {}
+        self.cv["languages"] = _languages(self.cv.get("languages"))
+        titles = [str(r.get("title", "")) for r in self.cv.get("experience", []) if r.get("title")]
+        if draft.headline:
+            titles = [part.strip() for part in draft.headline.split("|") if part.strip()] + titles
+        settings = {
+            "countries": [draft.country] if draft.country else [],
+            "remote": True,
+            "languages": self.cv["languages"],
+            "years": int(self.cv.get("years_experience", 0) or 0),
+            "city": _city(draft.location) if draft.location else "",
+            "skills": _skills(draft.skills),
+        }
+        skills = [s for g in self.cv.get("skill_groups", {}).values() for s in g.get("items", [])]
+        return {"ok": True, "how": how, "settings": settings,
+                "read": {"titles": list(dict.fromkeys(titles))[:6], "skills": len(skills),
+                         "roles": len(self.cv.get("experience", [])),
+                         "missing": [m for m in draft.missing if m not in ("name", "email", "phone", "location")]}}
+
+    def from_title(self, title: str) -> dict[str, Any]:
+        """No CV at hand: a job title is enough to start from."""
+        self.cv = base_profile()
+        self.cv["preferences"]["target_titles"] = [title.strip()[:120]]
+        return {"ok": True}
+
+    def forget_cv(self) -> None:
+        self.cv = base_profile()
+
+    # ------------------------------------------------------- occupations
+
+    def suggestions(self, limit: int = SUGGESTIONS) -> list[dict[str, Any]]:
+        """The occupations the CV (or the typed title) points to, best first, each with the words that earned it."""
+        if self.esco is None:
+            return []
+        out = []
+        for s in suggest(self.esco, self.cv, limit=limit):
+            out.append({**self._occupation(s.occupation), "score": s.score,
+                        "titles": list(dict.fromkeys(title for title, _ in s.titles))[:3], "skills": s.skills[:6]})
+        return out
+
+    def find(self, title: str, limit: int = 5) -> list[dict[str, Any]]:
+        """Occupations a typed job title names, in any loaded language; labelled guesses when none does."""
+        if self.esco is None or not title.strip():
+            return []
+        matches = self.esco.classify(title[:120])
+        exact = bool(matches)
+        matches = matches or self.esco.guess(title[:120])
+        seen = list(dict.fromkeys(m.occupation for m in matches))
+        return [{**self._occupation(o), "exact": exact} for o in seen[:limit]]
+
+    # ---------------------------------------------------------- settings
+
+    def _scoring_profile(self, settings: dict[str, Any]) -> dict[str, Any]:
+        """The profile the scorer reads, made from the settings alone."""
+        profile = base_profile()
+        prefs = profile["preferences"]
+        prefs["countries_allowed"] = [str(c) for c in settings.get("countries") or [] if re.fullmatch(r"[A-Z]{2}", str(c))]
+        prefs["remote_ok"] = bool(settings.get("remote", True))
+        city = str(settings.get("city") or "").strip()[:60]
+        prefs["locations_preferred"] = [city] if city else []
+        profile["languages"] = _languages(settings.get("languages"))
+        try:
+            years = int(settings.get("years") or 0)
+        except (TypeError, ValueError):
+            years = 0
+        profile["years_experience"] = max(0, min(50, years))
+        prefs["seniority_target"] = seniority_for(profile["years_experience"])
+        profile["skills"] = _skills(settings.get("skills"))
+        return profile
+
+    def configure(self, settings: dict[str, Any]) -> dict[str, Any]:
+        """Apply what the person chose: countries, remote, languages, years, city, occupations, marks.
+        Scores start over."""
+        if settings.get("ui") in UI_LANGUAGES:
+            self.ui = settings["ui"]
+        self.profile = self._scoring_profile(settings)
+        self.marks = {str(k): v for k, v in (settings.get("marks") or {}).items()
+                      if isinstance(v, dict) and v.get("value") in VALUES}
+        if self.esco is not None:
+            found = [self.esco.find(str(code)) for code in settings.get("occupations") or []]
+            self.occupations = [o for o in dict.fromkeys(found) if o is not None][:MAX_OCCUPATIONS]
+        self.tracks = self._tracks()
+        self.restart()
+        return {"ok": bool(self.tracks), "tracks": [{"label": t["label"], "code": t["esco"]["occupations"][0]}
+                                                    for t in self.tracks]}
+
+    def _tracks(self) -> list[dict[str, Any]]:
+        if self.esco is None:
+            return []
+        langs = [lang for lang in dict.fromkeys(["en", *search_languages(self.profile)]) if lang in self.esco.languages]
+        tracks = []
+        skills = self.profile.get("skills", [])
+        for occ in self.occupations:
+            track = track_for(self.esco, [occ], langs)
+            track["label"] = self._name(occ)
+            # ESCO names skills as an occupation needs them ("hire people"); postings rarely write them so.
+            # The person's own skills, as they confirmed them, are what a posting is looked for first.
+            track["must_have_any"] = list(dict.fromkeys([*skills, *track["must_have_any"]]))
+            track["esco"]["skills_from_person"] = len(skills)
+            tracks.append(track)
+        return tracks
+
+    def shards(self, available: list[str]) -> list[str]:
+        """The feed files to fetch for these settings: the chosen countries' and, when remote is fine, remote."""
+        prefs = self.profile.get("preferences", {})
+        wanted = list(prefs.get("countries_allowed") or [])
+        if not wanted:
+            wanted = [s for s in available if s != "remote"]
+        if prefs.get("remote_ok", True):
+            wanted.append("remote")
+        return [s for s in dict.fromkeys(wanted) if s in available]
+
+    # ------------------------------------------------------------- feed
+
+    def load_feed(self, shards: list[str]) -> dict[str, Any]:
+        """Read the shards the worker wrote into `feed_dir`. A shard that cannot be read is reported, not hidden."""
+        self.postings = {}
+        missing: list[str] = []
+        generated = ""
+        for shard in shards:
+            data = read_json_gz(self.feed_dir / f"jobs-{shard}.json.gz")
+            if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+                missing.append(shard)
+                continue
+            generated = max(generated, str(data.get("generated", "")))
+            for posting in data["jobs"]:
+                if isinstance(posting, dict) and posting.get("id"):
+                    self.postings.setdefault(str(posting["id"]), posting)
+        self.restart()
+        return {"ok": not missing, "postings": len(self.postings), "missing": missing, "generated": generated}
+
+    def restart(self) -> None:
+        self.order = sorted(self.postings, key=lambda i: (str(self.postings[i].get("verified", "")), i), reverse=True)
+        self.scores = {}
+        self.position = 0
+
+    # ------------------------------------------------------------ score
+
+    def _feedback(self) -> Feedback | None:
+        if not self.marks:
+            return None
+        marks = [(Job(source="", company=str(m.get("company", "")), title=str(m.get("title", "")), url="",
+                      id=job_id), str(m["value"])) for job_id, m in self.marks.items()]
+        return Feedback(marks, self.esco)
+
+    def score(self, batch: int = 500) -> dict[str, Any]:
+        """Score the next `batch` postings. Call until "done"; the page shows "scored" of "total" meanwhile."""
+        if not self.tracks:
+            return {"done": True, "scored": 0, "total": len(self.order), "error": "no occupation"}
+        if self.position == 0:
+            self._marks = self._feedback()
+        end = min(len(self.order), self.position + max(1, batch))
+        for job_id in self.order[self.position:end]:
+            job = _job(self.postings[job_id])
+            ranked = score_all(job, self.profile, self.tracks, self._marks)
+            self.scores[job_id] = ranked
+        self.position = end
+        return {"done": end >= len(self.order), "scored": end, "total": len(self.order)}
+
+    def results(self) -> list[dict[str, Any]]:
+        """One compact row per scored posting, best first: what the list and its filters need."""
+        labels = {t["id"]: i for i, t in enumerate(self.tracks)}
+        rows = []
+        for job_id, ranked in self.scores.items():
+            best = ranked[0]
+            p = self.postings[job_id]
+            pay = p.get("pay") or None
+            fresh = p.get("fresh") or {}
+            rows.append({
+                "id": job_id,
+                "title": p.get("title", ""),
+                "company": p.get("company", ""),
+                "location": p.get("location", ""),
+                "country": p.get("country", ""),
+                "remote": p.get("remote", "unknown"),
+                "url": p.get("url", ""),
+                "posted": p.get("posted_at", ""),
+                "verified": p.get("verified", ""),
+                "pay": {k: pay.get(k) for k in ("currency", "low", "high", "period", "annual_low_eur",
+                                                "annual_high_eur", "basis")} if pay else None,
+                "age": fresh.get("age_days"),
+                "flags": fresh.get("flags", []),
+                "score": best.score,
+                "verdict": best.verdict,
+                "track": labels.get(best.track, 0),
+                "gates": sorted({g["gate"] for g in best.breakdown.get("gates", [])}),
+                "mark": self.marks.get(job_id, {}).get("value", ""),
+            })
+        rows.sort(key=lambda r: (-r["score"], r["company"].lower(), r["id"]))
+        return rows
+
+    def detail(self, job_id: str) -> dict[str, Any] | None:
+        """The posting as the drawer shows it, with the breakdown of its best occupation and the others' scores."""
+        ranked = self.scores.get(job_id)
+        posting = self.postings.get(job_id)
+        if not ranked or posting is None:
+            return None
+        labels = {t["id"]: t["label"] for t in self.tracks}
+        best = ranked[0]
+        return {
+            "posting": posting,
+            "score": best.score,
+            "verdict": best.verdict,
+            "track": labels.get(best.track, best.track),
+            "breakdown": best.breakdown,
+            "others": [{"track": labels.get(s.track, s.track), "score": s.score} for s in ranked[1:]],
+            "scorer": SCORER_VERSION,
+        }
+
+    # ----------------------------------------------------------- export
+
+    def export(self) -> dict[str, Any]:
+        """The occupations searched, as the desktop app's tracks.json holds them."""
+        return {"_comment": "Made by the job-search-agent web app from ESCO. Add these to profile/tracks.json "
+                            "to score the same way on the desktop.", "tracks": self.tracks}
+
+
+# The calls the page's worker may make, by name.
+CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
+                   "configure", "shards", "load_feed", "score", "results", "detail", "export"})
+
+
+def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
+    """The worker's one way in: a method, its arguments as JSON, and a file's bytes when there is one.
+
+    `data` is the CV as Pyodide hands over a JavaScript Uint8Array (it has `to_bytes`), or bytes."""
+    if method not in CALLS:
+        raise ValueError(f"no such call: {method}")
+    params = json.loads(args)
+    if data is not None:
+        raw = data.to_bytes() if hasattr(data, "to_bytes") else bytes(data)
+        params = [raw, *params]
+    return json.dumps(getattr(engine, method)(*params), ensure_ascii=False)

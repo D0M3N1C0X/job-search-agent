@@ -173,6 +173,15 @@ class GeneratedTracks(unittest.TestCase):
         self.assertIn("payroll", track["nice_to_have"])
         self.assertEqual(track["esco"]["occupations"], ["2423.3"])
 
+    def test_titles_postings_use_count_with_esco_s_own(self):
+        e = esco()
+        occ = e.find("2423.3")
+        self.assertEqual(e.market_labels(occ, ["en"]), ["hr advisor", "personnel assistant"])
+        self.assertEqual(e.market_labels(occ, ["de", "pl"]), ["hr referentin"])
+        track = track_for(e, [occ], ["de"])
+        self.assertIn("hr referentin", track["titles"]["strong"])
+        self.assertNotIn("hr referentin", track["titles"]["good"])
+
     def test_the_scorer_reads_a_german_posting_with_it(self):
         e = esco()
         track = track_for(e, [e.find("2423.3")], ["de"])

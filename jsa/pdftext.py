@@ -273,7 +273,11 @@ def _in_word(drawn: str) -> bool:
 
 def extract(path: str | Path) -> str:
     """Best-effort plain text. Returns "" when nothing legible comes out."""
-    raw = Path(path).read_bytes()
+    return extract_bytes(Path(path).read_bytes())
+
+
+def extract_bytes(raw: bytes) -> str:
+    """`extract` for a file already in memory: the web app's CV never touches a disk."""
     objects = {int(num): body for num, body in _OBJ.findall(raw)}
 
     # Every font object that carries a /ToUnicode map.

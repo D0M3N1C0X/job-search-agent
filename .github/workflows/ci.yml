@@ -135,11 +135,12 @@ jobs:
         run: pipx run ruff==0.16.9 check --output-format=github .
       - name: mypy
         run: pipx run mypy==2.4.0
-      # The dashboard's stylesheet and script live in jsa/assets/ so they can be linted like code.
-      - name: eslint (dashboard script)
+      # The dashboard's stylesheet and script live in jsa/assets/ so they can be linted like code; the web
+      # app's are in docs/app/, its browser test in tests/web/.
+      - name: eslint (dashboard, web app, browser test)
         run: |
-          node --check jsa/assets/dashboard.js
-          npx --yes eslint@9.39.1 jsa/assets/
+          for f in jsa/assets/*.js docs/app/*.js tests/web/*.mjs; do node --check "$f"; done
+          npx --yes eslint@9.39.1 jsa/assets/ docs/app/ tests/web/
       - name: shellcheck (installer and launchers)
         run: shellcheck -x -s bash install.sh tools/python.sh ./*.command
 
