@@ -158,6 +158,42 @@ class TestTheCsvExportIsDataNotFormulas(unittest.TestCase):
         self.assertEqual(row["url"], "")
 
 
+class TestTheCsvExportKeepsTheWayThere(unittest.TestCase):
+    """A rejection after the interview and one after the CV are different facts; the export keeps both."""
+
+    def test_furthest_stage_outcome_and_first_reply(self):
+        with TemporaryDirectory() as tmp:
+            home = Path(tmp) / "profile"
+            copy_example(home)
+            with Store(home / "jobs.db") as store:
+                jobs = [Job(source="greenhouse", company=f"Co{i}", title="HR Advisor", country="IT",
+                            url=f"https://example.com/{i}") for i in range(4)]
+                for j in jobs:
+                    store.upsert_job(j)
+                for s in ("shortlisted", "submitted", "screening", "interview", "rejected"):
+                    store.set_status(jobs[0].id, s)
+                for s in ("submitted", "ghosted"):
+                    store.set_status(jobs[1].id, s)
+                for s in ("drafted", "submitted"):
+                    store.set_status(jobs[2].id, s)
+                store.set_status(jobs[3].id, "shortlisted")
+                store.db.execute("UPDATE events SET at = '2026-01-02T00:00:00+00:00' "
+                                 "WHERE job_id = ? AND kind = 'status:screening'", (jobs[0].id,))
+                store.db.commit()
+            out = Path(tmp) / "apps.csv"
+            with redirect_stdout(io.StringIO()):
+                cli.cmd_export(argparse.Namespace(home=str(home), out=str(out)))
+            with out.open(encoding="utf-8") as fh:
+                rows = {r["company"]: r for r in csv.DictReader(fh)}
+        self.assertEqual((rows["Co0"]["furthest_stage"], rows["Co0"]["outcome"]), ("interview", "rejected"))
+        self.assertEqual(rows["Co0"]["first_reply_at"], "2026-01-02T00:00:00+00:00")
+        self.assertEqual((rows["Co1"]["furthest_stage"], rows["Co1"]["outcome"]), ("submitted", "ghosted"))
+        self.assertEqual(rows["Co1"]["first_reply_at"], "")
+        self.assertEqual((rows["Co2"]["furthest_stage"], rows["Co2"]["outcome"]), ("submitted", "open"))
+        self.assertEqual((rows["Co3"]["furthest_stage"], rows["Co3"]["outcome"]), ("shortlisted", "open"))
+        self.assertEqual((rows["Co0"]["source"], rows["Co0"]["country"]), ("greenhouse", "IT"))
+
+
 class TestUninstallRemovesOnlyWhatInstallWrote(unittest.TestCase):
     def test_pipx_entry_point_is_left_alone(self):
         with TemporaryDirectory() as tmp:

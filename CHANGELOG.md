@@ -25,6 +25,14 @@ you set up by hand (profile, tracks, database) needs attention.
   that one address for images and nothing more. The browser test builds the
   site with counting on, answers for GoatCounter itself, and fails if the
   count carries anything but the path. Without the variable nothing is counted.
+- **`jsa export` says where each application got to.** Five columns join the
+  eleven it always had: `furthest_stage` (from the status history, so a
+  rejection after the interview no longer reads like one after the CV),
+  `outcome` (open, offer, rejected, withdrawn, ghosted), `first_reply_at` (the
+  employer's first move past "submitted"), `source` and `country`. The file
+  loads as it is into the job-search funnel check of
+  [recruiting-funnel-analytics](https://d0m3n1c0x.github.io/recruiting-funnel-analytics/tool/job-search.html),
+  which reads it in the browser.
 - **One look for the public site, light or dark as the system asks**: the web
   app, the home page and the country guides. Glass only on what floats over
   the page (the top bar, the summary of the results, a new action bar under
