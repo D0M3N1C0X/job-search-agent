@@ -329,5 +329,79 @@ class BuildingTheSite(unittest.TestCase):
             build_web.copy_feed(source, self.root / "feed2")
 
 
+class CountingVisits(unittest.TestCase):
+    """--count: one image per page with the page's path and nothing else, and the policy opened to it alone."""
+
+    APP = ('<html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+           'img-src \'self\' data:; style-src \'self\'"></head><body><p>app</p></body></html>')
+    NO_IMAGES = ('<html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+                 'style-src \'self\'"></head><body></body></html>')
+
+    def setUp(self):
+        self._dir = TemporaryDirectory()
+        self.site = Path(self._dir.name)
+        pages = {"index.html": "<html><body><p>home</p></body></html>", "app/index.html": self.APP,
+                 "paesi/germania.html": "<html><body><p>Germania</p></body></html>",
+                 "demo/index.html": self.NO_IMAGES, "social-preview.html": "<html><body></body></html>"}
+        for rel, html in pages.items():
+            (self.site / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.site / rel).write_text(html, encoding="utf-8")
+
+    def tearDown(self):
+        self._dir.cleanup()
+
+    def page(self, rel: str) -> str:
+        return (self.site / rel).read_text(encoding="utf-8")
+
+    def test_each_page_counts_its_own_path_and_nothing_else(self):
+        endpoint = build_web.count_visits(self.site, "jsa-test")
+        self.assertEqual(endpoint, "https://jsa-test.goatcounter.com/count")
+        for rel, path in (("index.html", "/"), ("app/index.html", "/app/"),
+                          ("paesi/germania.html", "/paesi/germania"), ("demo/index.html", "/demo/")):
+            html = self.page(rel)
+            self.assertEqual(html.count("goatcounter"), 1 + ("Content-Security-Policy" in html), rel)
+            self.assertIn(f'<img src="{endpoint}?p={path}" alt="" width="1" height="1" hidden '
+                          'referrerpolicy="no-referrer">\n</body>', html)
+        self.assertNotIn("goatcounter", self.page("social-preview.html"), "a page only screenshotted is not counted")
+
+    def test_the_policy_allows_images_from_that_one_address_and_nothing_more(self):
+        build_web.count_visits(self.site, "jsa-test")
+        app, demo = self.page("app/index.html"), self.page("demo/index.html")
+        self.assertIn("img-src 'self' data: https://jsa-test.goatcounter.com/count; style-src 'self'", app)
+        self.assertIn("default-src 'none'; style-src 'self'; img-src https://jsa-test.goatcounter.com/count\"", demo)
+        self.assertNotIn("connect-src", app + demo)
+        self.assertNotIn("script-src", app + demo)
+
+    def test_a_code_that_is_not_a_site_code_is_refused(self):
+        for code in ("", "a", "Jsa", "jsa.evil.com/x", "jsa\" onerror=\"x", "-jsa", "x" * 41):
+            with self.assertRaises(build_web.BuildError, msg=code):
+                build_web.count_visits(self.site, code)
+        self.assertNotIn("goatcounter", self.page("index.html"))
+
+    def test_the_committed_pages_count_nothing(self):
+        pages = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs").rglob("*.html"))
+        self.assertNotIn("goatcounter", pages, "only a build with --count counts visits")
+
+
+class Hosting(unittest.TestCase):
+    """Cloudflare serves the same folder the workflow builds, with headers a <meta> tag cannot set."""
+
+    def test_cloudflare_serves_the_folder_the_workflow_builds(self):
+        config = "\n".join(line for line in (ROOT / "wrangler.jsonc").read_text(encoding="utf-8").splitlines()
+                           if not line.lstrip().startswith("//"))
+        assets = json.loads(config)["assets"]
+        workflow = (ROOT / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
+        self.assertEqual(assets, {"directory": "./_site"})
+        self.assertIn("python tools/build_web.py --out _site ", workflow)
+        self.assertIn("cloudflare/wrangler-action@", workflow)
+
+    def test_no_other_site_may_frame_the_pages(self):
+        headers = (ROOT / "docs" / "_headers").read_text(encoding="utf-8")
+        rules = [line.strip() for line in headers.splitlines() if line.strip() and not line.startswith("#")]
+        self.assertEqual(rules[0], "/*")
+        self.assertIn("Content-Security-Policy: frame-ancestors 'none'", rules)
+        self.assertIn("X-Content-Type-Options: nosniff", rules)
+
+
 if __name__ == "__main__":
     unittest.main()

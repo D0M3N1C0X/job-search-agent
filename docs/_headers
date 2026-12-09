@@ -1,0 +1,8 @@
+# Response headers for the site on Cloudflare; GitHub Pages ignores this file and serves it as text.
+# Every page that runs a script carries its own Content-Security-Policy in a <meta> tag. A header adds
+# what a <meta> tag cannot say: that no other site may show these pages inside a frame.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

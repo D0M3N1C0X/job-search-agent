@@ -7,7 +7,8 @@
 //
 // It fails when:
 //   - the first results take longer than FIRST_RESULTS_MS from opening the page;
-//   - any request goes to another address, uses anything but GET, or carries a word of the CV;
+//   - any request goes to another address, uses anything but GET, or carries a word of the CV (when the
+//     site counts visits, its one GoatCounter address may get a GET with the page's path and nothing else);
 //   - the worker lets a script send anything out (it must refuse other addresses, POST and bodies);
 //   - what the page keeps on the device holds anything of the CV;
 //   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone, in the light or the dark theme: in the
@@ -79,6 +80,16 @@ const problems = [];
 const check = (ok, what) => { if (!ok) problems.push(what); };
 const browser = await chromium.launch();
 
+// Visits are counted when the site was built with --count: one image per page, at one GoatCounter address,
+// carrying the page's path and nothing else. The test answers for GoatCounter, so nothing ever reaches it.
+const COUNT = JSON.parse(await readFile(join(SITE, 'app', 'build.json'), 'utf8')).count || '';
+const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+async function newContext(options) {
+  const context = await browser.newContext(options);
+  await context.route(/^https:\/\/[^/]*\.goatcounter\.com\//, (route) => route.fulfill({status: 200, contentType: 'image/gif', body: GIF}));
+  return context;
+}
+
 async function axe(page, where) {
   await page.evaluate(axeSource);      // devtools evaluation: the page's CSP still holds for the page itself
   const result = await page.evaluate(() => window.axe.run(document, {
@@ -96,7 +107,7 @@ function watch(context) {
 }
 
 // ------------------------------------------------------------------ a first visit, on a desktop
-const desktop = await browser.newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
+const desktop = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
 const requests = watch(desktop);
 const page = await desktop.newPage();
 const errors = [];
@@ -176,12 +187,18 @@ if (worker) {
   for (const [name, result] of Object.entries(tries)) check(result === 'blocked', `worker: ${name} was ${result}`);
 }
 
-// Every request: this site, GET, and nothing of the CV in it.
+// Every request: this site, GET, and nothing of the CV in it. The one exception is the visit count, when the
+// build has one: a GET to its address with the page's path, and nothing else.
 for (const r of requests) {
-  check(r.url.startsWith(`${ORIGIN}/`), `request to another address: ${r.method} ${r.url}`);
-  check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
   for (const word of CV_WORDS) check(!r.url.includes(word) && !r.body.includes(word), `the CV's "${word}" left in ${r.url}`);
+  check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
+  if (COUNT && r.url.startsWith(`${COUNT}?`)) {
+    check(/^\?p=\/[a-z0-9/._-]*$/.test(r.url.slice(COUNT.length)), `the visit count sent more than a page's path: ${r.url}`);
+    continue;
+  }
+  check(r.url.startsWith(`${ORIGIN}/`), `request to another address: ${r.method} ${r.url}`);
 }
+if (COUNT) check(requests.some((r) => r.url === `${COUNT}?p=/app/`), 'the visit to the app was not counted, though the site counts visits');
 check(requests.some((r) => r.url.endsWith('pyodide.asm.wasm')), 'the worker\'s requests were not seen: the check above would prove nothing');
 const kept = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
 for (const word of CV_WORDS) check(!kept.includes(word), `the device keeps the CV's "${word}"`);
@@ -196,7 +213,7 @@ await desktop.close();
 // ------------------------------------------------------------------ by a job title, light and dark
 // No CV this time: a title, then the results. On an Italian phone in both themes, and on a desktop in the dark.
 async function byTitle(options, where) {
-  const context = await browser.newContext({...options, locale: 'it-IT'});
+  const context = await newContext({...options, locale: 'it-IT'});
   const mobile = await context.newPage();
   const seen = [];
   mobile.on('pageerror', (e) => seen.push(String(e)));
@@ -232,7 +249,7 @@ await byTitle({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desk
 // ------------------------------------------------------------------ the home page and a guide, light and dark
 for (const colorScheme of ['light', 'dark']) {
   for (const [where, options] of [['desktop', {viewport: {width: 1280, height: 900}}], ['phone', devices['iPhone 13']]]) {
-    const context = await browser.newContext({...options, colorScheme});
+    const context = await newContext({...options, colorScheme});
     const site = await context.newPage();
     for (const path of ['/', '/index.en.html', '/paesi/germania.html']) {
       await site.goto(`${ORIGIN}${path}`);

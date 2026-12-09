@@ -9,6 +9,20 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **The site can also go up on Cloudflare**, ready for the project's own
+  domain: `wrangler.jsonc` serves the folder `tools/build_web.py` writes, as
+  static files only, and the Site workflow publishes it after the browser test
+  passes, once the repository has the secrets `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID`. Until then it says so and GitHub Pages alone serves
+  the site, as before. `docs/_headers` adds what a `<meta>` tag cannot: no
+  other site may show the pages in a frame.
+- **Visits counted without cookies, when the repository asks for it**: with
+  the variable `GOATCOUNTER_CODE` set, each page carries one image that asks
+  GoatCounter to count a visit to that page's path. No script, no cookie,
+  nothing typed and no referrer; the app's Content-Security-Policy opens to
+  that one address for images and nothing more. The browser test builds the
+  site with counting on, answers for GoatCounter itself, and fails if the
+  count carries anything but the path. Without the variable nothing is counted.
 - **One look for the public site, light or dark as the system asks**: the web
   app, the home page and the country guides. Glass only on what floats over
   the page (the top bar, the summary of the results, a new action bar under
