@@ -540,7 +540,7 @@ contact with a non-Danish market:
 | | |
 |---|---|
 | **Takes from** | nothing: it is a starting point |
-| **Gives to** | [strategic-workforce-plan](https://github.com/D0M3N1C0X/strategic-workforce-plan) (ESCO skills base) · [recruiting-funnel-analytics](https://github.com/D0M3N1C0X/recruiting-funnel-analytics) (a candidate's own funnel, coming) |
+| **Gives to** | [strategic-workforce-plan](https://github.com/D0M3N1C0X/strategic-workforce-plan) (ESCO skills base) · [recruiting-funnel-analytics](https://github.com/D0M3N1C0X/recruiting-funnel-analytics) (a candidate's own funnel) |
 
 [See the whole map →](https://d0m3n1c0x.github.io/map/) · every arrow checked against the code
 <!-- portfolio-map:end -->
