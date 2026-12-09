@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import ConfigError
-from .models import CLOSED_STATUSES, Job, Score
+from .models import CLOSED_STATUSES, STATUSES, Job, Score
 from .util import now
 
 # The schema a new database is created with (SCHEMA below) is version 1. Every
@@ -449,6 +449,28 @@ class Store:
             "INSERT INTO events (job_id, at, kind, detail) VALUES (?,?,?,?)",
             (job_id, now(), kind, detail),
         )
+
+    def application_history(self) -> dict[str, dict[str, Any]]:
+        """For each tracked job, the furthest stage it reached and when the employer first answered.
+
+        The current status forgets the way there: a rejection after the interview reads the same as one
+        after the CV. The status events keep it. `first_reply_at` is the first move past "submitted" that
+        only the employer can make (screening, interview, offer, or a rejection).
+        """
+        ladder = {s: i for i, s in enumerate(STATUSES[:STATUSES.index("offer") + 1])}
+        replies = {"screening", "interview", "offer", "rejected"}
+        out: dict[str, dict[str, Any]] = {}
+        for row in self.db.execute(
+            "SELECT job_id, at, kind FROM events WHERE kind LIKE 'status:%' ORDER BY at, id"
+        ).fetchall():
+            status = row["kind"].split(":", 1)[1]
+            h = out.setdefault(row["job_id"], {"furthest_stage": None, "first_reply_at": None})
+            if status in ladder and (h["furthest_stage"] is None
+                                     or ladder[status] > ladder[h["furthest_stage"]]):
+                h["furthest_stage"] = status
+            if status in replies and h["first_reply_at"] is None:
+                h["first_reply_at"] = row["at"]
+        return out
 
     def events(self, job_id: str | None = None) -> list[dict[str, Any]]:
         if job_id:
