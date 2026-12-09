@@ -9,6 +9,22 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **The site can also go up on Cloudflare**, ready for the project's own
+  domain: `wrangler.jsonc` serves the folder `tools/build_web.py` writes, as
+  static files only, and the Site workflow publishes it after the browser test
+  passes, once the repository has the secrets `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID`. Until then it says so and GitHub Pages alone serves
+  the site, as before. Every run, pull requests included, does a dry run of
+  that publish with Cloudflare's own command line, pinned, and no account.
+  `docs/_headers` adds what a `<meta>` tag cannot: no other site may show the
+  pages in a frame.
+- **Visits counted without cookies, when the repository asks for it**: with
+  the variable `GOATCOUNTER_CODE` set, each page carries one image that asks
+  GoatCounter to count a visit to that page's path. No script, no cookie,
+  nothing typed and no referrer; the app's Content-Security-Policy opens to
+  that one address for images and nothing more. The browser test builds the
+  site with counting on, answers for GoatCounter itself, and fails if the
+  count carries anything but the path. Without the variable nothing is counted.
 - **`jsa export` says where each application got to.** Five columns join the
   eleven it always had: `furthest_stage` (from the status history, so a
   rejection after the interview no longer reads like one after the CV),
@@ -178,6 +194,23 @@ you set up by hand (profile, tracks, database) needs attention.
 
 - `jsa import` no longer puts the email address and phone number into the
   location when the CV writes them on the city's line.
+- **The web app, gone over screen by screen**, on a phone and a desktop, light
+  and dark. A CV it cannot read is refused in one sentence in the page's
+  language, one per reason (a scanned PDF, a broken .docx, too little text):
+  `UnreadableCV.reason` names the case, and the English message stays for
+  the command line. Italian dates read "dell'8 dic", not "del 8 dic", and
+  2.400 is grouped as 21.418 always was. The platform under an employer's
+  page is written as its maker writes it (Greenhouse, SmartRecruiters). An
+  empty list says why and offers the one step back: how to save a job when
+  none is saved, "Clear the filters", or the set-aside ones. Missing jobs for
+  the night are said on the first screen. The detail's actions are the
+  posting's link and three tiles that show their state by being pressed, and
+  focus stays on the one pressed, then goes back to the job when the dialog
+  closes. Filters show how many are on and a chevron that turns; on a phone
+  they wait closed behind the action bar so the list comes first. The tools
+  under the list are in three groups, deleting the data set apart. Smaller:
+  no "0 good" chip, titles balanced on their lines, thinner score bars in the
+  accent colour, the score's word on one line.
 
 ## [1.2.0] — 2026-11-15
 

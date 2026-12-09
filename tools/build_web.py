@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Put the public site together: the pages in docs/, and the web app with everything it runs on.
 
-GitHub Pages serves what this writes; .github/workflows/site.yml runs it every night after the feed,
-and on every change to the site or the engine:
+GitHub Pages and Cloudflare serve what this writes; .github/workflows/site.yml runs it every night
+after the feed, and on every change to the site or the engine:
 
     python3 tools/build_web.py --out _site --pyodide path/to/pyodide/package --feed path/to/feed
 
@@ -13,6 +13,10 @@ and on every change to the site or the engine:
     the Pyodide package    -> _site/app/pyodide/        Python for the browser, pinned to PYODIDE_VERSION
     the night's feed       -> _site/app/feed/           index.json, sources.json, one file per country
                               _site/app/build.json      what went in, for the page and for anyone checking
+
+With --count CODE (the repository variable GOATCOUNTER_CODE in the workflow) every page also carries one
+image that asks GoatCounter to count a visit to that page's path: no script, no cookie, nothing but the
+path, and the app's Content-Security-Policy opened to that one address. Without it nothing is counted.
 
 At run time the app fetches from this site and nowhere else. Without --feed (or with a folder that has
 no index.json) the app says the jobs are not ready yet, rather than showing an empty list.
@@ -25,12 +29,14 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -48,6 +54,10 @@ PYODIDE_FILES = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_s
 # Parts of the package the browser never runs.
 ENGINE_SKIP = ("cloud/", "data/esco/", "assets/", "__pycache__/")
 STAMP = (2026, 1, 1, 0, 0, 0)        # one date for every file in the zip: an unchanged engine is unchanged bytes
+# A GoatCounter site code, as its sign-up page allows: it becomes part of an address in every page.
+COUNT_CODE = re.compile(r"[a-z0-9][a-z0-9-]{1,39}")
+NOT_COUNTED = ("social-preview.html",)   # drawn to be screenshotted for the social card, never visited
+CSP = re.compile(r'(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")')
 
 
 class BuildError(RuntimeError):
@@ -106,6 +116,44 @@ def copy_feed(source: Path | None, target: Path) -> dict:
     return index
 
 
+def count_visits(out: Path, code: str) -> str:
+    """One image per page asking GoatCounter to count a visit to that page; the address the pages count at.
+
+    The image carries the page's path and nothing else: not the query, not what was typed, no referrer.
+    GoatCounter keeps no cookie and no IP address (it holds a hash of IP and browser for up to 8 hours to
+    tell visits apart). Where a page has a Content-Security-Policy, images from exactly that address are
+    allowed and nothing more.
+    """
+    if not COUNT_CODE.fullmatch(code):
+        raise BuildError(f"{code!r} is not a GoatCounter site code (lower-case letters, digits, hyphens)")
+    endpoint = f"https://{code}.goatcounter.com/count"
+
+    def allow(match: re.Match[str]) -> str:
+        rules = [r.strip() for r in match.group(2).split(";") if r.strip()]
+        images = [i for i, r in enumerate(rules) if r.split()[0] == "img-src"]
+        if images:
+            rules[images[0]] += f" {endpoint}"
+        else:
+            rules.append(f"img-src {endpoint}")
+        return match.group(1) + "; ".join(rules) + match.group(3)
+
+    for page in sorted(out.rglob("*.html")):
+        rel = page.relative_to(out).as_posix()
+        if rel in NOT_COUNTED:
+            continue
+        path = "/" + (rel[: -len("index.html")] if rel.endswith("index.html") else rel.removesuffix(".html"))
+        html = page.read_text(encoding="utf-8")
+        head, body_end, tail = html.rpartition("</body>")
+        if not body_end:
+            raise BuildError(f"{rel} has no </body> to put the visit count before")
+        image = (f'<img src="{endpoint}?p={quote(path, safe="/")}" alt="" width="1" height="1" hidden '
+                 'referrerpolicy="no-referrer">\n')
+        html = head + image + body_end + tail
+
+        page.write_text(CSP.sub(allow, html, count=1), encoding="utf-8")
+    return endpoint
+
+
 def commit() -> str:
     if os.environ.get("GITHUB_SHA"):
         return os.environ["GITHUB_SHA"][:12]
@@ -116,10 +164,11 @@ def commit() -> str:
         return ""
 
 
-def build(out: Path, pyodide: Path | None, feed: Path | None) -> dict:
+def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None = None) -> dict:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(DOCS, out)
+    counted_at = count_visits(out, count) if count else ""
     app = out / "app"
     engine = engine_zip()
     (app / "engine.zip").write_bytes(engine)
@@ -142,6 +191,7 @@ def build(out: Path, pyodide: Path | None, feed: Path | None) -> dict:
         "esco": esco.get("version", ""),
         "feed": index.get("generated", ""),
         "postings": index.get("postings", 0),
+        "count": counted_at,
     }
     (app / "build.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     return manifest
@@ -152,16 +202,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="folder to write the site into (replaced)")
     parser.add_argument("--pyodide", type=Path, help=f"the unpacked npm package pyodide@{PYODIDE_VERSION}")
     parser.add_argument("--feed", type=Path, help="the feed folder, as the Feed workflow publishes it")
+    parser.add_argument("--count", metavar="CODE", help="GoatCounter site code: count visits, by page path only")
     args = parser.parse_args(argv)
     if args.pyodide is None:
         print("note: no --pyodide, the app will not start (fine for checking the rest)", file=sys.stderr)
     try:
-        manifest = build(args.out, args.pyodide, args.feed)
+        manifest = build(args.out, args.pyodide, args.feed, args.count)
     except BuildError as exc:
         print(f"build_web: {exc}", file=sys.stderr)
         return 1
     print(f"site in {args.out}: build {manifest['id']}, feed {manifest['feed'] or 'missing'} "
-          f"({manifest['postings']} postings), ESCO {manifest['esco']}, Pyodide {manifest['pyodide'] or 'none'}")
+          f"({manifest['postings']} postings), ESCO {manifest['esco']}, Pyodide {manifest['pyodide'] or 'none'}, "
+          f"visits {'counted at ' + manifest['count'] if manifest['count'] else 'not counted'}")
     return 0
 
 

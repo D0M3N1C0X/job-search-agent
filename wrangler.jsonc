@@ -1,0 +1,13 @@
+// The public site on Cloudflare: the folder tools/build_web.py writes, served as it is. No Worker code
+// runs, so every request is a static file, free and not counted against the Workers request limit.
+// docs/_headers sets the response headers. .github/workflows/site.yml deploys this after each build on
+// main, once the repository has the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; GitHub
+// Pages keeps serving the same build. The project's own domain is added here (routes) once it is chosen
+// and its nameservers point at Cloudflare.
+{
+  "name": "job-search-agent",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./_site"
+  }
+}

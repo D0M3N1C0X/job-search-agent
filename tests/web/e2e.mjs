@@ -7,7 +7,8 @@
 //
 // It fails when:
 //   - the first results take longer than FIRST_RESULTS_MS from opening the page;
-//   - any request goes to another address, uses anything but GET, or carries a word of the CV;
+//   - any request goes to another address, uses anything but GET, or carries a word of the CV (when the
+//     site counts visits, its one GoatCounter address may get a GET with the page's path and nothing else);
 //   - the worker lets a script send anything out (it must refuse other addresses, POST and bodies);
 //   - what the page keeps on the device holds anything of the CV;
 //   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone, in the light or the dark theme: in the
@@ -79,6 +80,16 @@ const problems = [];
 const check = (ok, what) => { if (!ok) problems.push(what); };
 const browser = await chromium.launch();
 
+// Visits are counted when the site was built with --count: one image per page, at one GoatCounter address,
+// carrying the page's path and nothing else. The test answers for GoatCounter, so nothing ever reaches it.
+const COUNT = JSON.parse(await readFile(join(SITE, 'app', 'build.json'), 'utf8')).count || '';
+const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+async function newContext(options) {
+  const context = await browser.newContext(options);
+  await context.route(/^https:\/\/[^/]*\.goatcounter\.com\//, (route) => route.fulfill({status: 200, contentType: 'image/gif', body: GIF}));
+  return context;
+}
+
 async function axe(page, where) {
   await page.evaluate(axeSource);      // devtools evaluation: the page's CSP still holds for the page itself
   const result = await page.evaluate(() => window.axe.run(document, {
@@ -96,7 +107,7 @@ function watch(context) {
 }
 
 // ------------------------------------------------------------------ a first visit, on a desktop
-const desktop = await browser.newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
+const desktop = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
 const requests = watch(desktop);
 const page = await desktop.newPage();
 const errors = [];
@@ -106,6 +117,11 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const started = Date.now();
 await page.goto(`${ORIGIN}/app/?lang=en`);
 await axe(page, 'start, desktop');
+// A file with almost no text: refused with the page's own sentence for it, not the engine's message.
+await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from('Alex Rivera')});
+await page.waitForSelector('#alert:not([hidden])', {timeout: 90000});
+check(await page.$eval('#alert', (e) => e.textContent === window.JSA_I18N.en.cv_short),
+  `a CV with no text was refused with "${await page.$eval('#alert', (e) => e.textContent)}"`);
 await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(CV)});
 await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
 const reviewAt = Date.now() - started;
@@ -137,8 +153,18 @@ await page.keyboard.press('Enter');
 await page.waitForSelector('dialog#detail[open]');
 check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'd-title'), 'the dialog did not take focus');
 await axe(page, 'job dialog, desktop');
+// Save, pressed: shown as pressed, and focus stays on it while the dialog is drawn again. Pressed again: undone.
+for (const want of ['true', 'false']) {
+  await page.click('#d-body [data-tile="save"]');
+  await page.waitForSelector(`#d-body [data-tile="save"][aria-pressed="${want}"]`);
+  check(await page.evaluate(() => document.activeElement && document.activeElement.dataset.tile === 'save'),
+    `focus left Save after pressing it (${want})`);
+}
 await page.keyboard.press('Escape');
 await page.waitForSelector('dialog#detail:not([open])', {state: 'attached'});
+// The dialog's close event, which gives focus back, comes a moment after the dialog has closed.
+await page.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('open'), null, {timeout: 2000})
+  .catch(() => {});
 check(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('open')),
   'focus did not return to the job after closing the dialog');
 
@@ -150,6 +176,13 @@ check(await page.$eval('#dock-saved', (e) => e.getAttribute('aria-pressed')) ===
 check(await page.$eval('#f-saved', (e) => e.checked), 'Saved did not tick "saved only" in the filters');
 check(await page.$$eval('#jobs li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
   'with nothing saved, "saved only" still lists jobs');
+check(await page.$eval('#no-results-text', (e) => e.textContent === window.JSA_I18N.en.no_saved),
+  'with nothing saved, the empty list does not say how to save a job');
+check(await page.$eval('#filters-n', (e) => !e.hidden && e.textContent.startsWith('1')), 'the filters do not show one filter on');
+await page.click('#no-results-btn');
+check(await page.$$eval('#jobs li', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
+  '"Show all jobs" did not bring the list back');
+await page.click('#dock-saved');
 await page.click('#dock-saved');
 check(await page.$$eval('#jobs li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
 await page.$eval('#filters', (e) => { e.open = false; });
@@ -176,12 +209,18 @@ if (worker) {
   for (const [name, result] of Object.entries(tries)) check(result === 'blocked', `worker: ${name} was ${result}`);
 }
 
-// Every request: this site, GET, and nothing of the CV in it.
+// Every request: this site, GET, and nothing of the CV in it. The one exception is the visit count, when the
+// build has one: a GET to its address with the page's path, and nothing else.
 for (const r of requests) {
-  check(r.url.startsWith(`${ORIGIN}/`), `request to another address: ${r.method} ${r.url}`);
-  check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
   for (const word of CV_WORDS) check(!r.url.includes(word) && !r.body.includes(word), `the CV's "${word}" left in ${r.url}`);
+  check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
+  if (COUNT && r.url.startsWith(`${COUNT}?`)) {
+    check(/^\?p=\/[a-z0-9/._-]*$/.test(r.url.slice(COUNT.length)), `the visit count sent more than a page's path: ${r.url}`);
+    continue;
+  }
+  check(r.url.startsWith(`${ORIGIN}/`), `request to another address: ${r.method} ${r.url}`);
 }
+if (COUNT) check(requests.some((r) => r.url === `${COUNT}?p=/app/`), 'the visit to the app was not counted, though the site counts visits');
 check(requests.some((r) => r.url.endsWith('pyodide.asm.wasm')), 'the worker\'s requests were not seen: the check above would prove nothing');
 const kept = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
 for (const word of CV_WORDS) check(!kept.includes(word), `the device keeps the CV's "${word}"`);
@@ -196,7 +235,7 @@ await desktop.close();
 // ------------------------------------------------------------------ by a job title, light and dark
 // No CV this time: a title, then the results. On an Italian phone in both themes, and on a desktop in the dark.
 async function byTitle(options, where) {
-  const context = await browser.newContext({...options, locale: 'it-IT'});
+  const context = await newContext({...options, locale: 'it-IT'});
   const mobile = await context.newPage();
   const seen = [];
   mobile.on('pageerror', (e) => seen.push(String(e)));
@@ -208,6 +247,12 @@ async function byTitle(options, where) {
   };
   await sideways('start');
   await axe(mobile, `start, ${where}`);
+  if (where === 'phone') {
+    await mobile.setInputFiles('#cv', {name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF')});
+    await mobile.waitForSelector('#alert:not([hidden])', {timeout: 90000});
+    check(await mobile.$eval('#alert', (e) => e.textContent === window.JSA_I18N.it.cv_pdf),
+      `a PDF with no text was refused with "${await mobile.$eval('#alert', (e) => e.textContent)}"`);
+  }
   await mobile.fill('#title-input', 'Recruiter');
   await mobile.click('#title-form button[type=submit]');
   await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
@@ -219,6 +264,12 @@ async function byTitle(options, where) {
   await mobile.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
   await sideways('results');
   await axe(mobile, `results, ${where}`);
+  // Italian dates and numbers: "dell'8 dic", never "del 8"; 2.400 grouped as 21.418 is. The test feed is of 8 December.
+  const feedLine = await mobile.$eval('#feed-line', (e) => e.textContent);
+  check(feedLine.includes('dell’8 dic 2026'), `the feed's date reads "${feedLine}"`);
+  check(!/\d{4}/.test(feedLine.replace('2026', '')), `a number of four digits or more is not grouped: "${feedLine}"`);
+  const chips = await mobile.$eval('#sum-chips', (e) => e.textContent);
+  check(chips.includes('all’8 dic') && !/\b0 /.test(chips), `the summary reads "${chips}"`);
   await mobile.locator('#jobs .open').first().click();
   await mobile.waitForSelector('dialog#detail[open]');
   await axe(mobile, `job dialog, ${where}`);
@@ -232,7 +283,7 @@ await byTitle({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desk
 // ------------------------------------------------------------------ the home page and a guide, light and dark
 for (const colorScheme of ['light', 'dark']) {
   for (const [where, options] of [['desktop', {viewport: {width: 1280, height: 900}}], ['phone', devices['iPhone 13']]]) {
-    const context = await browser.newContext({...options, colorScheme});
+    const context = await newContext({...options, colorScheme});
     const site = await context.newPage();
     for (const path of ['/', '/index.en.html', '/paesi/germania.html']) {
       await site.goto(`${ORIGIN}${path}`);

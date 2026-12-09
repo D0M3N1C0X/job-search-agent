@@ -31,6 +31,7 @@
   <section id="view-start" aria-labelledby="h-start">
     <h1 id="h-start" data-i18n="h1">Le offerte giuste per il tuo CV, in tutta Europa.</h1>
     <p class="lede" data-i18n="lede"></p>
+    <p id="feed-note" class="note" role="status" hidden></p>
     <div id="drop" class="drop">
       <p class="drop-title" data-i18n="drop_title">Trascina qui il tuo CV</p>
       <p class="drop-or" data-i18n="drop_or">oppure</p>
@@ -142,10 +143,10 @@
       </div>
     </div>
 
-    <details id="filters" class="filters" open>
-      <summary data-i18n="filters">Filtri</summary>
+    <details id="filters" class="filters">
+      <summary><span data-i18n="filters">Filtri</span> <span id="filters-n" class="badge" hidden></span></summary>
       <form id="filter-form" class="filter-grid">
-        <label><span data-i18n="f_level">Quali</span>
+        <label id="f-level-box"><span data-i18n="f_level">Quali</span>
           <select id="f-level">
             <option value="review" data-i18n="f_level_review"></option>
             <option value="good" data-i18n="f_level_good"></option>
@@ -170,21 +171,26 @@
             <option value="pay" data-i18n="sort_pay"></option>
           </select>
         </label>
-        <label class="check"><input id="f-pay" type="checkbox"> <span data-i18n="f_pay"></span></label>
-        <label class="check"><input id="f-saved" type="checkbox"> <span data-i18n="f_saved"></span></label>
+        <div class="checks">
+          <label class="check"><input id="f-pay" type="checkbox"> <span data-i18n="f_pay"></span></label>
+          <label class="check"><input id="f-saved" type="checkbox"> <span data-i18n="f_saved"></span></label>
+        </div>
       </form>
     </details>
 
     <p id="shown" class="small" aria-live="polite"></p>
     <ol id="jobs" class="jobs" aria-busy="false"></ol>
-    <p id="no-results" class="empty" hidden data-i18n="no_results"></p>
+    <div id="no-results" class="empty" hidden>
+      <p id="no-results-text"></p>
+      <button id="no-results-btn" class="btn btn-night" type="button"></button>
+    </div>
     <button id="more" class="btn btn-light more" type="button" hidden></button>
 
     <!-- The action bar floats over the list; each button does what a control above already does. -->
     <nav id="dock" class="dock" aria-label="Azioni sulla lista" data-i18n-aria="dock">
       <button id="dock-filters" class="dock-btn dock-main" type="button" aria-controls="filters">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        <span data-i18n="filters">Filtri</span></button>
+        <span data-i18n="filters">Filtri</span> <span id="dock-filters-n" class="badge" hidden></span></button>
       <button id="dock-saved" class="dock-btn" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
         <span data-i18n="dock_saved">Salvate</span></button>
@@ -193,12 +199,30 @@
         <span data-i18n="dock_export">Esporta</span></button>
     </nav>
 
+    <!-- The rest, in three groups: the search, files for other programs, and what this device keeps. -->
     <div class="tools">
-      <button id="change" class="btn btn-light" type="button" data-i18n="change">Cambia la ricerca</button>
-      <button id="new-cv" class="btn btn-light" type="button" data-i18n="new_cv">Ricomincia con un altro CV</button>
-      <button id="export-csv" class="btn btn-light" type="button" data-i18n="export_csv">Scarica la lista (CSV)</button>
-      <button id="export-tracks" class="btn btn-light" type="button" data-i18n="export_tracks"></button>
-      <button id="forget" class="btn btn-light" type="button" data-i18n="forget"></button>
+      <h2 class="visually-hidden" data-i18n="tools_h">Altre azioni</h2>
+      <div class="tool-group">
+        <h3 data-i18n="tools_search">La ricerca</h3>
+        <div class="tool-row">
+          <button id="change" class="btn btn-night" type="button" data-i18n="change">Cambia la ricerca</button>
+          <button id="new-cv" class="btn btn-light" type="button" data-i18n="new_cv">Ricomincia con un altro CV</button>
+        </div>
+      </div>
+      <div class="tool-group">
+        <h3 data-i18n="tools_export">Per altri programmi</h3>
+        <div class="tool-row">
+          <button id="export-csv" class="btn btn-light" type="button" data-i18n="export_csv">Scarica la lista (CSV)</button>
+          <button id="export-tracks" class="btn btn-light" type="button" data-i18n="export_tracks"></button>
+        </div>
+      </div>
+      <div class="tool-group tool-device">
+        <div>
+          <h3 data-i18n="tools_device">Su questo dispositivo</h3>
+          <p class="small" data-i18n="forget_help"></p>
+        </div>
+        <button id="forget" class="btn btn-danger" type="button" data-i18n="forget"></button>
+      </div>
     </div>
   </section>
 </main>

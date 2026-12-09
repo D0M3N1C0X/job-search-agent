@@ -17,6 +17,14 @@ const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'];
 const LANGUAGE_CODES = ['en', 'it', 'de', 'fr', 'es', 'pt', 'nl', 'pl', 'ro', 'cs', 'sk', 'hu', 'el', 'sv', 'da',
   'fi', 'no', 'bg', 'hr', 'sl', 'lt', 'lv', 'et', 'ga', 'mt', 'uk', 'ru', 'tr', 'ar', 'zh', 'ja', 'ko', 'hi'];
 // The names the scorer writes in its reasons ("requires German at ~C1"), to show them in the page's language.
+// Why the engine refused a CV (REASONS in jsa/cvimport.py), as a whole sentence in the page's language.
+const CV_REFUSED = {missing: 'cv_missing', too_large: 'cv_too_big', docx_broken: 'cv_docx', pdf_unreadable: 'cv_pdf',
+  unsupported: 'cv_type', too_short: 'cv_short', unreadable: 'cv_failed'};
+// The platforms the employers' jobs pages run on (jsa/sources/ats.py), written as their makers write them.
+const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters',
+  recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday'};
+// The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
+const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false};
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
   italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
   finnish: 'fi', greek: 'el', norwegian: 'no', japanese: 'ja', chinese: 'zh', mandarin: 'zh', korean: 'ko',
@@ -37,6 +45,23 @@ const el = (tag, attrs = {}, ...children) => {
   }
   return node;
 };
+const SVG = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  save: 'M6 4h12v16l-6-4-6 4z',
+  more: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 8v8M8 12h8',
+  less: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM8 12h8',
+  open: 'M14 4h6v6M20 4l-9 9M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4',
+};
+function icon(name, filled = false) {
+  const svg = document.createElementNS(SVG, 'svg');
+  const attrs = {viewBox: '0 0 24 24', fill: filled ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': '2',
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false'};
+  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, v);
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
 // Posting URLs are written by strangers: only http(s) links are followed.
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 
@@ -49,7 +74,7 @@ const S = {
   choices: [],            // occupations offered in the review: {code, name, titles, skills, checked}
   read: null,             // what the CV gave, for the review
   rows: [], tracks: [], scoring: false, total: 0,
-  filters: {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', sort: 'score', pay: false, saved: false},
+  filters: {...FILTERS_CLEAR, sort: 'score'},
   limit: PAGE, saved: {}, marksChanged: 0,
   opener: null, runId: 0,
 };
@@ -62,11 +87,18 @@ function pickLang() {
   return [asked, stored, browser, 'en'].find((l) => l && I18N[l]) || 'en';
 }
 
-const T = (key, vars = {}) => String((I18N[S.lang] || I18N.en)[key] ?? I18N.en[key] ?? key)
-  .replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+// Italian drops the article's vowel before a day that starts with one: "dell'8 dic", "all'11", "l'1", never "del 8".
+const ELIDED = {il: 'l’', al: 'all’', dal: 'dall’', del: 'dell’', nel: 'nell’', sul: 'sull’'};
+const elide = (text) => text.replace(/(^|[\s(])(il|al|dal|del|nel|sul) (1|8|11)(?= \p{L})/gu, (_, before, article, n) => `${before}${ELIDED[article]}${n}`);
+const T = (key, vars = {}) => {
+  const text = String((I18N[S.lang] || I18N.en)[key] ?? I18N.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+  return S.lang === 'it' && 'date' in vars ? elide(text) : text;
+};
 const locale = () => LOCALES[S.lang] || 'en-GB';
-const num = (n) => new Intl.NumberFormat(locale()).format(n);
-const euros = (n) => new Intl.NumberFormat(locale(), {style: 'currency', currency: 'EUR', maximumFractionDigits: 0}).format(n);
+// Italian writes 2.400 as it writes 21.418: the browser's default leaves four-digit numbers ungrouped there.
+const grouping = () => (S.lang === 'it' ? {useGrouping: 'always'} : {});
+const num = (n) => new Intl.NumberFormat(locale(), grouping()).format(n);
+const euros = (n) => new Intl.NumberFormat(locale(), {style: 'currency', currency: 'EUR', maximumFractionDigits: 0, ...grouping()}).format(n);
 const day = (iso) => {
   const d = new Date(`${String(iso).slice(0, 10)}T12:00:00Z`);
   return Number.isNaN(d.getTime()) ? String(iso) : new Intl.DateTimeFormat(locale(), {dateStyle: 'medium'}).format(d);
@@ -144,6 +176,7 @@ function onStatus(m) {
     S.feed = m.feed;
     say(T('engine_ready'));
     renderFoot();
+    renderFeedNote();
     if (S.autostart) { S.autostart = false; run(); }
   } else if (m.stage === 'failed') {
     fail(T('engine_failed', {msg: m.error}));
@@ -195,6 +228,7 @@ function applyLang() {
   const pick = $('#lang');
   pick.replaceChildren(...Object.keys(I18N).map((code) => el('option', {value: code, selected: code === S.lang}, I18N[code].lang_name)));
   renderFoot();
+  renderFeedNote();
   if (S.view === 'review') renderReview();
   if (S.view === 'results') renderResults();
 }
@@ -210,7 +244,7 @@ async function readFile(file) {
   const data = new Uint8Array(await file.arrayBuffer());
   try {
     const out = await ask('readCv', {name: file.name, data, settings: {ui: S.lang}}, [data.buffer]);
-    if (!out.ok) { fail(`${T('cv_failed', {msg: out.error})} ${T('cv_hint')}`); say(''); return; }
+    if (!out.ok) { fail(T(CV_REFUSED[out.reason] || 'cv_failed')); say(''); return; }
     S.read = out.read;
     const keep = S.settings.marks;
     S.settings = {skills: [], ...out.settings, occupations: [], marks: keep || {}};
@@ -405,9 +439,17 @@ function submitReview(e) {
 }
 
 /* -------------------------------------------------------------- results */
+function hasFeed() { return Boolean(S.feed && S.feed.countries && Object.keys(S.feed.countries).length); }
+
+function renderFeedNote() {
+  const note = $('#feed-note');
+  note.hidden = !S.ready || hasFeed();
+  note.textContent = note.hidden ? '' : T('feed_none');
+}
+
 async function run() {
   clearAlert();
-  if (!S.feed || !S.feed.countries || !Object.keys(S.feed.countries).length) {
+  if (!hasFeed()) {
     show('results');
     fail(T('feed_none'));
     return;
@@ -478,8 +520,20 @@ function filtered() {
   return rows;
 }
 
+function activeFilters() {
+  const f = S.filters;
+  return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved].filter(Boolean).length;
+}
+
+function badge(node, n) {
+  node.hidden = !n;
+  node.replaceChildren(num(n), el('span', {class: 'visually-hidden', text: ` ${n === 1 ? T('f_active_one') : T('f_active_other')}`}));
+}
+
 function renderFilters() {
   const f = S.filters;
+  badge($('#filters-n'), activeFilters());
+  badge($('#dock-filters-n'), activeFilters());
   $('#f-level').value = f.level;
   $('#f-mode').value = f.mode;
   $('#f-sort').value = f.sort;
@@ -506,8 +560,8 @@ function renderResults(partial = false) {
   $('#results-count').replaceChildren(el('span', {class: 'sum-n', text: num(good + review)}), ' ',
     el('span', {text: T('sum_of', {total: num(S.rows.length)})}));
   $('#sum-chips').replaceChildren(...[
-    el('li', {class: 'good', text: T('sum_good', {n: num(good)})}),
-    el('li', {class: 'review', text: T('sum_review', {n: num(review)})}),
+    good ? el('li', {class: 'good', text: T('sum_good', {n: num(good)})}) : null,
+    review ? el('li', {class: 'review', text: T('sum_review', {n: num(review)})}) : null,
     S.feed && S.feed.generated ? el('li', {text: T('sum_feed', {date: day(S.feed.generated)})}) : null,
   ].filter(Boolean));
   if (partial) say(T('partial'));
@@ -517,11 +571,35 @@ function renderResults(partial = false) {
   const shown = rows.slice(0, S.limit);
   $('#jobs').replaceChildren(...shown.map(card));
   $('#no-results').hidden = rows.length > 0 || S.scoring;
+  if (!rows.length && !S.scoring) renderEmpty();
   $('#shown').textContent = rows.length ? T('shown', {shown: num(shown.length), total: num(rows.length)}) : '';
   const more = $('#more');
   more.hidden = rows.length <= S.limit;
   more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
   renderMarks();
+}
+
+function renderEmpty() {
+  const f = S.filters;
+  let text = 'no_results', action = 'f_reset';
+  if (f.saved && !Object.keys(S.saved).length) [text, action] = ['no_saved', 'show_all'];
+  else if (!S.rows.length) [text, action] = ['no_results', 'change'];
+  else if (!activeFilters()) [text, action] = ['no_results_none', 'show_rejected'];
+  $('#no-results-text').textContent = T(text);
+  const button = $('#no-results-btn');
+  button.dataset.action = action;
+  button.textContent = T(action);
+}
+
+function emptyAction(action) {
+  if (action === 'change') { renderReview(); show('review'); return; }
+  if (action === 'show_all') S.filters.saved = false;
+  else if (action === 'show_rejected') S.filters.level = 'all';
+  else Object.assign(S.filters, FILTERS_CLEAR);
+  S.limit = PAGE;
+  renderResults();
+  persist();
+  ($('#jobs .open') || $('#h-results')).focus();
 }
 
 function renderMarks() {
@@ -565,6 +643,7 @@ function card(row) {
 /* -------------------------------------------------------------- detail */
 async function openDetail(id, opener) {
   S.opener = opener;
+  S.openerId = id;
   const d = await ask('detail', {id});
   if (!d) return;
   const body = $('#d-body');
@@ -590,14 +669,17 @@ function detailView(id, d) {
   out.push(el('h2', {id: 'd-title', tabindex: '-1', text: p.title}));
   out.push(el('p', {class: 'meta'}, el('strong', {text: p.company}),
     ` · ${[p.location || (p.country ? country(p.country) : ''), p.remote === 'remote' ? T('remote') : p.remote === 'hybrid' ? T('hybrid') : ''].filter(Boolean).join(' · ')}`));
-  const actions = el('div', {class: 'actions'});
-  if (url) actions.append(el('a', {class: 'btn btn-coral', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})));
-  actions.append(el('button', {type: 'button', class: 'btn btn-light', 'aria-pressed': S.saved[id] ? 'true' : 'false',
-    onclick: () => { toggleSaved(id, p); refreshDetail(id); }}, S.saved[id] ? T('unsave') : T('save')));
-  actions.append(el('button', {type: 'button', class: 'btn btn-light', 'aria-pressed': mark === 'more' ? 'true' : 'false',
-    onclick: () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id); }}, T('more_like')));
-  actions.append(el('button', {type: 'button', class: 'btn btn-light', 'aria-pressed': mark === 'less' ? 'true' : 'false',
-    onclick: () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id); }}, T('not_for_me')));
+  const actions = el('div', {class: 'd-actions'});
+  if (url) {
+    actions.append(el('a', {class: 'btn btn-coral d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
+      icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})));
+  }
+  const tile = (name, label, pressed, onclick) => el('button', {type: 'button', class: 'tile', 'data-tile': name,
+    'aria-pressed': pressed ? 'true' : 'false', onclick}, icon(name, pressed && name === 'save'), el('span', {text: label}));
+  actions.append(el('div', {class: 'quick'},
+    tile('save', T('save'), Boolean(S.saved[id]), () => { toggleSaved(id, p); refreshDetail(id, 'save'); }),
+    tile('more', T('more_like'), mark === 'more', () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id, 'more'); }),
+    tile('less', T('not_for_me'), mark === 'less', () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id, 'less'); })));
   out.push(actions);
   if (mark) out.push(el('p', {class: 'small', role: 'status', text: mark === 'more' ? T('marked_more') : T('marked_less')}));
 
@@ -613,17 +695,19 @@ function detailView(id, d) {
   if (p.verified) facts.push(T('fact_verified', {date: day(p.verified)}));
   if (p.posted_at) facts.push(T('fact_posted', {date: day(p.posted_at)}));
   else if (p.first_seen) facts.push(T('fact_first', {date: day(p.first_seen)}));
-  if (p.source) facts.push(T('fact_source', {source: p.source}));
+  if (p.source) facts.push(T('fact_source', {source: PLATFORMS[String(p.source).toLowerCase()] || capital(String(p.source))}));
   out.push(el('ul', {class: 'facts-list'}, facts.map((f) => el('li', {text: f}))));
   out.push(el('h3', {text: T('description_h')}), el('div', {class: 'description', text: p.description || ''}));
   if (p.description_cut) out.push(el('p', {class: 'small', text: T('description_cut')}));
   return out;
 }
 
-async function refreshDetail(id) {
+async function refreshDetail(id, tile) {
   const d = await ask('detail', {id});
   if (d) $('#d-body').replaceChildren(...detailView(id, d));
   renderResults();
+  const again = tile && $(`#d-body [data-tile="${tile}"]`);
+  if (again) again.focus();
 }
 
 function dims(b) {
@@ -803,6 +887,9 @@ function wire() {
     });
   }
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
+  $('#no-results-btn').addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
+  // On a phone the list comes first: the filters wait, closed, behind their button on the action bar.
+  $('#filters').open = !window.matchMedia('(max-width: 560px)').matches;
   $('#more').addEventListener('click', () => {
     const next = document.querySelectorAll('#jobs > li').length;
     S.limit += PAGE;
@@ -831,7 +918,12 @@ function wire() {
   $('#forget').addEventListener('click', forget);
   $('#d-close').addEventListener('click', closeDetail);
   const dialog = $('#detail');
-  dialog.addEventListener('close', () => { if (S.opener && document.contains(S.opener)) S.opener.focus(); });
+  // Focus goes back to the job it came from: the same button, or the one drawn in its place after a change in the dialog.
+  dialog.addEventListener('close', () => {
+    const back = (S.opener && document.contains(S.opener) && S.opener)
+      || document.querySelector(`#jobs .open[data-id="${CSS.escape(String(S.openerId))}"]`) || $('#h-results');
+    back.focus();
+  });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDetail(); });
   // Bars are drawn from data-w through the CSSOM: style attributes are refused by the CSP.
   new MutationObserver(() => {

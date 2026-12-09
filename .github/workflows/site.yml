@@ -1,8 +1,10 @@
 name: Site
 
-# The public site on GitHub Pages: docs/ as committed, and the web app with everything it runs on (the
-# engine, packed ESCO, Pyodide and last night's feed), all served from the same address. The app fetches
-# nothing from anywhere else: tools/build_web.py puts it together.
+# The public site on GitHub Pages and, once the repository has its secrets, on Cloudflare (wrangler.jsonc):
+# docs/ as committed, and the web app with everything it runs on (the engine, packed ESCO, Pyodide and last
+# night's feed), all served from the same address. The app fetches nothing from anywhere else:
+# tools/build_web.py puts it together. With the repository variable GOATCOUNTER_CODE set, each page also
+# asks GoatCounter to count a visit to its path, and nothing more.
 #
 # Before anything is published, the app is opened in a real browser on a feed made from the hand-written
 # test postings: first results in time, no request leaving the site or carrying a word of the CV, WCAG 2.2
@@ -19,6 +21,7 @@ on:
       - "jsa/**"
       - "tools/build_web.py"
       - "tests/web/**"
+      - "wrangler.jsonc"
       - ".github/workflows/site.yml"
   workflow_run:
     workflows: [Feed]
@@ -31,6 +34,7 @@ on:
       - "jsa/**"
       - "tools/build_web.py"
       - "tests/web/**"
+      - "wrangler.jsonc"
       - ".github/workflows/site.yml"
 
 permissions:
@@ -44,6 +48,7 @@ concurrency:
 env:
   PLAYWRIGHT_VERSION: "1.63.0"
   AXE_VERSION: "4.14.1"
+  WRANGLER_VERSION: "4.172.1"
 
 jobs:
   build:
@@ -90,13 +95,18 @@ jobs:
       - name: Test the app in a browser, on the test feed
         run: |
           python tests/web/fixture_feed.py "$RUNNER_TEMP/fixture" --copies 15
-          python tools/build_web.py --out "$RUNNER_TEMP/test-site" --pyodide "$PYODIDE_DIR" --feed "$RUNNER_TEMP/fixture"
+          # Counting on, under a made-up code: the test answers GoatCounter itself and checks what is sent.
+          python tools/build_web.py --out "$RUNNER_TEMP/test-site" --pyodide "$PYODIDE_DIR" --feed "$RUNNER_TEMP/fixture" \
+            --count jsa-test
           NODE_PATH="$RUNNER_TEMP/webtools/node_modules" node tests/web/e2e.mjs "$RUNNER_TEMP/test-site"
 
       - name: Build the site, with last night's feed
+        env:
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: |
           # shellcheck disable=SC2086 # FEED_ARGS is empty or one flag and its folder
-          python tools/build_web.py --out _site --pyodide "$PYODIDE_DIR" $FEED_ARGS
+          python tools/build_web.py --out _site --pyodide "$PYODIDE_DIR" $FEED_ARGS \
+            ${GOATCOUNTER_CODE:+--count "$GOATCOUNTER_CODE"}
           {
             echo "### Site"
             echo '```json'
@@ -104,10 +114,41 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # On every run, pull requests included: Cloudflare's command line reads this build as it would publish
+      # it (wrangler.jsonc, every file and its size), with no account needed.
+      - name: Cloudflare would take this build (dry run)
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --dry-run
+
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: _site
+
+      # The same build on Cloudflare, where the project's own domain will point. Until the repository has
+      # both secrets this says so and GitHub Pages alone serves the site.
+      - name: Cloudflare set up for this repository?
+        id: cloudflare
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Cloudflare is not set up, so only GitHub Pages serves this build. The secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID turn it on."
+          fi
+
+      # Cloudflare's own command line, at the version pinned above: no third-party action in between.
+      - name: Publish on Cloudflare
+        if: steps.cloudflare.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy
 
   deploy:
     needs: build
