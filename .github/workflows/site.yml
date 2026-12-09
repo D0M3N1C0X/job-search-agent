@@ -114,6 +114,13 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # On every run, pull requests included: Cloudflare's command line reads this build as it would publish
+      # it (wrangler.jsonc, every file and its size), with no account needed.
+      - name: Cloudflare would take this build (dry run)
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy --dry-run
+
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -134,14 +141,14 @@ jobs:
             echo "::notice::Cloudflare is not set up, so only GitHub Pages serves this build. The secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID turn it on."
           fi
 
+      # Cloudflare's own command line, at the version pinned above: no third-party action in between.
       - name: Publish on Cloudflare
         if: steps.cloudflare.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: ${{ env.WRANGLER_VERSION }}
-          command: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy
 
   deploy:
     needs: build

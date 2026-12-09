@@ -14,8 +14,10 @@ you set up by hand (profile, tracks, database) needs attention.
   static files only, and the Site workflow publishes it after the browser test
   passes, once the repository has the secrets `CLOUDFLARE_API_TOKEN` and
   `CLOUDFLARE_ACCOUNT_ID`. Until then it says so and GitHub Pages alone serves
-  the site, as before. `docs/_headers` adds what a `<meta>` tag cannot: no
-  other site may show the pages in a frame.
+  the site, as before. Every run, pull requests included, does a dry run of
+  that publish with Cloudflare's own command line, pinned, and no account.
+  `docs/_headers` adds what a `<meta>` tag cannot: no other site may show the
+  pages in a frame.
 - **Visits counted without cookies, when the repository asks for it**: with
   the variable `GOATCOUNTER_CODE` set, each page carries one image that asks
   GoatCounter to count a visit to that page's path. No script, no cookie,

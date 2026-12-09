@@ -393,7 +393,8 @@ class Hosting(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
         self.assertEqual(assets, {"directory": "./_site"})
         self.assertIn("python tools/build_web.py --out _site ", workflow)
-        self.assertIn("cloudflare/wrangler-action@", workflow)
+        self.assertIn('npx --yes "wrangler@$WRANGLER_VERSION" deploy', workflow)
+        self.assertNotIn("wrangler-action", workflow, "a third-party action would need pinning to a commit")
 
     def test_no_other_site_may_frame_the_pages(self):
         headers = (ROOT / "docs" / "_headers").read_text(encoding="utf-8")
