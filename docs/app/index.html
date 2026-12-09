@@ -8,7 +8,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Offerte di lavoro attive delle aziende europee, scelte sul tuo CV nel browser: il CV non lascia il dispositivo.">
-<meta name="theme-color" content="#F6F7FA">
+<meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)">
 <title>Offerte di lavoro in Europa per il tuo CV · job-search-agent</title>
 <link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
@@ -127,7 +128,10 @@
   <section id="view-results" aria-labelledby="h-results" hidden>
     <div class="results-head">
       <h1 id="h-results" tabindex="-1" data-i18n="results_h">Offerte per te</h1>
-      <p id="results-count" class="lede"></p>
+      <div id="summary" class="summary" hidden>
+        <p id="results-count" class="sum-main"></p>
+        <ul id="sum-chips" class="sum-chips"></ul>
+      </div>
       <div id="progress-box" class="progress-box" hidden>
         <label for="progress" id="progress-label"></label>
         <progress id="progress" max="1" value="0"></progress>
@@ -175,6 +179,19 @@
     <ol id="jobs" class="jobs" aria-busy="false"></ol>
     <p id="no-results" class="empty" hidden data-i18n="no_results"></p>
     <button id="more" class="btn btn-light more" type="button" hidden></button>
+
+    <!-- The action bar floats over the list; each button does what a control above already does. -->
+    <nav id="dock" class="dock" aria-label="Azioni sulla lista" data-i18n-aria="dock">
+      <button id="dock-filters" class="dock-btn dock-main" type="button" aria-controls="filters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        <span data-i18n="filters">Filtri</span></button>
+      <button id="dock-saved" class="dock-btn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+        <span data-i18n="dock_saved">Salvate</span></button>
+      <button id="dock-export" class="dock-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        <span data-i18n="dock_export">Esporta</span></button>
+    </nav>
 
     <div class="tools">
       <button id="change" class="btn btn-light" type="button" data-i18n="change">Cambia la ricerca</button>

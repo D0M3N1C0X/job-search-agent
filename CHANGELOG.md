@@ -17,6 +17,18 @@ you set up by hand (profile, tracks, database) needs attention.
   loads as it is into the job-search funnel check of
   [recruiting-funnel-analytics](https://d0m3n1c0x.github.io/recruiting-funnel-analytics/tool/job-search.html),
   which reads it in the browser.
+- **One look for the public site, light or dark as the system asks**: the web
+  app, the home page and the country guides. Glass only on what floats over
+  the page (the top bar, the summary of the results, a new action bar under
+  them with Filters, Saved and Export); the postings stay on solid cards. The
+  summary leads with how many postings are worth a look out of how many were
+  read. Every colour pair keeps WCAG 2.2 AA in both themes, also on glass with
+  black or white passing under it: `tests/test_web_app.py` reads the colours
+  from the stylesheets and checks them. The glass turns solid where the browser
+  cannot blur, or where the person asks for less transparency or more
+  contrast, and colours give way to the system's in forced-colours mode. The
+  browser test now runs axe in the dark theme too, and on the home page and a
+  guide for the first time. The desktop dashboard is unchanged.
 - **The web app: live postings for any CV, in the browser, with nothing to
   install** (`docs/app/`, at https://d0m3n1c0x.github.io/job-search-agent/app/).
   Drop a CV (PDF, Word or text) or type a job title; the page shows what it
