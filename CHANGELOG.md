@@ -186,6 +186,23 @@ you set up by hand (profile, tracks, database) needs attention.
 
 - `jsa import` no longer puts the email address and phone number into the
   location when the CV writes them on the city's line.
+- **The web app, gone over screen by screen**, on a phone and a desktop, light
+  and dark. A CV it cannot read is refused in one sentence in the page's
+  language, one per reason (a scanned PDF, a broken .docx, too little text):
+  `UnreadableCV.reason` names the case, and the English message stays for
+  the command line. Italian dates read "dell'8 dic", not "del 8 dic", and
+  2.400 is grouped as 21.418 always was. The platform under an employer's
+  page is written as its maker writes it (Greenhouse, SmartRecruiters). An
+  empty list says why and offers the one step back: how to save a job when
+  none is saved, "Clear the filters", or the set-aside ones. Missing jobs for
+  the night are said on the first screen. The detail's actions are the
+  posting's link and three tiles that show their state by being pressed, and
+  focus stays on the one pressed, then goes back to the job when the dialog
+  closes. Filters show how many are on and a chevron that turns; on a phone
+  they wait closed behind the action bar so the list comes first. The tools
+  under the list are in three groups, deleting the data set apart. Smaller:
+  no "0 good" chip, titles balanced on their lines, thinner score bars in the
+  accent colour, the score's word on one line.
 
 ## [1.2.0] — 2026-11-15
 

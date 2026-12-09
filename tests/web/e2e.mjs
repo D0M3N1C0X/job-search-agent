@@ -117,6 +117,11 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const started = Date.now();
 await page.goto(`${ORIGIN}/app/?lang=en`);
 await axe(page, 'start, desktop');
+// A file with almost no text: refused with the page's own sentence for it, not the engine's message.
+await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from('Alex Rivera')});
+await page.waitForSelector('#alert:not([hidden])', {timeout: 90000});
+check(await page.$eval('#alert', (e) => e.textContent === window.JSA_I18N.en.cv_short),
+  `a CV with no text was refused with "${await page.$eval('#alert', (e) => e.textContent)}"`);
 await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(CV)});
 await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
 const reviewAt = Date.now() - started;
@@ -148,8 +153,18 @@ await page.keyboard.press('Enter');
 await page.waitForSelector('dialog#detail[open]');
 check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'd-title'), 'the dialog did not take focus');
 await axe(page, 'job dialog, desktop');
+// Save, pressed: shown as pressed, and focus stays on it while the dialog is drawn again. Pressed again: undone.
+for (const want of ['true', 'false']) {
+  await page.click('#d-body [data-tile="save"]');
+  await page.waitForSelector(`#d-body [data-tile="save"][aria-pressed="${want}"]`);
+  check(await page.evaluate(() => document.activeElement && document.activeElement.dataset.tile === 'save'),
+    `focus left Save after pressing it (${want})`);
+}
 await page.keyboard.press('Escape');
 await page.waitForSelector('dialog#detail:not([open])', {state: 'attached'});
+// The dialog's close event, which gives focus back, comes a moment after the dialog has closed.
+await page.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('open'), null, {timeout: 2000})
+  .catch(() => {});
 check(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('open')),
   'focus did not return to the job after closing the dialog');
 
@@ -161,6 +176,13 @@ check(await page.$eval('#dock-saved', (e) => e.getAttribute('aria-pressed')) ===
 check(await page.$eval('#f-saved', (e) => e.checked), 'Saved did not tick "saved only" in the filters');
 check(await page.$$eval('#jobs li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
   'with nothing saved, "saved only" still lists jobs');
+check(await page.$eval('#no-results-text', (e) => e.textContent === window.JSA_I18N.en.no_saved),
+  'with nothing saved, the empty list does not say how to save a job');
+check(await page.$eval('#filters-n', (e) => !e.hidden && e.textContent.startsWith('1')), 'the filters do not show one filter on');
+await page.click('#no-results-btn');
+check(await page.$$eval('#jobs li', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
+  '"Show all jobs" did not bring the list back');
+await page.click('#dock-saved');
 await page.click('#dock-saved');
 check(await page.$$eval('#jobs li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
 await page.$eval('#filters', (e) => { e.open = false; });
@@ -225,6 +247,12 @@ async function byTitle(options, where) {
   };
   await sideways('start');
   await axe(mobile, `start, ${where}`);
+  if (where === 'phone') {
+    await mobile.setInputFiles('#cv', {name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF')});
+    await mobile.waitForSelector('#alert:not([hidden])', {timeout: 90000});
+    check(await mobile.$eval('#alert', (e) => e.textContent === window.JSA_I18N.it.cv_pdf),
+      `a PDF with no text was refused with "${await mobile.$eval('#alert', (e) => e.textContent)}"`);
+  }
   await mobile.fill('#title-input', 'Recruiter');
   await mobile.click('#title-form button[type=submit]');
   await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
@@ -236,6 +264,12 @@ async function byTitle(options, where) {
   await mobile.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
   await sideways('results');
   await axe(mobile, `results, ${where}`);
+  // Italian dates and numbers: "dell'8 dic", never "del 8"; 2.400 grouped as 21.418 is. The test feed is of 8 December.
+  const feedLine = await mobile.$eval('#feed-line', (e) => e.textContent);
+  check(feedLine.includes('dell’8 dic 2026'), `the feed's date reads "${feedLine}"`);
+  check(!/\d{4}/.test(feedLine.replace('2026', '')), `a number of four digits or more is not grouped: "${feedLine}"`);
+  const chips = await mobile.$eval('#sum-chips', (e) => e.textContent);
+  check(chips.includes('all’8 dic') && !/\b0 /.test(chips), `the summary reads "${chips}"`);
   await mobile.locator('#jobs .open').first().click();
   await mobile.waitForSelector('dialog#detail[open]');
   await axe(mobile, `job dialog, ${where}`);

@@ -194,7 +194,7 @@ class Engine:
         try:
             text, how = read_bytes(bytes(data), filename)
         except UnreadableCV as exc:
-            return {"ok": False, "error": str(exc).split("\n")[0]}
+            return {"ok": False, "error": str(exc).split("\n")[0], "reason": exc.reason}
         draft = parse(text, how)
         self.cv = to_profile(draft, base_profile())
         self.cv["identity"] = {}

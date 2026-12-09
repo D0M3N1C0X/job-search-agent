@@ -176,18 +176,30 @@ MAX_CV_BYTES = 50 * 1024 * 1024
 
 
 class UnreadableCV(Exception):
-    """The file was opened but no usable text came out."""
+    """The file was opened but no usable text came out.
+
+    `reason` names the case in one word, so a page in another language can say it in its own words
+    instead of showing this English message: one of `REASONS`."""
+
+    def __init__(self, message: str, reason: str = "unreadable"):
+        super().__init__(message)
+        self.reason = reason
+
+
+# Every reason a CV can be refused for. The web app has a sentence for each, in every language.
+REASONS = ("missing", "too_large", "docx_broken", "pdf_unreadable", "unsupported", "too_short", "unreadable")
 
 
 def read_text(path: str | Path) -> tuple[str, str]:
     """Return (text, how it was read). Raises UnreadableCV when it is hopeless."""
     file = Path(path).expanduser()
     if not file.exists():
-        raise UnreadableCV(f"{file} does not exist.")
+        raise UnreadableCV(f"{file} does not exist.", "missing")
     if file.stat().st_size > MAX_CV_BYTES:
-        raise UnreadableCV(f"{file.name} is {file.stat().st_size // 2**20} MB — too large to be a CV.")
+        raise UnreadableCV(f"{file.name} is {file.stat().st_size // 2**20} MB — too large to be a CV.", "too_large")
     if file.suffix.lower() not in READABLE:
-        raise UnreadableCV(f"I cannot read {file.suffix.lower() or 'that file'}. Supported: .docx, .pdf, .txt")
+        raise UnreadableCV(f"I cannot read {file.suffix.lower() or 'that file'}. Supported: .docx, .pdf, .txt",
+                           "unsupported")
     return read_bytes(file.read_bytes(), file.name)
 
 
@@ -198,7 +210,7 @@ def read_bytes(data: bytes, name: str) -> tuple[str, str]:
     """`read_text` for a CV already in memory, as the web app holds it: `name` says what kind of file it is."""
     suffix = Path(name).suffix.lower()
     if len(data) > MAX_CV_BYTES:
-        raise UnreadableCV(f"{name} is {len(data) // 2**20} MB — too large to be a CV.")
+        raise UnreadableCV(f"{name} is {len(data) // 2**20} MB — too large to be a CV.", "too_large")
     if suffix == ".docx":
         try:
             text, how = docx_text(io.BytesIO(data)), "docx"
@@ -207,7 +219,8 @@ def read_bytes(data: bytes, name: str) -> tuple[str, str]:
             # Usually an old .doc renamed to .docx, or a file still syncing.
             raise UnreadableCV(
                 f"{name} is not a readable .docx ({type(exc).__name__}: {exc}).\n"
-                "  Open it in Word or Pages and save it again as .docx, or export it as PDF."
+                "  Open it in Word or Pages and save it again as .docx, or export it as PDF.",
+                "docx_broken",
             ) from exc
     elif suffix == ".pdf":
         text, how = pdf_bytes(data), "pdf"
@@ -217,16 +230,17 @@ def read_bytes(data: bytes, name: str) -> tuple[str, str]:
                 f"{name} did not yield readable text ({quality:.0%} usable characters).\n"
                 "  This happens with scanned PDFs and with some exporters that embed fonts\n"
                 "  without a character map. Export the same CV as .docx and import that, or\n"
-                "  paste the text into a .txt file and import that instead."
+                "  paste the text into a .txt file and import that instead.",
+                "pdf_unreadable",
             )
     elif suffix in READABLE:
         text, how = data.decode("utf-8", errors="replace"), "text"
     else:
         raise UnreadableCV(
-            f"I cannot read {suffix or 'that file'}. Supported: .docx, .pdf, .txt"
+            f"I cannot read {suffix or 'that file'}. Supported: .docx, .pdf, .txt", "unsupported"
         )
     if len(text.strip()) < 200:
-        raise UnreadableCV(f"{name} contains almost no text ({len(text.strip())} characters).")
+        raise UnreadableCV(f"{name} contains almost no text ({len(text.strip())} characters).", "too_short")
     return text, how
 
 

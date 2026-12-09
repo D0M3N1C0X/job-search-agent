@@ -145,6 +145,7 @@ class TestRefusals(unittest.TestCase):
         with self.assertRaises(UnreadableCV) as caught:
             read_text("/nowhere/cv.docx")
         self.assertIn("does not exist", str(caught.exception))
+        self.assertEqual(caught.exception.reason, "missing")
 
     def test_an_unsupported_format_names_what_is_supported(self):
         with TemporaryDirectory() as tmp:
@@ -153,13 +154,15 @@ class TestRefusals(unittest.TestCase):
             with self.assertRaises(UnreadableCV) as caught:
                 read_text(path)
         self.assertIn(".docx", str(caught.exception))
+        self.assertEqual(caught.exception.reason, "unsupported")
 
     def test_an_almost_empty_file_is_refused(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "cv.txt"
             path.write_text("Alex Rivera")
-            with self.assertRaises(UnreadableCV):
+            with self.assertRaises(UnreadableCV) as caught:
                 read_text(path)
+        self.assertEqual(caught.exception.reason, "too_short")
 
     def test_an_old_doc_renamed_to_docx_is_refused_without_a_traceback(self):
         with TemporaryDirectory() as tmp:
@@ -168,6 +171,7 @@ class TestRefusals(unittest.TestCase):
             with self.assertRaises(UnreadableCV) as caught:
                 read_text(path)
         self.assertIn("not a readable .docx", str(caught.exception))
+        self.assertEqual(caught.exception.reason, "docx_broken")
 
     def test_a_docx_that_inflates_to_gigabytes_is_refused_before_it_does(self):
         with TemporaryDirectory() as tmp:
@@ -403,8 +407,15 @@ class TestReadingFromMemory(unittest.TestCase):
         self.assertEqual((text.strip(), how), (ENGLISH.strip(), "text"))
 
     def test_an_unknown_kind_of_file_is_refused(self):
-        with self.assertRaises(UnreadableCV):
+        with self.assertRaises(UnreadableCV) as caught:
             read_bytes(b"MZ\x90\x00", "cv.exe")
+        self.assertEqual(caught.exception.reason, "unsupported")
+
+    def test_a_pdf_without_text_is_refused_as_such(self):
+        # The web app tells a scanned PDF apart from the other refusals, to say what to try instead.
+        with self.assertRaises(UnreadableCV) as caught:
+            read_bytes(b"%PDF-1.4\n%%EOF", "cv.pdf")
+        self.assertEqual(caught.exception.reason, "pdf_unreadable")
 
 
 if __name__ == "__main__":

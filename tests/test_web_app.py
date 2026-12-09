@@ -9,6 +9,7 @@ import re
 import unittest
 from pathlib import Path
 
+from jsa.cvimport import REASONS
 from jsa.score import SENIORITY_ORDER
 
 APP = Path(__file__).resolve().parent.parent / "docs" / "app"
@@ -69,6 +70,25 @@ class Words(unittest.TestCase):
         self.assertGreater(len(named), 100)
         self.assertEqual(sorted(named - set(self.words["it"])), [])
 
+    def test_every_refusal_of_a_cv_has_its_own_sentence(self):
+        # The engine says why it refused a CV in one word; the page turns it into a whole sentence in its own
+        # language, never the engine's English message.
+        refused = dict(re.findall(r"(\w+): '(cv_\w+)'", re.search(r"const CV_REFUSED = \{(.*?)\};", self.script, re.S).group(1)))
+        self.assertEqual(set(refused), set(REASONS))
+        for lang, table in self.words.items():
+            self.assertEqual([k for k in refused.values() if k not in table], [], lang)
+        self.assertIn("fail(T(CV_REFUSED[out.reason] || 'cv_failed'))", self.script)
+        self.assertNotIn("cv_failed', {msg", self.script)
+
+    def test_every_platform_has_its_name(self):
+        ats = (APP.parent.parent / "jsa" / "sources" / "ats.py").read_text(encoding="utf-8")
+        providers = set(re.findall(r'^@provider\("(\w+)"\)', ats, re.M))
+        named = dict(re.findall(r"(\w+): '([^']+)'", re.search(r"const PLATFORMS = \{(.*?)\};", self.script, re.S).group(1)))
+        self.assertGreater(len(providers), 5)
+        self.assertEqual(set(named), providers)
+        for key, name in named.items():
+            self.assertEqual(name.lower(), key)
+
     def test_language_names_for_the_switcher(self):
         self.assertEqual(self.words["it"]["lang_name"], "Italiano")
         self.assertEqual(self.words["en"]["lang_name"], "English")
@@ -117,7 +137,9 @@ TEXT = [("ink", "bg"), ("body", "bg"), ("muted", "bg"), ("ink", "card"), ("body"
         ("link", "bg"), ("link", "card"), ("on-coral", "coral")]
 APP_TEXT = [("pass", "pass-bg"), ("review", "review-bg"), ("reject", "reject-bg"), ("error", "error-bg"), ("ok", "ok-bg"),
             ("on-night", "night"), ("ink", "chosen"), ("body", "chosen"), ("body", "card-2"), ("muted", "card-2"),
-            ("link", "drop")]
+            ("link", "drop"), ("error", "card"), ("error", "bg")]
+# The app's own shapes at 3:1: the fill of a score bar on its track.
+APP_UI = [("link", "card-2")]
 SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("coral", "night"), ("night-text", "night"),
              ("night-text", "night3"), ("night-muted", "night2"), ("warn", "warn-bg")]
 UI = [("field", "card"), ("field", "bg"), ("link", "bg"), ("link", "card")]
@@ -143,6 +165,12 @@ class Colours(unittest.TestCase):
                     for fg, bg in pairs:
                         ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
                         self.assertGreaterEqual(ratio, least, f"{page}, {theme}: --{fg} on --{bg} is {ratio:.2f}:1")
+
+    def test_the_app_shapes(self):
+        for theme, tokens in themes(self.pages["app"][0]).items():
+            for fg, bg in APP_UI:
+                ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
+                self.assertGreaterEqual(ratio, 3.0, f"app, {theme}: --{fg} on --{bg} is {ratio:.2f}:1")
 
     def test_glass_holds_with_black_or_white_underneath(self):
         for page, (css, _) in self.pages.items():
