@@ -134,14 +134,18 @@ def contrast(fg: tuple[float, ...], bg: tuple[float, ...]) -> float:
 BLACK, WHITE = (0.0, 0.0, 0.0, 1.0), (255.0, 255.0, 255.0, 1.0)
 # Text at 4.5:1 or more on what it sits on; field borders and the focus ring at 3:1 (WCAG 1.4.3, 1.4.11).
 TEXT = [("ink", "bg"), ("body", "bg"), ("muted", "bg"), ("ink", "card"), ("body", "card"), ("muted", "card"),
-        ("link", "bg"), ("link", "card"), ("on-coral", "coral")]
+        ("link", "bg"), ("link", "card"), ("on-accent", "accent")]
 APP_TEXT = [("pass", "pass-bg"), ("review", "review-bg"), ("reject", "reject-bg"), ("error", "error-bg"), ("ok", "ok-bg"),
             ("on-night", "night"), ("ink", "chosen"), ("body", "chosen"), ("body", "card-2"), ("muted", "card-2"),
-            ("link", "drop"), ("error", "card"), ("error", "bg")]
+            ("link", "drop"), ("error", "card"), ("error", "bg"),
+            # The board: the summary and the action bar, graphite in both themes.
+            ("flap-ink", "board"), ("flap-ink", "flap"), ("night-text", "board"), ("night-text", "board-2"),
+            ("board", "flap-ink")]
 # The app's own shapes at 3:1: the fill of a score bar on its track.
 APP_UI = [("link", "card-2")]
-SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("coral", "night"), ("night-text", "night"),
-             ("night-text", "night3"), ("night-muted", "night2"), ("warn", "warn-bg")]
+SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("night-text", "night"), ("flap-ink", "night"),
+             ("flap-ink", "flap"), ("flap-dim", "flap"), ("night-text", "night3"), ("night-muted", "night2"),
+             ("warn", "warn-bg")]
 UI = [("field", "card"), ("field", "bg"), ("link", "bg"), ("link", "card")]
 
 
@@ -150,7 +154,7 @@ def site_css(path: Path) -> str:
 
 
 class Colours(unittest.TestCase):
-    """Light and dark, the colours keep their contrast: also on glass, whatever passes under it."""
+    """Light and dark, the colours keep their contrast, on solid surfaces only."""
 
     pages = {
         "app": ((APP / "app.css").read_text(encoding="utf-8"), TEXT + APP_TEXT),
@@ -172,35 +176,24 @@ class Colours(unittest.TestCase):
                 ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
                 self.assertGreaterEqual(ratio, 3.0, f"app, {theme}: --{fg} on --{bg} is {ratio:.2f}:1")
 
-    def test_glass_holds_with_black_or_white_underneath(self):
+    def test_every_surface_is_solid(self):
+        # Text over a blur depends on whatever scrolls under it: no surface here is see-through.
         for page, (css, _) in self.pages.items():
+            self.assertNotIn("backdrop-filter", css, page)
             for theme, tokens in themes(css).items():
-                for under in (BLACK, WHITE):
-                    surface = over(colour(tokens["glass"]), under)
-                    for fg in ("ink", "body"):
-                        ratio = contrast(colour(tokens[fg]), surface)
-                        self.assertGreaterEqual(ratio, 4.5, f"{page}, {theme}: --{fg} on --glass is {ratio:.2f}:1")
-
-    def test_muted_text_stays_readable_over_the_glows(self):
-        for page, (css, _) in self.pages.items():
-            for theme, tokens in themes(css).items():
-                for glow in ("glow-1", "glow-2"):
-                    ground = over(colour(tokens[glow]), colour(tokens["bg"]))
-                    for fg in ("muted", "link"):
-                        ratio = contrast(colour(tokens[fg]), ground)
-                        self.assertGreaterEqual(ratio, 4.5, f"{page}, {theme}: --{fg} over --{glow} is {ratio:.2f}:1")
+                for name in ("bg", "card", "card-2"):
+                    self.assertEqual(colour(tokens[name])[3], 1.0, f"{page}, {theme}: --{name} is see-through")
 
     def test_the_dark_theme_follows_the_system(self):
         for page, (css, _) in self.pages.items():
             self.assertTrue("color-scheme:light dark" in css.replace(": ", ":"), page)
             self.assertNotEqual(themes(css)["dark"]["bg"], themes(css)["light"]["bg"], page)
 
-    def test_glass_turns_solid_when_asked_or_unsupported(self):
+    def test_more_contrast_forced_colours_and_less_motion_are_honoured(self):
         for page, (css, _) in self.pages.items():
             flat = css.replace(" ", "")
-            for query in ("@supportsnot((backdrop-filter:blur(1px))or(-webkit-backdrop-filter:blur(1px)))",
-                          "@media(prefers-reduced-transparency:reduce)", "@media(prefers-contrast:more)",
-                          "@media(forced-colors:active)", "@media(prefers-reduced-motion:reduce)"):
+            for query in ("@media(prefers-contrast:more)", "@media(forced-colors:active)",
+                          "@media(prefers-reduced-motion:reduce)"):
                 self.assertTrue(query in flat, f"{page}: {query}")
 
     def test_the_contrast_check_itself(self):

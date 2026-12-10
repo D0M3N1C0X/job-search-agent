@@ -8,20 +8,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Offerte di lavoro attive delle aziende europee, scelte sul tuo CV nel browser: il CV non lascia il dispositivo.">
-<meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A0F1C" media="(prefers-color-scheme: dark)">
-<title>Offerte di lavoro in Europa per il tuo CV · job-search-agent</title>
-<link rel="preload" href="../fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#F4F5F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<title>Offerte di lavoro in Europa per il tuo CV · Abroadway</title>
+<link rel="icon" href="../brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="preload" href="../fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <a class="skip" href="#main" data-i18n="skip">Vai al contenuto</a>
-<header class="top wrap">
-  <a class="brand" href="../"><i aria-hidden="true"></i>job-search-agent<span class="sub" data-i18n="brand_sub">Ricerca di lavoro in Europa</span></a>
+<header class="top"><div class="wrap top-in">
+  <a class="brand" href="../"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg><b>Abroadway</b><span class="sub" data-i18n="brand_sub">Ricerca di lavoro in Europa</span></a>
   <label class="lang-pick"><span class="visually-hidden">Lingua · Language</span>
     <select id="lang"></select>
   </label>
-</header>
+</div></header>
 
 <main id="main" class="wrap" tabindex="-1">
   <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -35,7 +37,7 @@
     <div id="drop" class="drop">
       <p class="drop-title" data-i18n="drop_title">Trascina qui il tuo CV</p>
       <p class="drop-or" data-i18n="drop_or">oppure</p>
-      <label class="btn btn-coral" for="cv"><span data-i18n="drop_pick">Scegli il file</span></label>
+      <label class="btn btn-accent" for="cv"><span data-i18n="drop_pick">Scegli il file</span></label>
       <input id="cv" class="file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-describedby="drop-types private">
       <p id="drop-types" class="small" data-i18n="drop_types"></p>
     </div>
@@ -119,7 +121,7 @@
       <p id="remember-help" class="small" data-i18n="remember_help"></p>
 
       <div class="actions">
-        <button class="btn btn-coral" type="submit" data-i18n="show_jobs">Mostra le offerte</button>
+        <button class="btn btn-accent" type="submit" data-i18n="show_jobs">Mostra le offerte</button>
         <button id="review-back" class="btn btn-light" type="button" data-i18n="back">Indietro</button>
       </div>
     </form>
