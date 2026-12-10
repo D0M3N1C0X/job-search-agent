@@ -5,6 +5,7 @@ need no browser and catch what is easy to break by hand: a key missing in one la
 asks for that no language has, an inline script the page's policy would block.
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -147,6 +148,10 @@ SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("night-text", "n
              ("flap-ink", "flap"), ("flap-dim", "flap"), ("night-text", "night3"), ("night-muted", "night2"),
              ("warn", "warn-bg")]
 UI = [("field", "card"), ("field", "bg"), ("link", "bg"), ("link", "card")]
+# What sits on each glass: the top bar's text, and the board's on the action bar or on a photo.
+GLASS = {"app": [("glass", ("ink", "body")), ("glass-board", ("flap-ink",))],
+         "home": [("glass", ("ink", "body"))],
+         "guide": [("glass", ("ink", "body")), ("glass-board", ("flap-ink", "night-ink"))]}
 
 
 def site_css(path: Path) -> str:
@@ -154,7 +159,7 @@ def site_css(path: Path) -> str:
 
 
 class Colours(unittest.TestCase):
-    """Light and dark, the colours keep their contrast, on solid surfaces only."""
+    """Light and dark, the colours keep their contrast: also on glass, whatever passes under it."""
 
     pages = {
         "app": ((APP / "app.css").read_text(encoding="utf-8"), TEXT + APP_TEXT),
@@ -176,24 +181,35 @@ class Colours(unittest.TestCase):
                 ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
                 self.assertGreaterEqual(ratio, 3.0, f"app, {theme}: --{fg} on --{bg} is {ratio:.2f}:1")
 
-    def test_every_surface_is_solid(self):
-        # Text over a blur depends on whatever scrolls under it: no surface here is see-through.
+    def test_what_is_read_sits_on_solid_surfaces(self):
         for page, (css, _) in self.pages.items():
-            self.assertNotIn("backdrop-filter", css, page)
             for theme, tokens in themes(css).items():
-                for name in ("bg", "card", "card-2"):
-                    self.assertEqual(colour(tokens[name])[3], 1.0, f"{page}, {theme}: --{name} is see-through")
+                for name in ("bg", "card", "card-2", "night"):
+                    if name in tokens:
+                        self.assertEqual(colour(tokens[name])[3], 1.0, f"{page}, {theme}: --{name} is see-through")
+
+    def test_glass_holds_with_black_or_white_underneath(self):
+        # The glass floats over whatever scrolls by: its text has to read over the darkest and the lightest.
+        for page, (css, _) in self.pages.items():
+            for theme, tokens in themes(css).items():
+                for glass, inks in GLASS[page]:
+                    for under in (BLACK, WHITE):
+                        surface = over(colour(tokens[glass]), under)
+                        for fg in inks:
+                            ratio = contrast(colour(tokens[fg]), surface)
+                            self.assertGreaterEqual(ratio, 4.5, f"{page}, {theme}: --{fg} on --{glass} is {ratio:.2f}:1")
 
     def test_the_dark_theme_follows_the_system(self):
         for page, (css, _) in self.pages.items():
             self.assertTrue("color-scheme:light dark" in css.replace(": ", ":"), page)
             self.assertNotEqual(themes(css)["dark"]["bg"], themes(css)["light"]["bg"], page)
 
-    def test_more_contrast_forced_colours_and_less_motion_are_honoured(self):
+    def test_glass_turns_solid_when_asked_or_unsupported(self):
         for page, (css, _) in self.pages.items():
             flat = css.replace(" ", "")
-            for query in ("@media(prefers-contrast:more)", "@media(forced-colors:active)",
-                          "@media(prefers-reduced-motion:reduce)"):
+            for query in ("@supportsnot((backdrop-filter:blur(1px))or(-webkit-backdrop-filter:blur(1px)))",
+                          "@media(prefers-reduced-transparency:reduce)", "@media(prefers-contrast:more)",
+                          "@media(forced-colors:active)", "@media(prefers-reduced-motion:reduce)"):
                 self.assertTrue(query in flat, f"{page}: {query}")
 
     def test_the_contrast_check_itself(self):
@@ -202,6 +218,25 @@ class Colours(unittest.TestCase):
         self.assertEqual(over(colour("rgba(255,255,255,0.5)"), BLACK)[:3], (127.5, 127.5, 127.5))
         self.assertEqual(themes(":root{--a:#000000;--b:#111111}\n@media (prefers-color-scheme:dark){:root{--a:#FFFFFF}}"),
                          {"light": {"a": "#000000", "b": "#111111"}, "dark": {"a": "#FFFFFF", "b": "#111111"}})
+
+
+class CountryPanel(unittest.TestCase):
+    """The home page's country panel: every tile opens figures of its own, and every link in them lands."""
+
+    def test_every_tile_has_its_figures_and_its_guide(self):
+        for name in ("index.html", "index.en.html"):
+            page = (APP.parent / name).read_text(encoding="utf-8")
+            data = json.loads(re.search(r"const DATA = (\{.*?\}), L = ", page, re.S).group(1).replace("<\\/", "</"))
+            tiles = re.findall(r'class="tile[^"]*" data-code="([A-Z]{2})" aria-expanded="false" aria-controls="cpanel"', page)
+            self.assertEqual(len(tiles), 21, name)
+            self.assertEqual(page.count('id="cpanel"'), 1, name)
+            for code in tiles:
+                d = data[code]["d"]
+                for key in ("title", "src", "net", "net_it", "gross", "gross_it", "share", "share_it", "prices",
+                            "housing", "unemp", "unemp_it", "jobs"):
+                    self.assertTrue(d[key].strip(), f"{name} {code}: {key}")
+                self.assertTrue(0 < d["share_it_w"] < 100 and 0 < d["share_w"] < 100, f"{name} {code}")
+                self.assertTrue((APP.parent / d["guide"]).is_file(), f"{name} {code}: {d['guide']}")
 
 
 class Markup(unittest.TestCase):

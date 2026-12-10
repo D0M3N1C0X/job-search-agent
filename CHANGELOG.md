@@ -155,11 +155,21 @@ you set up by hand (profile, tracks, database) needs attention.
   the average net salary buys compared with Italy (Eurostat 2023), and any
   country can be picked below it; the 21 country guides and the app follow
   the same design. One typeface, Archivo, served from the site under the SIL
-  Open Font License, condensed for titles and figures. Every surface is solid
-  (the glass is gone), with signal red for the one button to press, in light
-  and dark. The app's summary shows the count on split flaps and its action
-  bar is a strip of the board. The engine, this repository and the `jsa`
+  Open Font License, condensed for titles and figures, with signal red for
+  the one button to press, in light and dark. Liquid Glass stays on what
+  floats over the page (the top bars, the app's action bar, the figures laid
+  on a city photo) and turns solid where the browser cannot blur or the
+  person asks for less transparency or more contrast; what is read sits on
+  solid surfaces. The app's summary shows the count on split flaps and its
+  action bar is a strip of the board, in glass. The engine, this repository and the `jsa`
   command keep their names; saved choices in the browser are kept.
+- **A country panel on the home page.** Tapping a country tile opens,
+  right under that row, its figures next to Italy's: net and gross pay,
+  the share of gross kept, consumer prices, housing and bills, unemployment
+  (Eurostat, each with its year), how many employers in the catalogue hire
+  there with how many open jobs and who has the most, and links to the
+  country's moving guide and to the app. The board and the menu above move
+  with it; Escape or the close button folds it and gives focus back.
 - New logo and icons in `docs/brand/`, and a new card for shared links,
   `docs/img/social-preview.png`, drawn from `docs/social-preview.html`.
 - The board's rows are named by their words rather than an `aria-label`, so
