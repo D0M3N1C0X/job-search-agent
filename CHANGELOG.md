@@ -148,6 +148,25 @@ you set up by hand (profile, tracks, database) needs attention.
   nothing else, so `jsa top --json | jq` works; messages such as "nothing
   above the threshold" go to stderr in that mode.
 
+### Changed — the site and the app
+
+- **The public site and the web app are now Abroadway**, with their own look:
+  a departures board. On the home page the board lists eight cities with what
+  the average net salary buys compared with Italy (Eurostat 2023), and any
+  country can be picked below it; the 21 country guides and the app follow
+  the same design. One typeface, Archivo, served from the site under the SIL
+  Open Font License, condensed for titles and figures. Every surface is solid
+  (the glass is gone), with signal red for the one button to press, in light
+  and dark. The app's summary shows the count on split flaps and its action
+  bar is a strip of the board. The engine, this repository and the `jsa`
+  command keep their names; saved choices in the browser are kept.
+- New logo and icons in `docs/brand/`, and a new card for shared links,
+  `docs/img/social-preview.png`, drawn from `docs/social-preview.html`.
+- The board's rows are named by their words rather than an `aria-label`, so
+  what a screen reader or voice control hears matches what the flaps show.
+- Italian copy on the site uses typographic apostrophes (dell’azienda), also
+  in the guides' steps and sources, applied when the pages are built.
+
 ### Changed — your database
 
 - **Schema changes now arrive as migrations.** The database records its

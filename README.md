@@ -9,6 +9,9 @@
 [![Open the dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](#the-dashboard)
 [![CI](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml)
 
+**Abroadway** is the public name of this project: the site and the app in the browser carry
+it, while the engine, this repository and the `jsa` command keep theirs.
+
 **[Find jobs for your CV, in your browser →](https://d0m3n1c0x.github.io/job-search-agent/app/)** —
 drop a CV and see live postings from European employers, scored and explained, in about ten
 seconds. No account, nothing to install, and the CV never leaves the page.

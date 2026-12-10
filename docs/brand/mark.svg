@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <title>Abroadway</title>
+  <!-- One flap of a station departures board, caught mid-turn on the A: top half lighter, a seam across the middle,
+       a red pin on each side. Drawn on a 40-unit grid; it stays readable down to 16 px. -->
+  <path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/>
+  <path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/>
+  <path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/>
+  <path d="M2 20h36" stroke="#111418" stroke-width="1.4"/>
+  <rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/>
+  <rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/>
+</svg>

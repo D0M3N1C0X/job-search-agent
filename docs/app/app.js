@@ -221,7 +221,7 @@ function applyLang() {
   document.documentElement.lang = S.lang;
   regionNames = null;
   languageNames = null;
-  document.title = `${T('title')} · job-search-agent`;
+  document.title = `${T('title')} · Abroadway`;
   document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = T(node.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((node) => { node.placeholder = T(node.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-aria]').forEach((node) => { node.setAttribute('aria-label', T(node.dataset.i18nAria)); });
@@ -557,7 +557,8 @@ function renderResults(partial = false) {
   const review = S.rows.filter((r) => r.verdict === 'review').length;
   // The summary: how many are worth a look, out of how many read, and how fresh the feed is.
   $('#summary').hidden = !S.rows.length && S.scoring;
-  $('#results-count').replaceChildren(el('span', {class: 'sum-n', text: num(good + review)}), ' ',
+  // The count on the board's flaps, one character to a flap; read aloud, it is still one number.
+  $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...[...num(good + review)].map((ch) => el('i', {text: ch}))), ' ',
     el('span', {text: T('sum_of', {total: num(S.rows.length)})}));
   $('#sum-chips').replaceChildren(...[
     good ? el('li', {class: 'good', text: T('sum_good', {n: num(good)})}) : null,
@@ -671,7 +672,7 @@ function detailView(id, d) {
     ` · ${[p.location || (p.country ? country(p.country) : ''), p.remote === 'remote' ? T('remote') : p.remote === 'hybrid' ? T('hybrid') : ''].filter(Boolean).join(' · ')}`));
   const actions = el('div', {class: 'd-actions'});
   if (url) {
-    actions.append(el('a', {class: 'btn btn-coral d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
+    actions.append(el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
       icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})));
   }
   const tile = (name, label, pressed, onclick) => el('button', {type: 'button', class: 'tile', 'data-tile': name,

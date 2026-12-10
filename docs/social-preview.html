@@ -1,61 +1,64 @@
 <!doctype html>
-<!-- Source for docs/img/social-preview.png (the card GitHub shows when the
-     repository link is shared). Render it with:
-       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-         --headless=new --window-size=1280,640 --hide-scrollbars \
-         --screenshot=docs/img/social-preview.png docs/social-preview.html
-     GitHub crops to 1280x640, so nothing important goes near the edges. -->
+<!-- Source for docs/img/social-preview.png (the card shown when a link to the site or the repository is
+     shared). Render it at 1280x640 with any headless Chromium, for example Playwright:
+       page.setViewportSize({width: 1280, height: 640}); page.goto('file://…/docs/social-preview.html');
+       page.screenshot({path: 'docs/img/social-preview.png'})
+     GitHub crops to 1280x640, so nothing important goes near the edges. The figures on the board are
+     Eurostat 2023, as on the site's home page. -->
 <html lang="en"><head><meta charset="utf-8"><style>
-  @font-face { font-family: system; src: local("SF Pro Display"), local("Helvetica Neue"); }
+  @font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%;
+               src: url(fonts/archivo-latin.woff2) format("woff2"); }
   * { box-sizing: border-box; margin: 0; }
-  body {
-    width: 1280px; height: 640px; overflow: hidden;
-    background: #0f1115;
-    background-image:
-      radial-gradient(900px 420px at 84% -8%, rgba(31,111,235,.30), transparent 62%),
-      radial-gradient(620px 380px at 4% 108%, rgba(26,127,75,.20), transparent 60%);
-    color: #e8eaee; display: flex; flex-direction: column; justify-content: space-between;
-    padding: 58px 68px;
-    font: 400 20px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  .top { display: flex; align-items: center; gap: 16px; }
-  .mark { width: 52px; height: 52px; border-radius: 13px; background: #1f6feb;
-          display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 11px; }
-  .mark i { display: block; height: 6px; border-radius: 3px; background: #fff; }
-  .mark i:nth-child(1) { width: 30px } .mark i:nth-child(2) { width: 21px } .mark i:nth-child(3) { width: 12px }
-  .name { font-size: 25px; font-weight: 600; letter-spacing: -.01em; }
-  h1 { font-size: 53px; line-height: 1.1; letter-spacing: -.03em; font-weight: 700; max-width: 1140px; }
-  h1 em { font-style: normal; color: #7ab0ff; }
-  p.sub { font-size: 22px; line-height: 1.5; color: #a2a9b6; max-width: 880px; margin-top: 20px; }
-  .facts { display: flex; gap: 9px; flex-wrap: nowrap; }
-  .fact { border: 1px solid #2b3240; background: rgba(28,32,41,.72); border-radius: 999px;
-          padding: 9px 16px; font-size: 16.5px; color: #cbd2dd; white-space: nowrap; }
-  .fact b { color: #fff; font-weight: 600; }
-  .foot { display: flex; justify-content: space-between; align-items: flex-end; }
-  .url { font: 500 17px ui-monospace, SFMono-Regular, Menlo, monospace; color: #767d8b;
-         white-space: nowrap; padding-bottom: 2px; }
+  body { width: 1280px; height: 640px; overflow: hidden; background: #FFFFFF; color: #121519;
+         font: 400 22px/1.45 Archivo, sans-serif; -webkit-font-smoothing: antialiased;
+         display: grid; grid-template-columns: 1fr 500px; gap: 44px; padding: 56px 60px; }
+  .left { display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 750; font-stretch: 78%; font-size: 36px; }
+  .brand svg { width: 52px; height: 52px; }
+  h1 { font-size: 76px; line-height: .95; font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; }
+  p.sub { margin-top: 22px; font-size: 23px; color: #3E464F; max-width: 500px; text-wrap: pretty; }
+  .url { font-size: 18px; font-weight: 600; color: #5E6670; white-space: nowrap; }
+  .url b { color: #D7261E; }
+  .board { align-self: center; background: #1C2026; border-radius: 22px; padding: 28px 26px 24px; color: #F4F4F1; }
+  .sign { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 16px;
+          border-bottom: 1px solid #3A414B; }
+  .sign h2 { font-size: 34px; font-weight: 800; font-stretch: 75%; }
+  .sign span { font-size: 15px; color: #9DA6B0; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  .lamp { width: 10px; height: 10px; border-radius: 50%; background: #3A414B; flex: none; }
+  .row.on .lamp { background: #D7261E; box-shadow: 0 0 0 4px rgba(215,38,30,.3); }
+  .fl { display: flex; gap: 3px; }
+  .fl.num { margin-left: auto; }
+  .fl i { width: 27px; height: 44px; display: grid; place-items: center; font-style: normal; font-weight: 650;
+          font-stretch: 72%; font-size: 30px; border-radius: 4px;
+          background: linear-gradient(#2B3038 0 calc(50% - .5px), #111418 calc(50% - .5px) calc(50% + .5px), #252A31 calc(50% + .5px)); }
+  .fl i.sp { background: linear-gradient(#252A31 0 calc(50% - .5px), #111418 calc(50% - .5px) calc(50% + .5px), #22262D calc(50% + .5px)); }
+  .row.on .fl i { color: #121519;
+          background: linear-gradient(#F4F4F1 0 calc(50% - .5px), #C4C9CF calc(50% - .5px) calc(50% + .5px), #E9E9E5 calc(50% + .5px)); }
+  .row.on .fl i.sp { background: linear-gradient(#A9AFB6 0 calc(50% - .5px), #7D848C calc(50% - .5px) calc(50% + .5px), #9EA4AB calc(50% + .5px)); }
+  .neg i { color: #A3ACB6; }
+  .note { margin-top: 18px; font-size: 15px; color: #C3C9D0; }
 </style></head><body>
 
-  <div class="top">
-    <div class="mark"><i></i><i></i><i></i></div>
-    <div class="name">job-search-agent</div>
-  </div>
-
-  <div>
-    <h1>Job boards block scrapers.<br><em>So read the APIs companies publish themselves.</em></h1>
-    <p class="sub">Seven ATS boards, no key and no login. Fit scoring you can read and test.
-      Tailored CVs as .docx. And a number for which positioning actually gets replies.</p>
-  </div>
-
-  <div class="foot">
-    <div class="facts">
-      <div class="fact"><b>Zero</b> dependencies</div>
-      <div class="fact"><b>Deterministic</b> scoring</div>
-      <div class="fact"><b>98</b> offline tests</div>
-      <div class="fact">Python <b>3.10–3.13</b></div>
+  <div class="left">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg>
+      Abroadway
     </div>
-    <div class="url">github.com/D0M3N1C0X/job-search-agent</div>
+    <div>
+      <h1>Numbers first.<br>Then the suitcase.</h1>
+      <p class="sub">Live jobs from European employers, ranked on your CV in your browser. And what each salary is really worth.</p>
+    </div>
+    <div class="url">Free and open source · <b>github.com/D0M3N1C0X/job-search-agent</b></div>
+  </div>
+
+  <div class="board">
+    <div class="sign"><h2>Departures from Italy</h2><span>Eurostat 2023</span></div>
+    <div class="row"><span class="lamp"></span><span class="fl"><i>Z</i><i>U</i><i>R</i><i>I</i><i>C</i><i>H</i><i class="sp"></i><i class="sp"></i><i class="sp"></i></span><span class="fl num"><i>+</i><i>7</i><i>8</i><i>%</i></span></div>
+    <div class="row"><span class="lamp"></span><span class="fl"><i>A</i><i>M</i><i>S</i><i>T</i><i>E</i><i>R</i><i>D</i><i>A</i><i>M</i></span><span class="fl num"><i>+</i><i>4</i><i>9</i><i>%</i></span></div>
+    <div class="row on"><span class="lamp"></span><span class="fl"><i>B</i><i>E</i><i>R</i><i>L</i><i>I</i><i>N</i><i class="sp"></i><i class="sp"></i><i class="sp"></i></span><span class="fl num"><i>+</i><i>3</i><i>9</i><i>%</i></span></div>
+    <div class="row"><span class="lamp"></span><span class="fl"><i>L</i><i>I</i><i>S</i><i>B</i><i>O</i><i>N</i><i class="sp"></i><i class="sp"></i><i class="sp"></i></span><span class="fl num neg"><i>−</i><i>2</i><i>8</i><i>%</i></span></div>
+    <p class="note">What the average net salary buys, compared with Italy.</p>
   </div>
 
 </body></html>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- The app icon: the mark on a full square of board graphite, for systems that round the corners themselves. -->
+  <rect width="120" height="120" fill="#1C2026"/>
+  <g transform="translate(14 14) scale(2.3)">
+    <path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/>
+    <path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#22272E"/>
+    <path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/>
+    <path d="M2 20h36" stroke="#111418" stroke-width="1.4"/>
+    <rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/>
+    <rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/>
+  </g>
+</svg>
