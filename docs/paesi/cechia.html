@@ -14,7 +14,9 @@
 <style>
 /* Abroadway, the departures-board look. Archivo, served from this site (SIL Open Font License,
    fonts/OFL-Archivo.txt): one family, condensed on the board and in titles, normal width for reading.
-   A white hall, a graphite board, signal red for the one thing to press. No glass: every surface is solid. */
+   A white hall, a graphite board, signal red for the one thing to press. Liquid Glass only on what floats over
+   the page (the top bar, the figures laid on a photo); what is read sits on solid surfaces. The glass turns solid
+   where the browser cannot blur, or where the person asks for less transparency or more contrast. */
 @font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;
  src:url(../fonts/archivo-latin.woff2) format("woff2");
  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -26,10 +28,13 @@
  --field:#7A838D;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
  --night:#1C2026;--night2:#262B32;--night3:#3A414B;--night-text:#D9DDE2;--night-ink:#C3C9D0;--night-muted:#9DA6B0;
  --board-edge:#1C2026;--flap:#2B3038;--flap-lo:#252A31;--seam:#111418;--flap-ink:#F4F4F1;--flap-dim:#A3ACB6;
- --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06)}
+ --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06);
+ --glass:rgba(255,255,255,0.74);--glass-edge:rgba(18,21,25,0.08);--glass-hi:rgba(255,255,255,0.9);
+ --glass-board:rgba(28,32,38,0.8);--glass-board-edge:rgba(255,255,255,0.16)}
 @media (prefers-color-scheme:dark){:root{
  --bg:#101317;--card:#191D23;--card-2:#22272F;--hall:#171B20;--ink:#F1F3F5;--body:#B9C0C8;--muted:#98A1AB;--line:#2A2F37;
  --field:#6B7480;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
+ --glass:rgba(16,19,23,0.8);--glass-edge:rgba(255,255,255,0.1);--glass-hi:rgba(255,255,255,0.06);
  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:88px}
@@ -43,7 +48,8 @@ h1,h2,h3{font-stretch:75%;font-weight:800;letter-spacing:-.01em;text-wrap:balanc
 h2{margin:0;font-size:clamp(34px,4.4vw,56px);line-height:1}
 
 /* The top bar: solid, a hairline under it. */
-header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-bottom:1px solid var(--glass-edge);
+ box-shadow:inset 0 -1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:750;font-stretch:78%;font-size:25px;letter-spacing:-.01em;white-space:nowrap}
 .brand svg{width:34px;height:34px;flex:none}
@@ -121,9 +127,34 @@ section.countries{padding-top:88px;padding-bottom:88px}
 .tile span{font-size:16px;color:var(--body)}
 .tile b{font-size:clamp(38px,4vw,52px);font-weight:800;font-stretch:72%;line-height:1.05;font-variant-numeric:tabular-nums}
 .tile.neg b{color:var(--muted)}
-.tile[aria-pressed=true]{background:var(--night);border-color:var(--night)}
-.tile[aria-pressed=true] span{color:var(--night-ink)}
-.tile[aria-pressed=true] b{color:var(--flap-ink)}
+.tile[aria-expanded=true]{background:var(--night);border-color:var(--night)}
+.tile[aria-expanded=true] span{color:var(--night-ink)}
+.tile[aria-expanded=true] b{color:var(--flap-ink)}
+/* The country panel: a piece of the board that opens under the touched tile's row. */
+.cpanel{grid-column:1/-1;background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);border-radius:16px;
+ padding:clamp(18px,3vw,30px);display:grid;gap:22px;scroll-margin:96px 0 24px}
+.cp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.cp-head h3{margin:0;font-size:clamp(28px,3.2vw,40px);line-height:1;color:var(--flap-ink)}
+.cp-src{margin:8px 0 0;font-size:14px;color:var(--night-muted)}
+.cp-close{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--night3);background:var(--night2);color:var(--flap-ink);
+ font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.cp-close:hover{border-color:var(--night-ink)}
+.cpanel :focus-visible{outline-color:var(--flap-ink)}
+.cp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
+@media (max-width:720px){.cp-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}.cp-head h3{font-size:26px}}
+.stat{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--night3);padding-top:12px}
+.stat span{font-size:15px;color:var(--night-ink)}
+.stat b{font-size:clamp(30px,3vw,38px);font-weight:800;font-stretch:72%;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--flap-ink)}
+.stat small{font-size:14px;color:var(--night-muted)}
+.meter{display:block;width:100%;height:12px;margin:4px 0 2px}
+.meter .trk{fill:var(--night3)}.meter .fill{fill:var(--flap-ink)}.meter .tick{fill:var(--night-muted)}
+.cp-jobs h4{margin:0 0 6px;font-size:20px;font-stretch:78%;font-weight:800}
+.cp-jobs p{margin:0;color:var(--night-text);font-size:16px}
+.cp-top{margin-top:6px!important;color:var(--night-ink)!important;font-size:15px!important}
+.cp-top span:first-child{color:var(--night-muted)}
+.cp-ctas{display:flex;gap:10px;flex-wrap:wrap}
+.btn-ghost{background:transparent;color:var(--flap-ink);border:1.5px solid var(--flap-ink)}
+.btn-ghost:hover{background:var(--night2)}
 
 /* Six cities. */
 .cities{padding-bottom:88px}
@@ -196,8 +227,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
  .ctas .btn{flex:1 1 100%}
  .huge i{font-size:84px}}
 @media (max-width:420px){.brand{font-size:22px}.brand svg{width:30px;height:30px}.lang{padding:0 6px}.bar .btn-s{padding:0 12px}}
-@media (prefers-contrast:more){:root{--line:var(--field)}.tile,.guides-row a{border-color:var(--field)}}
-@media (forced-colors:active){.board,.tile,.chip,.city .label span{border:1px solid CanvasText}
+/* Where the glass cannot blur, or should not: solid surfaces, nothing lost. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header.top{background:var(--bg)}}
+@media (prefers-reduced-transparency:reduce){header.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){:root{--line:var(--field)}.tile,.guides-row a{border-color:var(--field)}
+ header.top{background:var(--bg);border-color:var(--field);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (forced-colors:active){.board,.tile,.chip,.city .label span,.cpanel,.stat{border:1px solid CanvasText}.meter .fill{fill:CanvasText}.meter .tick{fill:Highlight}.tile[aria-expanded=true]{outline:2px solid Highlight}
  .fl i{background:Canvas;border:1px solid CanvasText;color:CanvasText}.row[aria-pressed=true]{outline:2px solid Highlight}
  .lamp{border:1px solid CanvasText}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -212,7 +247,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 .g-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .g-figs{background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);border-radius:14px;padding:18px 20px;
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.g-photo .g-figs{position:absolute;left:16px;right:16px;bottom:16px}
+.g-photo .g-figs{position:absolute;left:16px;right:16px;bottom:16px;background:var(--glass-board);border-color:var(--glass-board-edge);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.25);
+ -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
 .g-figs div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .g-figs span{font-size:13px;color:var(--night-ink)}
 .g-figs .g-cap{grid-column:1/-1;margin:2px 0 0;font-size:12px;color:var(--night-muted)}
@@ -232,7 +269,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
  border-radius:6px;font-weight:800;font-stretch:75%;display:grid;place-items:center;font-size:19px;color:var(--flap-ink);
  background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
 .steps p{margin:0;font-size:17px;line-height:1.6}
-.steps a{display:inline-block;margin-top:8px;font-size:14px;color:var(--muted)}
+.steps a{display:inline-flex;align-items:center;min-height:24px;margin-top:6px;font-size:14px;color:var(--muted)}
 .before{background:var(--night);color:#fff;border-radius:18px;padding:clamp(24px,4vw,40px);margin-top:8px}
 .before h2{color:#fff;font-size:clamp(28px,3.2vw,40px)}
 .before .steps li{background:var(--night2);border-color:var(--night3)}
@@ -252,6 +289,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 footer.g-foot{margin-top:72px}
 @media (max-width:640px){.steps li{padding:16px 16px 14px 60px}.steps li::before{left:14px;top:16px;width:30px;height:30px;font-size:17px}
  .steps p{font-size:16px}.before{padding:20px 14px}.g-photo .g-figs{left:10px;right:10px;bottom:10px;padding:14px}}
+.g-photo .g-cap{color:var(--night-ink)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g-photo .g-figs{background:var(--night)}}
+@media (prefers-reduced-transparency:reduce){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style></head><body>
 <header class="top"><div class="wrap bar">
   <a class="brand" href="../index.html"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg><span>Abroadway</span></a>

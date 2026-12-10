@@ -1,8 +1,10 @@
 /* The web app in Abroadway's departures-board look, built for a phone first, light or dark as the system asks.
    Archivo from this site (SIL Open Font License, ../fonts/OFL-Archivo.txt): condensed for titles and numbers, normal
-   width for reading. Every surface is solid: the summary and the action bar are the graphite board, the postings sit
-   on white cards, and signal red marks the one thing to press. Every colour pair is checked for WCAG 2.2 AA by
-   tests/test_web_app.py (Colours): text at 4.5:1 or more, field borders and the focus ring at 3:1. */
+   width for reading. The summary is the graphite board, the postings sit on solid white cards, and signal red marks
+   the one thing to press. Liquid Glass only on what floats over the page: the top bar and the action bar, which turn
+   solid where the browser cannot blur, or where the person asks for less transparency or more contrast. Every colour
+   pair is checked for WCAG 2.2 AA by tests/test_web_app.py (Colours): text at 4.5:1 or more, field borders and the
+   focus ring at 3:1, and the glass holds even with black or white right under it. */
 @font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;
  src:url(../fonts/archivo-latin.woff2) format("woff2");
  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -17,13 +19,17 @@
  --night-ink:#C3C9D0;--night-text:#D9DDE2;
  --pass-bg:#DCF5E7;--pass:#0B5A2E;--review-bg:#FFF1D6;--review:#7A4A00;--reject-bg:#ECEEF0;--reject:#4A525C;
  --error:#A61B1B;--error-bg:#FDECEC;--error-line:#F1B5B5;--ok:#0B4A28;--ok-bg:#E9F6EF;--drop:#FFF3F2;
- --shadow:0 1px 2px rgba(18,21,25,.05);--float:0 10px 30px rgba(18,21,25,.18);--scrim:rgba(18,21,25,.55)}
+ --shadow:0 1px 2px rgba(18,21,25,.05);--float:0 10px 30px rgba(18,21,25,.18);--scrim:rgba(18,21,25,.55);
+ --glass:rgba(244,245,246,0.74);--glass-edge:rgba(18,21,25,0.08);--glass-hi:rgba(255,255,255,0.9);
+ --glass-board:rgba(28,32,38,0.8);--glass-board-edge:rgba(255,255,255,0.16);--glass-board-hi:rgba(255,255,255,0.14)}
 @media (prefers-color-scheme:dark){:root{
  --bg:#101317;--card:#191D23;--card-2:#22272F;--chosen:#2C323B;--ink:#F1F3F5;--body:#B9C0C8;--muted:#98A1AB;
  --line:#2A2F37;--field:#6B7480;--link:#FF7A70;--night:#F1F3F5;--on-night:#121519;--board-edge:#363C45;
  --pass-bg:#0F3D27;--pass:#6EE7A8;--review-bg:#3D2A06;--review:#FBBF24;--reject-bg:#252A31;--reject:#B9C0C8;
  --error:#FF9C9C;--error-bg:#2A1215;--error-line:#5C2A2E;--ok:#8EE6B5;--ok-bg:#0F2E20;--drop:#2A1A1C;
- --shadow:0 1px 2px rgba(0,0,0,.35);--float:0 12px 34px rgba(0,0,0,.5);--scrim:rgba(0,0,0,.65)}}
+ --shadow:0 1px 2px rgba(0,0,0,.35);--float:0 12px 34px rgba(0,0,0,.5);--scrim:rgba(0,0,0,.65);
+ --glass:rgba(16,19,23,0.8);--glass-edge:rgba(255,255,255,0.1);--glass-hi:rgba(255,255,255,0.06);
+ --glass-board:rgba(38,43,50,0.8);--glass-board-edge:rgba(255,255,255,0.14)}}
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:80px;scroll-padding-bottom:120px}
@@ -40,8 +46,9 @@ a:hover{color:var(--ink)}
 .skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:20}
 .skip:focus{top:12px}
 
-/* The top bar: solid, a hairline under it, as on the site. */
-header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+/* Liquid Glass: what floats over the page. The top bar, as on the site. */
+header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-bottom:1px solid var(--glass-edge);
+ box-shadow:inset 0 -1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 .top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);min-width:0}
 .brand svg{width:30px;height:30px;flex:none}
@@ -60,7 +67,7 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .lede{font-size:clamp(16px,1.6vw,19px);color:var(--body);max-width:640px;margin:14px 0 0;text-wrap:pretty}
 .small{font-size:14px;color:var(--muted);margin:6px 0;text-wrap:pretty}
 .status{min-height:1.5em;margin:12px 0 0;font-size:14px;color:var(--muted)}
-.alert{margin:12px 0;padding:12px 16px;border-radius:10px;background:var(--error-bg);color:var(--error);
+.alert{overflow-wrap:anywhere;margin:12px 0;padding:12px 16px;border-radius:10px;background:var(--error-bg);color:var(--error);
  border:1px solid var(--error-line);font-weight:600}
 .field-error{color:var(--error);font-weight:600;margin:8px 0 0}
 .empty{padding:24px;background:var(--card);border:1px solid var(--line);border-radius:14px}
@@ -207,7 +214,8 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 /* The action bar: a strip of the board at the bottom of the results, over the list. */
 .dock{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));z-index:10;transform:translateX(-50%);
  display:flex;gap:4px;padding:6px;border-radius:16px;width:max-content;max-width:calc(100% - 24px);
- background:var(--board);border:1px solid var(--board-edge);box-shadow:var(--float)}
+ background:var(--glass-board);border:1px solid var(--glass-board-edge);box-shadow:inset 0 1px 0 var(--glass-board-hi),var(--float);
+ -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 .dock-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:96px;min-height:52px;padding:0 16px;
  border:0;border-radius:10px;background:transparent;color:var(--flap-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;
  transition:background-color .15s ease,transform .15s ease}
@@ -233,7 +241,7 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .tile[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 dialog{border:0;border-radius:18px;padding:0;width:min(760px,100% - 24px);max-height:calc(100% - 24px);
  background:var(--card);box-shadow:0 30px 80px -20px rgba(0,0,0,.5);color:var(--ink)}
-dialog::backdrop{background:var(--scrim)}
+dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .dialog-inner{padding:20px clamp(16px,4vw,32px) 28px;position:relative}
 .close{position:sticky;top:0;float:right;width:44px;height:44px;border-radius:10px;border:1px solid var(--field);background:var(--card);
  font-size:24px;line-height:1;cursor:pointer;color:var(--ink)}
@@ -274,11 +282,24 @@ dialog::backdrop{background:var(--scrim)}
   .tile svg{width:20px;height:20px}
 }
 
+/* Where the glass cannot blur, or should not: solid surfaces, nothing lost. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  header.top{background:var(--bg)}
+  .dock{background:var(--board)}
+}
+@media (prefers-reduced-transparency:reduce){
+  header.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .dock{background:var(--board);-webkit-backdrop-filter:none;backdrop-filter:none}
+  dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 @media (prefers-contrast:more){
   :root{--line:var(--field)}
+  header.top{background:var(--bg);border-color:var(--field);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .dock{background:var(--board);-webkit-backdrop-filter:none;backdrop-filter:none}
   .summary,.dock{border-color:var(--field)}
 }
 @media (forced-colors:active){
+  header.top,.dock{-webkit-backdrop-filter:none;backdrop-filter:none}
   .summary,.dock,.job article,fieldset,.filters,.empty,.marks-box,.choice,.score,.sum-chips li,.facts span,.tool-group,
   .note,.badge,.sum-n i{border:1px solid CanvasText}
   .sum-n i{background:Canvas;color:CanvasText}

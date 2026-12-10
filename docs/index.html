@@ -18,7 +18,9 @@
 <style>
 /* Abroadway, the departures-board look. Archivo, served from this site (SIL Open Font License,
    fonts/OFL-Archivo.txt): one family, condensed on the board and in titles, normal width for reading.
-   A white hall, a graphite board, signal red for the one thing to press. No glass: every surface is solid. */
+   A white hall, a graphite board, signal red for the one thing to press. Liquid Glass only on what floats over
+   the page (the top bar, the figures laid on a photo); what is read sits on solid surfaces. The glass turns solid
+   where the browser cannot blur, or where the person asks for less transparency or more contrast. */
 @font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;
  src:url(fonts/archivo-latin.woff2) format("woff2");
  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -30,10 +32,13 @@
  --field:#7A838D;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
  --night:#1C2026;--night2:#262B32;--night3:#3A414B;--night-text:#D9DDE2;--night-ink:#C3C9D0;--night-muted:#9DA6B0;
  --board-edge:#1C2026;--flap:#2B3038;--flap-lo:#252A31;--seam:#111418;--flap-ink:#F4F4F1;--flap-dim:#A3ACB6;
- --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06)}
+ --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06);
+ --glass:rgba(255,255,255,0.74);--glass-edge:rgba(18,21,25,0.08);--glass-hi:rgba(255,255,255,0.9);
+ --glass-board:rgba(28,32,38,0.8);--glass-board-edge:rgba(255,255,255,0.16)}
 @media (prefers-color-scheme:dark){:root{
  --bg:#101317;--card:#191D23;--card-2:#22272F;--hall:#171B20;--ink:#F1F3F5;--body:#B9C0C8;--muted:#98A1AB;--line:#2A2F37;
  --field:#6B7480;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
+ --glass:rgba(16,19,23,0.8);--glass-edge:rgba(255,255,255,0.1);--glass-hi:rgba(255,255,255,0.06);
  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:88px}
@@ -47,7 +52,8 @@ h1,h2,h3{font-stretch:75%;font-weight:800;letter-spacing:-.01em;text-wrap:balanc
 h2{margin:0;font-size:clamp(34px,4.4vw,56px);line-height:1}
 
 /* The top bar: solid, a hairline under it. */
-header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-bottom:1px solid var(--glass-edge);
+ box-shadow:inset 0 -1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:750;font-stretch:78%;font-size:25px;letter-spacing:-.01em;white-space:nowrap}
 .brand svg{width:34px;height:34px;flex:none}
@@ -125,9 +131,34 @@ section.countries{padding-top:88px;padding-bottom:88px}
 .tile span{font-size:16px;color:var(--body)}
 .tile b{font-size:clamp(38px,4vw,52px);font-weight:800;font-stretch:72%;line-height:1.05;font-variant-numeric:tabular-nums}
 .tile.neg b{color:var(--muted)}
-.tile[aria-pressed=true]{background:var(--night);border-color:var(--night)}
-.tile[aria-pressed=true] span{color:var(--night-ink)}
-.tile[aria-pressed=true] b{color:var(--flap-ink)}
+.tile[aria-expanded=true]{background:var(--night);border-color:var(--night)}
+.tile[aria-expanded=true] span{color:var(--night-ink)}
+.tile[aria-expanded=true] b{color:var(--flap-ink)}
+/* The country panel: a piece of the board that opens under the touched tile's row. */
+.cpanel{grid-column:1/-1;background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);border-radius:16px;
+ padding:clamp(18px,3vw,30px);display:grid;gap:22px;scroll-margin:96px 0 24px}
+.cp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.cp-head h3{margin:0;font-size:clamp(28px,3.2vw,40px);line-height:1;color:var(--flap-ink)}
+.cp-src{margin:8px 0 0;font-size:14px;color:var(--night-muted)}
+.cp-close{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--night3);background:var(--night2);color:var(--flap-ink);
+ font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.cp-close:hover{border-color:var(--night-ink)}
+.cpanel :focus-visible{outline-color:var(--flap-ink)}
+.cp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
+@media (max-width:720px){.cp-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}.cp-head h3{font-size:26px}}
+.stat{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--night3);padding-top:12px}
+.stat span{font-size:15px;color:var(--night-ink)}
+.stat b{font-size:clamp(30px,3vw,38px);font-weight:800;font-stretch:72%;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--flap-ink)}
+.stat small{font-size:14px;color:var(--night-muted)}
+.meter{display:block;width:100%;height:12px;margin:4px 0 2px}
+.meter .trk{fill:var(--night3)}.meter .fill{fill:var(--flap-ink)}.meter .tick{fill:var(--night-muted)}
+.cp-jobs h4{margin:0 0 6px;font-size:20px;font-stretch:78%;font-weight:800}
+.cp-jobs p{margin:0;color:var(--night-text);font-size:16px}
+.cp-top{margin-top:6px!important;color:var(--night-ink)!important;font-size:15px!important}
+.cp-top span:first-child{color:var(--night-muted)}
+.cp-ctas{display:flex;gap:10px;flex-wrap:wrap}
+.btn-ghost{background:transparent;color:var(--flap-ink);border:1.5px solid var(--flap-ink)}
+.btn-ghost:hover{background:var(--night2)}
 
 /* Six cities. */
 .cities{padding-bottom:88px}
@@ -200,8 +231,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
  .ctas .btn{flex:1 1 100%}
  .huge i{font-size:84px}}
 @media (max-width:420px){.brand{font-size:22px}.brand svg{width:30px;height:30px}.lang{padding:0 6px}.bar .btn-s{padding:0 12px}}
-@media (prefers-contrast:more){:root{--line:var(--field)}.tile,.guides-row a{border-color:var(--field)}}
-@media (forced-colors:active){.board,.tile,.chip,.city .label span{border:1px solid CanvasText}
+/* Where the glass cannot blur, or should not: solid surfaces, nothing lost. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header.top{background:var(--bg)}}
+@media (prefers-reduced-transparency:reduce){header.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){:root{--line:var(--field)}.tile,.guides-row a{border-color:var(--field)}
+ header.top{background:var(--bg);border-color:var(--field);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (forced-colors:active){.board,.tile,.chip,.city .label span,.cpanel,.stat{border:1px solid CanvasText}.meter .fill{fill:CanvasText}.meter .tick{fill:Highlight}.tile[aria-expanded=true]{outline:2px solid Highlight}
  .fl i{background:Canvas;border:1px solid CanvasText;color:CanvasText}.row[aria-pressed=true]{outline:2px solid Highlight}
  .lamp{border:1px solid CanvasText}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -259,8 +294,18 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 
 <section class="wrap countries" id="paesi">
   <h2>Ogni paese, a parità di prezzi.</h2>
-  <p class="note">Tocca un paese per vederne i conti sul tabellone.</p>
-  <div class="tiles"><button type="button" class="tile" data-code="CH" aria-pressed="false"><span>Svizzera</span><b>+78%</b></button><button type="button" class="tile" data-code="NL" aria-pressed="false"><span>Paesi Bassi</span><b>+49%</b></button><button type="button" class="tile" data-code="DE" aria-pressed="true"><span>Germania</span><b>+39%</b></button><button type="button" class="tile" data-code="LU" aria-pressed="false"><span>Lussemburgo</span><b>+29%</b></button><button type="button" class="tile" data-code="AT" aria-pressed="false"><span>Austria</span><b>+28%</b></button><button type="button" class="tile" data-code="IE" aria-pressed="false"><span>Irlanda</span><b>+24%</b></button><button type="button" class="tile" data-code="BE" aria-pressed="false"><span>Belgio</span><b>+19%</b></button><button type="button" class="tile" data-code="FR" aria-pressed="false"><span>Francia</span><b>+17%</b></button><button type="button" class="tile" data-code="ES" aria-pressed="false"><span>Spagna</span><b>+4%</b></button><button type="button" class="tile neg" data-code="CZ" aria-pressed="false"><span>Cechia</span><b>−14%</b></button><button type="button" class="tile neg" data-code="PL" aria-pressed="false"><span>Polonia</span><b>−18%</b></button><button type="button" class="tile neg" data-code="SI" aria-pressed="false"><span>Slovenia</span><b>−25%</b></button><button type="button" class="tile neg" data-code="EE" aria-pressed="false"><span>Estonia</span><b>−25%</b></button><button type="button" class="tile neg" data-code="LT" aria-pressed="false"><span>Lituania</span><b>−25%</b></button><button type="button" class="tile neg" data-code="HU" aria-pressed="false"><span>Ungheria</span><b>−26%</b></button><button type="button" class="tile neg" data-code="RO" aria-pressed="false"><span>Romania</span><b>−27%</b></button><button type="button" class="tile neg" data-code="PT" aria-pressed="false"><span>Portogallo</span><b>−28%</b></button><button type="button" class="tile neg" data-code="BG" aria-pressed="false"><span>Bulgaria</span><b>−31%</b></button><button type="button" class="tile neg" data-code="HR" aria-pressed="false"><span>Croazia</span><b>−31%</b></button><button type="button" class="tile neg" data-code="LV" aria-pressed="false"><span>Lettonia</span><b>−31%</b></button><button type="button" class="tile neg" data-code="SK" aria-pressed="false"><span>Slovacchia</span><b>−36%</b></button></div>
+  <p class="note">Tocca un paese: sotto compaiono i suoi numeri, accanto a quelli dell’Italia.</p>
+  <div class="tiles"><button type="button" class="tile" data-code="CH" aria-expanded="false" aria-controls="cpanel"><span>Svizzera</span><b>+78%</b></button><button type="button" class="tile" data-code="NL" aria-expanded="false" aria-controls="cpanel"><span>Paesi Bassi</span><b>+49%</b></button><button type="button" class="tile" data-code="DE" aria-expanded="false" aria-controls="cpanel"><span>Germania</span><b>+39%</b></button><button type="button" class="tile" data-code="LU" aria-expanded="false" aria-controls="cpanel"><span>Lussemburgo</span><b>+29%</b></button><button type="button" class="tile" data-code="AT" aria-expanded="false" aria-controls="cpanel"><span>Austria</span><b>+28%</b></button><button type="button" class="tile" data-code="IE" aria-expanded="false" aria-controls="cpanel"><span>Irlanda</span><b>+24%</b></button><button type="button" class="tile" data-code="BE" aria-expanded="false" aria-controls="cpanel"><span>Belgio</span><b>+19%</b></button><button type="button" class="tile" data-code="FR" aria-expanded="false" aria-controls="cpanel"><span>Francia</span><b>+17%</b></button><button type="button" class="tile" data-code="ES" aria-expanded="false" aria-controls="cpanel"><span>Spagna</span><b>+4%</b></button><button type="button" class="tile neg" data-code="CZ" aria-expanded="false" aria-controls="cpanel"><span>Cechia</span><b>−14%</b></button><button type="button" class="tile neg" data-code="PL" aria-expanded="false" aria-controls="cpanel"><span>Polonia</span><b>−18%</b></button><button type="button" class="tile neg" data-code="SI" aria-expanded="false" aria-controls="cpanel"><span>Slovenia</span><b>−25%</b></button><button type="button" class="tile neg" data-code="EE" aria-expanded="false" aria-controls="cpanel"><span>Estonia</span><b>−25%</b></button><button type="button" class="tile neg" data-code="LT" aria-expanded="false" aria-controls="cpanel"><span>Lituania</span><b>−25%</b></button><button type="button" class="tile neg" data-code="HU" aria-expanded="false" aria-controls="cpanel"><span>Ungheria</span><b>−26%</b></button><button type="button" class="tile neg" data-code="RO" aria-expanded="false" aria-controls="cpanel"><span>Romania</span><b>−27%</b></button><button type="button" class="tile neg" data-code="PT" aria-expanded="false" aria-controls="cpanel"><span>Portogallo</span><b>−28%</b></button><button type="button" class="tile neg" data-code="BG" aria-expanded="false" aria-controls="cpanel"><span>Bulgaria</span><b>−31%</b></button><button type="button" class="tile neg" data-code="HR" aria-expanded="false" aria-controls="cpanel"><span>Croazia</span><b>−31%</b></button><button type="button" class="tile neg" data-code="LV" aria-expanded="false" aria-controls="cpanel"><span>Lettonia</span><b>−31%</b></button><button type="button" class="tile neg" data-code="SK" aria-expanded="false" aria-controls="cpanel"><span>Slovacchia</span><b>−36%</b></button>
+  <div class="cpanel" id="cpanel" role="region" aria-labelledby="cp-h" hidden>
+    <div class="cp-head"><div><h3 id="cp-h" data-k="title">Germania, nel dettaglio</h3>
+      <p class="cp-src" data-k="src">Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.</p></div>
+      <button type="button" class="cp-close" aria-label="Chiudi">×</button></div>
+    <div class="cp-stats"><div class="stat"><span>Netto annuo</span><b data-k="net">37.908 €</b><small data-k="net_it">Italia: 24.593 €</small></div><div class="stat"><span>Lordo annuo</span><b data-k="gross">60.428 €</b><small data-k="gross_it">Italia: 34.277 €</small></div><div class="stat"><span>Resta in tasca</span><b data-k="share">62,7%</b><svg class="meter" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="trk" x="0" y="3" width="100" height="6" rx="3"/><rect class="fill" data-w="share_w" x="0" y="3" width="62.7" height="6" rx="3"/><rect class="tick" data-x="share_it_w" x="71.10000000000001" y="0" width="1.2" height="12"/></svg><small data-k="share_it">La tacca è l’Italia: 71,7%</small></div><div class="stat"><span>Prezzi al consumo</span><b data-k="prices">+11%</b><small>rispetto all’Italia</small></div><div class="stat"><span>Casa e bollette</span><b data-k="housing">+21%</b><small>rispetto all’Italia</small></div><div class="stat"><span>Disoccupazione</span><b data-k="unemp">3,8%</b><small data-k="unemp_it">Italia: 6,1%</small></div></div>
+    <div class="cp-jobs"><h4>Nel nostro catalogo</h4><p data-k="jobs">170 aziende assumono qui, con 5.072 offerte aperte.</p>
+      <p class="cp-top"><span>Chi ha più offerte:</span> <span data-k="top">Airbus 482 · Accenture 291 · Auto1 269 · Deutsche Bank 269 · Sixt 260</span></p></div>
+    <div class="cp-ctas"><a class="btn btn-ghost btn-s" data-guide href="paesi/germania.html">Guida al trasferimento</a>
+      <a class="btn btn-accent btn-s" href="app/">Cerca offerte per il tuo CV</a></div>
+  </div></div>
 </section>
 
 <section class="wrap cities" aria-labelledby="cities-h">
@@ -300,15 +345,52 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 </div></footer>
 
 <script>
-const DATA = {"CH": {"vs": "+78%", "neg": false, "net": "82.060 €", "prices": "+88%", "abs": "78%", "name": "Svizzera", "city": "Zurigo"}, "NL": {"vs": "+49%", "neg": false, "net": "45.156 €", "prices": "+23%", "abs": "49%", "name": "Paesi Bassi", "city": "Amsterdam"}, "DE": {"vs": "+39%", "neg": false, "net": "37.908 €", "prices": "+11%", "abs": "39%", "name": "Germania", "city": "Berlino"}, "LU": {"vs": "+29%", "neg": false, "net": "48.798 €", "prices": "+54%", "abs": "29%", "name": "Lussemburgo", "city": "Lussemburgo"}, "AT": {"vs": "+28%", "neg": false, "net": "38.376 €", "prices": "+22%", "abs": "28%", "name": "Austria", "city": "Vienna"}, "IE": {"vs": "+24%", "neg": false, "net": "43.897 €", "prices": "+44%", "abs": "24%", "name": "Irlanda", "city": "Dublino"}, "BE": {"vs": "+19%", "neg": false, "net": "35.439 €", "prices": "+21%", "abs": "19%", "name": "Belgio", "city": "Bruxelles"}, "FR": {"vs": "+17%", "neg": false, "net": "31.574 €", "prices": "+10%", "abs": "17%", "name": "Francia", "city": "Parigi"}, "ES": {"vs": "+4%", "neg": false, "net": "23.597 €", "prices": "−8%", "abs": "4%", "name": "Spagna", "city": "Madrid"}, "CZ": {"vs": "−14%", "neg": true, "net": "17.266 €", "prices": "−18%", "abs": "14%", "name": "Cechia", "city": "Praga"}, "PL": {"vs": "−18%", "neg": true, "net": "14.487 €", "prices": "−28%", "abs": "18%", "name": "Polonia", "city": "Varsavia"}, "SI": {"vs": "−25%", "neg": true, "net": "17.114 €", "prices": "−7%", "abs": "25%", "name": "Slovenia", "city": "Lubiana"}, "EE": {"vs": "−25%", "neg": true, "net": "18.142 €", "prices": "−2%", "abs": "25%", "name": "Estonia", "city": "Tallinn"}, "LT": {"vs": "−25%", "neg": true, "net": "14.783 €", "prices": "−20%", "abs": "25%", "name": "Lituania", "city": "Vilnius"}, "HU": {"vs": "−26%", "neg": true, "net": "12.720 €", "prices": "−30%", "abs": "26%", "name": "Ungheria", "city": "Budapest"}, "RO": {"vs": "−27%", "neg": true, "net": "10.525 €", "prices": "−41%", "abs": "27%", "name": "Romania", "city": "Bucarest"}, "PT": {"vs": "−28%", "neg": true, "net": "15.301 €", "prices": "−13%", "abs": "28%", "name": "Portogallo", "city": "Lisbona"}, "BG": {"vs": "−31%", "neg": true, "net": "9.890 €", "prices": "−42%", "abs": "31%", "name": "Bulgaria", "city": "Sofia"}, "HR": {"vs": "−31%", "neg": true, "net": "12.601 €", "prices": "−25%", "abs": "31%", "name": "Croazia", "city": "Zagabria"}, "LV": {"vs": "−31%", "neg": true, "net": "13.418 €", "prices": "−21%", "abs": "31%", "name": "Lettonia", "city": "Riga"}, "SK": {"vs": "−36%", "neg": true, "net": "13.028 €", "prices": "−17%", "abs": "36%", "name": "Slovacchia", "city": "Bratislava"}}, L = {"head": "{city}, {country}.", "more": "Con lo stipendio netto medio, {net} contro 24.593 € in Italia, compri il {abs} in più. Prezzi {prices}.", "less": "Con lo stipendio netto medio, {net} contro 24.593 € in Italia, compri il {abs} in meno. Prezzi {prices}."};
+const DATA = {"CH": {"vs": "+78%", "neg": false, "net": "82.060 €", "prices": "+88%", "abs": "78%", "name": "Svizzera", "city": "Zurigo", "d": {"title": "Svizzera, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "82.060 €", "net_it": "Italia: 24.593 €", "gross": "100.189 €", "gross_it": "Italia: 34.277 €", "share": "81,9%", "share_w": 81.9, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+88%", "housing": "+130%", "unemp": "4,9%", "unemp_it": "Italia: 6,1%", "jobs": "49 aziende assumono qui, con 568 offerte aperte.", "top": "Hitachi 97 · Julius Baer 66 · Johnson & Johnson 56 · Novartis 40 · Swissquote 33", "guide": "paesi/svizzera.html"}}, "NL": {"vs": "+49%", "neg": false, "net": "45.156 €", "prices": "+23%", "abs": "49%", "name": "Paesi Bassi", "city": "Amsterdam", "d": {"title": "Paesi Bassi, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "45.156 €", "net_it": "Italia: 24.593 €", "gross": "62.110 €", "gross_it": "Italia: 34.277 €", "share": "72,7%", "share_w": 72.7, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+23%", "housing": "+39%", "unemp": "3,9%", "unemp_it": "Italia: 6,1%", "jobs": "100 aziende assumono qui, con 1.332 offerte aperte.", "top": "Coolblue 232 · Adyen 78 · Johnson & Johnson 65 · NN Group 50 · Bol.com 45", "guide": "paesi/paesi-bassi.html"}}, "DE": {"vs": "+39%", "neg": false, "net": "37.908 €", "prices": "+11%", "abs": "39%", "name": "Germania", "city": "Berlino", "d": {"title": "Germania, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "37.908 €", "net_it": "Italia: 24.593 €", "gross": "60.428 €", "gross_it": "Italia: 34.277 €", "share": "62,7%", "share_w": 62.7, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+11%", "housing": "+21%", "unemp": "3,8%", "unemp_it": "Italia: 6,1%", "jobs": "170 aziende assumono qui, con 5.072 offerte aperte.", "top": "Airbus 482 · Accenture 291 · Auto1 269 · Deutsche Bank 269 · Sixt 260", "guide": "paesi/germania.html"}}, "LU": {"vs": "+29%", "neg": false, "net": "48.798 €", "prices": "+54%", "abs": "29%", "name": "Lussemburgo", "city": "Lussemburgo", "d": {"title": "Lussemburgo, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "48.798 €", "net_it": "Italia: 24.593 €", "gross": "72.943 €", "gross_it": "Italia: 34.277 €", "share": "66,9%", "share_w": 66.9, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+54%", "housing": "+91%", "unemp": "6,5%", "unemp_it": "Italia: 6,1%", "jobs": "11 aziende assumono qui, con 113 offerte aperte.", "top": "Satispay 23 · ING 22 · Deutsche Bank 12 · Linklaters 12 · State Street 11", "guide": "paesi/lussemburgo.html"}}, "AT": {"vs": "+28%", "neg": false, "net": "38.376 €", "prices": "+22%", "abs": "28%", "name": "Austria", "city": "Vienna", "d": {"title": "Austria, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "38.376 €", "net_it": "Italia: 24.593 €", "gross": "56.928 €", "gross_it": "Italia: 34.277 €", "share": "67,4%", "share_w": 67.4, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+22%", "housing": "+21%", "unemp": "5,7%", "unemp_it": "Italia: 6,1%", "jobs": "29 aziende assumono qui, con 458 offerte aperte.", "top": "Red Bull 122 · Continental 67 · NXP Semiconductors 50 · Novartis 44 · Accenture 42", "guide": "paesi/austria.html"}}, "IE": {"vs": "+24%", "neg": false, "net": "43.897 €", "prices": "+44%", "abs": "24%", "name": "Irlanda", "city": "Dublino", "d": {"title": "Irlanda, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "43.897 €", "net_it": "Italia: 24.593 €", "gross": "61.347 €", "gross_it": "Italia: 34.277 €", "share": "71,6%", "share_w": 71.6, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+44%", "housing": "+101%", "unemp": "4,7%", "unemp_it": "Italia: 6,1%", "jobs": "49 aziende assumono qui, con 918 offerte aperte.", "top": "Salesforce 154 · Stripe 78 · Mongodb 53 · Cisco 52 · Deloitte Ireland 46", "guide": "paesi/irlanda.html"}}, "BE": {"vs": "+19%", "neg": false, "net": "35.439 €", "prices": "+21%", "abs": "19%", "name": "Belgio", "city": "Bruxelles", "d": {"title": "Belgio, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "35.439 €", "net_it": "Italia: 24.593 €", "gross": "58.913 €", "gross_it": "Italia: 34.277 €", "share": "60,2%", "share_w": 60.2, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+21%", "housing": "+40%", "unemp": "6,2%", "unemp_it": "Italia: 6,1%", "jobs": "57 aziende assumono qui, con 657 offerte aperte.", "top": "Johnson & Johnson 91 · Accenture 80 · Coolblue 61 · ING 52 · GSK 43", "guide": "paesi/belgio.html"}}, "FR": {"vs": "+17%", "neg": false, "net": "31.574 €", "prices": "+10%", "abs": "17%", "name": "Francia", "city": "Parigi", "d": {"title": "Francia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "31.574 €", "net_it": "Italia: 24.593 €", "gross": "43.600 €", "gross_it": "Italia: 34.277 €", "share": "72,4%", "share_w": 72.4, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "+10%", "housing": "+31%", "unemp": "7,7%", "unemp_it": "Italia: 6,1%", "jobs": "122 aziende assumono qui, con 2.216 offerte aperte.", "top": "Mazars 209 · Accenture 205 · Accor 198 · Sanofi 138 · Alan 89", "guide": "paesi/francia.html"}}, "ES": {"vs": "+4%", "neg": false, "net": "23.597 €", "prices": "−8%", "abs": "4%", "name": "Spagna", "city": "Madrid", "d": {"title": "Spagna, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "23.597 €", "net_it": "Italia: 24.593 €", "gross": "30.250 €", "gross_it": "Italia: 34.277 €", "share": "78,0%", "share_w": 78.0, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−8%", "housing": "+3%", "unemp": "10,5%", "unemp_it": "Italia: 6,1%", "jobs": "127 aziende assumono qui, con 2.328 offerte aperte.", "top": "Airbus 350 · Fever 218 · Auto1 101 · Hitachi 93 · VF Corporation 80", "guide": "paesi/spagna.html"}}, "CZ": {"vs": "−14%", "neg": true, "net": "17.266 €", "prices": "−18%", "abs": "14%", "name": "Cechia", "city": "Praga", "d": {"title": "Cechia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "17.266 €", "net_it": "Italia: 24.593 €", "gross": "21.596 €", "gross_it": "Italia: 34.277 €", "share": "79,9%", "share_w": 79.9, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−18%", "housing": "+11%", "unemp": "2,8%", "unemp_it": "Italia: 6,1%", "jobs": "29 aziende assumono qui, con 333 offerte aperte.", "top": "Accenture 69 · Hitachi 53 · Rohlik 40 · Johnson & Johnson 27 · Novartis 15", "guide": "paesi/cechia.html"}}, "PL": {"vs": "−18%", "neg": true, "net": "14.487 €", "prices": "−28%", "abs": "18%", "name": "Polonia", "city": "Varsavia", "d": {"title": "Polonia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "14.487 €", "net_it": "Italia: 24.593 €", "gross": "18.958 €", "gross_it": "Italia: 34.277 €", "share": "76,4%", "share_w": 76.4, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−28%", "housing": "−47%", "unemp": "3,1%", "unemp_it": "Italia: 6,1%", "jobs": "81 aziende assumono qui, con 1.385 offerte aperte.", "top": "Hitachi 120 · Inpost 97 · ING 96 · State Street 80 · Cisco 62", "guide": "paesi/polonia.html"}}, "SI": {"vs": "−25%", "neg": true, "net": "17.114 €", "prices": "−7%", "abs": "25%", "name": "Slovenia", "city": "Lubiana", "d": {"title": "Slovenia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "17.114 €", "net_it": "Italia: 24.593 €", "gross": "25.914 €", "gross_it": "Italia: 34.277 €", "share": "66,0%", "share_w": 66.0, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−7%", "housing": "−17%", "unemp": "3,9%", "unemp_it": "Italia: 6,1%", "jobs": "2 aziende assumono qui, con 70 offerte aperte.", "top": "Novartis 69 · Sunrise 1", "guide": "paesi/slovenia.html"}}, "EE": {"vs": "−25%", "neg": true, "net": "18.142 €", "prices": "−2%", "abs": "25%", "name": "Estonia", "city": "Tallinn", "d": {"title": "Estonia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "18.142 €", "net_it": "Italia: 24.593 €", "gross": "22.559 €", "gross_it": "Italia: 34.277 €", "share": "80,4%", "share_w": 80.4, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−2%", "housing": "+4%", "unemp": "7,5%", "unemp_it": "Italia: 6,1%", "jobs": "5 aziende assumono qui, con 66 offerte aperte.", "top": "Wise 54 · Veriff 6 · Glia 4 · Moss 1 · Twilio 1", "guide": "paesi/estonia.html"}}, "LT": {"vs": "−25%", "neg": true, "net": "14.783 €", "prices": "−20%", "abs": "25%", "name": "Lituania", "city": "Vilnius", "d": {"title": "Lituania, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "14.783 €", "net_it": "Italia: 24.593 €", "gross": "23.807 €", "gross_it": "Italia: 34.277 €", "share": "62,1%", "share_w": 62.1, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−20%", "housing": "−36%", "unemp": "6,9%", "unemp_it": "Italia: 6,1%", "jobs": "5 aziende assumono qui, con 102 offerte aperte.", "top": "Nord Security 89 · Ebury 5 · SumUp 5 · Motorola Solutions 2 · Palantir 1", "guide": "paesi/lituania.html"}}, "HU": {"vs": "−26%", "neg": true, "net": "12.720 €", "prices": "−30%", "abs": "26%", "name": "Ungheria", "city": "Budapest", "d": {"title": "Ungheria, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "12.720 €", "net_it": "Italia: 24.593 €", "gross": "19.127 €", "gross_it": "Italia: 34.277 €", "share": "66,5%", "share_w": 66.5, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−30%", "housing": "−35%", "unemp": "4,4%", "unemp_it": "Italia: 6,1%", "jobs": "19 aziende assumono qui, con 229 offerte aperte.", "top": "Unisys 33 · Diageo 29 · Sanofi 26 · Wise 23 · NN Group 20", "guide": "paesi/ungheria.html"}}, "RO": {"vs": "−27%", "neg": true, "net": "10.525 €", "prices": "−41%", "abs": "27%", "name": "Romania", "city": "Bucarest", "d": {"title": "Romania, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "10.525 €", "net_it": "Italia: 24.593 €", "gross": "16.683 €", "gross_it": "Italia: 34.277 €", "share": "63,1%", "share_w": 63.1, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−41%", "housing": "−44%", "unemp": "6,1%", "unemp_it": "Italia: 6,1%", "jobs": "34 aziende assumono qui, con 543 offerte aperte.", "top": "Deutsche Bank 104 · Endava 94 · ING 66 · Continental 36 · NXP Semiconductors 34", "guide": "paesi/romania.html"}}, "PT": {"vs": "−28%", "neg": true, "net": "15.301 €", "prices": "−13%", "abs": "28%", "name": "Portogallo", "city": "Lisbona", "d": {"title": "Portogallo, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "15.301 €", "net_it": "Italia: 24.593 €", "gross": "21.000 €", "gross_it": "Italia: 34.277 €", "share": "72,9%", "share_w": 72.9, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−13%", "housing": "−14%", "unemp": "6,0%", "unemp_it": "Italia: 6,1%", "jobs": "39 aziende assumono qui, con 354 offerte aperte.", "top": "Mastercard 31 · Farfetch 26 · Sixt 25 · Elastic 24 · Sword Health 19", "guide": "paesi/portogallo.html"}}, "BG": {"vs": "−31%", "neg": true, "net": "9.890 €", "prices": "−42%", "abs": "31%", "name": "Bulgaria", "city": "Sofia", "d": {"title": "Bulgaria, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "9.890 €", "net_it": "Italia: 24.593 €", "gross": "12.745 €", "gross_it": "Italia: 34.277 €", "share": "77,6%", "share_w": 77.6, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−42%", "housing": "−59%", "unemp": "3,5%", "unemp_it": "Italia: 6,1%", "jobs": "13 aziende assumono qui, con 221 offerte aperte.", "top": "Hitachi 95 · SumUp 28 · Accenture 17 · Delivery Hero 15 · Payhawk 15", "guide": "paesi/bulgaria.html"}}, "HR": {"vs": "−31%", "neg": true, "net": "12.601 €", "prices": "−25%", "abs": "31%", "name": "Croazia", "city": "Zagabria", "d": {"title": "Croazia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "12.601 €", "net_it": "Italia: 24.593 €", "gross": "18.157 €", "gross_it": "Italia: 34.277 €", "share": "69,4%", "share_w": 69.4, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−25%", "housing": "−53%", "unemp": "4,9%", "unemp_it": "Italia: 6,1%", "jobs": "8 aziende assumono qui, con 25 offerte aperte.", "top": "Wolt 8 · Endava 6 · Nielseniq 5 · Tripadvisor 2 · Eleks 1", "guide": "paesi/croazia.html"}}, "LV": {"vs": "−31%", "neg": true, "net": "13.418 €", "prices": "−21%", "abs": "31%", "name": "Lettonia", "city": "Riga", "d": {"title": "Lettonia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "13.418 €", "net_it": "Italia: 24.593 €", "gross": "18.396 €", "gross_it": "Italia: 34.277 €", "share": "72,9%", "share_w": 72.9, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−21%", "housing": "−41%", "unemp": "6,9%", "unemp_it": "Italia: 6,1%", "jobs": "2 aziende assumono qui, con 5 offerte aperte.", "top": "Lokalise 4 · Samsung 1", "guide": "paesi/lettonia.html"}}, "SK": {"vs": "−36%", "neg": true, "net": "13.028 €", "prices": "−17%", "abs": "36%", "name": "Slovacchia", "city": "Bratislava", "d": {"title": "Slovacchia, nel dettaglio", "src": "Eurostat: stipendi 2023, prezzi 2024, disoccupazione 2025. Lavoratore single con retribuzione media.", "net": "13.028 €", "net_it": "Italia: 24.593 €", "gross": "17.239 €", "gross_it": "Italia: 34.277 €", "share": "75,6%", "share_w": 75.6, "share_it_w": 71.7, "share_it": "La tacca è l’Italia: 71,7%", "prices": "−17%", "housing": "−13%", "unemp": "5,4%", "unemp_it": "Italia: 6,1%", "jobs": "8 aziende assumono qui, con 53 offerte aperte.", "top": "Continental 14 · Wolt 9 · ING 8 · NN Group 7 · Ohpen 7", "guide": "paesi/slovacchia.html"}}}, L = {"head": "{city}, {country}.", "more": "Con lo stipendio netto medio, {net} contro 24.593 € in Italia, compri il {abs} in più. Prezzi {prices}.", "less": "Con lo stipendio netto medio, {net} contro 24.593 € in Italia, compri il {abs} in meno. Prezzi {prices}."};
 const sel = document.getElementById('country');
 const rows = [...document.querySelectorAll('.row')];
-const tiles = [...document.querySelectorAll('.tile, .city')];
+const cities = [...document.querySelectorAll('.city')];
+const tiles = [...document.querySelectorAll('.tile')];
+const panel = document.getElementById('cpanel');
+const grid = panel.parentElement;
+let current = sel.value;
+// The panel under the tiles: it opens right below the row of the tile that was touched.
+function fill(d) {
+  panel.querySelectorAll('[data-k]').forEach(n => { n.textContent = d[n.dataset.k]; });
+  panel.querySelector('.fill').setAttribute('width', d.share_w);
+  panel.querySelector('.tick').setAttribute('x', d.share_it_w - 0.6);
+  panel.querySelector('.cp-top').hidden = !d.top;
+  const guide = panel.querySelector('[data-guide]');
+  guide.hidden = !d.guide;
+  if (d.guide) guide.href = d.guide;
+}
+function place(code) {
+  const tile = tiles.find(t => t.dataset.code === code);
+  if (!tile) return;
+  grid.append(panel);
+  let last = tile;
+  for (const t of tiles.slice(tiles.indexOf(tile) + 1)) {
+    if (t.offsetTop !== tile.offsetTop) break;
+    last = t;
+  }
+  last.after(panel);
+}
+function openPanel(code) {
+  fill(DATA[code].d);
+  panel.hidden = false;
+  place(code);
+  tiles.forEach(t => t.setAttribute('aria-expanded', String(t.dataset.code === code)));
+}
+function closePanel() {
+  panel.hidden = true;
+  tiles.forEach(t => t.setAttribute('aria-expanded', 'false'));
+}
 function show(code) {
   const c = DATA[code];
   if (!c) return;
+  current = code;
   rows.forEach(r => r.setAttribute('aria-pressed', String(r.dataset.code === code)));
-  tiles.forEach(t => t.setAttribute('aria-pressed', String(t.dataset.code === code)));
+  cities.forEach(t => t.setAttribute('aria-pressed', String(t.dataset.code === code)));
+  if (!panel.hidden) openPanel(code);
   const say = document.getElementById('say');
   const head = document.createElement('b');
   head.textContent = L.head.replace('{city}', c.city).replace('{country}', c.name);
@@ -317,10 +399,33 @@ function show(code) {
 }
 sel.addEventListener('change', e => show(e.target.value));
 rows.forEach(r => r.addEventListener('click', () => show(r.dataset.code)));
-tiles.forEach(t => t.addEventListener('click', () => {
+cities.forEach(t => t.addEventListener('click', () => {
   show(t.dataset.code);
   document.getElementById('board').scrollIntoView({behavior: 'smooth', block: 'center'});
 }));
+tiles.forEach(t => t.addEventListener('click', () => {
+  if (t.getAttribute('aria-expanded') === 'true') { closePanel(); return; }
+  show(t.dataset.code);
+  openPanel(t.dataset.code);
+  const r = panel.getBoundingClientRect();
+  if (r.bottom > innerHeight || r.top < 0) panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}));
+panel.querySelector('.cp-close').addEventListener('click', () => {
+  const tile = tiles.find(t => t.dataset.code === current);
+  closePanel();
+  if (tile) tile.focus();
+});
+panel.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const tile = tiles.find(t => t.dataset.code === current);
+  closePanel();
+  if (tile) tile.focus();
+});
+let resizing;
+addEventListener('resize', () => {
+  clearTimeout(resizing);
+  resizing = setTimeout(() => { if (!panel.hidden) place(current); }, 120);
+});
 document.getElementById('lang').addEventListener('change', e => {
   location.href = e.target.value === 'it' ? 'index.html' : 'index.en.html';
 });

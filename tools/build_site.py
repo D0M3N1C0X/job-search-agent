@@ -83,7 +83,20 @@ COPY = {
                         "aziende verificate, e te le mettiamo davanti per prime.",
         "italian_note": "Offerte che citano l'italiano per azienda, catalogo del {date}.",
         "countries_h": "Ogni paese, a parità di prezzi.",
-        "countries_p": "Tocca un paese per vederne i conti sul tabellone.",
+        "countries_p": "Tocca un paese: sotto compaiono i suoi numeri, accanto a quelli dell'Italia.",
+        "d_title": "{country}, nel dettaglio",
+        "d_src": "Eurostat: stipendi {y_pay}, prezzi {y_price}, disoccupazione {y_unemp}. "
+                 "Lavoratore single con retribuzione media.",
+        "d_net": "Netto annuo", "d_gross": "Lordo annuo", "d_share": "Resta in tasca",
+        "d_share_of": "del lordo", "d_prices": "Prezzi al consumo", "d_housing": "Casa e bollette",
+        "d_unemp": "Disoccupazione", "d_vs_it": "rispetto all'Italia", "d_italy": "Italia: {v}",
+        "d_tick": "La tacca è l'Italia: {v}",
+        "d_jobs_h": "Nel nostro catalogo",
+        "d_jobs": "{companies} aziende assumono qui, con {roles} offerte aperte.",
+        "d_jobs_one": "Un'azienda assume qui, con {roles} offerte aperte.",
+        "d_jobs_none": "Per ora nessuna azienda del catalogo ha offerte aperte qui.",
+        "d_top": "Chi ha più offerte:",
+        "d_guide": "Guida al trasferimento", "d_app": "Cerca offerte per il tuo CV", "d_close": "Chiudi",
         "guides_label": "Le guide per trasferirsi:",
         "cities_h": "Sei città, sei conti diversi.",
         "cities_p": "Potere d'acquisto rispetto all'Italia. Tocca una città per vedere i suoi conti.",
@@ -139,7 +152,20 @@ COPY = {
                         "verified employers and put those roles first.",
         "italian_note": "Postings mentioning Italian, by employer, catalogue of {date}.",
         "countries_h": "Every country, at equal prices.",
-        "countries_p": "Tap a country to see its sums on the board.",
+        "countries_p": "Tap a country: its figures open below, next to Italy's.",
+        "d_title": "{country}, in detail",
+        "d_src": "Eurostat: pay {y_pay}, prices {y_price}, unemployment {y_unemp}. "
+                 "Single worker on average pay.",
+        "d_net": "Net per year", "d_gross": "Gross per year", "d_share": "Kept after tax",
+        "d_share_of": "of gross", "d_prices": "Consumer prices", "d_housing": "Housing and bills",
+        "d_unemp": "Unemployment", "d_vs_it": "compared with Italy", "d_italy": "Italy: {v}",
+        "d_tick": "The mark is Italy: {v}",
+        "d_jobs_h": "In our catalogue",
+        "d_jobs": "{companies} employers hire here, with {roles} open jobs.",
+        "d_jobs_one": "One employer hires here, with {roles} open jobs.",
+        "d_jobs_none": "No employer in the catalogue has open jobs here yet.",
+        "d_top": "Most jobs:",
+        "d_guide": "Moving guide (in Italian)", "d_app": "Find jobs for your CV", "d_close": "Close",
         "guides_label": "Moving guides (in Italian):",
         "cities_h": "Six cities, six different sums.",
         "cities_p": "Purchasing power compared with Italy. Tap a city to see its sums.",
@@ -225,7 +251,9 @@ CITIES = [(slug, code, names, typo(alts)) for slug, code, names, alts in CITIES]
 CSS = """
 /* Abroadway, the departures-board look. Archivo, served from this site (SIL Open Font License,
    fonts/OFL-Archivo.txt): one family, condensed on the board and in titles, normal width for reading.
-   A white hall, a graphite board, signal red for the one thing to press. No glass: every surface is solid. */
+   A white hall, a graphite board, signal red for the one thing to press. Liquid Glass only on what floats over
+   the page (the top bar, the figures laid on a photo); what is read sits on solid surfaces. The glass turns solid
+   where the browser cannot blur, or where the person asks for less transparency or more contrast. */
 @font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;
  src:url(fonts/archivo-latin.woff2) format("woff2");
  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -237,10 +265,13 @@ CSS = """
  --field:#7A838D;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
  --night:#1C2026;--night2:#262B32;--night3:#3A414B;--night-text:#D9DDE2;--night-ink:#C3C9D0;--night-muted:#9DA6B0;
  --board-edge:#1C2026;--flap:#2B3038;--flap-lo:#252A31;--seam:#111418;--flap-ink:#F4F4F1;--flap-dim:#A3ACB6;
- --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06)}
+ --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06);
+ --glass:rgba(255,255,255,0.74);--glass-edge:rgba(18,21,25,0.08);--glass-hi:rgba(255,255,255,0.9);
+ --glass-board:rgba(28,32,38,0.8);--glass-board-edge:rgba(255,255,255,0.16)}
 @media (prefers-color-scheme:dark){:root{
  --bg:#101317;--card:#191D23;--card-2:#22272F;--hall:#171B20;--ink:#F1F3F5;--body:#B9C0C8;--muted:#98A1AB;--line:#2A2F37;
  --field:#6B7480;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
+ --glass:rgba(16,19,23,0.8);--glass-edge:rgba(255,255,255,0.1);--glass-hi:rgba(255,255,255,0.06);
  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:88px}
@@ -254,7 +285,8 @@ h1,h2,h3{font-stretch:75%;font-weight:800;letter-spacing:-.01em;text-wrap:balanc
 h2{margin:0;font-size:clamp(34px,4.4vw,56px);line-height:1}
 
 /* The top bar: solid, a hairline under it. */
-header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-bottom:1px solid var(--glass-edge);
+ box-shadow:inset 0 -1px 0 var(--glass-hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:750;font-stretch:78%;font-size:25px;letter-spacing:-.01em;white-space:nowrap}
 .brand svg{width:34px;height:34px;flex:none}
@@ -332,9 +364,34 @@ section.countries{padding-top:88px;padding-bottom:88px}
 .tile span{font-size:16px;color:var(--body)}
 .tile b{font-size:clamp(38px,4vw,52px);font-weight:800;font-stretch:72%;line-height:1.05;font-variant-numeric:tabular-nums}
 .tile.neg b{color:var(--muted)}
-.tile[aria-pressed=true]{background:var(--night);border-color:var(--night)}
-.tile[aria-pressed=true] span{color:var(--night-ink)}
-.tile[aria-pressed=true] b{color:var(--flap-ink)}
+.tile[aria-expanded=true]{background:var(--night);border-color:var(--night)}
+.tile[aria-expanded=true] span{color:var(--night-ink)}
+.tile[aria-expanded=true] b{color:var(--flap-ink)}
+/* The country panel: a piece of the board that opens under the touched tile's row. */
+.cpanel{grid-column:1/-1;background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);border-radius:16px;
+ padding:clamp(18px,3vw,30px);display:grid;gap:22px;scroll-margin:96px 0 24px}
+.cp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.cp-head h3{margin:0;font-size:clamp(28px,3.2vw,40px);line-height:1;color:var(--flap-ink)}
+.cp-src{margin:8px 0 0;font-size:14px;color:var(--night-muted)}
+.cp-close{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--night3);background:var(--night2);color:var(--flap-ink);
+ font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.cp-close:hover{border-color:var(--night-ink)}
+.cpanel :focus-visible{outline-color:var(--flap-ink)}
+.cp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
+@media (max-width:720px){.cp-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}.cp-head h3{font-size:26px}}
+.stat{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--night3);padding-top:12px}
+.stat span{font-size:15px;color:var(--night-ink)}
+.stat b{font-size:clamp(30px,3vw,38px);font-weight:800;font-stretch:72%;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--flap-ink)}
+.stat small{font-size:14px;color:var(--night-muted)}
+.meter{display:block;width:100%;height:12px;margin:4px 0 2px}
+.meter .trk{fill:var(--night3)}.meter .fill{fill:var(--flap-ink)}.meter .tick{fill:var(--night-muted)}
+.cp-jobs h4{margin:0 0 6px;font-size:20px;font-stretch:78%;font-weight:800}
+.cp-jobs p{margin:0;color:var(--night-text);font-size:16px}
+.cp-top{margin-top:6px!important;color:var(--night-ink)!important;font-size:15px!important}
+.cp-top span:first-child{color:var(--night-muted)}
+.cp-ctas{display:flex;gap:10px;flex-wrap:wrap}
+.btn-ghost{background:transparent;color:var(--flap-ink);border:1.5px solid var(--flap-ink)}
+.btn-ghost:hover{background:var(--night2)}
 
 /* Six cities. */
 .cities{padding-bottom:88px}
@@ -407,8 +464,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
  .ctas .btn{flex:1 1 100%}
  .huge i{font-size:84px}}
 @media (max-width:420px){.brand{font-size:22px}.brand svg{width:30px;height:30px}.lang{padding:0 6px}.bar .btn-s{padding:0 12px}}
-@media (prefers-contrast:more){:root{--line:var(--field)}.tile,.guides-row a{border-color:var(--field)}}
-@media (forced-colors:active){.board,.tile,.chip,.city .label span{border:1px solid CanvasText}
+/* Where the glass cannot blur, or should not: solid surfaces, nothing lost. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header.top{background:var(--bg)}}
+@media (prefers-reduced-transparency:reduce){header.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){:root{--line:var(--field)}.tile,.guides-row a{border-color:var(--field)}
+ header.top{background:var(--bg);border-color:var(--field);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (forced-colors:active){.board,.tile,.chip,.city .label span,.cpanel,.stat{border:1px solid CanvasText}.meter .fill{fill:CanvasText}.meter .tick{fill:Highlight}.tile[aria-expanded=true]{outline:2px solid Highlight}
  .fl i{background:Canvas;border:1px solid CanvasText;color:CanvasText}.row[aria-pressed=true]{outline:2px solid Highlight}
  .lamp{border:1px solid CanvasText}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -418,12 +479,49 @@ SCRIPT = """
 const DATA = %(data)s, L = %(labels)s;
 const sel = document.getElementById('country');
 const rows = [...document.querySelectorAll('.row')];
-const tiles = [...document.querySelectorAll('.tile, .city')];
+const cities = [...document.querySelectorAll('.city')];
+const tiles = [...document.querySelectorAll('.tile')];
+const panel = document.getElementById('cpanel');
+const grid = panel.parentElement;
+let current = sel.value;
+// The panel under the tiles: it opens right below the row of the tile that was touched.
+function fill(d) {
+  panel.querySelectorAll('[data-k]').forEach(n => { n.textContent = d[n.dataset.k]; });
+  panel.querySelector('.fill').setAttribute('width', d.share_w);
+  panel.querySelector('.tick').setAttribute('x', d.share_it_w - 0.6);
+  panel.querySelector('.cp-top').hidden = !d.top;
+  const guide = panel.querySelector('[data-guide]');
+  guide.hidden = !d.guide;
+  if (d.guide) guide.href = d.guide;
+}
+function place(code) {
+  const tile = tiles.find(t => t.dataset.code === code);
+  if (!tile) return;
+  grid.append(panel);
+  let last = tile;
+  for (const t of tiles.slice(tiles.indexOf(tile) + 1)) {
+    if (t.offsetTop !== tile.offsetTop) break;
+    last = t;
+  }
+  last.after(panel);
+}
+function openPanel(code) {
+  fill(DATA[code].d);
+  panel.hidden = false;
+  place(code);
+  tiles.forEach(t => t.setAttribute('aria-expanded', String(t.dataset.code === code)));
+}
+function closePanel() {
+  panel.hidden = true;
+  tiles.forEach(t => t.setAttribute('aria-expanded', 'false'));
+}
 function show(code) {
   const c = DATA[code];
   if (!c) return;
+  current = code;
   rows.forEach(r => r.setAttribute('aria-pressed', String(r.dataset.code === code)));
-  tiles.forEach(t => t.setAttribute('aria-pressed', String(t.dataset.code === code)));
+  cities.forEach(t => t.setAttribute('aria-pressed', String(t.dataset.code === code)));
+  if (!panel.hidden) openPanel(code);
   const say = document.getElementById('say');
   const head = document.createElement('b');
   head.textContent = L.head.replace('{city}', c.city).replace('{country}', c.name);
@@ -432,10 +530,33 @@ function show(code) {
 }
 sel.addEventListener('change', e => show(e.target.value));
 rows.forEach(r => r.addEventListener('click', () => show(r.dataset.code)));
-tiles.forEach(t => t.addEventListener('click', () => {
+cities.forEach(t => t.addEventListener('click', () => {
   show(t.dataset.code);
   document.getElementById('board').scrollIntoView({behavior: 'smooth', block: 'center'});
 }));
+tiles.forEach(t => t.addEventListener('click', () => {
+  if (t.getAttribute('aria-expanded') === 'true') { closePanel(); return; }
+  show(t.dataset.code);
+  openPanel(t.dataset.code);
+  const r = panel.getBoundingClientRect();
+  if (r.bottom > innerHeight || r.top < 0) panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}));
+panel.querySelector('.cp-close').addEventListener('click', () => {
+  const tile = tiles.find(t => t.dataset.code === current);
+  closePanel();
+  if (tile) tile.focus();
+});
+panel.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const tile = tiles.find(t => t.dataset.code === current);
+  closePanel();
+  if (tile) tile.focus();
+});
+let resizing;
+addEventListener('resize', () => {
+  clearTimeout(resizing);
+  resizing = setTimeout(() => { if (!panel.hidden) place(current); }, 120);
+});
 document.getElementById('lang').addEventListener('change', e => {
   location.href = e.target.value === 'it' ? 'index.html' : 'index.en.html';
 });
@@ -514,6 +635,80 @@ def flaps(text: str, width: int, right: bool = False) -> str:
     return "".join('<i class="sp"></i>' if ch == " " else f'<i data-c="{escape(ch)}">{escape(ch)}</i>' for ch in text)
 
 
+def num(value: int, lang: str) -> str:
+    return f"{value:,}".replace(",", ".") if lang == "it" else f"{value:,}"
+
+
+def country_details(countries: dict, catalogue: dict, guides: list[dict], lang: str) -> dict:
+    """What the panel under the country tiles says about each country, next to Italy's figures."""
+    c = COPY[lang]
+    italy = countries["countries"]["IT"]["facts"]
+    slug = {g["country"]: g["slug"] for g in guides}
+    out = {}
+    for code, entry in countries["countries"].items():
+        f = entry["facts"]
+        if code == "IT" or "vs_italy" not in f:
+            continue
+        hiring = sorted(((e["company"], e["countries"][code]) for e in catalogue["companies"]
+                         if e.get("countries", {}).get(code)), key=lambda t: (-t[1], t[0]))
+        roles = sum(n for _name, n in hiring)
+        jobs = (c["d_jobs_none"] if not hiring else c["d_jobs_one"] if len(hiring) == 1 else c["d_jobs"]).format(
+            companies=num(len(hiring), lang), roles=num(roles, lang))
+        out[code] = {
+            "title": c["d_title"].format(country=entry["name"] if lang == "it" else COUNTRY_EN.get(code, entry["name"])),
+            "src": c["d_src"].format(y_pay=f["net_earnings"]["year"], y_price=f["price_level"]["year"],
+                                     y_unemp=f["unemployment"]["year"]),
+            "net": money(f["net_earnings"]["value"], lang),
+            "net_it": c["d_italy"].format(v=money(italy["net_earnings"]["value"], lang)),
+            "gross": money(f["gross_earnings"]["value"], lang),
+            "gross_it": c["d_italy"].format(v=money(italy["gross_earnings"]["value"], lang)),
+            "share": plain_pct(f["net_share"]["value"], lang),
+            "share_w": round(f["net_share"]["value"], 1), "share_it_w": round(italy["net_share"]["value"], 1),
+            "share_it": c["d_tick"].format(v=plain_pct(italy["net_share"]["value"], lang)),
+            "prices": pct((f["price_level"]["value"] / italy["price_level"]["value"] - 1) * 100, lang),
+            "housing": pct((f["housing_price_level"]["value"] / italy["housing_price_level"]["value"] - 1) * 100, lang),
+            "unemp": plain_pct(f["unemployment"]["value"], lang),
+            "unemp_it": c["d_italy"].format(v=plain_pct(italy["unemployment"]["value"], lang)),
+            "jobs": jobs,
+            "top": " · ".join(f"{name} {num(n, lang)}" for name, n in hiring[:5]),
+            "guide": f"paesi/{slug[code]}.html" if code in slug else "",
+        }
+    return out
+
+
+def panel_html(d: dict, c: dict) -> str:
+    """The panel's frame, filled for one country; the page's script refills the same slots for any other."""
+    def stat(label: str, key: str, note: str = "", note_key: str = "", meter: bool = False) -> str:
+        bar = ""
+        if meter:
+            bar = ('<svg class="meter" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+                   '<rect class="trk" x="0" y="3" width="100" height="6" rx="3"/>'
+                   f'<rect class="fill" data-w="share_w" x="0" y="3" width="{d["share_w"]}" height="6" rx="3"/>'
+                   f'<rect class="tick" data-x="share_it_w" x="{d["share_it_w"] - 0.6}" y="0" width="1.2" height="12"/></svg>')
+        small = (f'<small data-k="{note_key}">{escape(d[note_key])}</small>' if note_key
+                 else f"<small>{escape(note)}</small>")
+        return (f'<div class="stat"><span>{escape(label)}</span><b data-k="{key}">{escape(d[key])}</b>'
+                f'{bar}{small}</div>')
+    stats = "".join((
+        stat(c["d_net"], "net", note_key="net_it"),
+        stat(c["d_gross"], "gross", note_key="gross_it"),
+        stat(c["d_share"], "share", note_key="share_it", meter=True),
+        stat(c["d_prices"], "prices", note=c["d_vs_it"]),
+        stat(c["d_housing"], "housing", note=c["d_vs_it"]),
+        stat(c["d_unemp"], "unemp", note_key="unemp_it"),
+    ))
+    return f"""<div class="cpanel" id="cpanel" role="region" aria-labelledby="cp-h" hidden>
+    <div class="cp-head"><div><h3 id="cp-h" data-k="title">{escape(d['title'])}</h3>
+      <p class="cp-src" data-k="src">{escape(d['src'])}</p></div>
+      <button type="button" class="cp-close" aria-label="{escape(c['d_close'])}">×</button></div>
+    <div class="cp-stats">{stats}</div>
+    <div class="cp-jobs"><h4>{escape(c['d_jobs_h'])}</h4><p data-k="jobs">{escape(d['jobs'])}</p>
+      <p class="cp-top"{'' if d['top'] else ' hidden'}><span>{escape(c['d_top'])}</span> <span data-k="top">{escape(d['top'])}</span></p></div>
+    <div class="cp-ctas"><a class="btn btn-ghost btn-s" data-guide href="{d['guide'] or '#paesi'}"{'' if d['guide'] else ' hidden'}>{escape(c['d_guide'])}</a>
+      <a class="btn btn-accent btn-s" href="app/">{escape(c['d_app'])}</a></div>
+  </div>"""
+
+
 def page(lang: str, catalogue: dict, countries: dict) -> str:
     c = COPY[lang]
     companies = catalogue["companies"]
@@ -569,7 +764,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     )
     tiles = "".join(
         f'<button type="button" class="tile{" neg" if r["neg"] else ""}" data-code="{r["code"]}" '
-        f'aria-pressed="{str(r["code"] == DEFAULT_COUNTRY).lower()}">'
+        f'aria-expanded="false" aria-controls="cpanel">'
         f'<span>{escape(r["name"])}</span><b>{r["vs"]}</b></button>'
         for r in rows
     )
@@ -612,12 +807,17 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     guide_links = "".join(f'<a href="paesi/{g["slug"]}.html">{escape(by_code[g["country"]]["name"])}</a>'
                           for g in sorted((g for g in guides if g["country"] in by_code),
                                           key=lambda g: by_code[g["country"]]["name"]))
+    details = country_details(countries, catalogue, guides, lang)
+    panel = panel_html(details[DEFAULT_COUNTRY], c)
     data = {r["code"]: {"vs": r["vs"], "neg": r["neg"], "net": r["net"], "prices": r["prices"],
                         "abs": r["vs"].lstrip("+−"), "name": r["name"],
-                        "city": city_of.get(r["code"], r["name"])} for r in rows}
+                        "city": city_of.get(r["code"], r["name"]), "d": details[r["code"]]} for r in rows}
     labels = {"head": c["head"], "more": c["more"].replace("{net_it}", italy_net),
               "less": c["less"].replace("{net_it}", italy_net)}
     other = "index.en.html" if lang == "it" else "index.html"
+    # Company names come from employers' boards: "</" never reaches the page as the end of the script.
+    script = SCRIPT % {"data": json.dumps(data, ensure_ascii=False).replace("</", "<\\/"),
+                       "labels": json.dumps(labels, ensure_ascii=False)}
     description = c["description"].format(**fmt)
     title = f"{NAME}: {c['title']}"
     italian = flaps(str(n_italian), len(str(n_italian)))
@@ -695,7 +895,8 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
 <section class="wrap countries" id="paesi">
   <h2>{escape(c['countries_h'])}</h2>
   <p class="note">{escape(c['countries_p'])}</p>
-  <div class="tiles">{tiles}</div>
+  <div class="tiles">{tiles}
+  {panel}</div>
 </section>
 
 <section class="wrap cities" aria-labelledby="cities-h">
@@ -734,7 +935,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
   <span class="credits">{c['photos']} {photo_credits}.</span>
 </div></footer>
 
-<script>{SCRIPT % {"data": json.dumps(data, ensure_ascii=False), "labels": json.dumps(labels, ensure_ascii=False)}}</script>
+<script>{script}</script>
 </body></html>
 """
 
@@ -759,7 +960,9 @@ GUIDE_CSS = """
 .g-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .g-figs{background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);border-radius:14px;padding:18px 20px;
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.g-photo .g-figs{position:absolute;left:16px;right:16px;bottom:16px}
+.g-photo .g-figs{position:absolute;left:16px;right:16px;bottom:16px;background:var(--glass-board);border-color:var(--glass-board-edge);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.25);
+ -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
 .g-figs div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .g-figs span{font-size:13px;color:var(--night-ink)}
 .g-figs .g-cap{grid-column:1/-1;margin:2px 0 0;font-size:12px;color:var(--night-muted)}
@@ -779,7 +982,7 @@ GUIDE_CSS = """
  border-radius:6px;font-weight:800;font-stretch:75%;display:grid;place-items:center;font-size:19px;color:var(--flap-ink);
  background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
 .steps p{margin:0;font-size:17px;line-height:1.6}
-.steps a{display:inline-block;margin-top:8px;font-size:14px;color:var(--muted)}
+.steps a{display:inline-flex;align-items:center;min-height:24px;margin-top:6px;font-size:14px;color:var(--muted)}
 .before{background:var(--night);color:#fff;border-radius:18px;padding:clamp(24px,4vw,40px);margin-top:8px}
 .before h2{color:#fff;font-size:clamp(28px,3.2vw,40px)}
 .before .steps li{background:var(--night2);border-color:var(--night3)}
@@ -799,6 +1002,10 @@ GUIDE_CSS = """
 footer.g-foot{margin-top:72px}
 @media (max-width:640px){.steps li{padding:16px 16px 14px 60px}.steps li::before{left:14px;top:16px;width:30px;height:30px;font-size:17px}
  .steps p{font-size:16px}.before{padding:20px 14px}.g-photo .g-figs{left:10px;right:10px;bottom:10px;padding:14px}}
+.g-photo .g-cap{color:var(--night-ink)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g-photo .g-figs{background:var(--night)}}
+@media (prefers-reduced-transparency:reduce){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast:more){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
 """
 
 def load_guides() -> tuple[dict, list[dict]]:
