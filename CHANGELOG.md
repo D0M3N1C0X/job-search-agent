@@ -170,6 +170,16 @@ you set up by hand (profile, tracks, database) needs attention.
   there with how many open jobs and who has the most, and links to the
   country's moving guide and to the app. The board and the menu above move
   with it; Escape or the close button folds it and gives focus back.
+- **The local dashboard and the demo wear the same look.** `jsa dashboard`,
+  `jsa serve` and the public demo now carry Abroadway's mark and Archivo
+  (inlined, so an exported file still needs no network), the graphite board
+  with the count to triage on split flaps, a flap score on each card with its
+  verdict under it, solid cards, and glass only on the top bar and, on a phone,
+  the tab bar at the bottom. Verdicts, statuses and the funnel's stages are in
+  the page's language. Rows in All postings, sort headings and Pipeline cards
+  are reachable with the keyboard, the scrolling table is a named region, and
+  axe finds nothing on any view, light or dark, phone or desktop. Inter leaves
+  the package.
 - New logo and icons in `docs/brand/`, and a new card for shared links,
   `docs/img/social-preview.png`, drawn from `docs/social-preview.html`.
 - The board's rows are named by their words rather than an `aria-label`, so

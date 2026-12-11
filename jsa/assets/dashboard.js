@@ -27,6 +27,9 @@ function applyLang(lang) {
   document.querySelectorAll('[data-i18n-ph]').forEach(el => {
     const v = T[el.dataset.i18nPh]; if (v !== undefined) el.placeholder = v;
   });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    const v = T[el.dataset.i18nAria]; if (v !== undefined) el.setAttribute('aria-label', v);
+  });
   document.querySelectorAll('[data-i18n-title]').forEach(el => {
     const v = T[el.dataset.i18nTitle]; if (v !== undefined) el.title = v;
   });
@@ -47,6 +50,9 @@ function renderFooter() {
 }
 const $ = (s, r=document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* A number on the board: one split flap per character. */
+const stName = s => T['s_' + s] || s;
+const flaps = n => [...String(n)].map(ch => `<i>${esc(ch)}</i>`).join('');
 // Posting URLs are written by strangers; a javascript: link would run here.
 const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
 // Writes carry the token the server put in this page. A page on another origin
@@ -198,7 +204,7 @@ function renderToday() {
     .sort((a, b) => b.score - a.score);
   const picks = pool.slice(0, TOP_N);
 
-  $('#herocount').textContent = pool.length;
+  $('#herocount').innerHTML = flaps(pool.length);
   $('#todayhead').textContent = !picks.length ? T.lead_none
     : picks.length === 1 ? T.lead_one : fmt('lead_many', {n: picks.length});
   $('#todaysub').textContent = picks.length ? fmt('lead_sub', {n: pool.length}) : T.lead_sub_none;
@@ -214,10 +220,10 @@ function renderToday() {
     const badges = (j.pay ? `<span class="badge pay">${esc(payText(j.pay))}</span>` : '')
       + (j.italian ? `<span class="badge it">${T.badge_italian}</span>` : '') + landBadge(j) + freshBadges(j);
     return `<article class="pick" data-id="${esc(j.id)}">
-      <div class="score c-${j.verdict}">${j.score}</div>
+      <div class="verdict"><div class="score">${j.score}</div><span class="vlabel c-${j.verdict}">${esc(T['v_' + j.verdict] || j.verdict)}</span></div>
       <div>
         <h3>${esc(j.title)}</h3>
-        <div class="where">${esc(j.company)} · ${esc(j.location || 'location not stated')}${
+        <div class="where">${esc(j.company)} · ${esc(j.location || T.loc_none)}${
           j.remote !== 'unknown' ? ' · ' + esc(j.remote) : ''}</div>
         ${badges ? `<div class="badges">${badges}</div>` : ''}
         <p class="why">${esc(r.why)}</p>
@@ -296,22 +302,27 @@ function renderTable() {
   $('#tbody').innerHTML = rows.map(j => `
     <tr data-id="${esc(j.id)}" class="${selected === j.id ? 'sel' : ''}">
       <td><span class="chip c-${j.verdict}">${j.score}</span></td>
-      <td><div class="role">${esc(j.title)}</div><div class="sub">${esc(j.company)}${
+      <td><div class="role"><button type="button" class="rowopen">${esc(j.title)}</button></div><div class="sub">${esc(j.company)}${
         j.italian ? ` <span class="tag it">${T.badge_italian}</span>` : ''}${
         j.pay ? ` <span class="tag pay">${esc(payText(j.pay))}</span>` : ''}</div></td>
       <td class="hide">${esc(j.location || '–')}${j.remote !== 'unknown' ? ` <span class="sub">${esc(j.remote)}</span>` : ''}</td>
       <td class="hide"><span class="tag">${esc(j.track)}</span></td>
       <td class="hide"><span class="tag">${esc(j.source)}</span></td>
-      <td>${j.status ? `<span class="tag st">${esc(j.status)}</span>` : ''}${j.notes ? ' <span class="notedot" title="has a note">&#9679;</span>' : ''}</td>
+      <td>${j.status ? `<span class="tag st">${esc(stName(j.status))}</span>` : ''}${j.notes ? ' <span class="notedot" title="has a note">&#9679;</span>' : ''}</td>
       <td class="nowrap hide">${esc((j.first_seen || '').slice(0, 10))}</td>
     </tr>`).join('') || `<tr><td colspan="7" class="empty">${T.no_match}</td></tr>`;
   $('#tbody').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => openJob(tr.dataset.id));
 }
 
-document.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {
-  const k = th.dataset.sort;
-  if (k === sortKey) sortAsc = !sortAsc; else { sortKey = k; sortAsc = k !== 'score'; }
-  renderTable();
+document.querySelectorAll('th[data-sort]').forEach(th => {
+  th.onclick = () => {
+    const k = th.dataset.sort;
+    if (k === sortKey) sortAsc = !sortAsc; else { sortKey = k; sortAsc = k !== 'score'; }
+    renderTable();
+  };
+  // Reachable from the keyboard too: Tab to a heading, Enter or Space to sort by it.
+  th.tabIndex = 0;
+  th.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); th.click(); } };
 });
 ['q','fTrack','fVerdict','fCountry','fSource','fStatus','fItalian','fPay','fFresh'].forEach(id => {
   const el = $('#' + id);
@@ -323,9 +334,9 @@ function renderBoard() {
   const cols = DATA.statuses.filter(s => !['withdrawn','ghosted'].includes(s));
   $('#board').innerHTML = cols.map(s => {
     const items = DATA.jobs.filter(j => j.status === s);
-    return `<div class="col"><h3>${s}<span>${items.length}</span></h3>
-      ${items.map(j => `<div class="jc" data-id="${esc(j.id)}"><b>${esc(j.title)}</b>
-        <span>${esc(j.company)} · ${esc(j.location || '–')}</span></div>`).join('')
+    return `<div class="col"><h3>${esc(stName(s))}<span>${items.length}</span></h3>
+      ${items.map(j => `<button type="button" class="jc" data-id="${esc(j.id)}"><b>${esc(j.title)}</b>
+        <span>${esc(j.company)} · ${esc(j.location || '–')}</span></button>`).join('')
       || '<div class="empty">—</div>'}</div>`;
   }).join('');
   $('#board').querySelectorAll('.jc').forEach(c => c.onclick = () => openJob(c.dataset.id));
@@ -391,7 +402,7 @@ function openJob(id) {
   }).join('');
 
   $('#dtitle').textContent = j.title;
-  $('#dscore').innerHTML = `<b>${j.score}</b><span>/ 100 · ${esc(j.verdict)}</span>`;
+  $('#dscore').innerHTML = `<b>${flaps(j.score)}</b><span>/ 100 · ${esc(T['v_' + j.verdict] || j.verdict)}</span>`;
   const land = LANDS[j.country];
   const living = land && land.vs !== null && land.vs !== undefined ? `
     <div class="dsec"><div class="living">
@@ -429,7 +440,7 @@ function openJob(id) {
         ? `<textarea id="note" placeholder="${T.notes_ph}">${esc(j.notes || '')}</textarea>
            <div class="row" style="margin-top:8px">
              <select id="dstatus">${['', ...DATA.statuses].map(s =>
-               `<option value="${s}"${s === (j.status||'') ? ' selected' : ''}>${s || T.no_status}</option>`).join('')}</select>
+               `<option value="${s}"${s === (j.status||'') ? ' selected' : ''}>${s ? esc(stName(s)) : T.no_status}</option>`).join('')}</select>
              <button class="btn pri" id="save">${T.save}</button>
              <span id="saved" style="color:var(--ink-3);font-size:12px"></span>
            </div>`

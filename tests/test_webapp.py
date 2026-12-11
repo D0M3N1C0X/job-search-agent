@@ -140,3 +140,94 @@ class AssetsCase(unittest.TestCase):
             self.assertEqual(block, "\n" + text)
         self.assertIn("assets/*.css", Path("pyproject.toml").read_text())
         self.assertIn("assets/*.js", Path("pyproject.toml").read_text())
+
+
+class TestLook(WebCase):
+    """The dashboard and the demo built from it wear the site's look: Archivo inside the page, and every word the
+    page can name present in both languages."""
+
+    def test_the_typeface_travels_inside_the_page(self):
+        from jsa.webapp import font_css
+        css = font_css()
+        self.assertEqual(css.count("font-family:Archivo"), 2)
+        self.assertIn("font-stretch:62% 125%", css)
+        self.assertTrue(Path("jsa/assets/OFL-Archivo.txt").exists())
+        self.assertIn("assets/OFL-Archivo.txt", Path("pyproject.toml").read_text())
+
+    def test_every_word_the_page_names_exists_in_every_language(self):
+        import re
+
+        from jsa.i18n import bundle
+        data = collect(self.store, interactive=False)
+        page = render_page(data, charts_for(funnel_stats(self.store)))
+        script = (Path("jsa") / "assets" / "dashboard.js").read_text(encoding="utf-8")
+        named = set(re.findall(r'data-i18n(?:-html|-ph|-title|-aria)?="([a-z0-9_]+)"', page))
+        named |= set(re.findall(r"\bT\.([a-z][a-z0-9_]*)", script))
+        named |= {f"v_{v}" for v in ("pass", "review", "reject")}
+        self.assertIn("s_shortlisted", named)
+        for lang, table in bundle().items():
+            self.assertEqual(sorted(named - set(table)), [], lang)
+
+
+class DashboardColours(unittest.TestCase):
+    """Light and dark, the dashboard's colours keep WCAG 2.2 AA contrast, also on its glass."""
+
+    TEXT = [("ink", "bg"), ("ink-2", "bg"), ("ink-3", "bg"), ("ink", "panel"), ("ink-2", "panel"), ("ink-3", "panel"),
+            ("ink-2", "panel-2"), ("ink-3", "panel-2"), ("ink", "chosen"), ("bg", "ink"), ("review", "panel"),
+            ("accent-ink", "bg"), ("accent-ink", "panel"), ("accent-ink", "accent-soft"), ("on-accent", "accent"),
+            ("pass", "pass-bg"), ("review", "review-bg"), ("reject", "reject-bg"), ("ink-2", "reject-bg"),
+            # The board: the count, the figures, the detail's head, a status.
+            ("flap-ink", "board"), ("flap-ink", "flap"), ("flap-ink", "flap-lo"), ("flap-ink", "board-2"),
+            ("board-ink", "board"), ("board-muted", "board"), ("board-muted", "board-2"), ("board-link", "board"),
+            ("board", "flap-ink")]
+    # Field borders, bars on their track and in the charts: 3:1.
+    UI = [("field", "panel"), ("field", "bg"), ("bar", "line-2"), ("bar", "panel"), ("accent-ink", "line-2")]
+    GLASS = [("glass", ("ink", "ink-2")), ("glass-board", ("flap-ink",))]
+
+    @classmethod
+    def setUpClass(cls):
+        import re
+        css = (Path("jsa") / "assets" / "dashboard.css").read_text(encoding="utf-8")
+        block = lambda pattern: dict(re.findall(r"--([a-z0-9-]+)\s*:\s*([^;]+?)\s*(?:;|$)",  # noqa: E731
+                                                re.search(pattern, css, re.S | re.M).group(1)))
+        cls.light = block(r"^:root\{(.*?)\}")
+        cls.system_dark = block(r"@media \(prefers-color-scheme:dark\)\{\s*:root:not\(\[data-theme=\"light\"\]\)\{(.*?)\}")
+        cls.chosen_dark = block(r"^:root\[data-theme=\"dark\"\]\{(.*?)\}")
+        cls.css = css
+
+    def themes(self):
+        return {"light": self.light, "dark": dict(self.light, **self.chosen_dark)}
+
+    def test_the_dark_theme_is_the_same_chosen_or_from_the_system(self):
+        self.assertEqual(self.system_dark, self.chosen_dark)
+
+    def test_text_and_borders(self):
+        from tests.test_web_app import colour, contrast
+        for theme, tokens in self.themes().items():
+            for pairs, least in ((self.TEXT, 4.5), (self.UI, 3.0)):
+                for fg, bg in pairs:
+                    ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
+                    self.assertGreaterEqual(ratio, least, f"{theme}: --{fg} on --{bg} is {ratio:.2f}:1")
+
+    def test_glass_holds_with_black_or_white_underneath(self):
+        from tests.test_web_app import BLACK, WHITE, colour, contrast, over
+        for theme, tokens in self.themes().items():
+            for glass, inks in self.GLASS:
+                for under in (BLACK, WHITE):
+                    surface = over(colour(tokens[glass]), under)
+                    for fg in inks:
+                        ratio = contrast(colour(tokens[fg]), surface)
+                        self.assertGreaterEqual(ratio, 4.5, f"{theme}: --{fg} on --{glass} is {ratio:.2f}:1")
+
+    def test_what_is_read_sits_on_solid_surfaces(self):
+        from tests.test_web_app import colour
+        for theme, tokens in self.themes().items():
+            for name in ("bg", "panel", "panel-2", "board", "board-2", "accent-soft"):
+                self.assertEqual(colour(tokens[name])[3], 1.0, f"{theme}: --{name} is see-through")
+
+    def test_glass_turns_solid_when_asked_or_unsupported(self):
+        flat = self.css.replace(" ", "")
+        for query in ("@supportsnot((backdrop-filter:blur(1px))or(-webkit-backdrop-filter:blur(1px)))",
+                      "@media(prefers-reduced-transparency:reduce)", "@media(prefers-contrast:more)",
+                      "@media(forced-colors:active)", "@media(prefers-reduced-motion:reduce)"):
+            self.assertIn(query, flat)

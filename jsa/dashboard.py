@@ -76,7 +76,7 @@ def funnel_stats(store: Store) -> dict[str, Any]:
 # ------------------------------------------------------------------- SVG
 
 def _bar_chart(data: dict[str, int], *, width: int = 520, bar_h: int = 24,
-               colour: str = "var(--accent)", label_w: int = 140) -> str:
+               colour: str = "var(--bar)", label_w: int = 140, words: str = "") -> str:
     if not data:
         return '<p class="empty">No data yet.</p>'
     top = max(data.values()) or 1
@@ -86,13 +86,15 @@ def _bar_chart(data: dict[str, int], *, width: int = 520, bar_h: int = 24,
     for i, (label, value) in enumerate(data.items()):
         y = 8 + i * (bar_h + 8)
         w = max(2, int(plot_w * value / top))
+        # The page puts each label in its language when it can: `words + label` is the key it looks up.
+        named = f' data-i18n="{html.escape(words + str(label))}"' if words else ""
         rows.append(
-            f'<text x="{label_w - 10}" y="{y + bar_h * 0.7}" text-anchor="end" class="lbl">'
+            f'<text x="{label_w - 10}" y="{y + bar_h * 0.7}" text-anchor="end" class="lbl"{named}>'
             f'{html.escape(str(label))}</text>'
             f'<rect x="{label_w}" y="{y}" width="{w}" height="{bar_h}" rx="4" fill="{colour}"/>'
             f'<text x="{label_w + w + 8}" y="{y + bar_h * 0.7}" class="val">{value}</text>'
         )
-    return f'<svg viewBox="0 0 {width} {height}" role="img" class="chart">{"".join(rows)}</svg>'
+    return f'<svg viewBox="0 0 {width} {height}" class="chart">{"".join(rows)}</svg>'
 
 
 def _funnel_chart(by_status: dict[str, int], width: int = 520) -> str:
@@ -103,7 +105,7 @@ def _funnel_chart(by_status: dict[str, int], width: int = 520) -> str:
                    if status in order and order[status] >= order[stage] and status != "withdrawn")
         for stage in FUNNEL
     }
-    return _bar_chart(reached)
+    return _bar_chart(reached, words="s_")
 
 
 def _track_chart(by_track: dict[str, dict[str, int]], width: int = 520) -> str:
@@ -123,11 +125,11 @@ def _track_chart(by_track: dict[str, dict[str, int]], width: int = 520) -> str:
             f'<text x="{label_w - 10}" y="{y + bar_h * 0.7}" text-anchor="end" class="lbl">'
             f'{html.escape(track)}</text>'
             f'<rect x="{label_w}" y="{y}" width="{w_all}" height="{bar_h}" rx="4" fill="var(--line-2)"/>'
-            f'<rect x="{label_w}" y="{y}" width="{w_rep}" height="{bar_h}" rx="4" fill="var(--accent)"/>'
+            f'<rect x="{label_w}" y="{y}" width="{w_rep}" height="{bar_h}" rx="4" fill="var(--accent-ink)"/>'
             f'<text x="{label_w + w_all + 8}" y="{y + bar_h * 0.7}" class="val">'
             f'{values["responded"]}/{values["submitted"]} · {rate}</text>'
         )
-    return f'<svg viewBox="0 0 {width} {height}" role="img" class="chart">{"".join(rows)}</svg>'
+    return f'<svg viewBox="0 0 {width} {height}" class="chart">{"".join(rows)}</svg>'
 
 
 # ------------------------------------------------------------- page data

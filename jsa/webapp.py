@@ -41,22 +41,35 @@ _LATIN_EXT = ("U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+030
 
 @functools.lru_cache(maxsize=1)
 def font_css() -> str:
-    """Inter, inlined. The page is often a file opened from disk, and its policy
-    allows no network: the typeface has to travel inside it (SIL OFL, assets/OFL.txt).
-    Without the files the page falls back to the system font, unchanged otherwise."""
+    """Archivo, inlined: the site's typeface, with its width axis for the condensed figures. The page is often a
+    file opened from disk, and its policy allows no network: the typeface has to travel inside it (SIL OFL,
+    assets/OFL-Archivo.txt). Without the files the page falls back to the system font, unchanged otherwise."""
     faces = []
-    for name, ranges in (("inter-latin.woff2", _LATIN), ("inter-latin-ext.woff2", _LATIN_EXT)):
+    for name, ranges in (("archivo-latin.woff2", _LATIN), ("archivo-latin-ext.woff2", _LATIN_EXT)):
         path = ASSETS / name
         if not path.exists():
             continue
         data = base64.b64encode(path.read_bytes()).decode("ascii")
-        faces.append("@font-face{font-family:Inter;font-style:normal;font-weight:400 900;font-display:swap;"
-                     f"src:url(data:font/woff2;base64,{data}) format('woff2');unicode-range:{ranges}}}")
+        faces.append("@font-face{font-family:Archivo;font-style:normal;font-weight:100 900;font-stretch:62% 125%;"
+                     f"font-display:swap;src:url(data:font/woff2;base64,{data}) format('woff2');unicode-range:{ranges}}}")
     return "".join(faces)
 
 
-def _options(values: list[str], label: str, key: str) -> str:
-    opts = "".join(f'<option value="{html.escape(v)}">{html.escape(v)}</option>' for v in values)
+# The brand mark: one flap of a departures board on the A (docs/brand/mark.svg). The name beside it says it.
+MARK = ('<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">'
+        '<path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/>'
+        '<path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/>'
+        '<path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/>'
+        '<path d="M2 20h36" stroke="#111418" stroke-width="1.4"/>'
+        '<rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/>'
+        '<rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg>')
+
+
+def _options(values: list[str], label: str, key: str, words: str = "") -> str:
+    """A filter's choices. With `words`, each value's label is looked up as `words + value` in the page's language."""
+    def named(value: str) -> str:
+        return f' data-i18n="{html.escape(words + value)}"' if words else ""
+    opts = "".join(f'<option value="{html.escape(v)}"{named(v)}>{html.escape(v)}</option>' for v in values)
     return f'<option value="" data-i18n="{key}">{html.escape(label)}</option>{opts}'
 
 
@@ -116,7 +129,8 @@ def render_page(data: dict[str, Any], charts: dict[str, str], *, nonce: str | No
     tracks = sorted({j["track"] for j in jobs})
     countries = sorted({j["country"] or "–" for j in jobs})
     sources = sorted({j["source"] for j in jobs})
-    live = ('<span class="livedot"></span><span data-i18n="live">live</span>'
+    live = ('<span class="livedot"></span><span data-i18n="live" data-i18n-title="live_title" '
+            'title="Live: edits save to the database">live</span>'
             if data["interactive"]
             else '<span class="livedot off"></span><span data-i18n="static">static export</span>')
     lang_options = "".join(
@@ -144,13 +158,13 @@ def render_page(data: dict[str, Any], charts: dict[str, str], *, nonce: str | No
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{content_security_policy(nonce)}">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F2F4F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)">
-<title>Job pipeline · job-search-agent</title>
+<meta name="theme-color" content="#F4F5F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<title>Job pipeline · Abroadway</title>
 <style>{font_css()}{CSS}</style></head><body>
 
 <header class="top"><div class="top-in">
-  <div class="brand"><i></i><div><b data-i18n="brand">Job pipeline</b><small>{live}</small></div></div>
+  <div class="brand">{MARK}<div><b>Abroadway</b><small><span data-i18n="brand">Job pipeline</span> · {live}</small></div></div>
   <nav class="tabs" role="tablist" aria-label="Views">
     {tab("today", "tab_today", "Start here", True)}
     {tab("shortlist", "tab_all", "All postings")}
@@ -200,14 +214,14 @@ def render_page(data: dict[str, Any], charts: dict[str, str], *, nonce: str | No
       <label class="toggle"><input type="checkbox" id="fPay"><span data-i18n="f_pay">Pay stated</span></label>
       <label class="toggle"><input type="checkbox" id="fFresh"><span data-i18n="f_fresh">Hide old and talent pools</span></label>
       <select id="fCountry" aria-label="Country">{_options(countries, "Anywhere", "f_countries")}</select>
-      <select id="fVerdict" aria-label="Verdict"><option value="" data-i18n="f_verdicts">All verdicts</option><option value="pass">pass</option>
-        <option value="review">review</option><option value="reject">reject</option></select>
+      <select id="fVerdict" aria-label="Verdict"><option value="" data-i18n="f_verdicts">All verdicts</option><option value="pass" data-i18n="v_pass">pass</option>
+        <option value="review" data-i18n="v_review">review</option><option value="reject" data-i18n="v_reject">reject</option></select>
       <select id="fTrack" aria-label="Track">{_options(tracks, "All tracks", "f_tracks")}</select>
       <select id="fSource" aria-label="Source">{_options(sources, "All sources", "f_sources")}</select>
-      <select id="fStatus" aria-label="Status">{_options(STATUSES, "Any status", "f_statuses")}<option value="__none" data-i18n="f_untracked">Not yet tracked</option></select>
+      <select id="fStatus" aria-label="Status">{_options(STATUSES, "Any status", "f_statuses", "s_")}<option value="__none" data-i18n="f_untracked">Not yet tracked</option></select>
       <span class="count" id="count"></span>
     </div>
-    <div class="card"><div class="tablewrap"><table>
+    <div class="card"><div class="tablewrap" tabindex="0" role="region" aria-label="All postings" data-i18n-aria="tab_all"><table>
       <thead><tr>
         <th data-sort="score" data-i18n="th_fit">Fit</th><th data-sort="title" data-i18n="th_role">Role</th>
         <th data-sort="location" class="hide" data-i18n="th_location">Location</th><th data-sort="track" class="hide" data-i18n="th_track">Track</th>
