@@ -1,0 +1,2461 @@
+{
+ "generated": "2026-12-11",
+ "boards": [
+  {
+   "board": "greenhouse/getyourguide",
+   "company": "GetYourGuide",
+   "state": "error",
+   "count": 0,
+   "error": "FetchError: https://boards-api.greenhouse.io/v1/boards/getyourguide/jobs?content=true -> HTTP 404",
+   "seconds": 0.1
+  },
+  {
+   "board": "personio/sika",
+   "company": "Sika",
+   "state": "error",
+   "count": 0,
+   "error": "FetchError: https://sika.jobs.personio.de/xml -> HTTP 404",
+   "seconds": 0.4
+  },
+  {
+   "board": "recruitee/payconiq",
+   "company": "Payconiq",
+   "state": "error",
+   "count": 0,
+   "error": "FetchError: https://payconiq.recruitee.com/api/offers/ -> HTTP 404",
+   "seconds": 0.6
+  },
+  {
+   "board": "recruitee/tensquaregames",
+   "company": "Ten Square Games",
+   "state": "error",
+   "count": 0,
+   "error": "FetchError: https://tensquaregames.recruitee.com/api/offers/ -> HTTP 403",
+   "seconds": 0.5
+  },
+  {
+   "board": "workday/nxp/wd3/careers",
+   "company": "NXP Semiconductors",
+   "state": "error",
+   "count": 0,
+   "error": "FetchError: https://nxp.wd3.myworkdayjobs.com/wday/cxs/nxp/careers/jobs -> HTTP 422",
+   "seconds": 0.5
+  },
+  {
+   "board": "lever/deliverect",
+   "company": "Deliverect",
+   "state": "empty",
+   "count": 0,
+   "error": "",
+   "seconds": 1.1
+  },
+  {
+   "board": "lever/spotify",
+   "company": "Spotify",
+   "state": "empty",
+   "count": 0,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/auto1",
+   "company": "Auto1",
+   "state": "empty",
+   "count": 0,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/alan",
+   "company": "Alan",
+   "state": "ok",
+   "count": 135,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "ashby/apify",
+   "company": "Apify",
+   "state": "ok",
+   "count": 15,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/babbel",
+   "company": "Babbel",
+   "state": "ok",
+   "count": 8,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/backmarket",
+   "company": "Backmarket",
+   "state": "ok",
+   "count": 27,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/bitvavo",
+   "company": "Bitvavo",
+   "state": "ok",
+   "count": 14,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/deepl",
+   "company": "DeepL",
+   "state": "ok",
+   "count": 7,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/docebo",
+   "company": "Docebo",
+   "state": "ok",
+   "count": 38,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/docplanner",
+   "company": "Docplanner",
+   "state": "ok",
+   "count": 32,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/doctolib",
+   "company": "Doctolib",
+   "state": "ok",
+   "count": 124,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/enpal",
+   "company": "Enpal",
+   "state": "ok",
+   "count": 194,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/finary",
+   "company": "Finary",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/forto",
+   "company": "Forto",
+   "state": "ok",
+   "count": 12,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/frontify",
+   "company": "Frontify",
+   "state": "ok",
+   "count": 12,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/gen-digital",
+   "company": "Gen Digital",
+   "state": "ok",
+   "count": 76,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/glia",
+   "company": "Glia",
+   "state": "ok",
+   "count": 24,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/gooddata",
+   "company": "Gooddata",
+   "state": "ok",
+   "count": 11,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/holidu",
+   "company": "Holidu",
+   "state": "ok",
+   "count": 31,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/kiwi-com",
+   "company": "Kiwi.com",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/ledger",
+   "company": "Ledger",
+   "state": "ok",
+   "count": 17,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/lemon-markets",
+   "company": "Lemon Markets",
+   "state": "ok",
+   "count": 11,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/mindbody",
+   "company": "Mindbody",
+   "state": "ok",
+   "count": 20,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/miro",
+   "company": "Miro",
+   "state": "ok",
+   "count": 11,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/mollie",
+   "company": "Mollie",
+   "state": "ok",
+   "count": 49,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/moss",
+   "company": "Moss",
+   "state": "ok",
+   "count": 32,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/n8n",
+   "company": "n8n",
+   "state": "ok",
+   "count": 84,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/nord-security",
+   "company": "Nord Security",
+   "state": "ok",
+   "count": 88,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/notion",
+   "company": "Notion",
+   "state": "ok",
+   "count": 172,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/owkin",
+   "company": "Owkin",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/oyster",
+   "company": "Oyster",
+   "state": "ok",
+   "count": 16,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/parloa",
+   "company": "Parloa",
+   "state": "ok",
+   "count": 37,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/pennylane",
+   "company": "Pennylane",
+   "state": "ok",
+   "count": 206,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "ashby/perk",
+   "company": "Perk",
+   "state": "ok",
+   "count": 104,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/pleo",
+   "company": "Pleo",
+   "state": "ok",
+   "count": 23,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/pliant",
+   "company": "Pliant",
+   "state": "ok",
+   "count": 28,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/polarsteps",
+   "company": "Polarsteps",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/prosus",
+   "company": "Prosus",
+   "state": "ok",
+   "count": 12,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/qonto",
+   "company": "Qonto",
+   "state": "ok",
+   "count": 60,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/ramp",
+   "company": "Ramp",
+   "state": "ok",
+   "count": 185,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/rohlik",
+   "company": "Rohlik",
+   "state": "ok",
+   "count": 69,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/satispay",
+   "company": "Satispay",
+   "state": "ok",
+   "count": 81,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/seyna",
+   "company": "Seyna",
+   "state": "ok",
+   "count": 11,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/shapr3d",
+   "company": "Shapr3d",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/snowflake",
+   "company": "Snowflake",
+   "state": "ok",
+   "count": 412,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "ashby/sorare",
+   "company": "Sorare",
+   "state": "ok",
+   "count": 2,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/statista",
+   "company": "Statista",
+   "state": "ok",
+   "count": 19,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/sunrise",
+   "company": "Sunrise",
+   "state": "ok",
+   "count": 11,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/surveymonkey",
+   "company": "Surveymonkey",
+   "state": "ok",
+   "count": 39,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/tacto",
+   "company": "Tacto",
+   "state": "ok",
+   "count": 30,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/telus-digital",
+   "company": "Telus Digital",
+   "state": "ok",
+   "count": 46,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/toogoodtogo",
+   "company": "Too Good To Go",
+   "state": "ok",
+   "count": 53,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "ashby/tourlane",
+   "company": "Tourlane",
+   "state": "ok",
+   "count": 1,
+   "error": "",
+   "seconds": 0.0
+  },
+  {
+   "board": "ashby/uipath",
+   "company": "Uipath",
+   "state": "ok",
+   "count": 108,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/upvest",
+   "company": "Upvest",
+   "state": "ok",
+   "count": 35,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/webflow",
+   "company": "Webflow",
+   "state": "ok",
+   "count": 25,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/zenjob",
+   "company": "Zenjob",
+   "state": "ok",
+   "count": 7,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "ashby/zowie",
+   "company": "Zowie",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/adyen",
+   "company": "Adyen",
+   "state": "ok",
+   "count": 240,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "greenhouse/affirm",
+   "company": "Affirm",
+   "state": "ok",
+   "count": 220,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "greenhouse/airbnb",
+   "company": "Airbnb",
+   "state": "ok",
+   "count": 178,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "greenhouse/algolia",
+   "company": "Algolia",
+   "state": "ok",
+   "count": 24,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/alixpartners",
+   "company": "AlixPartners",
+   "state": "ok",
+   "count": 150,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "greenhouse/asana",
+   "company": "Asana",
+   "state": "ok",
+   "count": 116,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "greenhouse/avimedical",
+   "company": "Avi Medical",
+   "state": "ok",
+   "count": 41,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/bird",
+   "company": "Bird",
+   "state": "ok",
+   "count": 1,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/bitmovin",
+   "company": "Bitmovin",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/bitpanda",
+   "company": "Bitpanda",
+   "state": "ok",
+   "count": 26,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/block",
+   "company": "Block",
+   "state": "ok",
+   "count": 187,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/bolcom",
+   "company": "Bol.com",
+   "state": "ok",
+   "count": 40,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/cabify",
+   "company": "Cabify",
+   "state": "ok",
+   "count": 29,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/canonical",
+   "company": "Canonical",
+   "state": "ok",
+   "count": 320,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "greenhouse/catawiki",
+   "company": "Catawiki",
+   "state": "ok",
+   "count": 27,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/celonis",
+   "company": "Celonis",
+   "state": "ok",
+   "count": 249,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "greenhouse/cloudflare",
+   "company": "Cloudflare",
+   "state": "ok",
+   "count": 551,
+   "error": "",
+   "seconds": 1.0
+  },
+  {
+   "board": "greenhouse/collibra",
+   "company": "Collibra",
+   "state": "ok",
+   "count": 21,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/commercetools",
+   "company": "Commercetools",
+   "state": "ok",
+   "count": 18,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/contentful",
+   "company": "Contentful",
+   "state": "ok",
+   "count": 47,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/cultureamp",
+   "company": "Culture Amp",
+   "state": "ok",
+   "count": 18,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/databricks",
+   "company": "Databricks",
+   "state": "ok",
+   "count": 809,
+   "error": "",
+   "seconds": 1.3
+  },
+  {
+   "board": "greenhouse/datadog",
+   "company": "Datadog",
+   "state": "ok",
+   "count": 404,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "greenhouse/dataiku",
+   "company": "Dataiku",
+   "state": "ok",
+   "count": 31,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/deliveroo",
+   "company": "Deliveroo",
+   "state": "ok",
+   "count": 185,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/duolingo",
+   "company": "Duolingo",
+   "state": "ok",
+   "count": 62,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/ebury",
+   "company": "Ebury",
+   "state": "ok",
+   "count": 176,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/elastic",
+   "company": "Elastic",
+   "state": "ok",
+   "count": 344,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "greenhouse/emag",
+   "company": "Emag",
+   "state": "ok",
+   "count": 31,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/emplifi",
+   "company": "Emplifi",
+   "state": "ok",
+   "count": 12,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/fastly",
+   "company": "Fastly",
+   "state": "ok",
+   "count": 50,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/feedzai",
+   "company": "Feedzai",
+   "state": "ok",
+   "count": 14,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/feverup",
+   "company": "Fever",
+   "state": "ok",
+   "count": 585,
+   "error": "",
+   "seconds": 1.0
+  },
+  {
+   "board": "greenhouse/figma",
+   "company": "Figma",
+   "state": "ok",
+   "count": 148,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "greenhouse/flix",
+   "company": "Flix",
+   "state": "ok",
+   "count": 179,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "greenhouse/forvismazars",
+   "company": "Forvis Mazars",
+   "state": "ok",
+   "count": 83,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "greenhouse/freenow",
+   "company": "Free Now",
+   "state": "ok",
+   "count": 18,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/gitlab",
+   "company": "Gitlab",
+   "state": "ok",
+   "count": 228,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "greenhouse/globalizationpartners",
+   "company": "G-P (Globalization Partners)",
+   "state": "ok",
+   "count": 48,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/gostudent",
+   "company": "GoStudent",
+   "state": "ok",
+   "count": 22,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/grover",
+   "company": "Grover",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/guardsquare",
+   "company": "Guardsquare",
+   "state": "ok",
+   "count": 26,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/hellofresh",
+   "company": "HelloFresh",
+   "state": "ok",
+   "count": 354,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "greenhouse/helsing",
+   "company": "Helsing",
+   "state": "ok",
+   "count": 164,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/housinganywhere",
+   "company": "Housinganywhere",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/insurance",
+   "company": "Ag Insurance",
+   "state": "ok",
+   "count": 10,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/intercom",
+   "company": "Fin (Intercom)",
+   "state": "ok",
+   "count": 140,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/ionos",
+   "company": "Ionos",
+   "state": "ok",
+   "count": 41,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/isaraerospace",
+   "company": "Isar Aerospace",
+   "state": "ok",
+   "count": 149,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/jetbrains",
+   "company": "Jetbrains",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/lighthouse",
+   "company": "Lighthouse",
+   "state": "ok",
+   "count": 29,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/lokalise",
+   "company": "Lokalise",
+   "state": "ok",
+   "count": 2,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/mewssystems",
+   "company": "Mews Systems",
+   "state": "ok",
+   "count": 37,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/mirakl",
+   "company": "Mirakl",
+   "state": "ok",
+   "count": 25,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/mongodb",
+   "company": "Mongodb",
+   "state": "ok",
+   "count": 451,
+   "error": "",
+   "seconds": 0.7
+  },
+  {
+   "board": "greenhouse/monzo",
+   "company": "Monzo",
+   "state": "ok",
+   "count": 66,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/mozilla",
+   "company": "Mozilla",
+   "state": "ok",
+   "count": 139,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "greenhouse/n26",
+   "company": "N26",
+   "state": "ok",
+   "count": 27,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/navvis",
+   "company": "Navvis",
+   "state": "ok",
+   "count": 28,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/nix",
+   "company": "N Ix",
+   "state": "ok",
+   "count": 97,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/okta",
+   "company": "Okta",
+   "state": "ok",
+   "count": 343,
+   "error": "",
+   "seconds": 0.7
+  },
+  {
+   "board": "greenhouse/onetrust",
+   "company": "Onetrust",
+   "state": "ok",
+   "count": 102,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/onrunning",
+   "company": "On Running",
+   "state": "ok",
+   "count": 101,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "greenhouse/payhawkio",
+   "company": "Payhawk",
+   "state": "ok",
+   "count": 87,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/proton",
+   "company": "Proton",
+   "state": "ok",
+   "count": 46,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/qualtrics",
+   "company": "Qualtrics",
+   "state": "ok",
+   "count": 210,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "greenhouse/raisin",
+   "company": "Raisin",
+   "state": "ok",
+   "count": 35,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/refurbed",
+   "company": "Refurbed",
+   "state": "ok",
+   "count": 12,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/scandit",
+   "company": "Scandit",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/scopely",
+   "company": "Scopely",
+   "state": "ok",
+   "count": 161,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "greenhouse/scout24",
+   "company": "Scout24",
+   "state": "ok",
+   "count": 17,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/shifttechnology",
+   "company": "Shift Technology",
+   "state": "ok",
+   "count": 15,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/showpad",
+   "company": "Showpad",
+   "state": "ok",
+   "count": 24,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/squarespace",
+   "company": "Squarespace",
+   "state": "ok",
+   "count": 23,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/staffbase",
+   "company": "Staffbase",
+   "state": "ok",
+   "count": 26,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/stepstone",
+   "company": "Stepstone",
+   "state": "ok",
+   "count": 65,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/stripe",
+   "company": "Stripe",
+   "state": "ok",
+   "count": 731,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "greenhouse/suitsupply",
+   "company": "Suitsupply",
+   "state": "ok",
+   "count": 211,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/sumup",
+   "company": "SumUp",
+   "state": "ok",
+   "count": 340,
+   "error": "",
+   "seconds": 0.7
+  },
+  {
+   "board": "greenhouse/swordhealth",
+   "company": "Sword Health",
+   "state": "ok",
+   "count": 21,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/teneo",
+   "company": "Teneo",
+   "state": "ok",
+   "count": 54,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "greenhouse/toast",
+   "company": "Toast",
+   "state": "ok",
+   "count": 269,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "greenhouse/traderepublicbank",
+   "company": "Trade Republic Bank",
+   "state": "ok",
+   "count": 36,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/travix",
+   "company": "Travix",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/tripadvisor",
+   "company": "Tripadvisor",
+   "state": "ok",
+   "count": 20,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/trivago",
+   "company": "Trivago",
+   "state": "ok",
+   "count": 18,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/twilio",
+   "company": "Twilio",
+   "state": "ok",
+   "count": 109,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "greenhouse/typeform",
+   "company": "Typeform",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/veriff",
+   "company": "Veriff",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/vtex",
+   "company": "Vtex",
+   "state": "ok",
+   "count": 27,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/wallapop",
+   "company": "Wallapop",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "greenhouse/wolt",
+   "company": "Wolt",
+   "state": "ok",
+   "count": 199,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "lever/360learning",
+   "company": "360learning",
+   "state": "ok",
+   "count": 39,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "lever/agicap",
+   "company": "Agicap",
+   "state": "ok",
+   "count": 23,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "lever/anybotics",
+   "company": "Anybotics",
+   "state": "ok",
+   "count": 29,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "lever/blablacar",
+   "company": "Blablacar",
+   "state": "ok",
+   "count": 7,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "lever/brevo",
+   "company": "Brevo",
+   "state": "ok",
+   "count": 11,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "lever/contentsquare",
+   "company": "Contentsquare",
+   "state": "ok",
+   "count": 22,
+   "error": "",
+   "seconds": 1.6
+  },
+  {
+   "board": "lever/coupa",
+   "company": "Coupa",
+   "state": "ok",
+   "count": 34,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "lever/eleks",
+   "company": "Eleks",
+   "state": "ok",
+   "count": 17,
+   "error": "",
+   "seconds": 5.4
+  },
+  {
+   "board": "lever/farfetch",
+   "company": "Farfetch",
+   "state": "ok",
+   "count": 46,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "lever/heetch",
+   "company": "Heetch",
+   "state": "ok",
+   "count": 30,
+   "error": "",
+   "seconds": 3.8
+  },
+  {
+   "board": "lever/jobandtalent",
+   "company": "Jobandtalent",
+   "state": "ok",
+   "count": 29,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "lever/kolibrigames",
+   "company": "Kolibri Games",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 11.6
+  },
+  {
+   "board": "lever/lodgify",
+   "company": "Lodgify",
+   "state": "ok",
+   "count": 12,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "lever/malt",
+   "company": "Malt",
+   "state": "ok",
+   "count": 26,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "lever/musixmatch",
+   "company": "Musixmatch",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "lever/palantir",
+   "company": "Palantir",
+   "state": "ok",
+   "count": 309,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "lever/scaleway",
+   "company": "Scaleway",
+   "state": "ok",
+   "count": 36,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "lever/swile",
+   "company": "Swile",
+   "state": "ok",
+   "count": 22,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "lever/text",
+   "company": "Text",
+   "state": "ok",
+   "count": 6,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "lever/veepee",
+   "company": "Veepee",
+   "state": "ok",
+   "count": 71,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "lever/vestiairecollective",
+   "company": "Vestiaire Collective",
+   "state": "ok",
+   "count": 13,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "lever/younited",
+   "company": "Younited",
+   "state": "ok",
+   "count": 13,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "personio/amazon",
+   "company": "Amazon",
+   "state": "ok",
+   "count": 3,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "personio/blickfeld",
+   "company": "Blickfeld",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "personio/climedo",
+   "company": "Climedo",
+   "state": "ok",
+   "count": 3,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "personio/everphone",
+   "company": "Everphone",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "personio/fairphone",
+   "company": "Fairphone",
+   "state": "ok",
+   "count": 10,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "personio/magazino",
+   "company": "Magazino",
+   "state": "ok",
+   "count": 13,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "personio/neon",
+   "company": "Neon",
+   "state": "ok",
+   "count": 18,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "personio/ohpen",
+   "company": "Ohpen",
+   "state": "ok",
+   "count": 15,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "personio/ottonova",
+   "company": "Ottonova",
+   "state": "ok",
+   "count": 10,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "personio/prewave",
+   "company": "Prewave",
+   "state": "ok",
+   "count": 8,
+   "error": "",
+   "seconds": 1.0
+  },
+  {
+   "board": "personio/randstad",
+   "company": "Randstad",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "personio/rindus",
+   "company": "Rindus",
+   "state": "ok",
+   "count": 11,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "personio/thermondo",
+   "company": "Thermondo",
+   "state": "ok",
+   "count": 152,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "personio/wandelbots",
+   "company": "Wandelbots",
+   "state": "ok",
+   "count": 8,
+   "error": "",
+   "seconds": 0.1
+  },
+  {
+   "board": "personio/westwing",
+   "company": "Westwing",
+   "state": "ok",
+   "count": 53,
+   "error": "",
+   "seconds": 1.1
+  },
+  {
+   "board": "recruitee/11bitstudios",
+   "company": "11 Bit Studios",
+   "state": "ok",
+   "count": 7,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "recruitee/adjust",
+   "company": "Adjust",
+   "state": "ok",
+   "count": 32,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "recruitee/bunq",
+   "company": "Bunq",
+   "state": "ok",
+   "count": 21,
+   "error": "",
+   "seconds": 0.4
+  },
+  {
+   "board": "recruitee/channable",
+   "company": "Channable",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/climeworks",
+   "company": "Climeworks",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "recruitee/effectory",
+   "company": "Effectory",
+   "state": "ok",
+   "count": 3,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "recruitee/ethias",
+   "company": "Ethias",
+   "state": "ok",
+   "count": 38,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "recruitee/fastned",
+   "company": "Fastned",
+   "state": "ok",
+   "count": 37,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "recruitee/funda",
+   "company": "Funda",
+   "state": "ok",
+   "count": 8,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/grantthornton",
+   "company": "Grant Thornton",
+   "state": "ok",
+   "count": 49,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "recruitee/greenchoice",
+   "company": "Greenchoice",
+   "state": "ok",
+   "count": 10,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/holded",
+   "company": "Holded",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "recruitee/huub",
+   "company": "Huub",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "recruitee/huuuge",
+   "company": "Huuuge",
+   "state": "ok",
+   "count": 7,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/itsme",
+   "company": "Itsme",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/lansweeper",
+   "company": "Lansweeper",
+   "state": "ok",
+   "count": 23,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/luminus",
+   "company": "Luminus",
+   "state": "ok",
+   "count": 15,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/lvmh",
+   "company": "Lvmh",
+   "state": "ok",
+   "count": 34,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "recruitee/rtl",
+   "company": "Rtl Group",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.7
+  },
+  {
+   "board": "recruitee/sequra",
+   "company": "Sequra",
+   "state": "ok",
+   "count": 10,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "recruitee/squla",
+   "company": "Futurewhiz (Squla)",
+   "state": "ok",
+   "count": 1,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "recruitee/teleperformance",
+   "company": "Teleperformance",
+   "state": "ok",
+   "count": 19,
+   "error": "",
+   "seconds": 0.7
+  },
+  {
+   "board": "recruitee/tonyschocolonely",
+   "company": "Tony S Chocolonely",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "recruitee/vandebron",
+   "company": "Vandebron",
+   "state": "ok",
+   "count": 12,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "smartrecruiters/EVERSANA1",
+   "company": "EVERSANA",
+   "state": "ok",
+   "count": 161,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "smartrecruiters/accor",
+   "company": "Accor",
+   "state": "ok",
+   "count": 437,
+   "error": "",
+   "seconds": 1.9
+  },
+  {
+   "board": "smartrecruiters/canva",
+   "company": "Canva",
+   "state": "ok",
+   "count": 40,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "smartrecruiters/continental",
+   "company": "Continental",
+   "state": "ok",
+   "count": 542,
+   "error": "",
+   "seconds": 1.7
+  },
+  {
+   "board": "smartrecruiters/coolblue",
+   "company": "Coolblue",
+   "state": "ok",
+   "count": 384,
+   "error": "",
+   "seconds": 1.3
+  },
+  {
+   "board": "smartrecruiters/deliveryhero",
+   "company": "Delivery Hero",
+   "state": "ok",
+   "count": 802,
+   "error": "",
+   "seconds": 2.6
+  },
+  {
+   "board": "smartrecruiters/endava",
+   "company": "Endava",
+   "state": "ok",
+   "count": 167,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "smartrecruiters/frequentis",
+   "company": "Frequentis",
+   "state": "ok",
+   "count": 8,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/freshworks",
+   "company": "Freshworks",
+   "state": "ok",
+   "count": 111,
+   "error": "",
+   "seconds": 0.5
+  },
+  {
+   "board": "smartrecruiters/gameloft",
+   "company": "Gameloft",
+   "state": "ok",
+   "count": 35,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "smartrecruiters/hackajob",
+   "company": "Hackajob",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/home24",
+   "company": "Home24",
+   "state": "ok",
+   "count": 9,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "smartrecruiters/inpost",
+   "company": "Inpost",
+   "state": "ok",
+   "count": 121,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "smartrecruiters/jobteaser",
+   "company": "Jobteaser",
+   "state": "ok",
+   "count": 5,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "smartrecruiters/lastminutecom",
+   "company": "Lastminute.com",
+   "state": "ok",
+   "count": 10,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/mazars",
+   "company": "Mazars",
+   "state": "ok",
+   "count": 219,
+   "error": "",
+   "seconds": 0.7
+  },
+  {
+   "board": "smartrecruiters/netatmo",
+   "company": "Netatmo",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/nexthink",
+   "company": "Nexthink",
+   "state": "ok",
+   "count": 60,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/nielseniq",
+   "company": "Nielseniq",
+   "state": "ok",
+   "count": 413,
+   "error": "",
+   "seconds": 1.4
+  },
+  {
+   "board": "smartrecruiters/peoplecanfly",
+   "company": "People Can Fly",
+   "state": "ok",
+   "count": 8,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/redbull",
+   "company": "Red Bull",
+   "state": "ok",
+   "count": 1132,
+   "error": "",
+   "seconds": 4.1
+  },
+  {
+   "board": "smartrecruiters/rocketinternet",
+   "company": "Rocket Internet",
+   "state": "ok",
+   "count": 16,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "smartrecruiters/rolandberger",
+   "company": "Roland Berger",
+   "state": "ok",
+   "count": 216,
+   "error": "",
+   "seconds": 0.8
+  },
+  {
+   "board": "smartrecruiters/servicenow",
+   "company": "Servicenow",
+   "state": "ok",
+   "count": 2,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/sixt",
+   "company": "Sixt",
+   "state": "ok",
+   "count": 714,
+   "error": "",
+   "seconds": 2.2
+  },
+  {
+   "board": "smartrecruiters/softwaremind",
+   "company": "Software Mind",
+   "state": "ok",
+   "count": 62,
+   "error": "",
+   "seconds": 0.3
+  },
+  {
+   "board": "smartrecruiters/sutherland",
+   "company": "Sutherland",
+   "state": "ok",
+   "count": 451,
+   "error": "",
+   "seconds": 1.5
+  },
+  {
+   "board": "smartrecruiters/swissquote",
+   "company": "Swissquote",
+   "state": "ok",
+   "count": 36,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/vattenfall",
+   "company": "Vattenfall",
+   "state": "ok",
+   "count": 212,
+   "error": "",
+   "seconds": 0.7
+  },
+  {
+   "board": "smartrecruiters/vitol",
+   "company": "Vitol",
+   "state": "ok",
+   "count": 32,
+   "error": "",
+   "seconds": 0.2
+  },
+  {
+   "board": "smartrecruiters/wise",
+   "company": "Wise",
+   "state": "ok",
+   "count": 373,
+   "error": "",
+   "seconds": 1.1
+  },
+  {
+   "board": "workday/accenture/wd103/AccentureCareers",
+   "company": "Accenture",
+   "state": "ok",
+   "count": 1000,
+   "error": "",
+   "seconds": 116.6
+  },
+  {
+   "board": "workday/adient/wd3/External",
+   "company": "Adient",
+   "state": "ok",
+   "count": 17,
+   "error": "",
+   "seconds": 11.1
+  },
+  {
+   "board": "workday/adobe/wd5/external_experienced",
+   "company": "Adobe",
+   "state": "ok",
+   "count": 41,
+   "error": "",
+   "seconds": 11.2
+  },
+  {
+   "board": "workday/ag/wd3/Airbus",
+   "company": "Airbus",
+   "state": "ok",
+   "count": 1000,
+   "error": "",
+   "seconds": 92.6
+  },
+  {
+   "board": "workday/aptiv/wd5/APTIV_CAREERS",
+   "company": "Aptiv",
+   "state": "ok",
+   "count": 104,
+   "error": "",
+   "seconds": 11.9
+  },
+  {
+   "board": "workday/astrazeneca/wd3/Careers",
+   "company": "AstraZeneca",
+   "state": "ok",
+   "count": 226,
+   "error": "",
+   "seconds": 29.5
+  },
+  {
+   "board": "workday/aureliusinvest/wd3/AURELIUS",
+   "company": "Aurelius",
+   "state": "ok",
+   "count": 40,
+   "error": "",
+   "seconds": 9.0
+  },
+  {
+   "board": "workday/aveva/wd3/AVEVA_careers",
+   "company": "AVEVA",
+   "state": "ok",
+   "count": 59,
+   "error": "",
+   "seconds": 16.8
+  },
+  {
+   "board": "workday/bakerhughes/wd5/BakerHughes",
+   "company": "Baker Hughes",
+   "state": "ok",
+   "count": 1,
+   "error": "",
+   "seconds": 1.1
+  },
+  {
+   "board": "workday/barclays/wd3/External_Career_Site_Barclays",
+   "company": "Barclays",
+   "state": "ok",
+   "count": 106,
+   "error": "",
+   "seconds": 11.4
+  },
+  {
+   "board": "workday/barrywehmiller/wd1/BWCareers",
+   "company": "Barry-Wehmiller",
+   "state": "ok",
+   "count": 48,
+   "error": "",
+   "seconds": 9.7
+  },
+  {
+   "board": "workday/bbva/wd3/BBVA",
+   "company": "BBVA",
+   "state": "ok",
+   "count": 33,
+   "error": "",
+   "seconds": 8.4
+  },
+  {
+   "board": "workday/brenntag/wd3/brenntag_jobs",
+   "company": "Brenntag",
+   "state": "ok",
+   "count": 119,
+   "error": "",
+   "seconds": 19.7
+  },
+  {
+   "board": "workday/cisco/wd5/Cisco_Careers",
+   "company": "Cisco",
+   "state": "ok",
+   "count": 445,
+   "error": "",
+   "seconds": 27.9
+  },
+  {
+   "board": "workday/cnx/wd1/external_global",
+   "company": "Concentrix",
+   "state": "ok",
+   "count": 311,
+   "error": "",
+   "seconds": 43.6
+  },
+  {
+   "board": "workday/coke/wd1/coca-cola-careers",
+   "company": "Coca-Cola",
+   "state": "ok",
+   "count": 27,
+   "error": "",
+   "seconds": 11.6
+  },
+  {
+   "board": "workday/db/wd3/dbwebsite",
+   "company": "Deutsche Bank",
+   "state": "ok",
+   "count": 550,
+   "error": "",
+   "seconds": 55.2
+  },
+  {
+   "board": "workday/deloitteie/wd3/experienced_professionals",
+   "company": "Deloitte Ireland",
+   "state": "ok",
+   "count": 55,
+   "error": "",
+   "seconds": 6.0
+  },
+  {
+   "board": "workday/diageo/wd3/Diageo_Careers",
+   "company": "Diageo",
+   "state": "ok",
+   "count": 87,
+   "error": "",
+   "seconds": 16.3
+  },
+  {
+   "board": "workday/enovis/wd5/enovis",
+   "company": "Enovis",
+   "state": "ok",
+   "count": 53,
+   "error": "",
+   "seconds": 7.6
+  },
+  {
+   "board": "workday/expedia/wd108/search",
+   "company": "Expedia Group",
+   "state": "ok",
+   "count": 38,
+   "error": "",
+   "seconds": 3.1
+  },
+  {
+   "board": "workday/ffive/wd5/f5jobs",
+   "company": "F5",
+   "state": "ok",
+   "count": 37,
+   "error": "",
+   "seconds": 11.3
+  },
+  {
+   "board": "workday/gartner/wd5/EXT",
+   "company": "Gartner",
+   "state": "ok",
+   "count": 331,
+   "error": "",
+   "seconds": 28.3
+  },
+  {
+   "board": "workday/genesys/wd1/Genesys",
+   "company": "Genesys",
+   "state": "ok",
+   "count": 74,
+   "error": "",
+   "seconds": 12.8
+  },
+  {
+   "board": "workday/gevernova/wd5/Vernova_ExternalSite",
+   "company": "GE Vernova",
+   "state": "ok",
+   "count": 3,
+   "error": "",
+   "seconds": 0.6
+  },
+  {
+   "board": "workday/gsk/wd5/GSKCareers",
+   "company": "GSK",
+   "state": "ok",
+   "count": 279,
+   "error": "",
+   "seconds": 30.5
+  },
+  {
+   "board": "workday/hitachi/wd1/hitachi",
+   "company": "Hitachi",
+   "state": "ok",
+   "count": 1000,
+   "error": "",
+   "seconds": 74.7
+  },
+  {
+   "board": "workday/ing/wd3/ICSGBLCOR",
+   "company": "ING",
+   "state": "ok",
+   "count": 377,
+   "error": "",
+   "seconds": 28.9
+  },
+  {
+   "board": "workday/jj/wd5/JJ",
+   "company": "Johnson & Johnson",
+   "state": "ok",
+   "count": 612,
+   "error": "",
+   "seconds": 40.7
+  },
+  {
+   "board": "workday/jll/wd1/jllcareers",
+   "company": "JLL",
+   "state": "ok",
+   "count": 539,
+   "error": "",
+   "seconds": 62.5
+  },
+  {
+   "board": "workday/juliusbaer/wd3/External",
+   "company": "Julius Baer",
+   "state": "ok",
+   "count": 132,
+   "error": "",
+   "seconds": 19.9
+  },
+  {
+   "board": "workday/lbg/wd3/LBG_Careers",
+   "company": "Lloyds Banking Group",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 1.3
+  },
+  {
+   "board": "workday/linklaters/wd3/Linklaters",
+   "company": "Linklaters",
+   "state": "ok",
+   "count": 175,
+   "error": "",
+   "seconds": 19.7
+  },
+  {
+   "board": "workday/mastercard/wd1/CorporateCareers",
+   "company": "Mastercard",
+   "state": "ok",
+   "count": 64,
+   "error": "",
+   "seconds": 23.0
+  },
+  {
+   "board": "workday/motorolasolutions/wd5/Careers",
+   "company": "Motorola Solutions",
+   "state": "ok",
+   "count": 159,
+   "error": "",
+   "seconds": 20.4
+  },
+  {
+   "board": "workday/ncr/wd1/ext_non_us",
+   "company": "NCR",
+   "state": "ok",
+   "count": 72,
+   "error": "",
+   "seconds": 8.2
+  },
+  {
+   "board": "workday/nngroup/wd3/WDExternal",
+   "company": "NN Group",
+   "state": "ok",
+   "count": 188,
+   "error": "",
+   "seconds": 18.7
+  },
+  {
+   "board": "workday/novartis/wd3/Novartis_Careers",
+   "company": "Novartis",
+   "state": "ok",
+   "count": 327,
+   "error": "",
+   "seconds": 39.5
+  },
+  {
+   "board": "workday/nvidia/wd5/NVIDIAExternalCareerSite",
+   "company": "NVIDIA",
+   "state": "ok",
+   "count": 155,
+   "error": "",
+   "seconds": 21.3
+  },
+  {
+   "board": "workday/onehealthineers/wd3/SHSJB",
+   "company": "Siemens Healthineers",
+   "state": "ok",
+   "count": 62,
+   "error": "",
+   "seconds": 23.1
+  },
+  {
+   "board": "workday/paypal/wd1/jobs",
+   "company": "PayPal",
+   "state": "ok",
+   "count": 66,
+   "error": "",
+   "seconds": 12.0
+  },
+  {
+   "board": "workday/philips/wd3/jobs-and-careers",
+   "company": "Philips",
+   "state": "ok",
+   "count": 154,
+   "error": "",
+   "seconds": 39.0
+  },
+  {
+   "board": "workday/planet/wd3/Planet",
+   "company": "Planet",
+   "state": "ok",
+   "count": 57,
+   "error": "",
+   "seconds": 17.4
+  },
+  {
+   "board": "workday/puma/wd502/Jobs_at_Puma",
+   "company": "Puma",
+   "state": "ok",
+   "count": 179,
+   "error": "",
+   "seconds": 29.4
+  },
+  {
+   "board": "workday/pwc/wd3/Global_Experienced_Careers",
+   "company": "PwC",
+   "state": "ok",
+   "count": 2,
+   "error": "",
+   "seconds": 1.1
+  },
+  {
+   "board": "workday/roche/wd3/roche-ext",
+   "company": "Roche",
+   "state": "ok",
+   "count": 4,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "workday/sabre/wd1/SabreJobs",
+   "company": "Sabre",
+   "state": "ok",
+   "count": 27,
+   "error": "",
+   "seconds": 3.1
+  },
+  {
+   "board": "workday/salesforce/wd12/External_Career_Site",
+   "company": "Salesforce",
+   "state": "ok",
+   "count": 364,
+   "error": "",
+   "seconds": 28.3
+  },
+  {
+   "board": "workday/sanofi/wd3/sanoficareers",
+   "company": "Sanofi",
+   "state": "ok",
+   "count": 278,
+   "error": "",
+   "seconds": 37.5
+  },
+  {
+   "board": "workday/sec/wd3/Samsung_Careers",
+   "company": "Samsung",
+   "state": "ok",
+   "count": 30,
+   "error": "",
+   "seconds": 15.0
+  },
+  {
+   "board": "workday/shell/wd3/ShellCareers",
+   "company": "Shell",
+   "state": "ok",
+   "count": 58,
+   "error": "",
+   "seconds": 8.9
+  },
+  {
+   "board": "workday/statestreet/wd1/Global",
+   "company": "State Street",
+   "state": "ok",
+   "count": 182,
+   "error": "",
+   "seconds": 14.7
+  },
+  {
+   "board": "workday/swisscom/wd103/SwisscomExternalCareers",
+   "company": "Swisscom",
+   "state": "ok",
+   "count": 7,
+   "error": "",
+   "seconds": 0.9
+  },
+  {
+   "board": "workday/swisslife/wd3/Swiss_Life_International_Division_Career_Site",
+   "company": "Swiss Life",
+   "state": "ok",
+   "count": 28,
+   "error": "",
+   "seconds": 6.1
+  },
+  {
+   "board": "workday/trimble/wd1/TrimbleCareers",
+   "company": "Trimble",
+   "state": "ok",
+   "count": 75,
+   "error": "",
+   "seconds": 18.2
+  },
+  {
+   "board": "workday/unilever/wd3/Unilever_Experienced_Professionals",
+   "company": "Unilever",
+   "state": "ok",
+   "count": 74,
+   "error": "",
+   "seconds": 24.6
+  },
+  {
+   "board": "workday/unisys/wd5/External",
+   "company": "Unisys",
+   "state": "ok",
+   "count": 48,
+   "error": "",
+   "seconds": 8.7
+  },
+  {
+   "board": "workday/vfc/wd5/vfc_careers",
+   "company": "VF Corporation",
+   "state": "ok",
+   "count": 121,
+   "error": "",
+   "seconds": 17.7
+  },
+  {
+   "board": "workday/workday/wd5/Workday",
+   "company": "Workday",
+   "state": "ok",
+   "count": 95,
+   "error": "",
+   "seconds": 35.0
+  }
+ ]
+}
