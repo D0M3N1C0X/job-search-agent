@@ -9,6 +9,24 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **A privacy notice and terms of use** for the site and the web app, in
+  Italian and English (`privacy.html`, `privacy.en.html`, `termini.html`,
+  `terms.en.html`), linked from the foot of every page and of the app.
+  `tools/build_site.py` writes them from `tools/legal.py`; what they say the
+  app keeps is tied to `app.js` by a test, and the browser test checks them
+  for accessibility like the other pages. The contact address is still to be
+  set.
+- **A one-page brief** for anyone reviewing the project,
+  `deliverables/brief.pdf`, rendered from `deliverables/brief.html` by
+  `tools/render_brief.py`. A test fails if the PDF was not rendered from the
+  current HTML or if its scoring figure is no longer what `jsa evaluate`
+  prints.
+- **The README opens for a reader with five minutes**: the problem, the
+  results in numbers, the app in three screens, the architecture, the
+  decisions and what is not solved yet. The held-out figures quoted lower
+  down now match round 4 (21 of 30, 67% precision) and the 160 labelled
+  postings.
+
 - **The site can also go up on Cloudflare**, ready for the project's own
   domain: `wrangler.jsonc` serves the folder `tools/build_web.py` writes, as
   static files only, and the Site workflow publishes it after the browser test
