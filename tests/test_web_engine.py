@@ -384,7 +384,8 @@ class CountingVisits(unittest.TestCase):
 
     def test_the_committed_pages_count_nothing(self):
         pages = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs").rglob("*.html"))
-        self.assertNotIn("goatcounter", pages, "only a build with --count counts visits")
+        # The privacy notice names GoatCounter and links its own privacy page; a counting image would ask /count.
+        self.assertNotIn("goatcounter.com/count", pages, "only a build with --count counts visits")
 
 
 class Hosting(unittest.TestCase):

@@ -280,12 +280,12 @@ await byTitle({...devices['iPhone 13']}, 'phone');
 await byTitle({...devices['iPhone 13'], colorScheme: 'dark'}, 'phone, dark');
 await byTitle({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark');
 
-// ------------------------------------------------------------------ the home page and a guide, light and dark
+// ------------------------------------------------------------------ the home page, a guide and the legal pages, light and dark
 for (const colorScheme of ['light', 'dark']) {
   for (const [where, options] of [['desktop', {viewport: {width: 1280, height: 900}}], ['phone', devices['iPhone 13']]]) {
     const context = await newContext({...options, colorScheme});
     const site = await context.newPage();
-    for (const path of ['/', '/index.en.html', '/paesi/germania.html']) {
+    for (const path of ['/', '/index.en.html', '/paesi/germania.html', '/privacy.html', '/terms.en.html']) {
       await site.goto(`${ORIGIN}${path}`);
       await axe(site, `${path}, ${where}, ${colorScheme}`);
       if (where === 'phone') {

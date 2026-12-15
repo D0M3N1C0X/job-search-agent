@@ -1,0 +1,77 @@
+"""The privacy notice and the terms: committed as generated, linked from every page, true of the code they describe."""
+
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import legal  # noqa: E402
+
+DOCS = ROOT / "docs"
+
+
+def text(rel: str) -> str:
+    return (DOCS / rel).read_text(encoding="utf-8")
+
+
+class Pages(unittest.TestCase):
+
+    def test_committed_pages_are_what_build_site_writes(self):
+        import build_site
+        for (kind, lang), name in legal.FILES.items():
+            self.assertEqual(text(name), legal.legal_page(kind, lang, build_site.CSS, build_site.MARK, build_site.NAME),
+                             f"docs/{name} is stale: run python3 tools/build_site.py")
+
+    def test_both_languages_say_the_same_things(self):
+        for make in (legal.privacy, legal.terms):
+            it, en = make("it"), make("en")
+            self.assertEqual(len(it["sections"]), len(en["sections"]))
+            for (_, a), (_, b) in zip(it["sections"], en["sections"]):
+                self.assertEqual(len(a), len(b))
+                self.assertEqual([re.findall(r'href="([^"]+)"', str(p)) for p in a],
+                                 [re.findall(r'href="([^"]+)"', str(p)) for p in b])
+
+    def test_every_page_of_the_site_links_them(self):
+        for rel in ("index.html", "paesi/germania.html", "app/index.html"):
+            self.assertIn("privacy.html", text(rel), rel)
+            self.assertIn("termini.html", text(rel), rel)
+        self.assertIn("privacy.en.html", text("index.en.html"))
+        self.assertIn("terms.en.html", text("index.en.html"))
+        i18n = text("app/i18n.js")
+        self.assertIn("'../privacy.en.html'", i18n)
+        self.assertIn("'../terms.en.html'", i18n)
+
+    def test_no_script_and_no_request_elsewhere(self):
+        for name in legal.FILES.values():
+            page = text(name)
+            self.assertNotIn("<script", page, name)
+            self.assertIsNone(re.search(r'<(?:img|link|iframe)[^>]+(?:src|href)="https?://', page), name)
+
+    def test_the_contact_address(self):
+        if not legal.CONTACT:
+            self.skipTest("tools/legal.py has no CONTACT yet: the pages are drafts until it does")
+        for name in legal.FILES.values():
+            self.assertNotIn(legal.CONTACT_MISSING, text(name), name)
+            self.assertIn(f"mailto:{legal.CONTACT}", text(name), name)
+
+
+class TrueOfTheCode(unittest.TestCase):
+    """What the notice says the app keeps is what the app keeps."""
+
+    def test_what_is_remembered(self):
+        app = text("app/app.js")
+        saved = re.search(r"const \{([^}]*)\} = S\.settings;", app).group(1)
+        fields = {f.strip() for f in saved.split(",")}
+        self.assertEqual(fields, {"countries", "remote", "languages", "years", "city", "skills", "occupations", "marks"})
+        notice = legal.privacy("en")["sections"][2][1][2]
+        for word in ("occupations", "skills", "countries", "remote work", "languages", "years of experience", "city",
+                     "more like this or not for me", "filters",
+                     "saved postings", "The CV is never kept"):
+            self.assertIn(word, notice)
+
+
+if __name__ == "__main__":
+    unittest.main()

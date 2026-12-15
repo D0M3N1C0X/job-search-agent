@@ -25,6 +25,9 @@ from jsa.dashboard import build_dashboard  # noqa: E402
 from jsa.demo import build  # noqa: E402
 from jsa.store import Store  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import legal  # noqa: E402  (tools/legal.py: the privacy notice and the terms)
+
 DOCS = ROOT / "docs"
 REPO = "https://github.com/D0M3N1C0X/job-search-agent"
 NAME = "Abroadway"
@@ -122,6 +125,7 @@ COPY = {
                    "con macOS, Windows o Linux.",
         "start_h": "Dal terminale",
         "foot": "Licenza MIT. Costruito da Domenico Perroni.",
+        "foot_legal": '<a href="privacy.html">Privacy</a> · <a href="termini.html">Termini d’uso</a>',
         "foot_sources": "Paesi: Eurostat. Offerte: bacheche pubbliche delle aziende.",
     },
     "en": {
@@ -191,6 +195,7 @@ COPY = {
                    "on macOS, Windows or Linux.",
         "start_h": "From the terminal",
         "foot": "MIT licence. Built by Domenico Perroni.",
+        "foot_legal": '<a href="privacy.en.html">Privacy</a> · <a href="terms.en.html">Terms of use</a>',
         "foot_sources": "Countries: Eurostat. Postings: employers' public job boards.",
     },
 }
@@ -931,7 +936,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
 
 <footer><div class="wrap">
   <span>{c['foot']} <a href="{REPO}">{REPO.replace('https://', '')}</a></span>
-  <span>{c['foot_sources']}</span>
+  <span>{c['foot_sources']} {c['foot_legal']}</span>
   <span class="credits">{c['photos']} {photo_credits}.</span>
 </div></footer>
 
@@ -1107,6 +1112,7 @@ def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, c
 <footer class="g-foot"><div class="wrap">
   <span>Licenza MIT. <a href="{REPO}">{REPO.replace('https://', '')}</a></span>
   <span>Fonti ufficiali citate in ogni passo, registro in relocation/guides.</span>
+  <span><a href="../privacy.html">Privacy</a> · <a href="../termini.html">Termini d’uso</a></span>
 </div></footer>
 </body></html>
 """
@@ -1145,6 +1151,8 @@ def main() -> int:
     cfg = build(count=90)
     with Store(cfg.db_path) as store:
         build_dashboard(store, cfg, demo / "index.html")
+    for (kind, lang), name in legal.FILES.items():
+        (DOCS / name).write_text(legal.legal_page(kind, lang, CSS, MARK, NAME), encoding="utf-8")
     (DOCS / ".nojekyll").write_text("", encoding="utf-8")
 
     print(f"  docs/paesi/  {len(guides)} guide")
