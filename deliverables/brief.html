@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Abroadway (job-search-agent): one-page brief</title>
+<!-- The one-page brief for someone reviewing the project. Rendered to brief.pdf by tools/render_brief.py, which
+     refuses to write a second page; tests/test_brief.py checks the PDF was made from this file and that the
+     scoring figure is the one `jsa evaluate` prints today. Feed figures are the night of 14 December 2026. -->
+<style>
+@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url(../docs/fonts/archivo-latin.woff2) format("woff2")}
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;color:#121519;font-size:9.6pt;line-height:1.42;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:13mm 14mm 11mm;display:flex;flex-direction:column;gap:5.2mm;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;border-bottom:1.4pt solid #121519;padding-bottom:3.4mm}
+.brand{display:flex;align-items:center;gap:3mm}
+.brand svg{width:11mm;height:11mm}
+h1{margin:0;font-size:25pt;line-height:1;font-stretch:72%;font-weight:800;letter-spacing:-.2pt}
+h1 small{font-size:12pt;font-weight:600;font-stretch:90%;color:#5E6670;letter-spacing:0}
+.meta{text-align:right;font-size:8.4pt;color:#3E464F;line-height:1.5}
+.meta b{color:#121519}
+.lede{margin:0;font-size:12.2pt;line-height:1.35;font-weight:500;max-width:172mm}
+.lede em{font-style:normal;color:#B11E17;font-weight:700}
+.board{background:#1C2026;border-radius:3.5mm;padding:4.6mm 5mm;display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;color:#F4F4F1}
+.fig b{display:block;font-size:23pt;line-height:1;font-weight:800;font-stretch:70%;font-variant-numeric:tabular-nums}
+.fig span{display:block;margin-top:1.6mm;font-size:8.1pt;line-height:1.35;color:#C3C9D0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:7mm}
+h2{margin:0 0 1.6mm;font-size:12.5pt;font-stretch:75%;font-weight:800;text-transform:uppercase;letter-spacing:.5pt}
+h2 i{font-style:normal;color:#D7261E}
+p{margin:0 0 2.6mm}
+ul{margin:0 0 2.6mm;padding-left:4.2mm}
+li{margin:0 0 1.3mm}
+li b,p b{font-weight:700}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:1.6mm;margin:1mm 0 3mm}
+.box{border:1pt solid #C9CED4;border-radius:2mm;padding:2mm 2.2mm;font-size:8pt;line-height:1.3;background:#F1F2F3}
+.box b{display:block;font-size:8.6pt}
+.box.dark{background:#1C2026;border-color:#1C2026;color:#F4F4F1}
+.arr{color:#D7261E;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:8.5pt;margin-bottom:3.4mm}
+td{padding:1.3mm 0;border-bottom:.6pt solid #E3E6E9;vertical-align:top}
+td:first-child{font-weight:700;width:36%;padding-right:2mm}
+.shot{display:block;width:100%;border-radius:2.4mm;border:.6pt solid #E3E6E9}
+.cap{font-size:7.6pt;color:#5E6670;margin-top:1.2mm}
+footer{margin-top:auto;display:flex;justify-content:space-between;gap:6mm;font-size:7.8pt;color:#5E6670;border-top:.6pt solid #E3E6E9;padding-top:2.4mm}
+a{color:#B11E17;text-decoration:none}
+</style></head><body><div class="page">
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg>
+    <h1>Abroadway <small>· job-search-agent</small></h1>
+  </div>
+  <div class="meta"><b>Domenico Perroni</b> · December 2026<br>
+    Live app: <a href="https://d0m3n1c0x.github.io/job-search-agent/app/">d0m3n1c0x.github.io/job-search-agent/app</a><br>
+    Code: <a href="https://github.com/D0M3N1C0X/job-search-agent">github.com/D0M3N1C0X/job-search-agent</a></div>
+</header>
+
+<p class="lede">Drop a CV and get the open roles across Europe that fit it, each with the reason for its score.
+The engine reads employers’ own job boards every night and runs <em>inside the browser</em>: no account,
+nothing installed, and the CV never leaves the page.</p>
+
+<div class="board">
+  <div class="fig"><b>20,177</b><span>live postings from 307 employers in 39 countries, rebuilt every night</span></div>
+  <div class="fig"><b>~10 s</b><span>from dropping a CV to the first ranked results, on the real feed</span></div>
+  <div class="fig"><b>21 of 30</b><span>held-out postings scored as a person labelled them; none worth applying to rejected</span></div>
+  <div class="fig"><b>590</b><span>offline tests in under two seconds; zero runtime dependencies</span></div>
+</div>
+
+<div class="cols">
+  <div>
+    <h2>The problem</h2>
+    <p>Looking for work abroad means a dozen portals, stale and duplicated postings, and hundreds of titles for the same job.
+    The usual fixes make it worse: scrapers that break silently, and a language model asked “is this a good fit?”
+    that answers differently on Tuesday.</p>
+
+    <h2>What I built</h2>
+    <p>One Python engine, standard library only, behind three doors: a web app that runs it in the browser, a nightly
+    feed built by GitHub Actions, and a desktop tool with a dashboard that tailors the CV and tracks every reply.</p>
+    <div class="flow">
+      <div class="box"><b>307 job boards</b>Greenhouse, Lever, Ashby, Workday…</div><span class="arr">→</span>
+      <div class="box"><b>Nightly feed</b>one file per country, every board’s state logged</div><span class="arr">→</span>
+      <div class="box dark"><b>Engine in the browser</b>CV + ESCO in 28 languages → ranked, explained</div>
+    </div>
+
+    <h2>Decisions <i>and why</i></h2>
+    <ul>
+      <li><b>Employers’ ATS, not portals.</b> The JSON a careers page reads is stable; a scraped portal is not.</li>
+      <li><b>Rules, not a model, for the score.</b> Same CV, same posting, same number, with a point-by-point breakdown.</li>
+      <li><b>No server.</b> Nothing to host, leak or consent to. A browser test fails the build if a request leaves the site.</li>
+      <li><b>ESCO for any CV.</b> The European classification of 3,039 occupations names a title in any EU language.</li>
+      <li><b>A held-out test, misses published.</b> Round 4 showed that adding phrases had stopped generalising.</li>
+    </ul>
+  </div>
+  <div>
+    <img class="shot" src="../docs/img/app-flow-light.webp" alt="">
+    <p class="cap">A synthetic CV for an HR business partner in Milan: what the app read, the jobs that fit, why one scored 76.</p>
+
+    <h2>Measured</h2>
+    <table>
+      <tr><td>Job titles</td><td>Right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before tuning</td></tr>
+      <tr><td>Accessibility</td><td>No WCAG 2.2 AA problem found by axe, desktop and phone, light and dark, on every build</td></tr>
+      <tr><td>Engineering</td><td>CI on Python 3.10–3.13 and macOS, CodeQL, ruff, mypy; each source adapter tested on captured payloads</td></tr>
+    </table>
+
+    <h2>Not solved yet</h2>
+    <ul>
+      <li>Pay is stated on 6% of postings (31% in Italy, 3% in Germany). Nothing is estimated to fill the gap.</li>
+      <li>Italy has 681 postings against Germany’s 4,638: more Italian employers come before the launch.</li>
+      <li>No alerts from the web app yet; a weekly email is next.</li>
+    </ul>
+  </div>
+</div>
+
+<footer>
+  <span>The scoring rules are an HR advisor’s screening written down so they can be tested: language and seniority gates, inflated titles, talent pools that are not vacancies.</span>
+  <span>Feed of 14 Dec 2026 · MIT licence</span>
+</footer>
+</div></body></html>

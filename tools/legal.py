@@ -1,0 +1,397 @@
+"""The privacy notice and the terms of use of the public site, in Italian and English.
+
+tools/build_site.py writes them to docs/ with the site's own look:
+
+    docs/privacy.html     docs/privacy.en.html
+    docs/termini.html     docs/terms.en.html
+
+Every sentence here has to stay true of the code. What the page says about the app (the CV is read in the
+browser, nothing leaves the site, only the confirmed choices are kept on the device) is what
+tests/web/e2e.mjs checks on every change; what it says about counting visits is what tools/build_web.py --count
+does. When either changes, this file changes in the same commit, with UPDATED moved to that day.
+
+CONTACT is the one public address for privacy and everything else. Until it is set, the pages print
+CONTACT_MISSING and tests/test_legal.py says so; it does not fail, so the drafts can be reviewed, but the site
+must not go out with it.
+"""
+
+from __future__ import annotations
+
+from html import escape
+
+CONTACT = ""                         # the public address, e.g. privacy@<the Abroadway domain>
+CONTACT_MISSING = "[indirizzo email da definire]"
+UPDATED = {"it": "15 dicembre 2026", "en": "15 December 2026"}
+OWNER = "Domenico Perroni"
+REPO = "https://github.com/D0M3N1C0X/job-search-agent"
+E2E = f"{REPO}/blob/main/tests/web/e2e.mjs"
+SCORING = f"{REPO}/blob/main/docs/scoring.md#how-often-it-is-right"
+GITHUB_PAGES = ("https://docs.github.com/en/pages/getting-started-with-github-pages/"
+                "what-is-github-pages#data-collection")
+GITHUB_PRIVACY = "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+GOATCOUNTER = "https://www.goatcounter.com/help/privacy"
+GARANTE = "https://www.garanteprivacy.it"
+EDPB = "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
+ESCO = "https://esco.ec.europa.eu"
+
+
+def contact() -> str:
+    if not CONTACT:
+        return CONTACT_MISSING
+    return f'<a href="mailto:{escape(CONTACT)}">{escape(CONTACT)}</a>'
+
+
+def a(href: str, text: str) -> str:
+    return f'<a href="{escape(href)}" rel="noopener">{text}</a>'
+
+
+# One page = a title, a lede, and sections of (heading, [paragraph or ("ul", [items])]).
+def privacy(lang: str) -> dict:
+    mail = contact()
+    if lang == "it":
+        return {
+            "title": "Privacy",
+            "kicker": "Informativa privacy",
+            "lede": "Abroadway legge il tuo CV nel browser e non lo manda a nessuno. Niente account, niente cookie, "
+                    "niente profili. Qui sotto, nel dettaglio, cosa passa e dove.",
+            "sections": [
+                ("In breve", [("ul", [
+                    "Il CV resta sul tuo dispositivo: lo legge il programma che gira nella pagina, non un server.",
+                    "Se lo chiedi tu, il dispositivo ricorda le scelte che hai confermato. Il CV mai.",
+                    "Il sito non usa cookie e non ti segue su altri siti.",
+                    "Le visite si contano in forma aggregata, per pagina e paese, senza conservare il tuo indirizzo IP.",
+                ])]),
+                ("Chi è il titolare", [
+                    f"Il titolare del trattamento è {OWNER}, persona fisica, che cura Abroadway come progetto gratuito "
+                    f"e a codice aperto. Per qualsiasi domanda su questa pagina o sui tuoi dati: {mail}.",
+                ]),
+                ("Il CV e le scelte nell’app", [
+                    "Quando carichi un CV nell’app, il file viene letto nella pagina da Python eseguito nel browser. "
+                    "La pagina scarica dal sito solo ciò che le serve (il programma, la classificazione ESCO, le "
+                    "offerte della notte) e non invia nulla: nessun server riceve il CV né quello che ne ricavi.",
+                    f"Non è solo una promessa: a ogni modifica del codice {a(E2E, 'una prova automatica')} apre "
+                    "l’app in Chromium, carica un CV con parole di controllo e fallisce se una richiesta esce dal "
+                    "sito, se usa altro che una semplice lettura o se porta con sé una di quelle parole.",
+                    "Se spunti «Ricorda le mie scelte su questo dispositivo», il browser conserva nella sua memoria "
+                    "locale ciò che hai confermato: mestieri, competenze, paesi, lavoro da remoto, lingue, anni di "
+                    "esperienza, città, le offerte segnate come simili o non adatte, i filtri e le offerte salvate. Il CV non viene mai conservato. Senza quella spunta resta solo la "
+                    "lingua della pagina. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
+                    "con il pulsante nell’app o svuotando i dati del sito nel browser.",
+                ]),
+                ("Il servizio che ospita il sito", [
+                    f"Il sito è servito da GitHub Pages, di GitHub, Inc. Come scrive GitHub, quando si visita un sito "
+                    f"su GitHub Pages {a(GITHUB_PAGES, 'l’indirizzo IP di chi visita viene registrato per motivi di sicurezza')}. "
+                    f"Quel registro è di GitHub, che lo tratta secondo la {a(GITHUB_PRIVACY, 'propria informativa')}; "
+                    "noi non vi abbiamo accesso.",
+                    "Se il sito passerà a un altro servizio di hosting, questa pagina lo dirà prima del passaggio.",
+                ]),
+                ("Il conteggio delle visite", [
+                    f"Per sapere quali pagine servono, ogni pagina può chiedere a {a(GOATCOUNTER, 'GoatCounter')} di "
+                    "contare una visita. La richiesta porta solo il percorso della pagina (per esempio /app/). "
+                    "GoatCounter non usa cookie né altra memoria del browser e non conserva l’indirizzo IP: lo usa per "
+                    "ricavare il paese e, per riconoscere una visita ripetuta, tiene in memoria per al massimo otto ore "
+                    "il nome del sito, l’IP e il browser. Conserva solo conteggi: pagine, paesi, tipo di browser e di "
+                    "sistema, larghezza dello schermo, lingua.",
+                    "GoatCounter è gestito da Martin Tournoij, in Irlanda, con server di Hetzner Online in Finlandia e "
+                    "Germania. La base giuridica è il legittimo interesse (art. 6, par. 1, lett. f del GDPR) a capire "
+                    "come viene usato un servizio gratuito, con dati che non identificano chi visita.",
+                ]),
+                ("Le offerte di lavoro", [
+                    "Le offerte vengono dalle bacheche pubbliche che le aziende pubblicano sui loro sistemi di "
+                    "selezione. Alcune contengono il nome o il contatto di chi seleziona, come lo ha scritto "
+                    "l’azienda. Ne mostriamo una copia, rinnovata ogni notte: un’offerta tolta dall’azienda sparisce "
+                    "dal sito con l’aggiornamento successivo. La base giuridica è il legittimo interesse ad aiutare "
+                    f"chi cerca lavoro a trovare offerte già pubbliche. Se il tuo nome compare in un’offerta e vuoi "
+                    f"che lo togliamo, scrivi a {mail}.",
+                ]),
+                ("L’app sul computer", [
+                    "Il programma che si installa sul computer (il comando jsa e la dashboard) lavora tutto sul "
+                    "computer di chi lo usa: profilo, CV, candidature e database restano lì e non arrivano a noi. "
+                    "Se colleghi un tuo bot di Telegram o una tua chiave Adzuna, quei servizi ricevono ciò che serve "
+                    "al collegamento, secondo le loro condizioni.",
+                ]),
+                ("Link ad altri siti", [
+                    "Aprendo un’offerta arrivi sul sito dell’azienda o della sua piattaforma di selezione, che ha la "
+                    "propria informativa. L’app chiede al browser di non dire a quel sito da quale pagina arrivi.",
+                ]),
+                ("I tuoi diritti", [
+                    "Puoi chiedere di accedere ai dati che ti riguardano, correggerli, cancellarli, limitarne l’uso, "
+                    "opporti al trattamento e riceverli in un formato leggibile (articoli 15-22 del GDPR). Poiché "
+                    "il sito non conserva dati che ti identificano, spesso la risposta sarà che non abbiamo nulla "
+                    f"di tuo; scrivi comunque a {mail} e rispondiamo entro un mese.",
+                    f"Puoi anche presentare reclamo al {a(GARANTE, 'Garante per la protezione dei dati personali')} "
+                    f"o all’{a(EDPB, 'autorità del paese in cui vivi o lavori')}.",
+                ]),
+                ("Modifiche", [
+                    "Gli avvisi via email non sono ancora attivi. Prima che lo siano, questa pagina dirà quali dati "
+                    "conservano, per quanto tempo e come cancellarsi. Lo stesso vale per ogni altro cambiamento: la "
+                    "pagina cambia prima del servizio, non dopo.",
+                ]),
+            ],
+        }
+    return {
+        "title": "Privacy",
+        "kicker": "Privacy notice",
+        "lede": "Abroadway reads your CV in the browser and sends it to no one. No account, no cookies, no "
+                "profiles. Below, in detail, what goes where.",
+        "sections": [
+            ("In short", [("ul", [
+                "Your CV stays on your device: the program running in the page reads it, not a server.",
+                "If you ask, your device remembers the choices you confirmed. Never the CV.",
+                "The site uses no cookies and does not follow you to other sites.",
+                "Visits are counted in aggregate, by page and country, without keeping your IP address.",
+            ])]),
+            ("Who is responsible", [
+                f"The data controller is {OWNER}, a private individual, who runs Abroadway as a free and open-source "
+                f"project. For any question about this page or your data: {mail}.",
+            ]),
+            ("Your CV and your choices in the app", [
+                "When you drop a CV into the app, the file is read inside the page by Python running in the browser. "
+                "The page downloads from the site only what it needs (the program, the ESCO classification, the "
+                "night's postings) and sends nothing: no server receives the CV or anything taken from it.",
+                f"That is checked, not promised: on every change to the code {a(E2E, 'an automated test')} opens the "
+                "app in Chromium, drops a CV with marker words in it, and fails if any request leaves the site, does "
+                "anything but read, or carries one of those words.",
+                "If you tick “Remember my choices on this device”, the browser keeps in its local storage what you "
+                "confirmed: occupations, skills, countries, remote work, languages, years of experience, city, the "
+                "postings you marked as more like this or not for me, filters and saved postings. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves "
+                "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
+                "in your browser.",
+            ]),
+            ("The service that hosts the site", [
+                f"The site is served by GitHub Pages, from GitHub, Inc. As GitHub puts it, when a GitHub Pages site is "
+                f"visited {a(GITHUB_PAGES, 'the visitor’s IP address is logged and stored for security purposes')}. "
+                f"That log is GitHub’s, handled under {a(GITHUB_PRIVACY, 'its own privacy statement')}; we have no "
+                "access to it.",
+                "If the site moves to another host, this page will say so before the move.",
+            ]),
+            ("Counting visits", [
+                f"To know which pages are used, each page can ask {a(GOATCOUNTER, 'GoatCounter')} to count one visit. "
+                "The request carries the page’s path (for example /app/) and nothing else. GoatCounter uses no "
+                "cookies or other browser storage and does not keep the IP address: it uses it to derive the country "
+                "and, to recognise a repeat visit, holds the site name, IP and browser in memory for up to eight "
+                "hours. It keeps only counts: pages, countries, browser and system type, screen width, language.",
+                "GoatCounter is run by Martin Tournoij, in Ireland, on servers of Hetzner Online in Finland and "
+                "Germany. The legal basis is legitimate interest (Article 6(1)(f) GDPR) in understanding how a free "
+                "service is used, with data that does not identify the visitor.",
+            ]),
+            ("The job postings", [
+                "Postings come from the public job boards employers publish on their applicant tracking systems. Some "
+                "carry the name or contact of a recruiter, as the employer wrote it. We show a copy, renewed every "
+                "night: a posting the employer takes down leaves the site with the next update. The legal basis is "
+                "legitimate interest in helping people find postings that are already public. If your name appears in "
+                f"a posting and you want it removed, write to {mail}.",
+            ]),
+            ("The desktop app", [
+                "The program you install on a computer (the jsa command and the dashboard) works entirely on that "
+                "computer: profile, CV, applications and database stay there and never reach us. If you connect your "
+                "own Telegram bot or Adzuna key, those services receive what the connection needs, under their terms.",
+            ]),
+            ("Links to other sites", [
+                "Opening a posting takes you to the employer’s site or its recruiting platform, which has its own "
+                "privacy notice. The app asks your browser not to tell that site which page you came from.",
+            ]),
+            ("Your rights", [
+                "You can ask to access the data about you, correct it, erase it, restrict its use, object to its use "
+                "and receive it in a readable format (Articles 15 to 22 GDPR). Since the site keeps no data that "
+                "identifies you, the answer will often be that we hold nothing of yours; write to "
+                f"{mail} anyway and you will have an answer within a month.",
+                f"You can also complain to the Italian {a(GARANTE, 'Garante per la protezione dei dati personali')} "
+                f"or to {a(EDPB, 'the authority of the country where you live or work')}.",
+            ]),
+            ("Changes", [
+                "Email alerts are not live yet. Before they are, this page will say what they keep, for how long and "
+                "how to unsubscribe. The same goes for any other change: the page changes before the service does, "
+                "not after.",
+            ]),
+        ],
+    }
+
+
+def terms(lang: str) -> dict:
+    mail = contact()
+    if lang == "it":
+        return {
+            "title": "Termini d’uso",
+            "kicker": "Le regole del servizio",
+            "lede": "Abroadway è gratuito, senza account e a codice aperto. Queste sono le poche regole che valgono "
+                    "per il sito e per l’app nel browser.",
+            "sections": [
+                ("Cos’è", [
+                    f"Abroadway raccoglie offerte di lavoro pubblicate dalle aziende europee e le ordina per quanto "
+                    f"somigliano al tuo CV. Lo cura {OWNER} come progetto gratuito; il codice è pubblico "
+                    f"({a(REPO, 'github.com/D0M3N1C0X/job-search-agent')}) con licenza MIT. Usare il sito non crea "
+                    "nessun rapporto di lavoro, di agenzia o di intermediazione.",
+                ]),
+                ("Le offerte", [
+                    "Le offerte sono copiate ogni notte dalle bacheche pubbliche delle aziende. Non le scriviamo e non "
+                    "le verifichiamo una per una: possono essere chiuse, cambiate o imprecise. Prima di candidarti, "
+                    "apri l’offerta sul sito dell’azienda e controlla lì. Abroadway non invia candidature per te e non "
+                    "chiede nulla né a te né alle aziende.",
+                ]),
+                ("Il punteggio", [
+                    "Il punteggio è calcolato con regole fisse e leggibili, e l’app mostra da dove viene ogni punto. È "
+                    f"un’indicazione, non un consiglio: {a(SCORING, 'la misura pubblicata')} dice quante volte coincide "
+                    "con il giudizio di una persona e dove sbaglia ancora. La decisione su dove candidarti resta tua.",
+                ]),
+                ("Retribuzioni, paesi e guide", [
+                    "La retribuzione è riportata come la scrive l’offerta; la conversione in euro lordi annui è una "
+                    "stima per confrontare paesi diversi. I numeri dei paesi sono medie Eurostat. Le guide al "
+                    "trasferimento sono informazioni generali con la fonte ufficiale per ogni passo e non sostituiscono "
+                    "un consulente fiscale, legale o previdenziale.",
+                ]),
+                ("Uso corretto", [
+                    "Puoi usare il sito e i suoi dati pubblici per cercare lavoro, per studio e per costruire altri "
+                    "strumenti, nel rispetto delle licenze qui sotto. Non usarlo in modi che ne compromettano il "
+                    "funzionamento per gli altri, per esempio con richieste automatiche a raffica.",
+                ]),
+                ("Disponibilità e responsabilità", [
+                    "Il servizio è offerto così com’è, senza garanzia che sia sempre disponibile, completo o privo di "
+                    "errori, e può cambiare o fermarsi. Nei limiti consentiti dalla legge non rispondiamo delle "
+                    "decisioni prese sulla base delle offerte o dei punteggi. Nulla in questi termini limita i diritti "
+                    "che la legge ti riconosce come consumatore.",
+                ]),
+                ("Licenze e fonti", [("ul", [
+                    f"Il codice: licenza MIT ({a(REPO + '/blob/main/LICENSE', 'testo')}).",
+                    f"Questo servizio usa la classificazione ESCO della Commissione europea ({a(ESCO, 'esco.ec.europa.eu')}).",
+                    "I dati dei paesi: Eurostat, riutilizzabili citando la fonte.",
+                    "Le offerte: dalle bacheche pubbliche delle aziende, che ne restano titolari.",
+                    "Le foto: Unsplash, con i nomi degli autori in fondo alla pagina principale. Il carattere Archivo: "
+                    "SIL Open Font License.",
+                ])]),
+                ("Legge e contatti", [
+                    "Questi termini sono regolati dalla legge italiana, salve le norme inderogabili del paese in cui "
+                    f"vivi se usi il servizio come consumatore. Per domande o segnalazioni: {mail}.",
+                    "Se questi termini cambiano, la nuova versione è pubblicata qui con la data in fondo alla pagina.",
+                ]),
+            ],
+        }
+    return {
+        "title": "Terms of use",
+        "kicker": "The rules of the service",
+        "lede": "Abroadway is free, needs no account and is open source. These are the few rules that apply to the "
+                "site and the app in the browser.",
+        "sections": [
+            ("What it is", [
+                f"Abroadway gathers job postings published by European employers and ranks them by how closely they "
+                f"match your CV. {OWNER} runs it as a free project; the code is public "
+                f"({a(REPO, 'github.com/D0M3N1C0X/job-search-agent')}) under the MIT licence. Using the site creates no "
+                "employment, agency or recruitment relationship.",
+            ]),
+            ("The postings", [
+                "Postings are copied every night from employers’ public job boards. We do not write them and do not "
+                "check them one by one: they may be closed, changed or inaccurate. Before applying, open the posting "
+                "on the employer’s site and check it there. Abroadway sends no application on your behalf and charges "
+                "nothing to you or to employers.",
+            ]),
+            ("The score", [
+                "The score is computed by fixed rules anyone can read, and the app shows where every point came from. "
+                f"It is an indication, not advice: {a(SCORING, 'the published measurement')} says how often it agrees "
+                "with a person’s judgement and where it is still wrong. The decision to apply stays yours.",
+            ]),
+            ("Pay, countries and guides", [
+                "Pay is shown as the posting states it; the gross yearly figure in euros is an estimate so that "
+                "countries compare. Country figures are Eurostat averages. The relocation guides are general "
+                "information with the official source for each step and do not replace a tax, legal or social "
+                "security adviser.",
+            ]),
+            ("Fair use", [
+                "You may use the site and its public data to look for work, for study and to build other tools, "
+                "within the licences below. Do not use it in ways that stop it working for others, such as bursts of "
+                "automated requests.",
+            ]),
+            ("Availability and liability", [
+                "The service is provided as is, with no guarantee that it is always available, complete or free of "
+                "errors, and it may change or stop. To the extent the law allows, we are not liable for decisions "
+                "taken on the basis of the postings or the scores. Nothing in these terms limits the rights the law "
+                "gives you as a consumer.",
+            ]),
+            ("Licences and sources", [("ul", [
+                f"The code: MIT licence ({a(REPO + '/blob/main/LICENSE', 'text')}).",
+                f"This service uses the ESCO classification of the European Commission ({a(ESCO, 'esco.ec.europa.eu')}).",
+                "Country data: Eurostat, reusable with the source credited.",
+                "Postings: from employers’ public job boards; they remain the employers’.",
+                "Photos: Unsplash, with the photographers named at the foot of the home page. The Archivo typeface: "
+                "SIL Open Font License.",
+            ])]),
+            ("Law and contact", [
+                "These terms are governed by Italian law, without prejudice to the mandatory rules of the country "
+                f"where you live if you use the service as a consumer. For questions or reports: {mail}.",
+                "If these terms change, the new version is published here with its date at the foot of the page.",
+            ]),
+        ],
+    }
+
+
+# (kind, lang) -> file name under docs/, and the page in the other language.
+FILES = {("privacy", "it"): "privacy.html", ("privacy", "en"): "privacy.en.html",
+         ("terms", "it"): "termini.html", ("terms", "en"): "terms.en.html"}
+
+LEGAL_CSS = """
+.legal{max-width:780px;padding-top:48px;padding-bottom:24px}
+.legal .kicker{font-size:17px;font-weight:700;color:var(--link)}
+.legal h1{margin:8px 0 0;font-size:clamp(44px,6vw,80px);line-height:.94;font-stretch:72%}
+.legal .lede{margin-top:18px;max-width:none}
+.legal h2{margin:44px 0 0;font-size:clamp(26px,3vw,34px)}
+.legal p,.legal li{font-size:17px;line-height:1.65;color:var(--body)}
+.legal p{margin:12px 0 0}
+.legal ul{margin:12px 0 0;padding-left:22px}
+.legal li+li{margin-top:6px}
+.legal a{color:var(--link)}
+.legal .updated{margin-top:44px;font-size:14px;color:var(--muted)}
+footer.l-foot{margin-top:56px}
+"""
+
+
+def body(page: dict) -> str:
+    out = []
+    for heading, parts in page["sections"]:
+        out.append(f"<h2>{escape(heading)}</h2>")
+        for part in parts:
+            if isinstance(part, tuple):
+                out.append("<ul>" + "".join(f"<li>{item}</li>" for item in part[1]) + "</ul>")
+            else:
+                out.append(f"<p>{part}</p>")
+    return "\n".join(out)
+
+
+def legal_page(kind: str, lang: str, css: str, mark: str, name: str) -> str:
+    page = (privacy if kind == "privacy" else terms)(lang)
+    other = "en" if lang == "it" else "it"
+    home = "index.html" if lang == "it" else "index.en.html"
+    words = {"it": ("Sezioni", "Apri l’app", "Aggiornata il", "Read it in English", "Privacy", "Termini d’uso"),
+             "en": ("Sections", "Open the app", "Last updated", "Leggi in italiano", "Privacy", "Terms of use")}[lang]
+    nav, app, updated, switch, p_name, t_name = words
+    title = f"{page['title']}: {name}"
+    return f"""<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{escape(title)}</title>
+<meta name="description" content="{escape(page['lede'])}">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="alternate" hreflang="{other}" href="{FILES[(kind, other)]}">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>{css}{LEGAL_CSS}</style></head><body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="{home}">{mark}<span>{name}</span></a>
+  <nav class="links" aria-label="{nav}"><a class="lnk" href="{FILES[(kind, other)]}" hreflang="{other}" lang="{other}">{switch}</a>
+    <a class="btn btn-accent btn-s" href="app/">{app}</a></nav>
+</div></header>
+<main class="wrap legal">
+<span class="kicker">{escape(page['kicker'])}</span>
+<h1>{escape(page['title'])}</h1>
+<p class="lede">{escape(page['lede'])}</p>
+{body(page)}
+<p class="updated">{updated} {UPDATED[lang]}.</p>
+</main>
+<footer class="l-foot"><div class="wrap">
+  <span><a href="{FILES[('privacy', lang)]}">{p_name}</a> · <a href="{FILES[('terms', lang)]}">{t_name}</a></span>
+  <span><a href="{FILES[(kind, other)]}" hreflang="{other}" lang="{other}">{switch}</a></span>
+  <span><a href="{REPO}">{REPO.replace('https://', '')}</a></span>
+</div></footer>
+</body></html>
+"""
