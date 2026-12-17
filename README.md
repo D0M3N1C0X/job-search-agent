@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site-assets/cover-dark.png">
-  <img alt="A job search that runs as a pipeline: 20 of 30 held-out postings scored as a person labelled them, none worth applying to thrown away, 386 offline tests." src="site-assets/cover-light.png">
+  <img alt="A job search that runs as a pipeline: 21 of 30 held-out synthetic postings scored as a person labelled them, none of 12 worth applying to thrown away, 590 offline tests." src="site-assets/cover-light.png">
 </picture>
 
 [![Open the app](https://img.shields.io/badge/%E2%96%B6%20Open%20the%20app-D7261E?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/app/)
@@ -354,7 +354,7 @@ than a vacancy, and whether an agency posts it without naming the employer.
 
 ### Measured, not asserted
 
-`jsa evaluate` scores 160 labelled postings and says how often the verdict
+`jsa evaluate` scores 160 synthetic postings, labelled by hand, and says how often the verdict
 matches what a person would decide. On the 30 held out from the last change to
 the rules, 21 are scored as labelled, 67% of passes are postings worth applying
 to, and no posting worth applying to is rejected; [docs/scoring.md](docs/scoring.md#how-often-it-is-right)
