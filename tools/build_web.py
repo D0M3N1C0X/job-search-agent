@@ -14,6 +14,10 @@ after the feed, and on every change to the site or the engine:
     the night's feed       -> _site/app/feed/           index.json, sources.json, one file per country
                               _site/app/build.json      what went in, for the page and for anyone checking
 
+Every page also says where it lives (a canonical address and og:url, the other language's page as a full
+address), and robots.txt and sitemap.xml list the pages for search engines: all from jsa/public_site.py,
+which names GitHub Pages until the site has its own domain, so both hosts point at the same one.
+
 With --count CODE (the repository variable GOATCOUNTER_CODE in the workflow) every page also carries one
 image that asks GoatCounter to count a visit to that page's path: no script, no cookie, nothing but the
 path, and the app's Content-Security-Policy opened to that one address. Without it nothing is counted.
@@ -36,11 +40,13 @@ import sys
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
+from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from jsa.public_site import SITE, page_path  # noqa: E402
 from jsa.score import SCORER_VERSION  # noqa: E402
 from jsa.web import ENGINE_VERSION  # noqa: E402
 
@@ -57,6 +63,9 @@ STAMP = (2026, 1, 1, 0, 0, 0)        # one date for every file in the zip: an un
 # A GoatCounter site code, as its sign-up page allows: it becomes part of an address in every page.
 COUNT_CODE = re.compile(r"[a-z0-9][a-z0-9-]{1,39}")
 NOT_COUNTED = ("social-preview.html",)   # drawn to be screenshotted for the social card, never visited
+# Pages that are not for search engines: the social card's drawing, and the page for an address that is not there.
+NOT_INDEXED = ("social-preview.html", "404.html")
+HREFLANG = re.compile(r'(<link rel="alternate" hreflang="[a-z]{2}" href=")([^"]+)(">)')
 CSP = re.compile(r'(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")')
 
 
@@ -141,7 +150,7 @@ def count_visits(out: Path, code: str) -> str:
         rel = page.relative_to(out).as_posix()
         if rel in NOT_COUNTED:
             continue
-        path = "/" + (rel[: -len("index.html")] if rel.endswith("index.html") else rel.removesuffix(".html"))
+        path = page_path(rel)
         html = page.read_text(encoding="utf-8")
         head, body_end, tail = html.rpartition("</body>")
         if not body_end:
@@ -154,6 +163,47 @@ def count_visits(out: Path, code: str) -> str:
     return endpoint
 
 
+def absolute(site: str, rel: str, href: str) -> str:
+    """A link written in the page at `rel`, as the full address of the page it points to."""
+    target = urljoin(site + "/" + rel, href)
+    return site + page_path(target[len(site) + 1:])
+
+
+def addresses(out: Path, site: str) -> list[str]:
+    """Tell search engines where each page lives, at `site`; the addresses listed in sitemap.xml.
+
+    Each page gets a canonical link and og:url, and its link to the page in the other language becomes a full
+    address, as search engines want it. robots.txt points at the sitemap. On GitHub Pages under its
+    project path these files are not at the root, so search engines only read them on the own domain.
+    """
+    listed = []
+    # The home page first in the sitemap, then the rest by path.
+    for page in sorted(out.rglob("*.html"), key=lambda p: (p.relative_to(out).as_posix() != "index.html", p)):
+        rel = page.relative_to(out).as_posix()
+        if rel in NOT_INDEXED:
+            continue
+        here = site + page_path(rel)
+        html = page.read_text(encoding="utf-8")
+        if 'rel="canonical"' in html:
+            raise BuildError(f"{rel} already has a canonical link: this build writes them")
+        head, head_end, tail = html.partition("</head>")
+        if not head_end:
+            raise BuildError(f"{rel} has no </head> to say its address in")
+
+        head, pairs = HREFLANG.subn(lambda m, rel=rel: m.group(1) + absolute(site, rel, m.group(2)) + m.group(3), head)
+        lang = re.search(r'<html lang="([a-z]{2})"', head)
+        if pairs and lang:   # each language version names itself too, as search engines ask
+            head += f'<link rel="alternate" hreflang="{lang.group(1)}" href="{here}">\n'
+        head += f'<link rel="canonical" href="{here}">\n<meta property="og:url" content="{here}">\n'
+        page.write_text(head + head_end + tail, encoding="utf-8")
+        listed.append(here)
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"  <url><loc>{xml_escape(u)}</loc></url>\n" for u in listed) + "</urlset>\n", encoding="utf-8")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
+    return listed
+
+
 def commit() -> str:
     if os.environ.get("GITHUB_SHA"):
         return os.environ["GITHUB_SHA"][:12]
@@ -164,10 +214,11 @@ def commit() -> str:
         return ""
 
 
-def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None = None) -> dict:
+def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None = None, site: str = SITE) -> dict:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(DOCS, out)
+    addresses(out, site)
     counted_at = count_visits(out, count) if count else ""
     app = out / "app"
     engine = engine_zip()
@@ -192,6 +243,7 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
         "feed": index.get("generated", ""),
         "postings": index.get("postings", 0),
         "count": counted_at,
+        "site": site,
     }
     (app / "build.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     return manifest
@@ -213,7 +265,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"site in {args.out}: build {manifest['id']}, feed {manifest['feed'] or 'missing'} "
           f"({manifest['postings']} postings), ESCO {manifest['esco']}, Pyodide {manifest['pyodide'] or 'none'}, "
-          f"visits {'counted at ' + manifest['count'] if manifest['count'] else 'not counted'}")
+          f"visits {'counted at ' + manifest['count'] if manifest['count'] else 'not counted'}, at {manifest['site']}")
     return 0
 
 

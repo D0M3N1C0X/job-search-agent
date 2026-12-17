@@ -2,12 +2,29 @@
 // runs, so every request is a static file, free and not counted against the Workers request limit.
 // docs/_headers sets the response headers. .github/workflows/site.yml deploys this after each build on
 // main, once the repository has the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; GitHub
-// Pages keeps serving the same build. The project's own domain is added here (routes) once it is chosen
-// and its nameservers point at Cloudflare.
+// Pages keeps serving the same build.
+//
+// The project's own domain: once it is bought and its zone is active on Cloudflare, it goes in "routes"
+// below, apex and www, and in DOMAIN in jsa/public_site.py (tests/test_public_site.py checks they agree):
+//   "routes": [
+//     {"pattern": "example.com", "custom_domain": true},
+//     {"pattern": "www.example.com", "custom_domain": true}
+//   ],
+// Cloudflare then creates the DNS records and the certificates itself, and with routes set it stops
+// serving the workers.dev address, so the site has one public address. A redirect rule on the zone sends
+// www to the apex (the launch guide has the steps).
 {
   "name": "job-search-agent",
   "compatibility_date": "2026-12-09",
   "assets": {
-    "directory": "./_site"
+    "directory": "./_site",
+    // /privacy.html answers with a redirect to /privacy, which is what the canonical links say; /app/
+    // serves app/index.html. An address that is not there gets docs/404.html, with a 404 status.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // No request logs kept on Cloudflare's side for this Worker: what the privacy notice says.
+  "observability": {
+    "enabled": false
   }
 }

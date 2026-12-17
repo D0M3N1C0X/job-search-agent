@@ -9,6 +9,24 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **Ready for the own domain in one change.** `jsa/public_site.py` names the
+  site's public address: GitHub Pages until `DOMAIN` is set, then the domain,
+  which `wrangler.jsonc` routes on Cloudflare (apex and www, DNS records and
+  certificate made by Cloudflare); a test fails if the two disagree. Every
+  page of the build now says its canonical address and `og:url`, links its
+  other language as a full address, and the build writes `robots.txt` and
+  `sitemap.xml`. The privacy notice says who hosts the site from the same
+  setting, Cloudflare included once the domain is set.
+- **A page for addresses that do not exist** (`docs/404.html`), in Italian and
+  English, served with a 404 status by Cloudflare and GitHub Pages at any
+  depth, and left out of search engines.
+- **Each Cloudflare deploy is checked where people will see it**
+  (`tools/live_check.py`): the public address must serve this build's id, the
+  home page and the 404 page, with a few minutes' grace for a new
+  certificate. A failed Cloudflare deploy no longer holds GitHub Pages back;
+  the run ends red instead. Cloudflare keeps no request logs for the site
+  (`observability` off in `wrangler.jsonc`).
+
 - **A privacy notice and terms of use** for the site and the web app, in
   Italian and English (`privacy.html`, `privacy.en.html`, `termini.html`,
   `terms.en.html`), linked from the foot of every page and of the app.

@@ -12,10 +12,10 @@ from pathlib import Path
 from typing import Any
 
 from .config import REPO_ROOT
+from .public_site import SITE
 
 RELOCATION_PATH = REPO_ROOT / "relocation" / "countries.json"
 GUIDES_DIR = REPO_ROOT / "relocation" / "guides"
-SITE = "https://d0m3n1c0x.github.io/job-search-agent"
 
 
 def guide_urls(directory: Path | None = None) -> dict[str, str]:
