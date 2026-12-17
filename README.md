@@ -1,23 +1,104 @@
-# job-search-agent
+# Abroadway · job-search-agent
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site-assets/cover-dark.png">
-  <img alt="A job search that runs as a pipeline: 21 of 30 held-out postings scored as a person labelled them, none worth applying to thrown away, 386 offline tests." src="site-assets/cover-light.png">
+  <img alt="A job search that runs as a pipeline: 20 of 30 held-out postings scored as a person labelled them, none worth applying to thrown away, 386 offline tests." src="site-assets/cover-light.png">
 </picture>
 
-[![Run it](https://img.shields.io/badge/%E2%96%B6%20Run%20it-1f6feb?style=for-the-badge)](#no-terminal)
-[![Open the dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](#the-dashboard)
+[![Open the app](https://img.shields.io/badge/%E2%96%B6%20Open%20the%20app-D7261E?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/app/)
+[![The dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/demo/)
+[![One-page brief](https://img.shields.io/badge/One--page%20brief-PDF-30363d?style=for-the-badge)](deliverables/brief.pdf)
 [![CI](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml)
 
-**Abroadway** is the public name of this project: the site and the app in the browser carry
-it, while the engine, this repository and the `jsa` command keep theirs.
+**Drop a CV, get the open roles across Europe that fit it, each with the reason for its score.**
+Abroadway reads twenty thousand live postings a night straight from employers' own job boards,
+scores them against the CV with rules anyone can read, and does it inside the browser: no
+account, nothing installed, and the CV never leaves the page. Behind it is `jsa`, the same engine
+as a desktop tool that runs a whole search, from the shortlist to the tailored CV and the
+funnel of replies. Free, open source, standard library only.
 
-**[Find jobs for your CV, in your browser →](https://d0m3n1c0x.github.io/job-search-agent/app/)** —
-drop a CV and see live postings from European employers, scored and explained, in about ten
-seconds. No account, nothing to install, and the CV never leaves the page.
+**[Find jobs for your CV →](https://d0m3n1c0x.github.io/job-search-agent/app/)** ·
+**[Try the dashboard on synthetic data →](https://d0m3n1c0x.github.io/job-search-agent/demo/)** ·
+**[Read the one-page brief (PDF) →](deliverables/brief.pdf)**
 
-**[Try the live dashboard →](https://d0m3n1c0x.github.io/job-search-agent/demo/)** — the real
-thing on synthetic data, in English or Italian, nothing to install.
+## In five minutes
+
+**The problem.** Looking for work abroad means a dozen portals, each with its own search, half the
+postings stale or duplicated, and no way to tell which of three hundred titles is the job you do.
+The usual fixes make it worse: scrapers that break silently, and a language model asked "is this a
+good fit?" that answers differently on Tuesday.
+
+**What I built.** One Python engine with three doors: a web app that runs it in the browser, a
+nightly feed built by GitHub Actions, and a desktop tool with a dashboard. Supply comes from the
+public JSON that employers' applicant tracking systems already serve. Fit is a pure function with
+a breakdown. Job titles in any of 28 languages are read through ESCO, the European Commission's
+classification of occupations.
+
+**What it achieves, measured:**
+
+| | |
+|---|---|
+| **Supply** | 20,177 open roles from the boards of 307 employers in 39 European countries, rebuilt every night (feed of 14 Dec 2026: 298 boards answered, 4 empty, 5 in error, all reported) |
+| **Speed** | First results 10–11 s after dropping a CV, on the real feed, on a laptop or a phone-sized screen |
+| **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
+| **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
+| **Any job title** | Names the right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before the matcher was tuned; a title it cannot place gets no answer rather than a wrong one |
+| **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
+| **Engineering** | 590 offline tests in under two seconds, zero runtime dependencies, CI on Python 3.10–3.13 and macOS, CodeQL, ruff, mypy |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
+  <img alt="The web app on a phone in three steps: what it read in the CV (the ESCO occupation and five skills), the jobs that fit (11 of 1,211 read for Italy and remote), and why one scored 76 out of 100, point by point." src="docs/img/app-flow-light.webp">
+</picture>
+
+<sub>A synthetic CV for an HR business partner in Milan, against the real feed of 14 December 2026.</sub>
+
+### How it works
+
+```mermaid
+flowchart LR
+  boards["307 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
+  esco["ESCO<br/>3,039 occupations, 28 languages"] --> app
+  feed --> app["Web app<br/>the Python engine in the browser (Pyodide)"]
+  cv(["CV, read in the page"]) --> app
+  app --> ranked["Postings ranked,<br/>with the reason for each score"]
+  boards --> cli["Desktop: jsa run"]
+  cli --> db[("SQLite<br/>every posting, score, status")]
+  db --> dash["Dashboard · tailored CV and letter · funnel"]
+```
+
+### Decisions worth a conversation
+
+| Decision | Instead of | Why |
+|---|---|---|
+| Read employers' applicant tracking systems | Scraping job portals | Portals defend themselves and a scraper fails silently; the ATS JSON is what the employer's own careers page reads, so it stays stable |
+| Score with rules and show the breakdown | Asking a language model per posting | Same posting, same CV, same number, so it can be tested; the model is kept for the parts rules cannot do, such as the cover letter |
+| Run the engine in the browser | A server that receives CVs | Nothing to host, nothing to leak, nothing to consent to; the cost is a heavier first visit (about 7.5 MB, cached afterwards) |
+| ESCO for occupations and titles | A hand-written list for one profession | Works for any CV in any EU language, not only for HR |
+| Hold out a test set, publish what it gets wrong | Quoting accuracy on the data it was tuned on | Round 4 showed that adding phrases had stopped generalising, which is the finding that decides the next step |
+| Prepare the application, never send it | Auto-apply | A form is a signature; the packet is ready, the person presses send |
+
+### What it does not do yet
+
+- **Pay is stated on few postings**: 1,307 of 20,177 (6%), more in Italy (31%) than in Germany (3%). Nothing is estimated to fill the gap.
+- **Coverage is uneven**: 4,638 postings in Germany, 681 in Italy, the first market for the launch.
+- **German apprenticeship titles** (Ausbildungsberufe) are not in ESCO, so the matcher names 0 of 6.
+- **No alerts from the web app yet**: a weekly email is the next piece, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
+
+### Why an HR advisor built it
+
+The scoring rules are the screening an HR advisor does by hand, written down so they can be tested:
+the hard gates on language level and seniority, the gap between a title and the work, the posting
+that is a talent pool and not a vacancy. Building it meant treating the job search itself as a
+dataset (every posting, status change and reply in SQLite) and measuring the scorer the way a
+selection process should be measured: against held-out cases, with the errors in the open.
+
+---
+
+## Run it yourself
+
+The web app needs nothing. The desktop tool, which adds your own boards and alerts, the
+documents for each application and the record of what you sent, installs with one line.
 
 A job search that runs as a pipeline instead of a browser tab habit: pull
 postings from sources that do not break, score them against your profile with
@@ -134,34 +215,6 @@ Linux and Windows are `jsa run --serve` and `jsa serve`.
 Once the dashboard is open there is a **Run pipeline** button beside the title,
 so a refresh never needs the terminal either: it streams the run's output into
 the page and offers to reload when it finishes.
-
----
-
-## Why it is built this way
-
-Most "AI job search" projects put a language model in the middle of every step
-and scrape job portals for supply. Both choices fail in practice.
-
-**Scraping portals is a dead end.** Portals defend themselves — Cloudflare
-challenges, JavaScript-only search, blocked datacentre IPs — and a scraper that
-worked yesterday returns an empty list today, silently. So the primary source
-here is not portals at all: it is the **applicant tracking systems** companies
-publish themselves. Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee,
-Workable and Personio all serve the same JSON their own careers pages consume,
-without a key or a login, and they have every reason to keep it stable.
-
-**A model in the middle of everything cannot be tested.** Ask an LLM "is this a
-good fit?" and you get a different answer on Tuesday. Here, fit scoring is a
-pure function — same job, same profile, same number, every time — and it hands
-back a breakdown showing which words earned which points. The model is still
-used, but downstream, for the judgement calls rules genuinely cannot make:
-reading nuance in a posting, tailoring wording, writing the cover letter,
-preparing for the interview.
-
-**The search itself is a dataset.** Every posting seen, every score, every
-status change and its timestamp lands in SQLite. That turns "am I getting
-anywhere?" into a number: response rate by positioning track, median days to
-reply, where good postings actually come from.
 
 ---
 
@@ -301,10 +354,10 @@ than a vacancy, and whether an agency posts it without naming the employer.
 
 ### Measured, not asserted
 
-`jsa evaluate` scores 130 labelled postings and says how often the verdict
-matches what a person would decide. On the 30 held out from tuning, 20 are
-scored as labelled, 73% of passes are postings worth applying to, and no
-posting worth applying to is rejected; [docs/scoring.md](docs/scoring.md#how-often-it-is-right)
+`jsa evaluate` scores 160 labelled postings and says how often the verdict
+matches what a person would decide. On the 30 held out from the last change to
+the rules, 21 are scored as labelled, 67% of passes are postings worth applying
+to, and no posting worth applying to is rejected; [docs/scoring.md](docs/scoring.md#how-often-it-is-right)
 lists what it still gets wrong. `jsa evaluate --mine` does the same against
 your own decisions.
 

@@ -225,6 +225,7 @@ function applyLang() {
   document.querySelectorAll('[data-i18n]').forEach((node) => { node.textContent = T(node.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((node) => { node.placeholder = T(node.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-aria]').forEach((node) => { node.setAttribute('aria-label', T(node.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-href]').forEach((node) => { node.setAttribute('href', T(node.dataset.i18nHref)); });
   const pick = $('#lang');
   pick.replaceChildren(...Object.keys(I18N).map((code) => el('option', {value: code, selected: code === S.lang}, I18N[code].lang_name)));
   renderFoot();
