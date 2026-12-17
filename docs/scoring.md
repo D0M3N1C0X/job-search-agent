@@ -79,7 +79,7 @@ every score is what it would be without this section.
 
 ## How often it is right
 
-`jsa evaluate` scores 160 labelled postings ([evaluation/](../evaluation/README.md))
+`jsa evaluate` scores 160 synthetic postings, labelled by hand ([evaluation/](../evaluation/README.md))
 and compares each verdict with what a person reading the posting for the
 example candidate decided. The figures to quote are the **held-out** ones: 30
 postings written after the last change to the rules and scored once.
