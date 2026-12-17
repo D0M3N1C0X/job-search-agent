@@ -396,7 +396,7 @@ class Hosting(unittest.TestCase):
                            if not line.lstrip().startswith("//"))
         assets = json.loads(config)["assets"]
         workflow = (ROOT / ".github" / "workflows" / "site.yml").read_text(encoding="utf-8")
-        self.assertEqual(assets, {"directory": "./_site"})
+        self.assertEqual(assets["directory"], "./_site")   # the rest of wrangler.jsonc: tests/test_public_site.py
         self.assertIn("python tools/build_web.py --out _site ", workflow)
         self.assertIn('npx --yes "wrangler@$WRANGLER_VERSION" deploy', workflow)
         self.assertNotIn("wrangler-action", workflow, "a third-party action would need pinning to a commit")

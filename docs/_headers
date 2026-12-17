@@ -6,3 +6,8 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# The fonts may be read from the copy on GitHub Pages too: its page for a missing address loads them from
+# the site's own domain (tools/build_site.py, not_found_page).
+/fonts/*
+  Access-Control-Allow-Origin: *

@@ -32,3 +32,6 @@ venv/
 .idea/
 .vscode/
 *.swp
+
+# The site as tools/build_web.py writes it for Cloudflare and GitHub Pages
+/_site/

@@ -11,6 +11,10 @@ name: Site
 # AA on a desktop and a phone (tests/web/e2e.mjs). A failure there publishes nothing, and the site that is
 # up stays up.
 #
+# On Cloudflare, each deploy is then checked at its public address (tools/live_check.py): this build's id in
+# app/build.json, the home page, the 404 page. A failed Cloudflare deploy or check does not hold GitHub Pages
+# back: Pages still gets the build, and the deploy job ends red to say Cloudflare did not.
+#
 # Runs after each night's feed, on every change to the site or the engine, and by hand. On a pull request
 # it builds and tests, and publishes nothing.
 on:
@@ -20,6 +24,7 @@ on:
       - "docs/**"
       - "jsa/**"
       - "tools/build_web.py"
+      - "tools/live_check.py"
       - "tests/web/**"
       - "wrangler.jsonc"
       - ".github/workflows/site.yml"
@@ -33,6 +38,7 @@ on:
       - "docs/**"
       - "jsa/**"
       - "tools/build_web.py"
+      - "tools/live_check.py"
       - "tests/web/**"
       - "wrangler.jsonc"
       - ".github/workflows/site.yml"
@@ -56,6 +62,9 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      cloudflare: ${{ steps.publish.outcome }}
+      live: ${{ steps.live.outcome }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -141,14 +150,26 @@ jobs:
             echo "::notice::Cloudflare is not set up, so only GitHub Pages serves this build. The secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID turn it on."
           fi
 
-      # Cloudflare's own command line, at the version pinned above: no third-party action in between.
+      # Cloudflare's own command line, at the version pinned above: no third-party action in between. With
+      # the domain in wrangler.jsonc it also attaches the domain, and Cloudflare makes its DNS records and
+      # certificate. A failure here is reported by the deploy job, after GitHub Pages has this build.
       - name: Publish on Cloudflare
+        id: publish
         if: steps.cloudflare.outputs.ready == 'true'
+        continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: "false"
-        run: npx --yes "wrangler@$WRANGLER_VERSION" deploy
+        run: |
+          set -o pipefail
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy | tee "$RUNNER_TEMP/wrangler.log"
+
+      - name: Live on Cloudflare, this very build?
+        id: live
+        if: steps.publish.outcome == 'success'
+        continue-on-error: true
+        run: python tools/live_check.py _site/app/build.json --deploy-log "$RUNNER_TEMP/wrangler.log"
 
   deploy:
     needs: build
@@ -177,3 +198,8 @@ jobs:
       - id: deployment
         if: steps.source.outputs.type == 'workflow'
         uses: actions/deploy-pages@v5
+      - name: Cloudflare has this build too?
+        if: needs.build.outputs.cloudflare == 'failure' || needs.build.outputs.live == 'failure'
+        run: |
+          echo "::error::GitHub Pages has this build and Cloudflare does not: see the build job, steps 'Publish on Cloudflare' and 'Live on Cloudflare'."
+          exit 1

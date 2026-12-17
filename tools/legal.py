@@ -10,6 +10,9 @@ browser, nothing leaves the site, only the confirmed choices are kept on the dev
 tests/web/e2e.mjs checks on every change; what it says about counting visits is what tools/build_web.py --count
 does. When either changes, this file changes in the same commit, with UPDATED moved to that day.
 
+Where the site is hosted follows jsa/public_site.py: GitHub Pages alone until DOMAIN is set, then Cloudflare
+on that domain with GitHub Pages as a copy. Setting DOMAIN changes these pages, so it comes with UPDATED moved.
+
 CONTACT is the one public address for privacy and everything else. Until it is set, the pages print
 CONTACT_MISSING and tests/test_legal.py says so; it does not fail, so the drafts can be reviewed, but the site
 must not go out with it.
@@ -17,7 +20,13 @@ must not go out with it.
 
 from __future__ import annotations
 
+import sys
 from html import escape
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from jsa import public_site  # noqa: E402
 
 CONTACT = ""                         # the public address, e.g. privacy@<the Abroadway domain>
 CONTACT_MISSING = "[indirizzo email da definire]"
@@ -29,6 +38,7 @@ SCORING = f"{REPO}/blob/main/docs/scoring.md#how-often-it-is-right"
 GITHUB_PAGES = ("https://docs.github.com/en/pages/getting-started-with-github-pages/"
                 "what-is-github-pages#data-collection")
 GITHUB_PRIVACY = "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+CLOUDFLARE_PRIVACY = "https://www.cloudflare.com/privacypolicy/"
 GOATCOUNTER = "https://www.goatcounter.com/help/privacy"
 GARANTE = "https://www.garanteprivacy.it"
 EDPB = "https://www.edpb.europa.eu/about-edpb/about-edpb/members_en"
@@ -39,6 +49,50 @@ def contact() -> str:
     if not CONTACT:
         return CONTACT_MISSING
     return f'<a href="mailto:{escape(CONTACT)}">{escape(CONTACT)}</a>'
+
+
+def forwarded() -> bool:
+    """The contact address is on the site's own domain, so Cloudflare's email forwarding carries the mail."""
+    return bool(public_site.DOMAIN) and CONTACT.lower().endswith("@" + public_site.DOMAIN.lower())
+
+
+def hosting(lang: str) -> list[str]:
+    """Who serves the site, and what they see of a visit: GitHub Pages alone, or Cloudflare on the own domain."""
+    domain = public_site.DOMAIN
+    pages = public_site.PAGES.replace("https://", "")
+    if lang == "it":
+        github = (f"su GitHub Pages {a(GITHUB_PAGES, 'l’indirizzo IP di chi visita viene registrato per motivi di sicurezza')}. "
+                  f"Quel registro è di GitHub, che lo tratta secondo la {a(GITHUB_PRIVACY, 'propria informativa')}; "
+                  "noi non vi abbiamo accesso.")
+        if not domain:
+            return [f"Il sito è servito da GitHub Pages, di GitHub, Inc. Come scrive GitHub, quando si visita un sito {github}",
+                    "Se il sito passerà a un altro servizio di hosting, questa pagina lo dirà prima del passaggio."]
+        said = [f"Il sito {escape(domain)} è servito da Cloudflare, Inc. (Stati Uniti), che lo distribuisce dalla sua "
+                "rete. Per consegnare le pagine e proteggerle dagli abusi, Cloudflare tratta l’indirizzo IP di chi visita "
+                f"per nostro conto, come responsabile del trattamento, secondo la {a(CLOUDFLARE_PRIVACY, 'propria informativa')}. "
+                "Cloudflare aderisce al Data Privacy Framework tra Unione europea e Stati Uniti. Non attiviamo i registri "
+                "delle richieste che Cloudflare può tenere per noi, e non vediamo chi visita.",
+                f"Una copia identica resta su GitHub Pages ({escape(pages)}). Come scrive GitHub, quando si visita un sito {github}"]
+        if forwarded():
+            said.append(f"I messaggi a {escape(CONTACT)} passano dall’inoltro email di Cloudflare, che li consegna alla "
+                        f"casella di {OWNER}.")
+        return said
+    github = (f"visited {a(GITHUB_PAGES, 'the visitor’s IP address is logged and stored for security purposes')}. "
+              f"That log is GitHub’s, handled under {a(GITHUB_PRIVACY, 'its own privacy statement')}; we have no "
+              "access to it.")
+    if not domain:
+        return [f"The site is served by GitHub Pages, from GitHub, Inc. As GitHub puts it, when a GitHub Pages site is {github}",
+                "If the site moves to another host, this page will say so before the move."]
+    said = [f"The site {escape(domain)} is served by Cloudflare, Inc. (United States), from its network. To deliver the "
+            "pages and protect them from abuse, Cloudflare processes the visitor’s IP address on our behalf, as a "
+            f"processor, under {a(CLOUDFLARE_PRIVACY, 'its own privacy policy')}. Cloudflare takes part in the EU-U.S. "
+            "Data Privacy Framework. We do not turn on the request logs Cloudflare can keep for us, and we do not see "
+            "who visits.",
+            f"An identical copy stays on GitHub Pages ({escape(pages)}). As GitHub puts it, when a GitHub Pages site is {github}"]
+    if forwarded():
+        said.append(f"Messages to {escape(CONTACT)} go through Cloudflare’s email forwarding, which delivers them to "
+                    f"{OWNER}’s mailbox.")
+    return said
 
 
 def a(href: str, text: str) -> str:
@@ -78,13 +132,7 @@ def privacy(lang: str) -> dict:
                     "lingua della pagina. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
                     "con il pulsante nell’app o svuotando i dati del sito nel browser.",
                 ]),
-                ("Il servizio che ospita il sito", [
-                    f"Il sito è servito da GitHub Pages, di GitHub, Inc. Come scrive GitHub, quando si visita un sito "
-                    f"su GitHub Pages {a(GITHUB_PAGES, 'l’indirizzo IP di chi visita viene registrato per motivi di sicurezza')}. "
-                    f"Quel registro è di GitHub, che lo tratta secondo la {a(GITHUB_PRIVACY, 'propria informativa')}; "
-                    "noi non vi abbiamo accesso.",
-                    "Se il sito passerà a un altro servizio di hosting, questa pagina lo dirà prima del passaggio.",
-                ]),
+                ("Il servizio che ospita il sito", hosting("it")),
                 ("Il conteggio delle visite", [
                     f"Per sapere quali pagine servono, ogni pagina può chiedere a {a(GOATCOUNTER, 'GoatCounter')} di "
                     "contare una visita. La richiesta porta solo il percorso della pagina (per esempio /app/). "
@@ -158,13 +206,7 @@ def privacy(lang: str) -> dict:
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
                 "in your browser.",
             ]),
-            ("The service that hosts the site", [
-                f"The site is served by GitHub Pages, from GitHub, Inc. As GitHub puts it, when a GitHub Pages site is "
-                f"visited {a(GITHUB_PAGES, 'the visitor’s IP address is logged and stored for security purposes')}. "
-                f"That log is GitHub’s, handled under {a(GITHUB_PRIVACY, 'its own privacy statement')}; we have no "
-                "access to it.",
-                "If the site moves to another host, this page will say so before the move.",
-            ]),
+            ("The service that hosts the site", hosting("en")),
             ("Counting visits", [
                 f"To know which pages are used, each page can ask {a(GOATCOUNTER, 'GoatCounter')} to count one visit. "
                 "The request carries the page’s path (for example /app/) and nothing else. GoatCounter uses no "

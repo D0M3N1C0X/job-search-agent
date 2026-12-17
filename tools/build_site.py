@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from jsa.dashboard import build_dashboard  # noqa: E402
 from jsa.demo import build  # noqa: E402
+from jsa.public_site import SITE  # noqa: E402
 from jsa.store import Store  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -1133,6 +1134,69 @@ def register(common: dict, guides: list[dict]) -> str:
     return "\n".join(lines)
 
 
+NOT_FOUND_CSS = """
+.nf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 56px;align-items:center;padding-top:56px;padding-bottom:56px}
+.nf .board{display:flex;flex-direction:column;gap:14px;align-items:flex-start;width:fit-content;max-width:100%}
+.nf .board .fl:not(.huge) i{font-size:clamp(14px,1.7vw,22px)}
+.nf h1{margin:0;font-size:clamp(44px,6vw,80px);line-height:.94;font-stretch:72%}
+.nf .lede{margin-top:16px}
+.nf .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.nf .other{margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+.nf .other h2{margin:0;font-size:24px;line-height:1.2}
+.nf .other p{margin:8px 0 0;font-size:17px;color:var(--body)}
+.nf .other a{color:var(--link)}
+@media (max-width:900px){.nf{grid-template-columns:minmax(0,1fr);padding-top:32px}}
+"""
+
+
+def not_found_page() -> str:
+    """The page for an address that is not there, in both languages since the address says neither.
+
+    Cloudflare and GitHub Pages serve it for any missing path, however deep, so every link, the stylesheet's
+    fonts included, is a full address of the site rather than a relative one.
+    """
+    css = CSS.replace("url(fonts/", f"url({SITE}/fonts/") + NOT_FOUND_CSS
+    return f"""<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Pagina non trovata: {NAME}</title>
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{SITE}/brand/mark.svg" type="image/svg+xml">
+<style>{css}</style></head><body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="{SITE}/">{MARK}<span>{NAME}</span></a>
+  <nav class="links" aria-label="Sezioni"><a class="btn btn-accent btn-s" href="{SITE}/app/">Apri l’app</a></nav>
+</div></header>
+<main class="wrap nf">
+  <div class="board" aria-hidden="true">
+    <span class="fl huge">{flaps("404", 3)}</span>
+    <span class="fl">{flaps("non trovata", 11)}</span>
+    <span class="fl">{flaps("not found", 11)}</span>
+  </div>
+  <div>
+    <h1>Questa pagina non c’è</h1>
+    <p class="lede">L’indirizzo è sbagliato o la pagina è stata spostata. Offerte, paesi e app partono tutti dalla pagina iniziale.</p>
+    <div class="ctas">
+      <a class="btn btn-accent" href="{SITE}/">Vai alla pagina iniziale</a>
+      <a class="btn btn-line" href="{SITE}/app/">Apri l’app</a>
+    </div>
+    <div class="other" lang="en">
+      <h2>This page isn’t here</h2>
+      <p>The address is wrong or the page has moved. <a href="{SITE}/index.en.html">Start from the home page in English</a>.</p>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap">
+  <span><a href="{SITE}/privacy.html">Privacy</a> · <a href="{SITE}/termini.html">Termini d’uso</a></span>
+  <span><a href="{REPO}">{REPO.replace('https://', '')}</a></span>
+</div></footer>
+</body></html>
+"""
+
+
 def main() -> int:
     DOCS.mkdir(exist_ok=True)
     catalogue, countries = load_data()
@@ -1153,6 +1217,7 @@ def main() -> int:
         build_dashboard(store, cfg, demo / "index.html")
     for (kind, lang), name in legal.FILES.items():
         (DOCS / name).write_text(legal.legal_page(kind, lang, CSS, MARK, NAME), encoding="utf-8")
+    (DOCS / "404.html").write_text(not_found_page(), encoding="utf-8")
     (DOCS / ".nojekyll").write_text("", encoding="utf-8")
 
     print(f"  docs/paesi/  {len(guides)} guide")
