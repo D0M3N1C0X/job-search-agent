@@ -1,9 +1,6 @@
 # Abroadway · job-search-agent
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site-assets/cover-dark.png">
-  <img alt="A job search that runs as a pipeline: 21 of 30 held-out synthetic postings scored as a person labelled them, none of 12 worth applying to thrown away, 590 offline tests." src="site-assets/cover-light.png">
-</picture>
+<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 307 European employers, and what each salary is really worth." width="100%"></a>
 
 [![Open the app](https://img.shields.io/badge/%E2%96%B6%20Open%20the%20app-D7261E?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/app/)
 [![The dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/demo/)
