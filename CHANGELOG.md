@@ -267,6 +267,29 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **CVs written the usual English way are read whole.** Skills and languages
+  listed with commas ("Go, Python (Django, FastAPI), AWS"; "English (native),
+  Spanish (B1)") were read as one item, or not at all: seven English CVs of
+  seven trades, dropped on the web app, came back with no skill and half
+  their languages. A comma now separates items, except inside brackets; a
+  level written twice ("German (fluent, C1)") keeps the CEFR one; and a job
+  title alone under the name is the headline. On the night's real feed the
+  five European CVs with postings to find went from 11 good matches to 48.
+- **A "Product Designer" is a user interface designer**, not an industrial
+  one, and a "Frontend Developer" or a "Solutions Engineer" is named at all:
+  the market's titles for them are in `jsa/data/market_titles.json`
+  (recorded in `evaluation/README.md`, since one is in the held-out set).
+- **A CV from outside Europe starts from all its countries**, ticked, instead
+  of stopping at "pick at least one country" on the button: someone in
+  Austin moving to Europe now gets 1,008 postings that fit, 289 of them good.
+- **One employer does not fill the first screen.** Postings with the same
+  score are listed one employer at a time, so eight openings of one company
+  tied at 70 no longer push everyone else below the fold.
+- **The CI on main stays the code's verdict.** Since December 2026 GitHub's
+  macOS machines are often too busy to take a job, which turned main red with
+  nothing wrong. macOS now runs on every pull request, one test job and the
+  installer, not again on the merge; `ci-retry.yml` tries a job again, twice
+  at most, when no machine took it and nothing else failed.
 - `jsa import` no longer puts the email address and phone number into the
   location when the CV writes them on the city's line.
 - **The web app, gone over screen by screen**, on a phone and a desktop, light
