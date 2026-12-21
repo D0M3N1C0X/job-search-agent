@@ -7,8 +7,25 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-22
+
+Abroadway: the web app that runs this engine in the browser, its nightly feed of
+about twenty thousand postings from employers' own boards, and the site around it.
+Nothing you set up by hand needs attention: the database migrates itself.
+
 ### Added
 
+- **The way in for someone who reads no Italian.** The Italian home page,
+  the site's front door, shows "This page is in Italian. Read it in English"
+  to a browser whose languages include no Italian; nobody is redirected.
+- **Ways to help that take five minutes**: an "Add an employer" issue form
+  and one line in `catalogue/candidates/` for a pull request, both explained
+  in the README's new "Help it grow" with translating the app and reporting
+  a wrong score (the form now takes the web app's breakdown too). A code of
+  conduct, and everything a contributor reads in English: the hosted beta's
+  notes (`cloud/README.md`, switched off and saying so) and the registers of
+  the relocation figures and guides (`relocation/SOURCES.md`,
+  `relocation/guides/REGISTER.md`, formerly `REGISTRO.md`).
 - **Ready for the own domain in one change.** `jsa/public_site.py` names the
   site's public address: GitHub Pages until `DOMAIN` is set, then the domain,
   which `wrangler.jsonc` routes on Cloudflare (apex and www, DNS records and
@@ -564,7 +581,8 @@ The first public release.
   statuses and notes written to SQLite. `jsa demo` shows it on synthetic data.
 - `jsa install` puts `jsa` on PATH and, on macOS, adds a Dock app.
 
-[Unreleased]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.1.0...v1.2.0
+[Unreleased]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/d9be4e4...v1.3.0
+[1.2.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.1.0...d9be4e4
 [1.1.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/D0M3N1C0X/job-search-agent/releases/tag/v1.0.0
