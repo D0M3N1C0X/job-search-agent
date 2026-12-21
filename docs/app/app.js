@@ -252,6 +252,9 @@ async function readFile(file) {
     if (S.feed && S.settings.countries.some((c) => !(S.feed.countries || {})[c])) {
       S.settings.countries = S.settings.countries.filter((c) => (S.feed.countries || {})[c]);
     }
+    // A CV from outside the feed's countries (Austin, Toronto, Mumbai) is someone looking at Europe as a
+    // whole: start from all of it, ticked and in sight, rather than from an error on the button.
+    S.countriesAll = !S.settings.countries.length;
     offer(out.suggestions);
     say('');
     renderReview();
@@ -518,7 +521,20 @@ function filtered() {
   });
   if (f.sort === 'new') rows.sort((a, b) => String(b.posted || b.verified).localeCompare(String(a.posted || a.verified)) || b.score - a.score);
   if (f.sort === 'pay') rows.sort((a, b) => ((payOf(b) || {}).high || (payOf(b) || {}).low || 0) - ((payOf(a) || {}).high || (payOf(a) || {}).low || 0) || b.score - a.score);
-  return rows;
+  return f.sort === 'new' || f.sort === 'pay' ? rows : spread(rows);
+}
+
+// Best first, and inside a tie one employer at a time: eight openings of one company at the same score
+// would otherwise fill the first screen, and the order inside a tie says nothing anyway.
+function spread(rows) {
+  const count = new Map();
+  const turn = rows.map((r) => {
+    const key = `${r.score}\u0000${r.company}`;
+    const n = count.get(key) || 0;
+    count.set(key, n + 1);
+    return n;
+  });
+  return rows.map((r, i) => [r, turn[i], i]).sort((a, b) => b[0].score - a[0].score || a[1] - b[1] || a[2] - b[2]).map(([r]) => r);
 }
 
 function activeFilters() {
