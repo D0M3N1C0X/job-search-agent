@@ -375,6 +375,54 @@ class TestCVsInOtherLanguages(unittest.TestCase):
         self.assertEqual((d.location, d.country, d.email), ("Milano, Italia", "IT", "elena@example.org"))
 
 
+# The way most English CVs are written in Word or Google Docs: lists with commas, levels in brackets,
+# a job title alone under the name. Found by dropping such CVs on the web app: no skill and half the
+# languages were read, because commas were not separators.
+COMMAS = """Jordan Ellis
+Senior Backend Engineer
+Austin, TX, USA · jordan.ellis@example.com
+
+EXPERIENCE
+Senior Software Engineer    Jan 2021 – Present
+Example Fintech Inc. · Austin, TX
+- Ran Go services on Kubernetes, AWS and PostgreSQL
+
+SKILLS
+Go, Python (Django, FastAPI), Kubernetes, AWS, PostgreSQL, CI/CD
+Cloud: Terraform, Docker
+
+LANGUAGES
+English (native), Spanish (B1), German (fluent, C1), Dutch (basic)
+"""
+
+
+class TestCommaSeparatedLists(unittest.TestCase):
+    def setUp(self):
+        self.draft = parse(COMMAS, "text")
+
+    def test_skills_split_on_commas_but_not_inside_brackets(self):
+        self.assertEqual(self.draft.skills, ["Go", "Python (Django, FastAPI)", "Kubernetes", "AWS", "PostgreSQL",
+                                             "CI/CD", "Terraform", "Docker"])
+
+    def test_languages_split_on_commas_with_levels_in_brackets(self):
+        self.assertEqual([(x["code"], x["level"]) for x in self.draft.languages],
+                         [("en", "native"), ("es", "B1"), ("de", "C1"), ("nl", "A2")])
+        self.assertEqual([x["name"] for x in self.draft.languages], ["English", "Spanish", "German", "Dutch"])
+
+    def test_a_job_title_alone_under_the_name_is_the_headline(self):
+        self.assertEqual(self.draft.headline, "Senior Backend Engineer")
+        self.assertEqual((self.draft.location, self.draft.country), ("Austin, TX, USA", "US"))
+
+    def test_a_street_address_under_the_name_is_not_a_headline(self):
+        d = parse("Ada Example\nVia Roma 12, 20100 Milano\nada@example.org\n\nSKILLS\nPayroll\n", "text")
+        self.assertEqual(d.headline, "")
+
+    def test_the_bullet_separated_lists_read_as_before(self):
+        d = parse(ENGLISH, "text")
+        self.assertIn("Employee Relations", d.skills)
+        self.assertEqual([(x["code"], x["level"]) for x in d.languages], [("en", "C1"), ("nl", "B1"), ("es", "native")])
+
+
 class TestYearsOfExperience(unittest.TestCase):
     TODAY = date(2026, 12, 8)
 

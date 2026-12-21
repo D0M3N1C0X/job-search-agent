@@ -1,5 +1,5 @@
 {
-  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; see evaluation/README.md.",
+  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; and on 21 December 2026 the digital designers ('product designer', 'ux designer'), 'frontend developer' and 'solutions engineer', after English CVs dropped on the web app got an industrial designer or nothing; see evaluation/README.md.",
   "titles": {
     "2423.3": {
       "en": ["hr advisor", "hr adviser", "hr generalist", "hr specialist", "hr officer", "hr consultant", "hr business partner", "hrbp", "business partner hr", "people business partner", "people partner", "people advisor", "people operations specialist", "employee relations advisor"],
@@ -112,7 +112,14 @@
       "nl": ["product owner"]
     },
     "2513.3": {
-      "en": ["ui designer", "ui/ux designer", "ux/ui designer"]
+      "en": ["ui designer", "ui/ux designer", "ux/ui designer", "ux designer", "product designer", "digital product designer"],
+      "fr": ["designer ux", "designer ui", "designer ux/ui", "designer ui/ux", "designer produit"]
+    },
+    "2512.5": {
+      "en": ["frontend developer", "frontend engineer", "front end developer", "front end engineer", "front-end engineer", "frontend software engineer"]
+    },
+    "2434.3": {
+      "en": ["solutions engineer", "solution engineer", "presales engineer", "presales consultant", "pre-sales consultant"]
     },
     "2511.19": {
       "en": ["ux researcher", "user researcher"]

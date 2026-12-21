@@ -64,5 +64,11 @@ is among the first three occupations suggested.
   (with "HRBP" and two variants), because the web app's browser test reads an HR business partner's CV and an
   occupation that common cannot go unnamed. The script now prints 34 of 61; the measurement is still 33.
 
+  A second, on 21 December 2026: English CVs written the usual way, dropped on the web app, met an industrial
+  designer for a "Product Designer" and nothing for a "Frontend Developer" or a "Solutions Engineer". The
+  digital designers, the frontend titles and the presales engineers were added to the market list;
+  "Frontend Developer (React)" is in this set, so the script prints one more right answer again. The
+  measurement is still 33.
+
 `python3 tools/bench_occupations.py [--set holdout] [--languages all]` prints the figures, per language, and
 every miss.
