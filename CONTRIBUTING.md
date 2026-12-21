@@ -18,15 +18,27 @@ could.
 ## What is most useful
 
 **New ATS providers.** The backbone of this project is boards that publish JSON
-without a key. Seven are supported. If you know another (Teamtailor, JOIN,
+without a key. Eight are supported (Greenhouse, Lever, Ashby, SmartRecruiters,
+Recruitee, Workable, Personio, Workday). If you know another (Teamtailor, JOIN,
 Softgarden, Jobvite, iCIMS, Taleo…) and it serves an unauthenticated feed, that
 is the highest-value contribution there is. See `jsa/sources/ats.py`: each
 provider is a fetch function and a parse function, deliberately separate so the
 parser can be tested against a captured payload with no network.
 
-**Companies for the watchlist.** `jsa probe <slug>` tells you which board a
-company uses. Verified entries are welcome, especially outside the EU tech
-bubble the current list leans on.
+**Employers for the public feed.** The nightly feed reads the boards of the
+companies listed in `catalogue/candidates/`, one per line, grouped by region:
+a name, and the board's handle after a `|` when the name alone does not find it.
+`python3 tools/catalogue.py probe catalogue/candidates/<file>.txt` tries each
+name against every supported board and keeps it only if it answers with roles
+placed in Europe; nothing is added by hand. A pull request with one line is
+welcome, especially outside the tech bubble the list leans on; without a
+terminal, the "Add an employer" issue form does the same. For your own desktop
+search, `jsa probe <slug> --add` puts a company on your watchlist.
+
+**Translations of the web app.** Its words are in `docs/app/i18n.js`, one object
+per language, Italian and English today. A language appears in the switcher
+once every key has a translation (`tests/test_web_app.py` checks); countries,
+languages, numbers and dates come from the browser, so they need none.
 
 **Scoring that is wrong.** If a posting scores in a way you can show is wrong,
 open an issue with the posting text and `jsa show <id>` output. Scoring is
@@ -55,7 +67,8 @@ python3 -m unittest discover -s tests -t .
 ```
 
 The test suite runs offline in about a second and must stay that way. CI runs
-it on Linux (Python 3.10 through 3.13) and macOS, and lints with ruff:
+it on Linux (Python 3.10 through 3.14) and, on every pull request, on macOS, and
+lints with ruff and mypy:
 
 ```bash
 pipx run ruff check .                    # CI pins the version; nothing to install
@@ -106,3 +119,7 @@ and what it fixes, in prose.
 `profile/` holds real personal data and is git-ignored. Never commit anything
 from it, and keep `profile.example/` entirely synthetic. If you open an issue,
 redact your own contact details out of any pasted output.
+
+## Conduct
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).

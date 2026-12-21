@@ -7,7 +7,7 @@ body:
       value: |
         These are the most valuable contributions to this project. Supported
         today: Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable,
-        Personio.
+        Personio and Workday.
   - type: input
     id: provider
     attributes:

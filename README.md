@@ -44,7 +44,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before the matcher was tuned; a title it cannot place gets no answer rather than a wrong one |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 590 offline tests in under two seconds, zero runtime dependencies, CI on Python 3.10–3.13 and macOS, CodeQL, ruff, mypy |
+| **Engineering** | 613 offline tests in under two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -97,13 +97,11 @@ selection process should be measured: against held-out cases, with the errors in
 
 ## Run it yourself
 
-The web app needs nothing. The desktop tool, which adds your own boards and alerts, the
-documents for each application and the record of what you sent, installs with one line.
-
-A job search that runs as a pipeline instead of a browser tab habit: pull
-postings from sources that do not break, score them against your profile with
-rules you can read, generate a tailored CV and cover letter, and measure which
-positioning actually gets replies.
+The web app needs nothing. The desktop tool installs with one line and runs the whole
+search as a pipeline instead of a browser-tab habit: postings from sources that do not
+break, scored against your profile with rules you can read, your own boards and alerts,
+a tailored CV and cover letter for each application, and the record of what you sent and
+which positioning gets replies.
 
 **Zero dependencies.** Python 3.10+ and the standard library. No `pip install`,
 no LaTeX, no headless browser, no API keys. Runs on macOS and Linux; Windows
@@ -437,6 +435,12 @@ their alert emails instead.
 Job postings and emails are treated as **data, never instructions**: text
 inside them is parsed for content and never executed or followed.
 
+**An employer missing?** The public feed reads the boards listed in
+[`catalogue/candidates/`](catalogue/candidates), one company per line, and keeps
+only those that answer with roles placed in Europe. Add a line in a pull request,
+or [suggest one](https://github.com/D0M3N1C0X/job-search-agent/issues/new?template=add_employer.yml)
+with its careers page and it is checked for you.
+
 ---
 
 ## Security
@@ -558,9 +562,31 @@ tested offline against captured payloads.
 python3 -m unittest discover -s tests -t .
 ```
 
-No network, no fixtures on disk, runs in under a second. CI runs the suite on
-Linux (Python 3.10 through 3.13) and macOS, alongside ruff and CodeQL. What
-changed in each release is in [CHANGELOG.md](CHANGELOG.md).
+No network, no fixtures on disk, runs in under two seconds. CI runs the suite on
+Linux (Python 3.10 through 3.14) and, on every pull request, on macOS, alongside
+ruff, mypy and CodeQL; the web app is tested in Chromium before each publication.
+What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## Help it grow
+
+The things that make the biggest difference, smallest first:
+
+- **Add an employer.** One line in [`catalogue/candidates/`](catalogue/candidates), or
+  [suggest one](https://github.com/D0M3N1C0X/job-search-agent/issues/new?template=add_employer.yml)
+  with its careers page. Every board that answers adds its openings to the feed the next night.
+- **Report a wrong score.** A posting that scored in a way you can show is wrong is a rule
+  to fix: [open one](https://github.com/D0M3N1C0X/job-search-agent/issues/new?template=wrong_score.yml)
+  with the posting and the "Why N out of 100" list the app shows.
+- **Translate the web app.** Its words are in [`docs/app/i18n.js`](docs/app/i18n.js), one object
+  per language; a language appears in the switcher once every key has a translation.
+- **Teach it another job board.** A platform that serves its postings without a key is the most
+  valuable contribution there is: [the template](https://github.com/D0M3N1C0X/job-search-agent/issues/new?template=ats_provider.yml)
+  says what is needed, and [CONTRIBUTING.md](CONTRIBUTING.md) how a provider is written.
+
+Questions go to [Discussions](https://github.com/D0M3N1C0X/job-search-agent/discussions);
+everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ---
 

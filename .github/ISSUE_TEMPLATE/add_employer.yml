@@ -1,0 +1,36 @@
+name: Add an employer
+description: A company hiring in Europe whose openings are missing from the feed.
+labels: [catalogue]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The nightly feed reads employers' own job boards. A company enters it
+        when its board answers with at least a few roles placed in Europe; the
+        check runs for you, nothing is added by hand. Prefer a pull request?
+        Add one line to the right file in `catalogue/candidates/`.
+  - type: input
+    id: company
+    attributes:
+      label: Company
+      placeholder: Example GmbH
+    validations: { required: true }
+  - type: input
+    id: careers
+    attributes:
+      label: Its careers page
+      description: The page where the company lists its open roles, on its own site or its job board's.
+      placeholder: https://example.com/careers
+    validations: { required: true }
+  - type: input
+    id: countries
+    attributes:
+      label: Where it hires in Europe
+      placeholder: Germany, Netherlands, remote
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Please confirm
+      options:
+        - label: It is the employer's own page, not a staffing agency or a job portal.
+          required: true

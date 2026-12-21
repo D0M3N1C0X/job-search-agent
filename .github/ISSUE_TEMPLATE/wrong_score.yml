@@ -6,7 +6,9 @@ body:
     attributes:
       value: |
         Scoring is rules and configuration, so this is fixable. The breakdown
-        from `jsa show <id>` says which dimension is responsible.
+        says which part of the score is responsible: in the web app, open the
+        posting and copy the list under "Why N out of 100"; on the desktop,
+        `jsa show <id>`.
   - type: dropdown
     id: direction
     attributes:
@@ -18,11 +20,11 @@ body:
   - type: textarea
     id: breakdown
     attributes:
-      label: Output of `jsa show <id>`
+      label: The breakdown (the web app's "Why N out of 100" list, or `jsa show <id>`)
       render: text
     validations: { required: true }
   - type: textarea
     id: posting
     attributes:
-      label: The posting title, and the part of the text that matters
+      label: The posting's title and link, and the part of its text that matters
     validations: { required: true }

@@ -131,7 +131,7 @@ def main() -> int:
         try:
             data, url, updated = series(spec["dataset"], spec["filters"])
         except Exception as exc:  # noqa: BLE001 - one dataset down must not lose the others
-            register.append(f"| {key} | tutti | non letto: {type(exc).__name__}: {exc} |")
+            register.append(f"| {key} | all | not read: {type(exc).__name__}: {exc} |")
             continue
         sources.append(f"| {key} | `{spec['dataset']}` | {updated[:10]} | [query]({url}) |")
         accepted: dict[str, dict[str, float]] = {}
@@ -139,25 +139,25 @@ def main() -> int:
             years = data.get(code, {})
             bad = implausible(years)
             for year in sorted(bad):
-                register.append(f"| {key} | {code} {year} | scartato: {years[year]:,.2f} si discosta "
-                                f"di oltre il {MAX_JUMP:.0%} dagli anni vicini |")
+                register.append(f"| {key} | {code} {year} | rejected: {years[year]:,.2f} is more than "
+                                f"{MAX_JUMP:.0%} off the years around it |")
             good = {y: v for y, v in years.items() if y not in bad}
             if good:
                 accepted[code] = good
             else:
-                register.append(f"| {key} | {code} | lacuna: Eurostat non pubblica il dato |")
+                register.append(f"| {key} | {code} | gap: Eurostat does not publish it |")
         # One year for every country, so that comparisons compare like with
         # like: the latest year that every country with data has passed.
         shared = set.intersection(*(set(v) for v in accepted.values())) if accepted else set()
         common = max(shared) if shared else None
         if common and today.year - int(common) > MAX_AGE:
-            register.append(f"| {key} | tutti | lacuna: ultimo anno comune {common}, troppo vecchio |")
+            register.append(f"| {key} | all | gap: latest common year {common}, too old |")
             continue
         for code, good in accepted.items():
             year = common if common in good else max(good)
             if year != common:
-                register.append(f"| {key} | {code} | anno {year} invece di {common}: "
-                                f"non confrontabile direttamente |")
+                register.append(f"| {key} | {code} | year {year} instead of {common}: "
+                                f"not directly comparable |")
             countries[code]["facts"][key] = {
                 "value": round(good[year], spec["decimals"]),
                 "year": int(year),
@@ -203,32 +203,33 @@ def main() -> int:
         "countries": countries,
     }, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     (OUT / "SOURCES.md").write_text("\n".join([
-        "# Fonti e verifiche — dati per trasferirsi",
+        "# Sources and checks: the figures for moving abroad",
         "",
-        f"Letti da Eurostat il {today.isoformat()} con `python3 tools/relocation.py`. "
-        "Ogni numero in `countries.json` porta con sé dataset e anno.",
+        f"Read from Eurostat on {today.isoformat()} with `python3 tools/relocation.py`. "
+        "Every figure in `countries.json` carries its dataset and year.",
         "",
-        "## Fonti",
+        "## Sources",
         "",
-        "| Indicatore | Dataset | Aggiornato da Eurostat | Query |",
+        "| Indicator | Dataset | Updated by Eurostat | Query |",
         "|---|---|---|---|",
         *sources,
         "",
-        "## Registro delle verifiche",
+        "## Register of checks",
         "",
-        "Valori scartati e lacune. Un dato che manca qui sotto resta vuoto nel prodotto: "
-        "non viene stimato né sostituito.",
+        "Values rejected and gaps. A figure missing below stays empty in the product: "
+        "it is neither estimated nor replaced.",
         "",
-        "| Indicatore | Paese / anno | Esito |",
+        "| Indicator | Country / year | Outcome |",
         "|---|---|---|",
-        *(register or ["| — | — | nessuna anomalia |"]),
+        *(register or ["| — | — | nothing unusual |"]),
         "",
-        "## Cosa non c'è ancora",
+        "## Not there yet",
         "",
-        "- Affitti in euro al mese per città: Eurostat pubblica indici, non livelli. "
-        "Il livello dei prezzi di casa e utenze è un confronto tra paesi, non un affitto.",
-        "- Burocrazia per i cittadini UE (registrazione, codice fiscale, sanità): da scrivere "
-        "paese per paese dalle pagine ufficiali Your Europe e delle amministrazioni nazionali.",
+        "- Rents in euros a month by city: Eurostat publishes indices, not levels. "
+        "The price level of housing and utilities compares countries; it is not a rent.",
+        "- Paperwork for EU citizens (registration, tax number, health care): written "
+        "country by country from the official Your Europe pages and national administrations, "
+        "in the guides (`relocation/guides/`).",
         "",
     ]), encoding="utf-8")
     shown = sum(len(c["facts"]) for c in countries.values())
