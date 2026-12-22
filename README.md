@@ -80,7 +80,7 @@ flowchart LR
 - **Pay is stated on few postings**: 1,307 of 20,177 (6%), more in Italy (31%) than in Germany (3%). Nothing is estimated to fill the gap.
 - **Coverage is uneven**: 4,638 postings in Germany, 681 in Italy, the first market for the launch.
 - **German apprenticeship titles** (Ausbildungsberufe) are not in ESCO, so the matcher names 0 of 6.
-- **No alerts from the web app yet**: a weekly email is the next piece, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
+- **No email alerts yet**: the web app marks the jobs that are new since your last visit, from a date kept on your device. An email needs the project's own address first, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
 
 ### Why an HR advisor built it
 

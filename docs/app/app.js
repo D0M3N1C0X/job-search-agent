@@ -24,7 +24,7 @@ const CV_REFUSED = {missing: 'cv_missing', too_large: 'cv_too_big', docx_broken:
 const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters',
   recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday'};
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
-const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false};
+const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false};
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
   italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
   finnish: 'fi', greek: 'el', norwegian: 'no', japanese: 'ja', chinese: 'zh', mandarin: 'zh', korean: 'ko',
@@ -64,6 +64,8 @@ function icon(name, filled = false) {
 }
 // Posting URLs are written by strangers: only http(s) links are followed.
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+// A stored date as YYYY-MM-DD, or '' for anything else a device might hold.
+const day10 = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '');
 
 /* ------------------------------------------------------------- state */
 const S = {
@@ -76,6 +78,9 @@ const S = {
   rows: [], tracks: [], scoring: false, total: 0,
   filters: {...FILTERS_CLEAR, sort: 'score'},
   limit: PAGE, saved: {}, marksChanged: 0,
+  // The feed's date the last time a list was shown here (seen), and the one before (since): a job first seen
+  // after `since` is new to this device. Dates only, no job ids: the device learns no more than it already keeps.
+  visit: {seen: '', since: ''},
   opener: null, runId: 0,
 };
 
@@ -114,7 +119,7 @@ const language = (code) => {
 /* ------------------------------------------------------------- saving */
 function saved() {
   const {countries, remote, languages, years, city, skills, occupations, marks} = S.settings;
-  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved,
+  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved, visit: S.visit,
     settings: {countries, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
     names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
 }
@@ -131,8 +136,11 @@ function restore() {
     const data = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (!data || data.v !== 1 || !data.remember || !data.settings) return false;
     Object.assign(S.settings, data.settings);
-    Object.assign(S.filters, data.filters || {});
+    // "New only" is for the visit it was ticked in: the next one starts from the whole list.
+    Object.assign(S.filters, data.filters || {}, {fresh: false});
     S.saved = data.saved || {};
+    const visit = data.visit || {};
+    S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
     S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, checked: true, titles: [], skills: []}));
     return S.settings.occupations && S.settings.occupations.length > 0;
   } catch {
@@ -460,6 +468,7 @@ async function run() {
   }
   const id = seq + 1;     // the id ask() is about to use: progress and partial results carry it
   S.runId = id;
+  turnVisit();            // before the first partial list, so a card is marked new by the same date throughout
   S.rows = [];
   S.scoring = true;
   S.limit = PAGE;
@@ -486,6 +495,8 @@ async function run() {
     persist();
     $('#progress-box').hidden = true;
     renderResults();
+    const fresh = freshCount();
+    if (fresh) say(T('fresh_say', {n: num(fresh), date: day(S.visit.since)}));
     $('#h-results').focus();
   } catch (e) {
     S.scoring = false;
@@ -494,6 +505,19 @@ async function run() {
     fail(T('error', {msg: e.message}));
   }
 }
+
+// A list shown from a newer feed than last time moves the visit on: what was "seen" becomes "since".
+// The same feed again (a second search that day, a reload) keeps the new ones new.
+function turnVisit() {
+  const today = day10(S.feed && S.feed.generated);
+  if (!S.remember || !today) return;
+  if (!S.visit.seen) S.visit = {seen: today, since: ''};
+  else if (S.visit.seen < today) S.visit = {seen: today, since: S.visit.seen};
+}
+
+const isNew = (row) => Boolean(S.visit.since) && String(row.first_seen || '') > S.visit.since;
+// The new ones the summary counts: those that fit, as the list shows them before any filter.
+const freshCount = () => S.rows.filter((r) => r.verdict !== 'reject' && isNew(r)).length;
 
 function payOf(row) {
   const p = row.pay;
@@ -516,6 +540,7 @@ function filtered() {
     if (f.pay && !pay) return false;
     if (min && !(pay && (pay.high || pay.low || 0) >= min)) return false;
     if (f.saved && !S.saved[r.id]) return false;
+    if (f.fresh && !isNew(r)) return false;
     if (q && !`${r.title} ${r.company}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -539,7 +564,7 @@ function spread(rows) {
 
 function activeFilters() {
   const f = S.filters;
-  return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved].filter(Boolean).length;
+  return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved, f.fresh].filter(Boolean).length;
 }
 
 function badge(node, n) {
@@ -558,6 +583,8 @@ function renderFilters() {
   $('#f-search').value = f.search;
   $('#f-pay').checked = f.pay;
   $('#f-saved').checked = f.saved;
+  $('#f-new').checked = f.fresh;
+  $('#f-new-box').hidden = !freshCount() && !f.fresh;
   $('#dock-saved').setAttribute('aria-pressed', String(f.saved));
   const countries = [...new Set(S.rows.map((r) => r.country || 'remote'))].sort((a, b) => country(a).localeCompare(country(b), locale()));
   $('#f-country').replaceChildren(el('option', {value: ''}, T('f_any')),
@@ -577,9 +604,13 @@ function renderResults(partial = false) {
   // The count on the board's flaps, one character to a flap; read aloud, it is still one number.
   $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...[...num(good + review)].map((ch) => el('i', {text: ch}))), ' ',
     el('span', {text: T('sum_of', {total: num(S.rows.length)})}));
+  const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
     good ? el('li', {class: 'good', text: T('sum_good', {n: num(good)})}) : null,
     review ? el('li', {class: 'review', text: T('sum_review', {n: num(review)})}) : null,
+    // New since the last visit: the one chip that does something, showing those alone or all again.
+    fresh ? el('li', {class: 'new'}, el('button', {type: 'button', 'aria-pressed': String(S.filters.fresh), onclick: toggleFresh},
+      T('sum_new', {n: num(fresh), date: day(S.visit.since)}))) : null,
     S.feed && S.feed.generated ? el('li', {text: T('sum_feed', {date: day(S.feed.generated)})}) : null,
   ].filter(Boolean));
   if (partial) say(T('partial'));
@@ -595,6 +626,15 @@ function renderResults(partial = false) {
   more.hidden = rows.length <= S.limit;
   more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
   renderMarks();
+}
+
+function toggleFresh() {
+  S.filters.fresh = !S.filters.fresh;
+  S.limit = PAGE;
+  renderResults();
+  persist();
+  const chip = $('#sum-chips .new button');
+  if (chip) chip.focus();
 }
 
 function renderEmpty() {
@@ -664,7 +704,8 @@ function card(row) {
       el('div', {class: 'body'},
         el('h2', {id: titleId}, el('button', {type: 'button', class: 'open', 'data-id': row.id, onclick: (e) => openDetail(row.id, e.currentTarget)}, row.title)),
         el('p', {class: 'meta'}, el('strong', {text: row.company}), place ? ` · ${place}` : ''),
-        facts.length ? el('p', {class: 'facts'}, facts.map((f) => el('span', {text: f}))) : null)));
+        facts.length || isNew(row) ? el('p', {class: 'facts'}, isNew(row) ? el('span', {class: 'new', text: T('new_badge')}) : null,
+          facts.map((f) => el('span', {text: f}))) : null)));
 }
 
 /* -------------------------------------------------------------- detail */
@@ -853,6 +894,7 @@ async function forget() {
   S.choices = [];
   S.rows = [];
   S.saved = {};
+  S.visit = {seen: '', since: ''};
   S.read = null;
   S.runId = 0;
   show('start');
@@ -903,7 +945,7 @@ function wire() {
   const filters = {
     '#f-level': ['level', 'value'], '#f-country': ['country', 'value'], '#f-mode': ['mode', 'value'], '#f-occ': ['occ', 'value'],
     '#f-min-pay': ['minPay', 'value'], '#f-search': ['search', 'value'], '#f-sort': ['sort', 'value'],
-    '#f-pay': ['pay', 'checked'], '#f-saved': ['saved', 'checked'],
+    '#f-pay': ['pay', 'checked'], '#f-saved': ['saved', 'checked'], '#f-new': ['fresh', 'checked'],
   };
   for (const [sel, [key, prop]] of Object.entries(filters)) {
     $(sel).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => {

@@ -375,6 +375,7 @@ class Engine:
                 "url": p.get("url", ""),
                 "posted": p.get("posted_at", ""),
                 "verified": p.get("verified", ""),
+                "first_seen": p.get("first_seen", ""),
                 "pay": {k: pay.get(k) for k in ("currency", "low", "high", "period", "annual_low_eur",
                                                 "annual_high_eur", "basis")} if pay else None,
                 "age": fresh.get("age_days"),

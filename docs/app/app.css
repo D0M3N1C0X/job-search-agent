@@ -162,6 +162,15 @@ legend + *{clear:both}
 .sum-chips li{padding:4px 12px;border-radius:8px;background:var(--board-2);color:var(--night-text)}
 .sum-chips .good{background:var(--pass-bg);color:var(--pass)}
 .sum-chips .review{background:var(--review-bg);color:var(--review)}
+/* New since the last visit: the board's one red flap, and a switch for showing those alone. */
+.sum-chips .new{padding:0;background:none}
+.sum-chips .new button{font:inherit;display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border:0;
+ border-radius:8px;background:var(--accent);color:var(--on-accent);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sum-chips .new button:hover{filter:brightness(1.08)}
+.sum-chips .new button:focus-visible{outline:2px solid var(--flap-ink);outline-offset:2px}
+.sum-chips .new button[aria-pressed=true]{box-shadow:0 0 0 2px var(--board),0 0 0 4px var(--accent)}
+.sum-chips .new button[aria-pressed=true]::before{content:"";width:5px;height:10px;margin:-3px 1px 0 1px;
+ border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .progress-box{margin-top:16px;max-width:560px}
 .progress-box label{display:block;font-size:14px;color:var(--body);margin-bottom:4px}
 progress{width:100%;height:12px;accent-color:var(--link)}
@@ -192,6 +201,7 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .meta{margin:4px 0 0;color:var(--body);font-size:15px}
 .facts{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;font-size:13px;font-weight:600;color:var(--body)}
 .facts span{padding:3px 10px;border-radius:6px;background:var(--card-2)}
+.facts .new{background:var(--accent);color:var(--on-accent);font-weight:700}
 .score{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;padding:6px 4px;
  text-align:center;min-height:60px;align-self:start}
 .score .n{font-size:28px;font-weight:800;font-stretch:72%;line-height:1;font-variant-numeric:tabular-nums}
@@ -303,7 +313,8 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
   .summary,.dock,.job article,fieldset,.filters,.empty,.marks-box,.choice,.score,.sum-chips li,.facts span,.tool-group,
   .note,.badge,.sum-n i{border:1px solid CanvasText}
   .sum-n i{background:Canvas;color:CanvasText}
-  .dock-main,.dock-btn[aria-pressed=true],.btn[aria-pressed=true],.tile[aria-pressed=true]{border:2px solid Highlight}
+  .dock-main,.dock-btn[aria-pressed=true],.btn[aria-pressed=true],.tile[aria-pressed=true],
+  .sum-chips .new button[aria-pressed=true]{border:2px solid Highlight}
   .dims .bar i{background:CanvasText}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto !important;transition:none !important}}

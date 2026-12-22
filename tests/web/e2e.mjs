@@ -244,9 +244,35 @@ const kept = await page.evaluate(() => JSON.stringify(Object.assign({}, localSto
 for (const word of CV_WORDS) check(!kept.includes(word), `the device keeps the CV's "${word}"`);
 check(kept.includes('occupations'), 'the choices were not kept on the device');
 
-// A second visit picks the search up with no CV.
+// A second visit picks the search up with no CV. Made as if the last list had been seen on 1 December: the jobs
+// first seen since (one copy of the test feed's postings) are marked new, counted on the board, and can be shown alone.
+await page.evaluate((key) => {
+  const data = JSON.parse(localStorage.getItem(key));
+  localStorage.setItem(key, JSON.stringify({...data, visit: {seen: '2026-12-01', since: ''}}));
+}, 'jsa-web');
 await page.reload();
 await page.waitForSelector('#jobs li', {timeout: 120000});
+await page.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+const chip = await page.$('#sum-chips .new button');
+check(Boolean(chip), 'no "new since your last visit" on the board after a newer feed');
+if (chip) {
+  const chipText = await chip.textContent();
+  check(/^\d+ new since 1 Dec 2026$/.test(chipText), `the new jobs read "${chipText}"`);
+  const fresh = parseInt(chipText, 10);
+  check(fresh > 0 && await page.$$eval('#jobs .facts .new', (els) => els.length) > 0, 'no card is marked new');
+  await chip.click();
+  check(await page.$eval('#sum-chips .new button', (e) => e.getAttribute('aria-pressed')) === 'true', 'the new-jobs switch is not pressed');
+  check(await page.$eval('#f-new', (e) => e.checked), 'the chip did not tick "new only" in the filters');
+  const onlyNew = await page.$$eval('#jobs .job', (els) => els.every((e) => e.querySelector('.facts .new')));
+  check(onlyNew, 'with "new only" a job that is not new is listed');
+  const shownLine = await page.$eval('#shown', (e) => e.textContent);
+  check(shownLine.endsWith(`of ${fresh}`), `the board says ${fresh} new, the list "${shownLine}"`);
+  await axe(page, 'results with new jobs, desktop');
+  await page.click('#sum-chips .new button');
+  check(await page.$$eval('#jobs .job', (els) => els.some((e) => !e.querySelector('.facts .new'))), 'pressed again, the list stayed new only');
+  const visit = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).visit, 'jsa-web');
+  check(visit && visit.seen === '2026-12-08' && visit.since === '2026-12-01', `the visit kept is ${JSON.stringify(visit)}`);
+}
 
 // A CV written the way most English ones are (commas, levels in brackets) from outside Europe: every skill and
 // language read, and the search starts from all the countries, ticked, rather than from an error on the button.
