@@ -19,6 +19,10 @@ What goes in is what the product promises:
 - **every board accounted for.** `sources.json` gives each board's state, ok,
   empty or error, with the error. A night when too many boards fail is a failed
   build: nothing is published and the previous feed stays up.
+- **the text, where the board's list leaves it out.** SmartRecruiters and
+  Workday list postings without their text, which costs one request each. It is
+  read a share each night, newest postings first, and kept from then on;
+  `index.json` says how many postings have it.
 - **the facts a person needs before an hour of work**: the pay the posting
   states, how old it is, when it was last seen, whether it keeps coming back.
 """
@@ -28,12 +32,13 @@ from __future__ import annotations
 import gzip
 import io
 import json
+import threading
 import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Iterator
 
 from .freshness import signals
 from .models import Job
@@ -44,6 +49,9 @@ from .util import FetchError, http_get, log
 
 FEED_VERSION = 1
 DESCRIPTION_CHARS = 3500     # what the browser scores on; the full text stays on the employer's page
+TEXT_CHARS = 2000            # the same, for texts read one at a time: there are tens of thousands of them
+TEXT_WORKERS = {"smartrecruiters": 3, "workday": 3}   # requests at once, per system
+TEXT_FAILURES = 15           # failures in a row after which a system is left alone until tomorrow
 CARRY_DAYS = 3               # a board that fails keeps its postings this long
 KEEP_STATE_DAYS = 120        # closed postings remembered this long, to notice them coming back
 MIN_BOARDS_OK = 0.6          # below this share of boards answering, the night is a failed build
@@ -52,6 +60,7 @@ ECB_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 REMOTE = "remote"            # the shard for remote roles placed in Europe but in no one country
 
 Fetch = Callable[[dict[str, Any]], list[Job]]
+ReadText = Callable[[Job], str]
 
 
 class FeedError(RuntimeError):
@@ -93,6 +102,59 @@ def read_boards(boards: list[dict[str, Any]], fetch: Fetch = _fetch,
             statuses.append(status)
             pairs.extend((status["board"], job) for job in jobs)
     return pairs, statuses
+
+
+def read_text(job: Job) -> str:
+    """The posting's own text, from the two systems whose lists leave it out. The company's
+    presentation is left aside: it is the same on every posting and says nothing of the job."""
+    handle = str(job.raw.get("handle") or "")
+    if job.source == "smartrecruiters":
+        return ats.smartrecruiters_detail(
+            handle, job.source_id, retries=1, timeout=20,
+            sections_wanted=("jobDescription", "qualifications", "additionalInformation"))
+    return ats.workday_detail(handle, job.source_id, retries=1, timeout=20)
+
+
+def read_texts(jobs: list[Job], seconds: float, read: ReadText = read_text,
+               clock: Callable[[], float] = time.monotonic) -> dict[str, int]:
+    """Fill in missing texts, newest posting first, until the time is up."""
+    counts = {"read": 0, "failed": 0}
+    deadline = clock() + seconds
+    lock = threading.Lock()
+
+    def work(queue: Iterator[Job], strikes: list[int]) -> None:
+        while clock() < deadline:
+            with lock:
+                job = next(queue, None) if strikes[0] < TEXT_FAILURES else None
+            if job is None:
+                return
+            try:
+                text = read(job)
+            except Exception as exc:  # noqa: BLE001 - counted, and the posting stays without text
+                gone = isinstance(exc, FetchError) and exc.status in (404, 410)
+                with lock:
+                    counts["failed"] += 1
+                    # A posting closed since the list was read says nothing about the system.
+                    strikes[0] += not gone
+                continue
+            with lock:
+                strikes[0] = 0
+                counts["read"] += bool(text)
+            job.description = text
+            if text and job.remote == "unknown":
+                job.remote = ats.guess_remote(text)
+
+    threads = []
+    for source, workers in TEXT_WORKERS.items():
+        waiting = [j for j in jobs if j.source == source and not j.description]
+        waiting.sort(key=lambda j: (j.posted_at[:10], j.id), reverse=True)
+        queue, strikes = iter(waiting), [0]
+        threads += [threading.Thread(target=work, args=(queue, strikes)) for _ in range(min(workers, len(waiting)))]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return counts
 
 
 def shard_for(job: Job) -> str:
@@ -188,11 +250,13 @@ def merge_state(today: str, seen: dict[str, str], failed_boards: set[str],
 
 # ----------------------------------------------------------------- build
 
-def posting(job: Job, row: dict[str, Any], rates: dict[str, float], today: str) -> dict[str, Any]:
-    """One posting as the browser receives it."""
+def posting(job: Job, row: dict[str, Any], rates: dict[str, float], today: str,
+            kept: dict[str, Any] | None = None) -> dict[str, Any]:
+    """One posting as the browser receives it. `kept` is last night's copy, when its text was reused."""
     job.first_seen = row.get("first_seen") or today
     job.last_seen = row.get("last_seen") or today
     pay = extract_pay(job, rates)
+    chars = TEXT_CHARS if job.source in TEXT_WORKERS else DESCRIPTION_CHARS
     fresh = signals(job, reopened=int(row.get("reopened", 0)), today=today)
     return {
         "id": job.id,
@@ -206,16 +270,18 @@ def posting(job: Job, row: dict[str, Any], rates: dict[str, float], today: str) 
         "posted_at": job.posted_at[:10],
         "first_seen": job.first_seen[:10],
         "verified": job.last_seen[:10],
-        "description": job.description[:DESCRIPTION_CHARS],
-        "description_cut": len(job.description) > DESCRIPTION_CHARS,
-        "pay": pay.to_dict() if pay else None,
+        "description": job.description[:chars],
+        "description_cut": len(job.description) > chars or bool(kept and kept.get("description_cut")),
+        # The pay may have been stated past the point where the kept text was cut.
+        "pay": pay.to_dict() if pay else (kept or {}).get("pay"),
         "fresh": {k: fresh[k] for k in ("age_days", "label", "reopened", "flags")},
     }
 
 
 def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = None,
           fetch: Fetch = _fetch, rates: tuple[dict[str, float], str] | None = None,
-          today: str | None = None, min_ok: float = MIN_BOARDS_OK) -> dict[str, Any]:
+          today: str | None = None, min_ok: float = MIN_BOARDS_OK,
+          text_seconds: float = 0, read: ReadText = read_text) -> dict[str, Any]:
     """Read every board, write the feed into `out`, return the index. Raises FeedError, writing nothing,
     when the night is not fit to publish."""
     today = today or date.today().isoformat()
@@ -236,6 +302,16 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
     state, counts = merge_state(today, {job_id: board for job_id, (board, _) in jobs.items()}, failed,
                                 state.get("postings", {}) if isinstance(state, dict) else {})
 
+    before = previous_postings(previous)
+    kept: dict[str, dict[str, Any]] = {}
+    for job_id, (_, job) in jobs.items():
+        old = before.get(job_id) or {}
+        if job.source in TEXT_WORKERS and not job.description and old.get("description"):
+            job.description, kept[job_id] = old["description"], old
+            if job.remote == "unknown":
+                job.remote = old.get("remote") or job.remote
+    texts = read_texts([job for _, job in jobs.values() if shard_for(job)], text_seconds, read)
+
     shards: dict[str, list[dict[str, Any]]] = {}
     outside = 0
     for job_id, (_, job) in jobs.items():
@@ -243,12 +319,12 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
         if not shard:
             outside += 1
             continue
-        shards.setdefault(shard, []).append(posting(job, state[job_id], rate_table, today))
+        shards.setdefault(shard, []).append(posting(job, state[job_id], rate_table, today, kept.get(job_id)))
 
     # Boards that failed tonight: last night's postings, as they were, while they are recent enough.
     carried = 0
     oldest = (date.fromisoformat(today) - timedelta(days=CARRY_DAYS)).isoformat()
-    for job_id, old in previous_postings(previous).items():
+    for job_id, old in before.items():
         row = state.get(job_id) or {}
         if job_id in jobs or row.get("board") not in failed or (old.get("verified") or "") < oldest:
             continue
@@ -266,7 +342,8 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
         size = write_json_gz(out / name, {"version": FEED_VERSION, "generated": today, "shard": shard,
                                           "jobs": items})
         countries[shard] = {"file": name, "jobs": len(items), "bytes": size,
-                            "with_pay": sum(1 for p in items if p.get("pay"))}
+                            "with_pay": sum(1 for p in items if p.get("pay")),
+                            "with_text": sum(1 for p in items if p.get("description"))}
     write_json_gz(out / "state.json.gz", {"version": FEED_VERSION, "postings": state})
     sources = sorted(statuses, key=lambda s: (s["state"] != "error", s["state"] != "empty", s["board"]))
     (out / "sources.json").write_text(json.dumps({"generated": today, "boards": sources},
@@ -281,6 +358,7 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
         "outside_europe": outside,
         "carried_over": carried,
         "changes": counts,
+        "texts": {**texts, "kept": len(kept), "with_text": sum(c["with_text"] for c in countries.values())},
         "countries": countries,
     }
     (out / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -294,4 +372,7 @@ def summary(index: dict[str, Any]) -> Iterable[str]:
     changes = index["changes"]
     yield (f"new {changes['new']} · still open {changes['seen']} · back again {changes['reopened']} · "
            f"closed {changes['closed']} · outside Europe {index['outside_europe']}")
+    texts = index["texts"]
+    yield (f"with their text {texts['with_text']} of {index['postings']} · read tonight {texts['read']} · "
+           f"kept from before {texts['kept']} · could not be read {texts['failed']}")
     yield f"rates: {index['rates']['note']}"

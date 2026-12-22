@@ -75,7 +75,7 @@ _add("IT", "italy", "italia", "rome", "roma", "milan", "milano", "turin", "torin
 _add("LV", "latvia", "latvija", "riga", "rīga", "daugavpils")
 _add("LT", "lithuania", "lietuva", "vilnius", "kaunas", "klaipeda")
 _add("LU", "luxembourg", "luxemburg", "letzebuerg")
-_add("MT", "malta", "valletta", "sliema", "birkirkara")
+_add("MT", "malta", "valletta", "sliema", "birkirkara", "gzira", "st julian's", "mdina", "msida")
 _add("NL", "netherlands", "nederland", "holland", "amsterdam", "rotterdam", "utrecht",
      "eindhoven", "the hague", "den haag", "hague", "groningen", "tilburg", "almere",
      "breda", "nijmegen", "haarlem", "arnhem", "amstelveen", "hoofddorp", "delft")
@@ -104,12 +104,12 @@ _add("GB", "united kingdom", "uk", "great britain", "england", "scotland", "wale
      "leeds", "liverpool", "sheffield", "cambridge", "oxford", "reading", "belfast", "cardiff",
      "newcastle", "nottingham", "brighton", "milton keynes", "derby", "colchester", "st albans")
 _add("RS", "serbia", "srbija", "belgrade", "beograd", "novi sad", "nis")
-_add("AL", "albania", "shqiperia", "tirana", "tirane", "durres")
+_add("AL", "albania", "shqiperia", "tirana", "tirane", "durres", "vlore", "shkoder", "elbasan")
 _add("BA", "bosnia", "herzegovina", "sarajevo", "banja luka", "mostar")
-_add("ME", "montenegro", "crna gora", "podgorica", "budva")
+_add("ME", "montenegro", "crna gora", "podgorica", "budva", "niksic", "kotor", "tivat", "herceg novi")
 _add("MK", "north macedonia", "macedonia", "skopje", "bitola")
 _add("XK", "kosovo", "pristina", "prishtina")
-_add("MD", "moldova", "chisinau", "chișinău")
+_add("MD", "moldova", "chisinau", "chișinău", "balti", "tiraspol")
 _add("UA", "ukraine", "kyiv", "kiev", "lviv", "odesa", "odessa", "kharkiv")
 _add("AD", "andorra")
 _add("MC", "monaco")
@@ -224,10 +224,19 @@ _HINT_RE = re.compile(
 )
 
 
+# "Island" is German for Iceland, but after another word it is an island:
+# "Long Island, New York", "Little Island, Cork".
+_SOME_ISLAND = re.compile(r"(?i)(?<=\w )island\b")
+# States whose code is also a small country's. That country's towns are in the
+# hints, so a town they do not know is the American one: "Mobile, AL".
+_STATE_FIRST = {"AL", "MD", "ME", "MT"}
+
+
 def guess_country(location: str) -> str:
     """Best-effort ISO country code for a free-text location."""
+    location = _SOME_ISLAND.sub("", location or "")
     match = _HINT_RE.search(_fold(location))
-    suffix = _ISO_SUFFIX.search(location or "")
+    suffix = _ISO_SUFFIX.search(location)
     state = suffix.group(1) if suffix and suffix.group(1).isupper() else ""
     if match:
         country = _FOLDED_HINTS[match.group(1)]
@@ -236,6 +245,8 @@ def guess_country(location: str) -> str:
         if state in _US_STATES and state != country and country != "US":
             return "US"
         return country
+    if state in _STATE_FIRST:
+        return "US"
     if suffix and suffix.group(1).upper() in _ISO_CODES:
         return suffix.group(1).upper()
     return ""
@@ -379,7 +390,7 @@ def smartrecruiters(handle: str, company: str = "", *, details: bool = False, **
                 title=j.get("name", ""),
                 url=f"https://jobs.smartrecruiters.com/{handle}/{j.get('id')}",
                 location=location,
-                country=(loc.get("countryCode") or "").upper(),
+                country=_iso2(loc.get("countryCode") or loc.get("country")),
                 description=description,
                 posted_at=str(j.get("releasedDate", ""))[:10],
                 raw={"department": (j.get("department") or {}).get("label"), "handle": handle},
@@ -390,7 +401,17 @@ def smartrecruiters(handle: str, company: str = "", *, details: bool = False, **
     return jobs
 
 
-def smartrecruiters_detail(handle: str, posting_id: str, **opts: Any) -> str:
+def _iso2(code: Any) -> str:
+    """The board's own two-letter country code, or "" when it is anything else."""
+    code = str(code or "").strip().upper()
+    return {"UK": "GB"}.get(code, code) if re.fullmatch(r"[A-Z]{2}", code) else ""
+
+
+SMARTRECRUITERS_SECTIONS = ("companyDescription", "jobDescription", "qualifications", "additionalInformation")
+
+
+def smartrecruiters_detail(handle: str, posting_id: str, *,
+                           sections_wanted: tuple[str, ...] = SMARTRECRUITERS_SECTIONS, **opts: Any) -> str:
     """Full posting body for one SmartRecruiters role."""
     detail = http_json(
         f"https://api.smartrecruiters.com/v1/companies/{handle}/postings/{posting_id}", **opts
@@ -398,7 +419,7 @@ def smartrecruiters_detail(handle: str, posting_id: str, **opts: Any) -> str:
     sections = (detail.get("jobAd") or {}).get("sections") or {}
     return "\n\n".join(
         html_to_text((sections.get(key) or {}).get("text", ""))
-        for key in ("companyDescription", "jobDescription", "qualifications", "additionalInformation")
+        for key in sections_wanted
     ).strip()
 
 

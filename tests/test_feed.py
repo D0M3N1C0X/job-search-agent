@@ -6,8 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from jsa.feed import FeedError, build, merge_state, read_json_gz, shard_for
+from jsa.feed import TEXT_CHARS, TEXT_FAILURES, FeedError, build, merge_state, read_json_gz, read_texts, shard_for
 from jsa.models import Job
+from jsa.util import FetchError
 
 RATES = ({"EUR": 1.0, "PLN": 4.0, "GBP": 0.8}, "test rates")
 
@@ -106,6 +107,61 @@ class Feed(unittest.TestCase):
         a, _ = self.night("a", night)
         b, _ = self.night("b", night)
         self.assertEqual((a / "jobs-DE.json.gz").read_bytes(), (b / "jobs-DE.json.gz").read_bytes())
+
+
+def listed(title, posted, **kw):
+    """A posting as SmartRecruiters lists it: everything but its text."""
+    return Job(source="smartrecruiters", company="Acme", title=title, url=f"https://example.com/{title}",
+               location="Berlin, de", country="DE", posted_at=posted, source_id=title, raw={"handle": "acme"}, **kw)
+
+
+class Texts(unittest.TestCase):
+    night = Feed.night
+    setUp = Feed.setUp
+
+    def test_a_text_is_read_once_and_kept(self):
+        body = "Salary: €50,000 - €60,000 per year. " + "Payroll and reporting. " * 200
+        roles = {"acme": [listed("Analyst", "2026-12-01")], "borealis": [], "cobalt": []}
+        first, index = self.night("one", roles, today="2026-12-07", text_seconds=60, read=lambda job: body)
+        self.assertEqual((index["texts"]["read"], index["countries"]["DE"]["with_text"]), (1, 1))
+
+        def never(job):
+            raise AssertionError("read twice")
+        roles["acme"] = [listed("Analyst", "2026-12-01")]
+        second, index = self.night("two", roles, previous=first, text_seconds=60, read=never)
+        self.assertEqual(index["texts"], {"read": 0, "failed": 0, "kept": 1, "with_text": 1})
+        old, new = (read_json_gz(d / "jobs-DE.json.gz")["jobs"][0] for d in (first, second))
+        self.assertEqual(len(new["description"]), TEXT_CHARS)
+        for key in ("description", "description_cut", "remote"):
+            self.assertEqual(old[key], new[key])
+        self.assertTrue(new["description_cut"])
+        self.assertEqual(new["pay"]["annual_low_eur"], 50000)
+
+    def test_newest_first_until_the_time_is_up(self):
+        roles = [listed(f"R{day:02}", f"2026-12-{day:02}") for day in range(1, 21)]
+        now, order = [0.0], []
+
+        def read(job):
+            order.append(job.title)
+            now[0] += 1
+            return "Text."
+        counts = read_texts(roles, 5, read, clock=lambda: now[0])
+        self.assertEqual(counts["read"], sum(1 for r in roles if r.description))
+        self.assertLess(counts["read"], 10)
+        self.assertEqual(sorted(order), [r.title for r in roles if r.description])
+        self.assertTrue(roles[-1].description)
+        self.assertFalse(roles[0].description)
+
+    def test_a_system_that_keeps_refusing_is_left_alone(self):
+        def refused(job):
+            raise FetchError("too many requests", status=429)
+        roles = [listed(f"R{n}", "2026-12-01") for n in range(100)]
+        counts = read_texts(roles, 60, refused)
+        self.assertLess(counts["failed"], TEXT_FAILURES + 5)
+
+        def closed(job):
+            raise FetchError("gone", status=404)
+        self.assertEqual(read_texts(roles, 60, closed)["failed"], 100)      # closed postings are not a refusal
 
 
 class Shards(unittest.TestCase):

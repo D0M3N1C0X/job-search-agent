@@ -177,6 +177,23 @@ class TestAtsParsers(unittest.TestCase):
         self.assertEqual(ats.guess_country("Berlin, DE"), "DE")
         self.assertEqual(ats.guess_country("Birmingham, United Kingdom"), "GB")
         self.assertEqual(ats.guess_country("Tirana, AL"), "AL")
+        for town in ("Mobile, AL", "Prattville, AL", "Laurel, MD", "Augusta, ME", "Billings, MT"):
+            self.assertEqual(ats.guess_country(town), "US", town)
+        self.assertEqual(ats.guess_country("Vlorë, al"), "AL")
+        self.assertEqual(ats.guess_country("Sliema, MT"), "MT")
+
+    def test_an_island_is_not_iceland(self):
+        self.assertEqual(ats.guess_country("Long Island, New York, United States"), "US")
+        self.assertEqual(ats.guess_country("Little Island, Cork, Ireland"), "IE")
+        self.assertEqual(ats.guess_country("Fogo Island, ca"), ats.guess_country("Toronto, ca"))
+        self.assertEqual(ats.guess_country("Reykjavik, Island"), "IS")
+
+    def test_smartrecruiters_country_is_the_boards_own(self):
+        page = {"totalFound": 1, "content": [{"id": "1", "name": "Dev", "location": {
+            "city": "Little Island, Cork", "country": "ie"}}]}
+        with mock.patch.object(ats, "http_json", return_value=page):
+            job, = ats.smartrecruiters("acme")
+        self.assertEqual(job.country, "IE")
         self.assertEqual(ats.guess_remote("Hybrid - Milan"), "hybrid")
 
     def test_the_short_names_and_the_us_tech_towns(self):
