@@ -292,6 +292,15 @@ Nothing you set up by hand needs attention: the database migrates itself.
   level written twice ("German (fluent, C1)") keeps the CEFR one; and a job
   title alone under the name is the headline. On the night's real feed the
   five European CVs with postings to find went from 11 good matches to 48.
+- **A CV is read the same from the file people upload.** The seven CVs, turned
+  into Word files and PDFs from LibreOffice and Chrome, in one column and in
+  two (35 files), came back with roles missing or swapped, "machine" and
+  "learning" as two skills, "German" without its "(B2)" and "Berlin, Germany ·"
+  as the place; now all 35 read as their plain text does. A line break in a
+  Word paragraph written `<w:br />` (pandoc, Google Docs) is a line break; a
+  list a narrow column wrapped is one list; and a role's title and employer
+  are found above its dates, below them (Europass), beside them with "|",
+  "·" or "at", in either order.
 - **A "Product Designer" is a user interface designer**, not an industrial
   one, and a "Frontend Developer" or a "Solutions Engineer" is named at all:
   the market's titles for them are in `jsa/data/market_titles.json`

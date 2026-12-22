@@ -202,7 +202,12 @@ def extract_text(path: str | Path | IO[bytes]) -> str:
         if z.getinfo("word/document.xml").file_size > MAX_DOCUMENT_XML:
             raise ValueError("word/document.xml is larger than any CV")
         xml = z.read("word/document.xml").decode("utf-8")
-    xml = xml.replace("</w:p>", "\n").replace("<w:tab/>", "\t").replace("<w:br/>", "\n")
+    # Word writes <w:br/>, pandoc and others <w:br /> or <w:br w:type="textWrapping"/>: a line break
+    # in a paragraph (Shift+Enter) all the same. A run's <w:tab/> has no attributes; the tab stops of
+    # a paragraph's properties (<w:tab w:val="left" .../>) are not text and are left out.
+    xml = xml.replace("</w:p>", "\n")
+    xml = re.sub(r"<w:(?:br|cr)\b[^>]*/>", "\n", xml)
+    xml = re.sub(r"<w:tab\s*/>", "\t", xml)
     # Once, all at once: replacing &amp; before &lt; decoded "&amp;lt;" twice.
     text = unescape(re.sub(r"<[^>]+>", "", xml))
     return "\n".join(line.strip() for line in text.split("\n")).strip()

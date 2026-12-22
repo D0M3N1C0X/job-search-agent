@@ -16,6 +16,7 @@ from datetime import date
 from jsa.cvimport import (UnreadableCV, Draft, language_code, parse, read_bytes, read_text, to_profile,
                           years_of_experience, _heading)
 from jsa import pdftext
+from jsa.docx import extract_text as docx_text
 from jsa.pdftext import extract, legibility
 from jsa.util import read_json
 
@@ -447,6 +448,97 @@ class TestYearsOfExperience(unittest.TestCase):
 
     def test_at_most_fifty(self):
         self.assertEqual(self.years(("1900", "Present")), 50)
+
+
+# The same two roles, laid out the ways CV templates lay them out. Found by turning seven CVs into
+# the files people upload (Word, LibreOffice and Chrome PDFs, one and two columns): the role's title
+# is not always on the line of its dates, and a title on the wrong role picks the wrong occupation.
+LAYOUTS = {
+    "title, company, then the dates": """EXPERIENCE
+Senior Software Engineer
+Example Fintech Inc.
+Jan 2021 – Present
+- Ran Go services on Kubernetes
+Software Engineer
+Sample Logistics LLC
+Jun 2016 – Dec 2020
+- Built Python APIs
+""",
+    "company first, then title and dates": """EXPERIENCE
+Example Fintech Inc.
+Senior Software Engineer
+Jan 2021 – Present
+- Ran Go services on Kubernetes
+Sample Logistics LLC
+Software Engineer
+Jun 2016 – Dec 2020
+- Built Python APIs
+""",
+    "Europass: the dates first": """WORK EXPERIENCE
+01/2021 – Current
+Senior Software Engineer
+Example Fintech Inc.
+- Ran Go services on Kubernetes
+06/2016 – 12/2020
+Software Engineer
+Sample Logistics LLC
+""",
+    "one line with separators": """EXPERIENCE
+Senior Software Engineer | Example Fintech Inc. | Jan 2021 – Present
+- Ran Go services on Kubernetes
+Software Engineer | Sample Logistics LLC | Jun 2016 – Dec 2020
+""",
+    "title at company": """EXPERIENCE
+Senior Software Engineer at Example Fintech Inc., Jan 2021 – Present
+- Ran Go services on Kubernetes
+Software Engineer at Sample Logistics LLC, Jun 2016 – Dec 2020
+""",
+    "the dates before the title, on its line": """EXPERIENCE
+Jan 2021 – Present · Senior Software Engineer · Example Fintech Inc.
+- Ran Go services on Kubernetes
+Jun 2016 – Dec 2020 · Software Engineer · Sample Logistics LLC
+""",
+}
+
+
+class TestRoleLayouts(unittest.TestCase):
+    def test_every_layout_gives_the_same_two_roles(self):
+        for layout, text in LAYOUTS.items():
+            with self.subTest(layout):
+                d = parse(text, "text")
+                self.assertEqual([r["title"] for r in d.experience], ["Senior Software Engineer", "Software Engineer"])
+                self.assertEqual([r["company"] for r in d.experience], ["Example Fintech Inc.", "Sample Logistics LLC"])
+                self.assertEqual(years_of_experience(d.experience, date(2026, 12, 22)), 10)
+
+    def test_the_lines_above_the_next_dates_are_not_the_last_roles_bullets(self):
+        d = parse(LAYOUTS["title, company, then the dates"], "text")
+        self.assertEqual([b["text"] for b in d.experience[0]["bullets"]], ["Ran Go services on Kubernetes"])
+
+    def test_without_a_company_suffix_the_job_title_is_told_apart(self):
+        d = parse("EXPERIENCE\nAcme\nProduct Designer\n2019 – 2021\n- Ran research\n", "text")
+        self.assertEqual((d.experience[0]["title"], d.experience[0]["company"]), ("Product Designer", "Acme"))
+
+    def test_a_wrapped_list_is_one_list(self):
+        # A narrow column in a PDF breaks "machine learning" and "German (B2)" across lines.
+        d = parse("Ana Example\nBerlin, Germany ·\nana@example.org\n\nSKILLS\nPython, SQL, machine\n"
+                  "learning, A/B testing,\nLooker\n\nLANGUAGES\nEnglish (fluent), German\n(B2)\n", "text")
+        self.assertEqual(d.skills, ["Python", "SQL", "machine learning", "A/B testing", "Looker"])
+        self.assertEqual([(x["code"], x["level"]) for x in d.languages], [("en", "C1"), ("de", "B2")])
+        self.assertEqual(d.location, "Berlin, Germany")
+
+    def test_one_skill_per_line_stays_one_per_line(self):
+        d = parse("Ana Example\n\nSKILLS\nPython\nSQL\nMachine Learning\n", "text")
+        self.assertEqual(d.skills, ["Python", "SQL", "Machine Learning"])
+
+    def test_a_line_break_inside_a_word_paragraph(self):
+        # Shift+Enter in Word; pandoc and Google Docs write it <w:br />.
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cv.docx"
+            body = ('<w:p><w:r><w:t>Jordan Ellis</w:t><w:br /><w:t>Senior Backend Engineer</w:t>'
+                    '<w:br w:type="textWrapping"/><w:t>Austin, TX, USA</w:t></w:r></w:p>')
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr("word/document.xml", f'<w:document><w:body>{body}</w:body></w:document>')
+            self.assertEqual(docx_text(path).splitlines(), ["Jordan Ellis", "Senior Backend Engineer", "Austin, TX, USA"])
 
 
 class TestReadingFromMemory(unittest.TestCase):

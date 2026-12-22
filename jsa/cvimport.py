@@ -307,7 +307,9 @@ def _identity(header: list[str], draft: Draft) -> None:
         for line in header[1:4]:
             if SPLIT.search(line) and not EMAIL.search(line) and not PHONE.search(line):
                 if guess_country(line):
-                    draft.location, draft.country = line, guess_country(line)
+                    # "Berlin, Germany ·" when a narrow column wraps the e-mail to the next line.
+                    place = [p for p in SPLIT.split(line) if p.strip() and not EMAIL.search(p) and not PHONE.search(p)]
+                    draft.location, draft.country = " · ".join(place) or line, guess_country(line)
                 elif not draft.headline:
                     draft.headline = line
             elif not draft.headline and _title_alone(line):
@@ -341,9 +343,32 @@ def language_code(name: str) -> str:
     return ""
 
 
+_LIST_END = re.compile(r"[,·•|;]\s*$")
+_LABEL = re.compile(r"^[A-Za-zÀ-ÿ &]{3,28}:")
+
+
+def _unwrapped(lines: list[str]) -> list[str]:
+    """A list as written, before a narrow column or page edge broke it: in a PDF "Python, SQL, machine"
+    and "learning, A/B testing," are one list, so "machine learning" is one skill and "German" keeps
+    its "(B2)". A line continues the one above when that one ends with a separator, when it opens
+    with a bracket, or when it opens in lower case after a line that is itself a list. A bullet or a
+    "Label:" starts a new line; so does a capital after a line with no separator, which may be a list
+    of one per line."""
+    out: list[str] = []
+    for line in lines:
+        text = line.strip()
+        if out and text and not BULLET.match(line) and not _LABEL.match(text) and (
+                _LIST_END.search(out[-1])
+                or text[0] == "(" or (LIST.search(out[-1]) and text[0].islower())):
+            out[-1] = f"{out[-1].rstrip()} {text}"
+        else:
+            out.append(line)
+    return out
+
+
 def _languages(lines: list[str], draft: Draft) -> None:
     seen = {lang["code"] for lang in draft.languages}
-    for line in lines:
+    for line in _unwrapped(lines):
         for piece in LIST.split(line):
             piece = piece.strip()
             levels = [m.group(1) for m in LEVEL.finditer(piece)] if piece else []
@@ -369,7 +394,7 @@ def _languages(lines: list[str], draft: Draft) -> None:
 
 
 def _skills(lines: list[str], draft: Draft) -> None:
-    for line in lines:
+    for line in _unwrapped(lines):
         body = re.sub(r"^[A-Za-zÀ-ÿ &]{3,28}:\s*", "", BULLET.sub("", line))
         for piece in LIST.split(body):
             piece = piece.strip(" .,")
@@ -377,28 +402,100 @@ def _skills(lines: list[str], draft: Draft) -> None:
                 draft.skills.append(piece)
 
 
+# What marks a line as the employer rather than the role, when a CV puts them on lines of their own.
+COMPANY = re.compile(
+    r"\b(?:Inc|Ltd|LLC|LLP|plc|GmbH|AG|KG|SE|S\.?p\.?A|S\.?r\.?l|SRL|SAS|SARL|SA|S\.A|BV|B\.V|NV|N\.V|AB|A/S|ASA|Oy"
+    r"|Sp\.? z o\.?o|Corp|Corporation|Company|Group|Gruppe|Groupe|Holding|Bank|Banca|Bancaria|University|Universit\w*"
+    r"|Hospital|Ospedale|Klinikum|Agency|Foundation|Fondazione|Stiftung)\b\.?", re.I)
+# What marks it as the role: the head nouns of job titles in the languages read here.
+ROLE = re.compile(
+    r"\b(?:engineer|developer|manager|analyst|designer|scientist|specialist|consultant|director|lead|head"
+    r"|officer|assistant|associate|coordinator|executive|partner|intern|trainee|nurse|recruiter|architect"
+    r"|administrator|advisor|adviser|accountant|representative|technician|teacher|researcher|editor|writer"
+    r"|owner|founder|operator|agent|clerk|controller|auditor|buyer|planner|producer|programmer|tester"
+    r"|responsabile|addett[oa]|impiegat[oa]|specialista|tecnico|sviluppatore|ingegnere|consulente|direttore"
+    r"|referent\w*|sachbearbeiter\w*|leiter\w*|entwickler\w*|berater\w*|ingenieur\w*|charg[ée]e?|responsable"
+    r"|d[ée]veloppeu\w*|ing[ée]nieur\w*|desarrollador\w*|ingeniero\w*|t[ée]cnico|especialista|jefe|analista"
+    r"|specjalista|kierownik|asystent\w*|programista)\b", re.I)
+_AT = re.compile(r"\s+(?:at|@|presso|bei|chez)\s+", re.I)
+
+
+def _role_and_company(pieces: list[str]) -> tuple[str, str]:
+    """Which of the lines (or pieces of a line) written with a role is the title, and which the employer.
+    The written order when nothing says otherwise, since most templates put the title first."""
+    pieces = [p for p in pieces if p]
+    if len(pieces) == 1 and len(parts := _AT.split(pieces[0], maxsplit=1)) == 2:
+        pieces = parts
+    if len(pieces) < 2:
+        return (pieces[0] if pieces else ""), ""
+    first, second = pieces[0], pieces[1]
+    if (COMPANY.search(first) and not COMPANY.search(second)) or (ROLE.search(second) and not ROLE.search(first)):
+        first, second = second, first
+    return first, second
+
+
+def _heads_a_role(line: str) -> bool:
+    """A title or an employer, not a sentence: short, and no full stop after five words ("Inc." is fine)."""
+    return len(line) <= 70 and not (line.endswith(".") and len(line.split()) > 4 and not COMPANY.search(line))
+
+
 def _experience(lines: list[str], draft: Draft) -> None:
+    """Roles and their dates. A role's title and employer can sit on the line of its dates (before or
+    after them, split by "|", "·" or "at"), on the lines above the dates, or, as Europass does, on the
+    lines below them; bullets follow."""
     entry: dict[str, Any] | None = None
+    loose: list[str] = []  # lines with no bullet and no dates since the last bullet: a role's heading, maybe
+
+    def settle() -> None:
+        """Lines that turned out not to head a role: the employer if the role has none, else bullets."""
+        if entry is None:
+            loose.clear()
+            return
+        for line in loose:
+            if not entry["company"] and not entry["bullets"] and len(line) < 110:
+                parts = [p.strip() for p in SPLIT.split(line) if p.strip()]
+                if not entry["title"]:
+                    entry["title"], entry["company"] = _role_and_company(parts[:2] if len(parts) > 1 else [line])
+                    continue
+                entry["company"] = parts[0] if parts else line
+                entry["location"] = " · ".join(parts[1:]) if len(parts) > 1 else ""
+            else:
+                entry["bullets"].append({"text": BULLET.sub("", line), "tracks": ["*"]})
+        loose.clear()
+
+    def close() -> None:
+        if entry:
+            # Dates with nothing readable around them still count for the years; the title says so.
+            entry["title"] = entry["title"] or f"{entry['start']} – {entry['end']}"
+            draft.experience.append(entry)
+
     for line in lines:
         match = DATE_RANGE.search(line)
         if match and len(line) < 160:
-            if entry:
-                draft.experience.append(entry)
-            title = line[:match.start()].strip(" ,–—-·|")
-            entry = {"title": title or line.strip(), "company": "", "location": "",
-                     "start": match.group(1).strip(), "end": match.group(2).strip(),
-                     "bullets": []}
+            around = line[:match.start()].strip(" ,–—-·|()[]") or line[match.end():].strip(" ,–—-·|()[]")
+            pieces = [p.strip() for p in SPLIT.split(around) if p.strip()]
+            heading: list[str] = []
+            # The lines just above bare dates head the role: short, and not a sentence of the last one.
+            while not pieces and loose and len(heading) < 2 and _heads_a_role(loose[-1]):
+                heading.insert(0, loose.pop())
+            settle()
+            close()
+            title, company = _role_and_company(pieces or heading)
+            entry = {"title": title, "company": company, "location": "",
+                     "start": match.group(1).strip(), "end": match.group(2).strip(), "bullets": []}
             continue
-        if entry is None:
+        if BULLET.match(line) or len(line) >= 110:
+            settle()
+            if entry is not None:
+                entry["bullets"].append({"text": BULLET.sub("", line), "tracks": ["*"]})
             continue
-        if not entry["company"] and not BULLET.match(line) and len(line) < 110:
-            parts = [p.strip() for p in SPLIT.split(line) if p.strip()]
-            entry["company"] = parts[0] if parts else line
-            entry["location"] = " · ".join(parts[1:]) if len(parts) > 1 else ""
+        if entry is not None and entry["title"] and entry["company"] and not entry["bullets"] and not loose:
+            # A line under a role that already has both: its place, or its first bullet without a mark.
+            entry["bullets"].append({"text": line, "tracks": ["*"]})
             continue
-        entry["bullets"].append({"text": BULLET.sub("", line), "tracks": ["*"]})
-    if entry:
-        draft.experience.append(entry)
+        loose.append(line)
+    settle()
+    close()
 
 
 _MONTHS = [
