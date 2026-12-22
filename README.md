@@ -45,10 +45,10 @@ classification of occupations.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
-  <img alt="The web app on a phone in three steps: what it read in the CV (the ESCO occupation and five skills), the jobs that fit (11 of 1,211 read for Italy and remote), and why one scored 76 out of 100, point by point." src="docs/img/app-flow-light.webp">
+  <img alt="The web app on a phone in three steps: a board of real jobs before any CV, where in Europe the jobs that fit are (31 of 19,913 read) on a map that filters them, and one that scored 76 out of 100, with what speaks for it and where the application stands." src="docs/img/app-flow-light.webp">
 </picture>
 
-<sub>A synthetic CV for an HR business partner in Milan, against the real feed of 14 December 2026.</sub>
+<sub>A synthetic CV for an HR business partner in Milan, against the real feed of 21 December 2026.</sub>
 
 ### How it works
 
@@ -242,9 +242,20 @@ engine with nothing to install. Drop a CV, or type a job title; it shows what it
 read (occupations, skills, countries, languages, years) so you can correct it,
 then scores the postings of the night's feed in the countries you chose (about
 twenty thousand across Europe, from employers' own boards) and lists them best
-first, with the reason for each score. Filters for country, remote and pay, "more like this" and "not for me",
-saved postings, and the list as a CSV. Italian and English, keyboard and screen
+first, with the reason for each score. A map of Europe beside them counts the jobs that fit in each
+country, and a tap on one shows those alone. Filters for remote and pay, "more like this" and "not for me",
+and the list as a CSV. Italian and English, keyboard and screen
 reader friendly, usable on a phone.
+
+**Something to look at before you give anything.** The first screen is a board of
+real postings from the night's feed, one per employer and per kind of work, those
+that state their pay first. Any of them can start a search: "Jobs like this" takes
+its occupation and its country.
+
+**The applications, on your device alone.** Save a job, mark it as sent, answered,
+at interview, offered or closed; one screen lists them all, what needs you first,
+with a word when ten days pass with no news. There is no account: a file you
+download carries them to another device.
 
 **A cover letter for any posting, without a server or a language model.** The app
 offers the lines of your CV closest to the posting as sentences to choose and
@@ -558,7 +569,7 @@ jsa/
     ├── linkedin.py  Guest search, best effort
     └── mailbox.py   Job-alert email parsing
 
-docs/app/          The web app's page, its worker and its words; tools/build_web.py puts the site together
+docs/app/          The web app's page, its worker, its words and its map; tools/build_web.py puts the site together
 ```
 
 Every adapter separates fetching from parsing, so the whole source layer is

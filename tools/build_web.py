@@ -12,6 +12,7 @@ after the feed, and on every change to the site or the engine:
     jsa/data/esco/         -> _site/app/esco/           ESCO, packed; the page fetches one language at a time
     the Pyodide package    -> _site/app/pyodide/        Python for the browser, pinned to PYODIDE_VERSION
     the night's feed       -> _site/app/feed/           index.json, sources.json, one file per country
+    a few of its postings  -> _site/app/feed/board.json the first screen's board (tools/build_board.py)
                               _site/app/build.json      what went in, for the page and for anyone checking
 
 Every page also says where it lives (a canonical address and og:url, the other language's page as a full
@@ -44,7 +45,9 @@ from urllib.parse import quote, urljoin
 from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+
+from build_board import write_board  # noqa: E402
 
 from jsa.public_site import SITE, page_path  # noqa: E402
 from jsa.score import SCORER_VERSION  # noqa: E402
@@ -227,9 +230,10 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
     if pyodide is not None:
         copy_pyodide(pyodide, app / "pyodide")
     index = copy_feed(feed, app / "feed")
+    write_board(app / "feed", index)
     esco = json.loads((ESCO / "index.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(engine)
-    for name in ("app.js", "worker.js", "i18n.js", "app.css", "index.html"):
+    for name in ("app.js", "worker.js", "i18n.js", "map.js", "app.css", "index.html"):
         digest.update((app / name).read_bytes())
     digest.update(json.dumps(index, sort_keys=True).encode())
     manifest = {

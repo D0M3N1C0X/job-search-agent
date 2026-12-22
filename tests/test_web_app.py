@@ -70,6 +70,10 @@ class Words(unittest.TestCase):
         named |= {f"flag_{flag}" for flag in ("reposted", "evergreen", "agency")}       # jsa/freshness.py
         named |= {f"letter_{part}" for part in ("why_h", "lines_h", "gaps_h", "end_h", "sign_h", "name", "contact",
                                               "gap_language", "gap_years", "end_move", "end_talk")}
+        # The words asked for by a stage of an application (STAGES in app.js), or by "saved, not sent yet".
+        stages = re.findall(r"'(\w+)'", re.search(r"const STAGES = \[(.*?)\];", self.script).group(1))
+        self.assertEqual(stages, ["sent", "reply", "interview", "offer", "closed"])
+        named |= {f"{kind}_{stage}" for kind in ("st", "on", "many") for stage in stages} | {"many_save"}
         self.assertGreater(len(named), 100)
         self.assertEqual(sorted(named - set(self.words["it"])), [])
 
@@ -143,9 +147,10 @@ APP_TEXT = [("pass", "pass-bg"), ("review", "review-bg"), ("reject", "reject-bg"
             ("link", "drop"), ("error", "card"), ("error", "bg"),
             # The board: the summary and the action bar, graphite in both themes.
             ("flap-ink", "board"), ("flap-ink", "flap"), ("night-text", "board"), ("night-text", "board-2"),
-            ("board", "flap-ink")]
-# The app's own shapes at 3:1: the fill of a score bar on its track.
-APP_UI = [("link", "card-2")]
+            ("board", "flap-ink"), ("night-ink", "board"), ("night-ink", "board-2"), ("flap-ink", "board-2")]
+# The app's own shapes at 3:1: the fill of a score bar on its track, a field on the board, and on the map a country with
+# many jobs from the land with none. The lower steps of red are told apart by the count on them, not by colour alone.
+APP_UI = [("link", "card-2"), ("board-field", "board"), ("red-4", "land"), ("red-3", "board")]
 SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("night-text", "night"), ("flap-ink", "night"),
              ("flap-ink", "flap"), ("flap-dim", "flap"), ("night-text", "night3"), ("night-muted", "night2"),
              ("warn", "warn-bg")]

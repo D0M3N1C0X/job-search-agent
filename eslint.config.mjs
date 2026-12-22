@@ -9,7 +9,7 @@ const browser = Object.fromEntries([
 ].map((name) => [name, "readonly"]));
 const app = Object.fromEntries([
   ...Object.keys(browser), "Worker", "MutationObserver", "Node", "DataTransfer", "performance", "TextEncoder",
-  "HTMLDialogElement", "FileReader",
+  "HTMLDialogElement", "FileReader", "ResizeObserver",
 ].map((name) => [name, "readonly"]));
 const worker = Object.fromEntries([
   "self", "fetch", "URL", "Request", "Response", "XMLHttpRequest", "console", "setTimeout", "clearTimeout",
@@ -37,7 +37,7 @@ export default [
     rules,
   },
   {
-    files: ["docs/app/app.js", "docs/app/i18n.js"],
+    files: ["docs/app/app.js", "docs/app/i18n.js", "docs/app/map.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: app },
     rules,
   },

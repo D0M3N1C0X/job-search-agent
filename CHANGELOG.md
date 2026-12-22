@@ -7,6 +7,35 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+### Added
+
+- **Real jobs before any CV.** The web app opens on a board of tonight's
+  postings, chosen by rule: recent, with a text, one per employer and per kind of
+  work, those that state their pay first, in all of Europe or in one country.
+  Open one, save it, or ask for "Jobs like this", which starts a search from its
+  occupation and country. `tools/build_board.py` writes it, light enough for a
+  phone to open at once.
+- **A map of Europe beside the results.** Each country carries how many jobs fit
+  under the filters you set, and a tap on it, on the map or in the list of names,
+  shows those alone. On a phone the names come first and the map opens on
+  request. `tools/build_map.py` draws it from Natural Earth's outlines.
+- **Your applications.** Mark a job as sent, answered, at interview, offered or
+  closed, and find them all on one screen with the jobs you saved, what needs you
+  first at the top, and a word when ten days pass with no news. They live on your
+  device alone, and only with "Remember my choices" ticked: a file you download
+  carries them to another one. The privacy notice says so, and erasing your data
+  asks twice when it would take them.
+
+### Changed
+
+- **The job screen starts with what decides.** Title, score, place, yearly pay, how
+  it is worked and since when on one strip; under it, in plain words, what speaks
+  for the job and what stands in the way. The posting's text has its headings and
+  lists back, with your own skills marked in it; the points of the score fold away
+  on a phone.
+- A search picked up from your last visit no longer takes you away from your
+  applications while you are reading them.
+
 ## [1.4.0] — 2026-12-22
 
 The web app writes cover letters, shows what is new since your last visit, and

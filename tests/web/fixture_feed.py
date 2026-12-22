@@ -22,6 +22,19 @@ from jsa.sources.ats import guess_country  # noqa: E402
 
 COUNTRIES = ["IT", "DE", "NL", "PL", "ES", "FR"]
 MODES = ["onsite", "hybrid", "remote", "unknown"]
+# The first screen's board shows other trades than HR (tools/build_board.py): one posting each, in every country.
+TRADES = [("Software developer", "Gatto Nero Software"), ("Accountant", "Contabile & Daughters"), ("Graphic designer", "Studio Lampone"),
+          ("Civil engineer", "Ponte Lungo Works")]
+TRADE_TEXT = """{title} wanted at {company}, an employer that does not exist.
+What you will do:
+- Take on the everyday work of a {trade}, from the first request to the finished job
+- Talk with the people who asked for it, and tell them early when something has to change
+- Leave notes that the next person can follow without asking
+What we are looking for:
+- Some years in the same work, wherever you did them
+- A clear way of writing and the patience to explain
+This posting was written by hand for a test: nobody is hiring, and there is nothing to answer to.
+"""
 CITIES = {"IT": "Milano, Italia", "DE": "Berlin, Deutschland", "NL": "Amsterdam, Netherlands",
           "PL": "Kraków, Polska", "ES": "Madrid, España", "FR": "Paris, France"}
 
@@ -51,6 +64,18 @@ def build(out: Path, copies: int = 3) -> dict:
                 "verified": "2026-12-08",
                 "description": p["description"], "description_cut": False, "pay": pay,
                 "fresh": {"age_days": 7 + n % 30, "label": "recent", "reopened": 0, "flags": []},
+            })
+    for i, (title, company) in enumerate(TRADES):
+        for j, country in enumerate(COUNTRIES):
+            low = 41000 + 3000 * i + 500 * j
+            pay = {"currency": "EUR", "low": low, "high": low + 8000, "period": "year", "source": "text", "period_inferred": False,
+                   "basis": "gross", "annual_low_eur": low, "annual_high_eur": low + 8000, "snippet": ""} if (i + j) % 2 else None
+            shards.setdefault(country, []).append({
+                "id": f"tr{i}{country}", "company": f"{company} {country}", "title": title, "url": f"https://jobs.example.org/trade/{i}{country}",
+                "location": CITIES[country], "country": country, "remote": MODES[(i + j) % 3], "source": "lever",
+                "posted_at": "2026-12-01", "first_seen": "2026-11-01", "verified": "2026-12-08",
+                "description": TRADE_TEXT.format(title=title, company=company, trade=title.lower()), "description_cut": False, "pay": pay,
+                "fresh": {"age_days": 7, "label": "recent", "reopened": 0, "flags": []},
             })
     out.mkdir(parents=True, exist_ok=True)
     countries = {}
