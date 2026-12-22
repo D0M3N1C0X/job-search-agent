@@ -68,6 +68,8 @@ class Words(unittest.TestCase):
         named |= set(re.findall(r"\bT\('([a-z0-9_]+)'", self.script))
         named |= {f"lvl_{level}" for level in SENIORITY_ORDER}
         named |= {f"flag_{flag}" for flag in ("reposted", "evergreen", "agency")}       # jsa/freshness.py
+        named |= {f"letter_{part}" for part in ("why_h", "lines_h", "gaps_h", "end_h", "sign_h", "name", "contact",
+                                              "gap_language", "gap_years", "end_move", "end_talk")}
         self.assertGreater(len(named), 100)
         self.assertEqual(sorted(named - set(self.words["it"])), [])
 

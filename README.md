@@ -41,7 +41,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before the matcher was tuned; a title it cannot place gets no answer rather than a wrong one |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 613 offline tests in under two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 646 offline tests in under two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -69,7 +69,7 @@ flowchart LR
 | Decision | Instead of | Why |
 |---|---|---|
 | Read employers' applicant tracking systems | Scraping job portals | Portals defend themselves and a scraper fails silently; the ATS JSON is what the employer's own careers page reads, so it stays stable |
-| Score with rules and show the breakdown | Asking a language model per posting | Same posting, same CV, same number, so it can be tested; the model is kept for the parts rules cannot do, such as the cover letter |
+| Score with rules and show the breakdown | Asking a language model per posting | Same posting, same CV, same number, so it can be tested; a cover letter is drafted by rule too, and a model is only ever the person's own |
 | Run the engine in the browser | A server that receives CVs | Nothing to host, nothing to leak, nothing to consent to; the cost is a heavier first visit (about 7.5 MB, cached afterwards) |
 | ESCO for occupations and titles | A hand-written list for one profession | Works for any CV in any EU language, not only for HR |
 | Hold out a test set, publish what it gets wrong | Quoting accuracy on the data it was tuned on | Round 4 showed that adding phrases had stopped generalising, which is the finding that decides the next step |
@@ -246,6 +246,14 @@ first, with the reason for each score. Filters for country, remote and pay, "mor
 saved postings, and the list as a CSV. Italian and English, keyboard and screen
 reader friendly, usable on a phone.
 
+**A cover letter for any posting, without a server or a language model.** The app
+offers the lines of your CV closest to the posting as sentences to choose and
+change, says what the posting asks for that you lack, and leaves you the part no
+rule should write: why this employer, with what they say of themselves beside it.
+English or Italian, as a Word file or as text. A button copies the draft, your CV
+lines and the posting for an AI you already use, without your name or contacts
+and with the instruction to make nothing up.
+
 The CV is read in the browser by the Python package itself, run by
 [Pyodide](https://pyodide.org). The page and its worker fetch from the site and
 nowhere else, with GET only, and the worker refuses anything else a script inside
@@ -253,7 +261,7 @@ it tries: no server ever receives the CV, and only the settings you confirmed ar
 kept on your device. That is checked, not promised: on every change,
 [`tests/web/e2e.mjs`](tests/web/e2e.mjs) opens the app in Chromium, drops a CV with
 marker words in it, and fails if any request leaves the site or carries one of
-them, if the device keeps one, if the first results take more than a minute, or if
+them (or of the letter you write), if the device keeps one, if the first results take more than a minute, or if
 [axe](https://github.com/dequelabs/axe-core) finds a WCAG 2.2 AA problem on a
 desktop or a phone.
 
@@ -536,6 +544,7 @@ jsa/
 ├── esco.py        Occupations in 28 languages: what a title is, what a CV points to, tracks from them
 ├── esco_build.py  ESCO read from the Commission's web service, packed into jsa/data/esco/
 ├── web.py         The web app's engine: the same scorer, run in the browser by Pyodide
+├── letters.py     The web app's cover letters: true parts by rule, the reason left to the person
 ├── feedback.py    "More like this" / "not for me", read back into the score with its reason
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx

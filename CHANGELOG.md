@@ -7,8 +7,22 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-22
+
+The web app writes cover letters, shows what is new since your last visit, and
+says at a glance why a job fits. Nothing you set up by hand needs attention.
+
 ### Added
 
+- **Cover letters in the web app.** "Write the letter" on any posting opens a
+  sheet built from what is true: the lines of your CV closest to the posting, as
+  sentences to choose and change; the posting's skills you have; what it asks for
+  that you lack, if you want to say it first. Why this employer is yours to
+  write, with what the posting says of them beside it. English or Italian, a Word
+  file or text to paste. "Copy for your AI" hands the draft, your CV lines and
+  the posting to an assistant you already use, without your name or contacts and
+  with the instruction to make nothing up. No server and no language model: the
+  letter stays in the page, is never kept, and the browser test checks it.
 - **New since your last visit.** Coming back to the web app, the board
   counts the fitting jobs first seen since the last list you looked at
   ("3 new since 18 Dec 2026"), each card says "New", and the chip or a
@@ -17,8 +31,18 @@ you set up by hand (profile, tracks, database) needs attention.
   notice says so. It stands in for email alerts until the project has an
   address of its own.
 
+### Changed
+
+- **Job cards read at a glance.** Under the score and the title, the skills the
+  posting shares with you and what stands in the way; below a rule, the country
+  by name with the place and how the job is worked there, and the yearly pay as
+  one range, or that the posting does not state it.
+
 ### Fixed
 
+- **Pasted text no longer breaks a Word file.** Control characters and halves of
+  an emoji, which XML cannot hold, are left out of the CVs and letters the tool
+  writes; Word refused to open such a file.
 - **A CV is read the same from the file people upload.** The seven CVs, turned
   into Word files and PDFs from LibreOffice and Chrome, in one column and in
   two (35 files), came back with roles missing or swapped, "machine" and
@@ -607,8 +631,9 @@ The first public release.
   statuses and notes written to SQLite. `jsa demo` shows it on synthetic data.
 - `jsa install` puts `jsa` on PATH and, on macOS, adds a Dock app.
 
-[Unreleased]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.3.0...HEAD
-[1.3.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/d9be4e4...v1.3.0
+[Unreleased]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/65d8aab...v1.4.0
+[1.3.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/d9be4e4...65d8aab
 [1.2.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.1.0...d9be4e4
 [1.1.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/D0M3N1C0X/job-search-agent/releases/tag/v1.0.0

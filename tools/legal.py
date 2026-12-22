@@ -133,6 +133,11 @@ def privacy(lang: str) -> dict:
                     "Il CV non viene mai conservato. Senza quella spunta resta solo la "
                     "lingua della pagina. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
                     "con il pulsante nell’app o svuotando i dati del sito nel browser.",
+                    "Se scrivi una lettera di presentazione nell’app, il testo, le righe del CV, il nome e i contatti "
+                    "restano nella pagina finché è aperta: non vengono conservati né inviati. Il file Word lo crea il "
+                    "browser. Il pulsante «Copia per la tua IA» mette negli appunti la bozza, le righe del CV e "
+                    "l’annuncio, senza nome né contatti nella firma; se li incolli in un altro servizio, li riceve chi "
+                    "lo gestisce, secondo la sua informativa.",
                 ]),
                 ("Il servizio che ospita il sito", hosting("it")),
                 ("Il conteggio delle visite", [
@@ -208,6 +213,11 @@ def privacy(lang: str) -> dict:
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
                 "in your browser.",
+                "If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts "
+                "stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. "
+                "The “Copy for your AI” button puts the draft, the lines of your CV and the posting on the clipboard, "
+                "without the name and contacts of the signature; if you paste them into another service, whoever runs "
+                "it receives them, under its own privacy notice.",
             ]),
             ("The service that hosts the site", hosting("en")),
             ("Counting visits", [

@@ -11,6 +11,7 @@ applicant tracking system's text extraction intact.
 
 from __future__ import annotations
 
+import re
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -95,6 +96,16 @@ CORE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:lastModifiedBy>{author}</cp:lastModifiedBy></cp:coreProperties>"""
 
 
+# What XML 1.0 has no way to write: control characters and halves of a character pair. One of them, pasted in from
+# somewhere, makes a file Word will not open.
+_NOT_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
+def xml_text(text: str) -> str:
+    """Text as XML can hold it: a page break or a vertical tab from a word processor becomes a space."""
+    return escape(_NOT_XML.sub("", re.sub("[\x0b\x0c]", " ", text)))
+
+
 @dataclass
 class Document:
     """Build a document paragraph by paragraph, then `save()`."""
@@ -120,7 +131,7 @@ class Document:
         if color:
             props.append(f'<w:color w:val="{color}"/>')
         rpr = f"<w:rPr>{''.join(props)}</w:rPr>" if props else ""
-        return f'<w:r>{rpr}<w:t xml:space="preserve">{escape(text)}</w:t></w:r>'
+        return f'<w:r>{rpr}<w:t xml:space="preserve">{xml_text(text)}</w:t></w:r>'
 
     def _p(self, style: str, runs: str, *, extra_ppr: str = "") -> None:
         self.body.append(f'<w:p><w:pPr><w:pStyle w:val="{style}"/>{extra_ppr}</w:pPr>{runs}</w:p>')
@@ -179,7 +190,13 @@ class Document:
     def save(self, path: str | Path) -> Path:
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        with out.open("wb") as f:
+            self.write(f)
+        return out
+
+    def write(self, target: IO[bytes]) -> None:
+        """The file's bytes into an open target: the browser has no folder to save to."""
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("[Content_Types].xml", CONTENT_TYPES)
             z.writestr("_rels/.rels", RELS)
             z.writestr("word/_rels/document.xml.rels", DOC_RELS)
@@ -187,15 +204,12 @@ class Document:
             z.writestr("word/document.xml", self.document_xml())
             z.writestr(
                 "docProps/core.xml",
-                CORE.format(title=escape(self.title), author=escape(self.author)),
+                CORE.format(title=xml_text(self.title), author=xml_text(self.author)),
             )
-        return out
 
 
 def extract_text(path: str | Path | IO[bytes]) -> str:
     """Read a .docx back as plain text — no dependency, works on any .docx, on disk or in memory."""
-    import re
-
     with zipfile.ZipFile(path) as z:
         # The declared size bounds what zipfile will inflate, so checking it
         # first is enough to refuse a zip bomb before it expands.
