@@ -1,9 +1,10 @@
 """Pay stated in a posting: the board's own fields, and the text in the languages of Europe."""
 
+import time
 import unittest
 
 from jsa.models import Job
-from jsa.pay import (Pay, annualise, extract_pay, from_adzuna, from_ashby, from_lever, parse_amount,
+from jsa.pay import (_PERK_BEFORE, Pay, annualise, extract_pay, from_adzuna, from_ashby, from_lever, parse_amount,
                      parse_ecb_rates)
 from jsa.sources import ats, feeds
 
@@ -97,6 +98,13 @@ class StatedInText(unittest.TestCase):
                 ("SI", "Regres za letni dopust v višini 2.200 EUR bruto")]:
             with self.subTest(text=text):
                 self.assertIsNone(read(text, country))
+
+    def test_a_wall_of_figures_after_a_perk_is_read_at_once(self):
+        # Every figure could be split two ways, which doubled the time with each one more.
+        started = time.perf_counter()
+        for wall in ("  $9", ",,$9", " $9 k", " €1,1.1,"):
+            self.assertIsNone(_PERK_BEFORE.search("bonus" + wall * 40 + "!"))
+        self.assertLess(time.perf_counter() - started, 1)
 
     def test_the_pay_is_found_past_a_perk(self):
         self.assertEqual(read("Pacchetto retributivo: RAL 45.000 | welfare aziendale | buoni pasto €8", "IT"),

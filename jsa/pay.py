@@ -193,7 +193,7 @@ _PERK_BEFORE = re.compile(
     r"(?:\w*bonus\w*|budgets?|quotas?|rewards?|vouchers?|\bhra\b|buoni pasto|ticket restaurant|maaltijdcheques?|"
     r"essensgutschein\w*|premio|premie|regres|božičnic\w*|relocation|umzug\w*|reubicación|ricollocazione|trasferimento)"
     r"(?:[ \-:(]{1,3}(?!(?:salar|pay\b|base|gross|brutto|gehalt|lohn|ral\b|retribu|stipend|salair|sueldo|wynagr|loon\b|lön|løn))[^\W\d_]+){0,5}"
-    r"[ :(]{0,3}(?:[€£$]\s?\d[\d.,]*\s?k?[ ,/]+)*$",
+    r"[ :(]{0,3}(?:[€£$]\s?\d+(?:[.,]\d+)*(?:\s?k)?[ ,/]+)*$",
     re.I,
 )
 # "38,75 uur per week", "40 hours a week": the hours of the job, not the period of its pay.
