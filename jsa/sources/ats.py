@@ -1,8 +1,8 @@
 """Applicant Tracking System job boards.
 
 These are the backbone of the pipeline. Greenhouse, Lever, Ashby,
-SmartRecruiters, Recruitee, Workable and Personio all publish the *same* JSON
-or XML their own careers pages consume: no key, no login, no scraping, and a
+SmartRecruiters, Recruitee, Workable, Personio and Teamtailor all publish the *same*
+JSON or XML their own careers pages consume: no key, no login, no scraping, and a
 contract they have every reason to keep stable. That is the opposite of
 screen-scraping a job portal that actively defends itself.
 
@@ -17,6 +17,7 @@ import time
 import unicodedata
 import xml.etree.ElementTree as ET
 from datetime import date, timedelta
+from email.utils import parsedate_to_datetime
 from typing import Any, Callable
 
 from ..models import Job
@@ -492,6 +493,70 @@ def parse_personio(body: str, company: str, *, handle: str = "", domain: str = "
             description="\n\n".join(parts).strip(),
             posted_at=get("createdAt")[:10],
             raw={"department": get("department"), "schedule": get("schedule")},
+        ))
+    return jobs
+
+
+TEAMTAILOR_PAGE = 100       # what the feed returns when no size is asked for
+TEAMTAILOR_MAX_PAGES = 20   # 2,000 postings: a stop, not a target
+_TT = "{https://teamtailor.com/locations}"
+_TT_REMOTE = {"fully": "remote", "hybrid": "hybrid"}
+
+
+@provider("teamtailor")
+def teamtailor(handle: str, company: str = "", **opts: Any) -> list[Job]:
+    """The RSS feed Teamtailor documents for every careers site: /jobs.rss, paged by offset."""
+    jobs: list[Job] = []
+    seen: set[str] = set()
+    for page in range(TEAMTAILOR_MAX_PAGES):
+        body = http_get(
+            f"https://{handle}.teamtailor.com/jobs.rss?per_page={TEAMTAILOR_PAGE}"
+            f"&offset={page * TEAMTAILOR_PAGE}", **opts)
+        found = parse_teamtailor(body, company or handle, handle=handle)
+        fresh = [j for j in found if j.source_id not in seen]
+        seen.update(j.source_id for j in fresh)
+        jobs += fresh
+        # A site that ignored the offset would answer the same page for ever.
+        if len(found) < TEAMTAILOR_PAGE or not fresh:
+            break
+    return jobs
+
+
+def parse_teamtailor(body: str, company: str, *, handle: str = "") -> list[Job]:
+    try:
+        root = ET.fromstring(body)  # noqa: S314 - see parse_personio
+    except ET.ParseError as exc:
+        raise FetchError(f"teamtailor/{handle}: malformed XML ({exc})") from exc
+    if root.tag != "rss":
+        raise FetchError(f"teamtailor/{handle}: not an RSS feed")
+    jobs = []
+    for item in root.iter("item"):
+        def get(tag: str, item: ET.Element = item) -> str:
+            return (item.findtext(tag) or "").strip()
+
+        places = []
+        for loc in item.iter(f"{_TT}location"):
+            city = (loc.findtext(f"{_TT}city") or loc.findtext(f"{_TT}name") or "").strip()
+            country = (loc.findtext(f"{_TT}country") or "").strip()
+            text = ", ".join(x for x in [city, country] if x)
+            places.append((text, guess_country(country) or guess_country(text)))
+        # A role open in several offices is filed under its first European one.
+        location, code = next((p for p in places if p[1] in _EUROPE_CODES), places[0] if places else ("", ""))
+        try:
+            posted = parsedate_to_datetime(get("pubDate")).date().isoformat()
+        except ValueError:
+            posted = ""
+        jobs.append(_mk(
+            "teamtailor", company,
+            source_id=get("guid") or get("link"),
+            title=get("title"),
+            url=get("link"),
+            location=location,
+            country=code,
+            remote=_TT_REMOTE.get(get("remoteStatus"), ""),
+            description=html_to_text(get("description")),
+            posted_at=posted,
+            raw={"department": get(f"{_TT}department")},
         ))
     return jobs
 

@@ -1,0 +1,29 @@
+# Employers that publish through Teamtailor, December 2026. Every careers site has
+# a documented public feed at <handle>.teamtailor.com/jobs.rss. Handles were read
+# from public careers-site URLs; the probe decides which still answer.
+## CH
+EBU | teamtailor:ebujobs
+## NO
+XXL | teamtailor:xxlnorge
+Twoday Norway | teamtailor:twodaynorway
+Thales Norway | teamtailor:thales
+NetNordic | teamtailor:netnordicgroupas
+## SE
+Cambio | teamtailor:cambio
+Nordic Air Defence | teamtailor:nordicairdefence
+evroc | teamtailor:evrocab-1692891239
+Rebtel | teamtailor:rebtel
+Precis | teamtailor:precisdigital
+Platform24 | teamtailor:platform24
+SBAB | teamtailor:sbab
+VAROPreem | teamtailor:preemab
+## DK
+DFDS | teamtailor:dfdsdenmark
+Dansk Industri | teamtailor:danskindustri
+Power | teamtailor:power
+Colosseum Tandlægerne | teamtailor:colosseumklinikken
+## FI
+Planmeca | teamtailor:planmecaoy
+## IT
+Var Group | teamtailor:vargroupspa-1735832549
+WSP Italy | teamtailor:wspitaly

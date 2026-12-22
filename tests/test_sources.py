@@ -6,6 +6,20 @@ from unittest import mock
 
 from jsa.sources import ats, linkedin, mailbox
 
+TEAMTAILOR_RSS = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations"><channel><title>Acme</title>
+<item><title>Civil &amp; Hydraulic Engineer</title>
+<description>&lt;p&gt;Design &lt;b&gt;flood defences&lt;/b&gt;.&lt;/p&gt;</description>
+<pubDate>Mon, 14 Dec 2026 10:20:14 +0100</pubDate><link>https://acme.teamtailor.com/jobs/1-civil</link>
+<remoteStatus>hybrid</remoteStatus><guid>a-1</guid>
+<tt:locations><tt:location><tt:name>HQ</tt:name><tt:city>Padova</tt:city><tt:country>Italy</tt:country></tt:location>
+</tt:locations><tt:department>Water</tt:department></item>
+<item><title>Analyst</title><description>Numbers.</description><pubDate></pubDate>
+<link>https://acme.teamtailor.com/jobs/2-analyst</link><remoteStatus>none</remoteStatus><guid>a-2</guid>
+<tt:locations><tt:location><tt:city>Boston</tt:city><tt:country>United States</tt:country></tt:location>
+<tt:location><tt:city>Malmö</tt:city><tt:country>Sweden</tt:country></tt:location></tt:locations></item>
+</channel></rss>"""
+
 GREENHOUSE = {
     "jobs": [{
         "id": 4567, "title": "HR Advisor (m/f/d)",
@@ -113,10 +127,40 @@ class TestAtsParsers(unittest.TestCase):
         self.assertEqual(job.country, "IT")
         self.assertIn("Italian labour law", job.description)
 
+    def test_teamtailor_feed(self):
+        job, abroad = ats.parse_teamtailor(TEAMTAILOR_RSS, "Acme", handle="acme")
+        self.assertEqual((job.title, job.location, job.country), ("Civil & Hydraulic Engineer", "Padova, Italy", "IT"))
+        self.assertEqual((job.remote, job.posted_at), ("hybrid", "2026-12-14"))
+        self.assertIn("Design flood defences", job.description)
+        self.assertNotIn("<", job.description)
+        self.assertEqual((abroad.location, abroad.country), ("Malmö, Sweden", "SE"))  # not its first office, Boston
+
+    def test_teamtailor_error_page_is_an_error_not_an_empty_board(self):
+        for body in ("<html><body>Not found</body></html>", "<html><br></html>"):
+            with self.assertRaises(ats.FetchError):
+                ats.parse_teamtailor(body, "Acme", handle="acme")
+
+    def test_teamtailor_hostile_item(self):
+        body = ("<rss><channel><item><title>Dev</title><guid>1</guid><link>javascript:alert(1)</link>"
+                "<pubDate>Mon, 99 Foo 2026</pubDate><description>&lt;script&gt;alert(1)&lt;/script&gt;"
+                "&lt;img src=x onerror=alert(2)&gt;Real text</description></item></channel></rss>")
+        job, = ats.parse_teamtailor(body, "Acme", handle="acme")
+        self.assertEqual((job.url, job.posted_at, job.location, job.country), ("", "", "", ""))
+        self.assertIn("Real text", job.description)
+        self.assertNotIn("alert", job.description)
+
+    def test_teamtailor_stops_when_the_site_ignores_the_offset(self):
+        item = "<item><title>T{0}</title><guid>{0}</guid><link>https://acme.teamtailor.com/jobs/{0}</link></item>"
+        page = "<rss><channel>" + "".join(item.format(i) for i in range(ats.TEAMTAILOR_PAGE)) + "</channel></rss>"
+        with mock.patch.object(ats, "http_get", return_value=page) as get:
+            jobs = ats.teamtailor("acme")
+        self.assertEqual((len(jobs), get.call_count), (ats.TEAMTAILOR_PAGE, 2))
+
     def test_every_provider_is_registered(self):
         self.assertEqual(
             set(ats.PROVIDERS),
-            {"greenhouse", "lever", "ashby", "smartrecruiters", "recruitee", "workable", "personio", "workday"},
+            {"greenhouse", "lever", "ashby", "smartrecruiters", "recruitee", "workable", "personio", "workday",
+             "teamtailor"},
         )
 
     def test_country_and_remote_guessing(self):

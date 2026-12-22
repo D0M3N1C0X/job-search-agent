@@ -18,8 +18,8 @@ could.
 ## What is most useful
 
 **New ATS providers.** The backbone of this project is boards that publish JSON
-without a key. Eight are supported (Greenhouse, Lever, Ashby, SmartRecruiters,
-Recruitee, Workable, Personio, Workday). If you know another (Teamtailor, JOIN,
+without a key. Nine are supported (Greenhouse, Lever, Ashby, SmartRecruiters,
+Recruitee, Workable, Personio, Workday, Teamtailor). If you know another (JOIN,
 Softgarden, Jobvite, iCIMS, Taleo…) and it serves an unauthenticated feed, that
 is the highest-value contribution there is. See `jsa/sources/ats.py`: each
 provider is a fetch function and a parse function, deliberately separate so the

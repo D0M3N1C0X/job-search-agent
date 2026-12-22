@@ -1844,6 +1844,20 @@
    "region": "ES"
   },
   {
+   "company": "Cambio",
+   "board_name": "Cambio",
+   "provider": "teamtailor",
+   "handle": "cambio",
+   "roles": 5,
+   "europe": 5,
+   "countries": {
+    "SE": 5
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "SE"
+  },
+  {
    "company": "Canonical",
    "board_name": "Canonical",
    "provider": "greenhouse",
@@ -2324,6 +2338,20 @@
    "region": "BE"
   },
   {
+   "company": "Colosseum Tandlægerne",
+   "board_name": "Colosseum Tandlægerne",
+   "provider": "teamtailor",
+   "handle": "colosseumklinikken",
+   "roles": 15,
+   "europe": 15,
+   "countries": {
+    "DK": 15
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "DK"
+  },
+  {
    "company": "Columbia Shipmanagement",
    "board_name": "",
    "provider": "lever",
@@ -2652,6 +2680,21 @@
    "region": "EU"
   },
   {
+   "company": "Dansk Industri",
+   "board_name": "Dansk Industri",
+   "provider": "teamtailor",
+   "handle": "danskindustri",
+   "roles": 14,
+   "europe": 14,
+   "countries": {
+    "DK": 13,
+    "BE": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "DK"
+  },
+  {
    "company": "Dashlane",
    "board_name": "Dashlane",
    "provider": "greenhouse",
@@ -2970,6 +3013,20 @@
    "region": "SK"
   },
   {
+   "company": "DFDS",
+   "board_name": "DFDS Denmark",
+   "provider": "teamtailor",
+   "handle": "dfdsdenmark",
+   "roles": 6,
+   "europe": 6,
+   "countries": {
+    "DK": 6
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "DK"
+  },
+  {
    "company": "Diageo",
    "board_name": "",
    "provider": "workday",
@@ -3132,6 +3189,20 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "BALKANS"
+  },
+  {
+   "company": "EBU",
+   "board_name": "EBU",
+   "provider": "teamtailor",
+   "handle": "ebujobs",
+   "roles": 3,
+   "europe": 2,
+   "countries": {
+    "CH": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "CH"
   },
   {
    "company": "Ebury",
@@ -3722,6 +3793,20 @@
     "DE": 1
    },
    "italian": 6,
+   "verified": "2026-12-22",
+   "region": "SE"
+  },
+  {
+   "company": "evroc",
+   "board_name": "evroc",
+   "provider": "teamtailor",
+   "handle": "evrocab-1692891239",
+   "roles": 4,
+   "europe": 4,
+   "countries": {
+    "SE": 4
+   },
+   "italian": 0,
    "verified": "2026-12-22",
    "region": "SE"
   },
@@ -7164,6 +7249,20 @@
    "region": "DE"
   },
   {
+   "company": "NetNordic",
+   "board_name": "NetNordic Norway",
+   "provider": "teamtailor",
+   "handle": "netnordicgroupas",
+   "roles": 14,
+   "europe": 12,
+   "countries": {
+    "NO": 12
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "NO"
+  },
+  {
    "company": "Nexthink",
    "board_name": "Nexthink",
    "provider": "smartrecruiters",
@@ -7271,6 +7370,20 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "SK HR SI BALTICS"
+  },
+  {
+   "company": "Nordic Air Defence",
+   "board_name": "Nordic Air Defence",
+   "provider": "teamtailor",
+   "handle": "nordicairdefence",
+   "roles": 9,
+   "europe": 9,
+   "countries": {
+    "SE": 9
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "SE"
   },
   {
    "company": "Nordic Office of Architecture",
@@ -7938,6 +8051,20 @@
    "region": "WORKDAY"
   },
   {
+   "company": "Planmeca",
+   "board_name": "Planmeca Group",
+   "provider": "teamtailor",
+   "handle": "planmecaoy",
+   "roles": 3,
+   "europe": 1,
+   "countries": {
+    "FI": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "FI"
+  },
+  {
    "company": "Plansee",
    "board_name": "",
    "provider": "workday",
@@ -8036,6 +8163,38 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "FI"
+  },
+  {
+   "company": "Power",
+   "board_name": "Power Danmark",
+   "provider": "teamtailor",
+   "handle": "power",
+   "roles": 60,
+   "europe": 60,
+   "countries": {
+    "DK": 60
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "DK"
+  },
+  {
+   "company": "Precis",
+   "board_name": "Precis",
+   "provider": "teamtailor",
+   "handle": "precisdigital",
+   "roles": 23,
+   "europe": 23,
+   "countries": {
+    "SE": 10,
+    "DK": 5,
+    "IT": 4,
+    "FI": 2,
+    "NO": 2
+   },
+   "italian": 4,
+   "verified": "2026-12-22",
+   "region": "SE"
   },
   {
    "company": "Prewave",
@@ -8969,6 +9128,20 @@
    "italian": 30,
    "verified": "2026-11-03",
    "region": "EU"
+  },
+  {
+   "company": "SBAB",
+   "board_name": "SBAB",
+   "provider": "teamtailor",
+   "handle": "sbab",
+   "roles": 15,
+   "europe": 15,
+   "countries": {
+    "SE": 15
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "SE"
   },
   {
    "company": "Scalera",
@@ -10437,6 +10610,20 @@
    "region": "PL"
   },
   {
+   "company": "Thales Norway",
+   "board_name": "Thales Norway",
+   "provider": "teamtailor",
+   "handle": "thales",
+   "roles": 25,
+   "europe": 24,
+   "countries": {
+    "NO": 24
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "NO"
+  },
+  {
    "company": "Thermondo",
    "board_name": "Jobs bei",
    "provider": "personio",
@@ -10734,6 +10921,20 @@
    "region": "GR"
   },
   {
+   "company": "Twoday Norway",
+   "board_name": "Twoday Norway",
+   "provider": "teamtailor",
+   "handle": "twodaynorway",
+   "roles": 7,
+   "europe": 7,
+   "countries": {
+    "NO": 7
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "NO"
+  },
+  {
    "company": "Typeform",
    "board_name": "Typeform",
    "provider": "greenhouse",
@@ -10934,6 +11135,34 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "NL"
+  },
+  {
+   "company": "Var Group",
+   "board_name": "Var Group",
+   "provider": "teamtailor",
+   "handle": "vargroupspa-1735832549",
+   "roles": 71,
+   "europe": 68,
+   "countries": {
+    "IT": 68
+   },
+   "italian": 4,
+   "verified": "2026-12-22",
+   "region": "IT"
+  },
+  {
+   "company": "VAROPreem",
+   "board_name": "VAROPreem",
+   "provider": "teamtailor",
+   "handle": "preemab",
+   "roles": 6,
+   "europe": 6,
+   "countries": {
+    "SE": 6
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "SE"
   },
   {
    "company": "Vattenfall",
@@ -11498,6 +11727,20 @@
    "region": "NO"
   },
   {
+   "company": "WSP Italy",
+   "board_name": "WSP Italy",
+   "provider": "teamtailor",
+   "handle": "wspitaly",
+   "roles": 3,
+   "europe": 3,
+   "countries": {
+    "IT": 3
+   },
+   "italian": 3,
+   "verified": "2026-12-22",
+   "region": "IT"
+  },
+  {
    "company": "Wypoon Technologies",
    "board_name": "",
    "provider": "lever",
@@ -11540,6 +11783,20 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "NORDICS"
+  },
+  {
+   "company": "XXL",
+   "board_name": "XXL Norge",
+   "provider": "teamtailor",
+   "handle": "xxlnorge",
+   "roles": 5,
+   "europe": 5,
+   "countries": {
+    "NO": 5
+   },
+   "italian": 0,
+   "verified": "2026-12-22",
+   "region": "NO"
   },
   {
    "company": "Y Soft",

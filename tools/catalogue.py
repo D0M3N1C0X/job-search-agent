@@ -109,6 +109,10 @@ def board_name(provider: str, handle: str) -> str:
             return offers[0].get("company_name") or ""
         if provider == "workable":
             return http_json(f"https://apply.workable.com/api/v1/widget/accounts/{handle}", **opts).get("name", "")
+        if provider == "teamtailor":
+            feed = http_get(f"https://{handle}.teamtailor.com/jobs.rss?per_page=1", **opts)
+            title = TITLE.search(feed)
+            return html.unescape(title.group(1)).strip() if title else ""
         page = {"personio": f"https://{handle}.jobs.personio.de/",
                 "lever": f"https://jobs.{'eu.' if handle.endswith('@eu') else ''}lever.co/{handle.partition('@')[0]}",
                 "ashby": f"https://jobs.ashbyhq.com/{handle}"}.get(provider)
