@@ -16,8 +16,8 @@ you set up by hand (profile, tracks, database) needs attention.
 - **The posting's text for every employer.** SmartRecruiters and Workday, most
   of the feed, list postings without their text, so the web app could judge them
   only by title and place. The nightly feed now reads those texts a share at a
-  time, newest postings first, and keeps them; `index.json` says how many
-  postings have one.
+  time, newest postings first, and keeps them in `texts-*.json.gz`. The country
+  files carry as many as a browser can load; `index.json` says how many.
 
 ### Fixed
 
