@@ -110,7 +110,7 @@ def board_name(provider: str, handle: str) -> str:
         if provider == "workable":
             return http_json(f"https://apply.workable.com/api/v1/widget/accounts/{handle}", **opts).get("name", "")
         page = {"personio": f"https://{handle}.jobs.personio.de/",
-                "lever": f"https://jobs.lever.co/{handle}",
+                "lever": f"https://jobs.{'eu.' if handle.endswith('@eu') else ''}lever.co/{handle.partition('@')[0]}",
                 "ashby": f"https://jobs.ashbyhq.com/{handle}"}.get(provider)
         if page:
             title = TITLE.search(http_get(page, **opts))

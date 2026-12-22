@@ -71,6 +71,14 @@ class TestAtsParsers(unittest.TestCase):
         self.assertIn("HR policy", job.description)
         self.assertNotIn("&lt;", job.description)
 
+    def test_lever_reads_european_boards_from_their_own_host(self):
+        asked = []
+        with mock.patch.object(ats, "http_json", side_effect=lambda url, **_: asked.append(url) or []):
+            ats.lever("acme")
+            ats.lever("seb@eu")
+        self.assertEqual(asked, ["https://api.lever.co/v0/postings/acme?mode=json",
+                                 "https://api.eu.lever.co/v0/postings/seb?mode=json"])
+
     def test_lever_merges_requirement_lists(self):
         job = ats.parse_lever(LEVER, "Acme")[0]
         self.assertEqual(job.country, "IT")

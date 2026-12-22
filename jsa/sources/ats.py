@@ -296,7 +296,10 @@ def parse_greenhouse(data: Any, company: str) -> list[Job]:
 
 @provider("lever")
 def lever(handle: str, company: str = "", **opts: Any) -> list[Job]:
-    data = http_json(f"https://api.lever.co/v0/postings/{handle}?mode=json", **opts)
+    """A Lever board. Lever keeps European customers on a separate host: ``seb@eu``."""
+    name, _, region = handle.partition("@")
+    host = "api.eu.lever.co" if region == "eu" else "api.lever.co"
+    data = http_json(f"https://{host}/v0/postings/{name}?mode=json", **opts)
     return parse_lever(data, company or handle)
 
 
