@@ -9,7 +9,9 @@ A candidate is a company name, optionally with the board slugs to try:
     Delivery Hero
     Trade Republic | traderepublic traderepublicbank
 
-Every slug is tried against every supported ATS. A hit enters the catalogue
+    Snam | workday:snam/wd103/Carriere    <- the provider is known: only that board is read
+
+A bare slug is tried against every supported ATS. A hit enters the catalogue
 only when the board is real and European: at least MIN_ROLES open roles, at
 least one of them placed in a European country. That second rule is what
 stops a US company that happens to share the slug from slipping in. Nothing is
@@ -83,7 +85,7 @@ def read_candidates(paths: list[Path]) -> list[tuple[str, list[str], str]]:
             name, _, explicit = line.partition("|")
             name = name.strip()
             given = explicit.split()
-            slugs = given if any(g.startswith("workday:") for g in given) else given + slugs_for(name)
+            slugs = given if any(":" in g for g in given) else given + slugs_for(name)
             found.append((name, list(dict.fromkeys(slugs)), region))
     return found
 
@@ -156,7 +158,7 @@ def examine(provider: str, handle: str, company: str) -> dict | None:
         "handle": handle,
         "roles": len(jobs),
         "europe": sum(countries.values()),
-        "countries": dict(countries.most_common(10)),
+        "countries": dict(countries.most_common()),
         "italian": italian,
         "verified": date.today().isoformat(),
     }
@@ -165,13 +167,14 @@ def examine(provider: str, handle: str, company: str) -> dict | None:
 def probe_company(name: str, slugs: list[str], region: str) -> dict | None:
     """The company's best European board, or None."""
     best = None
-    # A Workday board cannot be guessed from a name: it is given as
-    # "workday:tenant/wdN/site", found on the employer's own careers page.
-    for given in [x for x in slugs if x.startswith("workday:")]:
-        entry = examine("workday", given.split(":", 1)[1], name)
+    # "provider:handle", read from the employer's own careers URL, is examined as
+    # it is. Workday boards can only be given this way (workday:tenant/wdN/site).
+    for given in [x for x in slugs if ":" in x]:
+        provider, handle = given.split(":", 1)
+        entry = examine(provider, handle, name)
         if entry and (best is None or entry["europe"] > best["europe"]):
             best = entry
-    slugs = [x for x in slugs if not x.startswith("workday:")] if best is None else []
+    slugs = [x for x in slugs if ":" not in x] if best is None else []
     for handle in slugs:
         for provider, _count in ats.probe(handle):
             entry = examine(provider, handle, name)

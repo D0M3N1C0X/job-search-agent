@@ -55,73 +55,73 @@ Havas | workday:havas/wd3/GroupExternalCareerSite
 Renault | workday:alliancewd/wd3/renault-group-careers
 Santander | workday:santander/wd3/SantanderCareers
 # SmartRecruiters
-Max Mara | MaxMaraFashionGroup
-Primark | Primark
-Kiabi | KIABI
-Metro Makro | METROMAKRO
-Publicis Groupe | PublicisGroupe
-Sia | Sia SiaPartners
-SGS | SGS
-Eurofins | Eurofins
-Veolia | VeoliaEnvironnementSA
-VusionGroup | VusionGroupSA
-Everience | EVERIENCE
-Ayming | Ayming
-Entain | Entain
-LAV | LAV-LEGAANTIVIVISEZIONE
-WayOut Consulting | WayOutConsulting
-3H Partners | 3HPartners
-Cantieri Digitali Medtech | CantieriDigitaliMedtech
-Relais Chateaux | RelaisChateaux
+Max Mara | smartrecruiters:MaxMaraFashionGroup
+Primark | smartrecruiters:Primark
+Kiabi | smartrecruiters:KIABI
+Metro Makro | smartrecruiters:METROMAKRO
+Publicis Groupe | smartrecruiters:PublicisGroupe
+Sia | smartrecruiters:Sia smartrecruiters:SiaPartners
+SGS | smartrecruiters:SGS
+Eurofins | smartrecruiters:Eurofins
+Veolia | smartrecruiters:VeoliaEnvironnementSA
+VusionGroup | smartrecruiters:VusionGroupSA
+Everience | smartrecruiters:EVERIENCE
+Ayming | smartrecruiters:Ayming
+Entain | smartrecruiters:Entain
+LAV | smartrecruiters:LAV-LEGAANTIVIVISEZIONE
+WayOut Consulting | smartrecruiters:WayOutConsulting
+3H Partners | smartrecruiters:3HPartners
+Cantieri Digitali Medtech | smartrecruiters:CantieriDigitaliMedtech
+Relais Chateaux | smartrecruiters:RelaisChateaux
 # Workable
-Moneyfarm | moneyfarm
-MotorK | motork
-Empatica | empatica
-Webranking | webranking
-Trustfull | trustfull-1
-Conself | conself
-Workinvoice | workinvoice-srl
-ERG Media | erg-media
-Orsero | gruppo-orsero
-Speexx | speexx
-Fasanara | fasanara
-Acolad | acoladgroup
-Manifattura Mario Colombo | manifattura-mario-colombo
+Moneyfarm | workable:moneyfarm
+MotorK | workable:motork
+Empatica | workable:empatica
+Webranking | workable:webranking
+Trustfull | workable:trustfull-1
+Conself | workable:conself
+Workinvoice | workable:workinvoice-srl
+ERG Media | workable:erg-media
+Orsero | workable:gruppo-orsero
+Speexx | workable:speexx
+Fasanara | workable:fasanara
+Acolad | workable:acoladgroup
+Manifattura Mario Colombo | workable:manifattura-mario-colombo
 # Recruitee
-Affidea Italy | affideaitaly
-Italconsult | italconsult
-Boggi Milano | boggimilano1 boggimilano
-Kiko Milano | kikomilano
-Switcho | switchojob
-Mia-Platform | miaplatform
-One Works | oneworks
-Walliance | walliance
-Claranet Italia | claranetitalia
-Theras | theras
-Deerns | jobsdeerns
-Customs Support | customssupport
-The Bellezza Group | thebellezzagroup
-60 Seconds to Napoli | 60secondstonapoli
+Affidea Italy | recruitee:affideaitaly
+Italconsult | recruitee:italconsult
+Boggi Milano | recruitee:boggimilano1 recruitee:boggimilano
+Kiko Milano | recruitee:kikomilano
+Switcho | recruitee:switchojob
+Mia-Platform | recruitee:miaplatform
+One Works | recruitee:oneworks
+Walliance | recruitee:walliance
+Claranet Italia | recruitee:claranetitalia
+Theras | recruitee:theras
+Deerns | recruitee:jobsdeerns
+Customs Support | recruitee:customssupport
+The Bellezza Group | recruitee:thebellezzagroup
+60 Seconds to Napoli | recruitee:60secondstonapoli
 # Personio
-Tannico | tannico-spa
-One On One | one-on-one-srl
-Hyntelo | hyntelo
-Keyless | keyless-technologies
-Bitbang | bitbang
-Testbusters | testbusters
-Caracciolo Group | caracciolo-group-srl
+Tannico | personio:tannico-spa
+One On One | personio:one-on-one-srl
+Hyntelo | personio:hyntelo
+Keyless | personio:keyless-technologies
+Bitbang | personio:bitbang
+Testbusters | personio:testbusters
+Caracciolo Group | personio:caracciolo-group-srl
 # Lever
-ION Group | ion
-Irca Group | ircagroup
+ION Group | lever:ion
+Irca Group | lever:ircagroup
 # Greenhouse
-Dojo Italy | dojoitaly
-RTB House | rtbhouse
-Jensen Hughes | jensenhughes
-JD Sports | jdsports
-ClinChoice | clinchoice
-Wellhub | gympass
-OpenTable | opentable
+Dojo Italy | greenhouse:dojoitaly
+RTB House | greenhouse:rtbhouse
+Jensen Hughes | greenhouse:jensenhughes
+JD Sports | greenhouse:jdsports
+ClinChoice | greenhouse:clinchoice
+Wellhub | greenhouse:gympass
+OpenTable | greenhouse:opentable
 # Ashby
-Lexroom | lexroom
-Sibill | sibill
-Alma | alma
+Lexroom | ashby:lexroom
+Sibill | ashby:sibill
+Alma | ashby:alma
