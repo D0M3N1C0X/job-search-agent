@@ -3,6 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from jsa.config import Config, load_catalogue
 
@@ -55,6 +56,20 @@ class TestCatalogueTool(unittest.TestCase):
     def test_slugs_drop_legal_forms_and_accents(self):
         self.assertEqual(catalogue.slugs_for("Delivery Hero SE"), ["deliveryhero", "delivery-hero"])
         self.assertIn("doutorfinancas", catalogue.slugs_for("Doutor Finanças"))
+
+    def test_a_known_board_is_given_as_provider_and_handle_and_nothing_else_is_tried(self):
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "it.txt"
+            file.write_text("## IT\nSnam | workday:snam/wd103/Carriere\nIon | lever:ion\nAlan | alanhq\n")
+            found = catalogue.read_candidates([file])
+        self.assertEqual(found, [("Snam", ["workday:snam/wd103/Carriere"], "IT"),
+                                 ("Ion", ["lever:ion"], "IT"), ("Alan", ["alanhq", "alan"], "IT")])
+        seen = []
+        entry = {"provider": "lever", "handle": "ion", "europe": 3}
+        with patch.object(catalogue, "examine", lambda *a: seen.append(a) or dict(entry)), \
+                patch.object(catalogue.ats, "probe", side_effect=AssertionError("guessed a slug")):
+            self.assertEqual(catalogue.probe_company(*found[1])["region"], "IT")
+        self.assertEqual(seen, [("lever", "ion", "Ion")])
 
     def test_the_board_must_name_the_company_we_were_looking_for(self):
         self.assertFalse(catalogue.same_employer("Kbc", "Jobs bei Kemény Boehme Consultants SE"))

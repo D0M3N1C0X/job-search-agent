@@ -91,6 +91,14 @@ class TestAtsParsers(unittest.TestCase):
         self.assertEqual(job.company, "Acme BV")
         self.assertEqual(job.country, "NL")
 
+    def test_workable_reads_the_place_from_the_posting_itself(self):
+        # The shape the live widget returns (December 2026): no "location" key.
+        job = ats.parse_workable({"name": "Acme", "jobs": [{
+            "shortcode": "12BA", "title": "Account Director", "url": "https://apply.workable.com/j/12BA",
+            "city": "Milan", "state": "Metropolitan City of Milan", "country": "Italy", "telecommuting": False,
+            "locations": [{"country": "Italy", "countryCode": "IT", "city": "Milan"}]}]}, "acme")[0]
+        self.assertEqual((job.location, job.country), ("Milan, Italy", "IT"))
+
     def test_personio_xml(self):
         job = ats.parse_personio(PERSONIO_XML, "Acme", handle="acme")[0]
         self.assertEqual(job.title, "HR Advisor Italy")

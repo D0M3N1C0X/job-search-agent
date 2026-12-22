@@ -432,14 +432,18 @@ def workable(handle: str, company: str = "", **opts: Any) -> list[Job]:
 def parse_workable(data: Any, company: str) -> list[Job]:
     jobs = []
     for j in data.get("jobs", []):
-        loc = j.get("location") or {}
+        # The public widget puts the place on the posting itself, with the ISO
+        # code under "locations"; older payloads nest both under "location".
+        loc = j.get("location") or j
         location = ", ".join(str(x) for x in [loc.get("city"), loc.get("country")] if x)
+        places = [p for p in j.get("locations") or [] if isinstance(p, dict)]
         jobs.append(_mk(
             "workable", data.get("name") or company,
             source_id=str(j.get("shortcode") or j.get("id") or ""),
             title=j.get("title", ""),
             url=j.get("url") or j.get("application_url") or j.get("shortlink", ""),
             location=location,
+            country=str(places[0].get("countryCode") or "").upper() if places else "",
             remote="remote" if j.get("telecommuting") else "",
             description=html_to_text(
                 (j.get("description") or "") + (j.get("requirements") or "")
@@ -498,7 +502,7 @@ def parse_personio(body: str, company: str, *, handle: str = "", domain: str = "
 # fetched later, one by one, only for postings worth reading (`jsa enrich`).
 
 WORKDAY_PAGE = 20          # the most the endpoint returns per request
-WORKDAY_MAX_JOBS = 1000    # per employer per run
+WORKDAY_MAX_JOBS = 2000    # per employer per run; countries go in ISO order, so a low cap loses IT, PL, SE...
 WORKDAY_PAUSE = 0.4        # seconds between requests
 _POSTED = re.compile(r"posted\s+(today|yesterday|(\d+)\+?\s+days?\s+ago)", re.I)
 _EUROPE_CODES = set("""AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV

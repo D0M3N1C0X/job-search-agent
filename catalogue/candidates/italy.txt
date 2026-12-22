@@ -1,0 +1,127 @@
+# Employers hiring in Italy. Handles were read from public job-board URLs found
+# with site-restricted web searches in December 2026; the probe decides which
+# of them still answer. Staffing agencies and aggregators are left out.
+## IT
+# Workday
+Leonardo | workday:leonardocompany/wd3/LeonardoCareerSite
+Engineering Ingegneria Informatica | workday:eng/wd3/ExternalCareers
+Snam | workday:snam/wd103/Carriere
+Sorgenia | workday:sorgenia/wd103/SorgeniaCareers
+Iliad | workday:iliad/wd3/Iliad
+SACE | workday:sace/wd103/Sace001
+Banca Sella | workday:sellagroup/wd3/ID01
+Lottomatica | workday:lottomaticagroup/wd103/LottomaticaCareers
+TeamSystem | workday:teamsystem/wd103/TeamSystem
+Dedalus | workday:dedalus/wd3/External
+Prysmian | workday:prysmiangroup/wd3/Careers
+Maticmind | workday:maticmind/wd103/External_Career_Site
+Alia Multiutility | workday:aliaserviziambientali/wd103/Multiutility_External_Career_Site
+Sammontana | workday:sammontana/wd103/Sammontana_Italia
+Nadara | workday:nadara/wd3/External
+Brunello Cucinelli | workday:brunellocucinelli/wd3/Cucinelli
+Versace | workday:capri/wd1/Versace
+YNAP | workday:ynap/wd3/YNAP_Careers
+Stella McCartney | workday:stellamccartney/wd3/SMCExternal
+Chanel | workday:cc/wd3/ChanelCareers
+Mango | workday:mango/wd3/Mango_Work_Your_Passion
+Maisons du Monde | workday:maisonsdumonde/wd3/Site_carriere
+Medi-Market | workday:medimarketgroup/wd103/MMG
+Levi Strauss | workday:levistraussandco/wd5/External
+Lindt | workday:lindtspruengli/wd103/LindtSpruengliGroupCareers
+Eli Lilly | workday:lilly/wd5/CMP
+MSD | workday:msd/wd5/SearchJobs
+Agilent | workday:agilent/wd5/Agilent_Careers
+Kone | workday:kone/wd3/Careers
+Otis | workday:otis/wd5/REC_Ext_Gateway
+Carrier | workday:carrier/wd5/jobs
+KION | workday:kiongroup/wd3/KIONGroup
+GEA | workday:gea/wd3/GEACareers
+Nilfisk | workday:nilfisk/wd3/Nilfisk
+Graco | workday:graco/wd5/Graco_Careers
+Generac | workday:generac/wd5/ExternalCareers
+Magna | workday:magna/wd3/Magna
+Solenis | workday:solenis/wd1/Solenis
+Applied Materials | workday:amat/wd1/External
+Sumitomo Heavy Industries | workday:sumitomoheavyindustries/wd103/External
+BayWa r.e. | workday:bayware/wd3/jobsatbayware
+ERM | workday:erm/wd3/ERM_Careers
+ista | workday:ista/wd3/ista
+Saica | workday:saica/wd3/External_Career_Site
+Belron | workday:belron/wd3/Carglass_Careers
+Wolters Kluwer | workday:wk/wd3/External
+TD Synnex | workday:synnex/wd5/tdsynnexcareers
+Hogan Lovells | workday:hoganlovells/wd3/Search
+Havas | workday:havas/wd3/GroupExternalCareerSite
+Renault | workday:alliancewd/wd3/renault-group-careers
+Santander | workday:santander/wd3/SantanderCareers
+# SmartRecruiters
+Max Mara | smartrecruiters:MaxMaraFashionGroup
+Primark | smartrecruiters:Primark
+Kiabi | smartrecruiters:KIABI
+Metro Makro | smartrecruiters:METROMAKRO
+Publicis Groupe | smartrecruiters:PublicisGroupe
+Sia | smartrecruiters:Sia smartrecruiters:SiaPartners
+SGS | smartrecruiters:SGS
+Eurofins | smartrecruiters:Eurofins
+Veolia | smartrecruiters:VeoliaEnvironnementSA
+VusionGroup | smartrecruiters:VusionGroupSA
+Everience | smartrecruiters:EVERIENCE
+Ayming | smartrecruiters:Ayming
+Entain | smartrecruiters:Entain
+LAV | smartrecruiters:LAV-LEGAANTIVIVISEZIONE
+WayOut Consulting | smartrecruiters:WayOutConsulting
+3H Partners | smartrecruiters:3HPartners
+Cantieri Digitali Medtech | smartrecruiters:CantieriDigitaliMedtech
+Relais Chateaux | smartrecruiters:RelaisChateaux
+# Workable
+Moneyfarm | workable:moneyfarm
+MotorK | workable:motork
+Empatica | workable:empatica
+Webranking | workable:webranking
+Trustfull | workable:trustfull-1
+Conself | workable:conself
+Workinvoice | workable:workinvoice-srl
+ERG Media | workable:erg-media
+Orsero | workable:gruppo-orsero
+Speexx | workable:speexx
+Fasanara | workable:fasanara
+Acolad | workable:acoladgroup
+Manifattura Mario Colombo | workable:manifattura-mario-colombo
+# Recruitee
+Affidea Italy | recruitee:affideaitaly
+Italconsult | recruitee:italconsult
+Boggi Milano | recruitee:boggimilano1 recruitee:boggimilano
+Kiko Milano | recruitee:kikomilano
+Switcho | recruitee:switchojob
+Mia-Platform | recruitee:miaplatform
+One Works | recruitee:oneworks
+Walliance | recruitee:walliance
+Claranet Italia | recruitee:claranetitalia
+Theras | recruitee:theras
+Deerns | recruitee:jobsdeerns
+Customs Support | recruitee:customssupport
+The Bellezza Group | recruitee:thebellezzagroup
+60 Seconds to Napoli | recruitee:60secondstonapoli
+# Personio
+Tannico | personio:tannico-spa
+One On One | personio:one-on-one-srl
+Hyntelo | personio:hyntelo
+Keyless | personio:keyless-technologies
+Bitbang | personio:bitbang
+Testbusters | personio:testbusters
+Caracciolo Group | personio:caracciolo-group-srl
+# Lever
+ION Group | lever:ion
+Irca Group | lever:ircagroup
+# Greenhouse
+Dojo Italy | greenhouse:dojoitaly
+RTB House | greenhouse:rtbhouse
+Jensen Hughes | greenhouse:jensenhughes
+JD Sports | greenhouse:jdsports
+ClinChoice | greenhouse:clinchoice
+Wellhub | greenhouse:gympass
+OpenTable | greenhouse:opentable
+# Ashby
+Lexroom | ashby:lexroom
+Sibill | ashby:sibill
+Alma | ashby:alma
