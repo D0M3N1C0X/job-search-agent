@@ -9,7 +9,7 @@ import unittest
 import zipfile
 from xml.etree import ElementTree
 
-from jsa.docx import extract_text
+from jsa.docx import extract_text, xml_text
 from jsa.letters import (
     EMPTY_PHRASES,
     LANGUAGES,
@@ -219,6 +219,10 @@ class WordFile(unittest.TestCase):
             for part in ("word/document.xml", "docProps/core.xml"):
                 ElementTree.fromstring(z.read(part))  # noqa: S314 - made a line above
             self.assertIn("&lt;b&gt;bold&lt;/b&gt;", z.read("word/document.xml").decode("utf-8"))
+
+    def test_what_xml_can_hold_is_left_alone(self):
+        self.assertEqual(xml_text("Perché\tŁódź 😀\nend"), "Perché\tŁódź 😀\nend")
+        self.assertEqual(xml_text("one\x0btwo\x0cthree\x1f\ufffe"), "one two three")
 
 
 class ThroughTheEngine(unittest.TestCase):

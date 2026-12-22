@@ -97,13 +97,16 @@ CORE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 
 # What XML 1.0 has no way to write: control characters and halves of a character pair. One of them, pasted in from
-# somewhere, makes a file Word will not open.
-_NOT_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+# somewhere, makes a file Word will not open. A vertical tab or a page break, which separate words, become a space.
+_NOT_XML: dict[int, str | None] = {
+    **dict.fromkeys([*range(0x00, 0x09), *range(0x0E, 0x20), *range(0xD800, 0xE000), 0xFFFE, 0xFFFF]),
+    0x0B: " ", 0x0C: " ",
+}
 
 
 def xml_text(text: str) -> str:
-    """Text as XML can hold it: a page break or a vertical tab from a word processor becomes a space."""
-    return escape(_NOT_XML.sub("", re.sub("[\x0b\x0c]", " ", text)))
+    """Text as XML can hold it, with its markup escaped."""
+    return escape(text.translate(_NOT_XML))
 
 
 @dataclass
