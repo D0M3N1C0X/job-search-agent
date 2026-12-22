@@ -353,6 +353,13 @@ class TestWorkday(unittest.TestCase):
             with mock.patch.object(ats, "http_json", board(lost=(20,))), self.assertRaises(ats.FetchError):
                 ats.workday("acme/wd3/Jobs@IT", "Acme")
 
+    def test_too_many_requests_is_waited_out(self):
+        answers = [ats.FetchError("slow down", status=429), ats.FetchError("slow down", status=429), {"jobPostings": []}]
+        with mock.patch.object(ats, "http_json", side_effect=answers), \
+                mock.patch.object(ats.time, "sleep") as sleep:
+            self.assertEqual(ats._workday_ask("https://x", {}), {"jobPostings": []})
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], list(ats.WORKDAY_WAITS))
+
     def test_probing_never_guesses_a_workday_board(self):
         seen = []
         fakes = {name: (lambda n: lambda *a, **k: seen.append(n) or [])(name) for name in ats.PROVIDERS}
