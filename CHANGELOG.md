@@ -27,6 +27,10 @@ you set up by hand (profile, tracks, database) needs attention.
   device alone, and only with "Remember my choices" ticked: a file you download
   carries them to another one. The privacy notice says so, and erasing your data
   asks twice when it would take them.
+- **Teamtailor boards.** `jsa` reads the public feed every Teamtailor careers
+  site has (`"provider": "teamtailor"`, the handle being the part before
+  `.teamtailor.com`), and so does the nightly feed. Lever boards on Lever's
+  European host work too, as `handle@eu`.
 
 ### Changed
 

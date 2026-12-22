@@ -33,7 +33,8 @@ const CV_REFUSED = {missing: 'cv_missing', too_large: 'cv_too_big', docx_broken:
   unsupported: 'cv_type', too_short: 'cv_short', unreadable: 'cv_failed'};
 // The platforms the employers' jobs pages run on (jsa/sources/ats.py), written as their makers write them.
 const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters',
-  recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday'};
+  recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday',
+  teamtailor: 'Teamtailor'};
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
 const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false};
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
