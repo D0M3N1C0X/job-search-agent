@@ -7,6 +7,13 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+### Added
+
+- **Teamtailor boards.** `jsa` reads the public feed every Teamtailor careers
+  site has (`"provider": "teamtailor"`, the handle being the part before
+  `.teamtailor.com`), and so does the nightly feed. Lever boards on Lever's
+  European host work too, as `handle@eu`.
+
 ## [1.4.0] — 2026-12-22
 
 The web app writes cover letters, shows what is new since your last visit, and

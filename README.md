@@ -413,7 +413,7 @@ with "Yes": "Yes, I'm based in Barcelona" is left for you.
 
 | Source | Access | Reliability |
 |---|---|---|
-| Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Personio, Workday | Public JSON/XML board APIs, no key | **High** — this is the backbone |
+| Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Workable, Personio, Workday, Teamtailor | Public JSON/XML board APIs, no key | **High** — this is the backbone |
 | Arbeitnow | Free public API of European postings, no key | **High** — the newest 900 postings, kept only where a track's title and an accepted country match |
 | Adzuna | Search API across ten European markets, a free key of your own | **High** once the key is set; skipped, and says so, without one |
 | Job-alert emails | Local `.eml` / `.mbox` files you save | **High** — lets the portal do the searching, no scraping |

@@ -1,0 +1,151 @@
+# Second pass on Switzerland, Luxembourg and the Nordic countries, December 2026,
+# started from each country's large employers missing from the catalogue. Handles
+# were read from public job-board URLs; the probe decides which still answer.
+# "@eu" is a Lever board on Lever's European host. The last section is what the
+# search of that host turned up elsewhere. Left out: SetSales, whose board lists
+# far more roles than a company its size could be filling.
+## CH
+Proton | greenhouse:proton
+Sotheby's | greenhouse:sothebys
+Blockstream | ashby:blockstream
+Adaptyv | ashby:adaptyv
+Mistral AI | ashby:mistral.ai
+Flink Robotics | ashby:flink
+Gravis Robotics | lever:gravisrobotics
+Wingtra | lever:wingtra-2
+RIVR | lever:rivr
+Alcon | workday:alcon/wd5/careers_alcon
+Galderma | workday:galderma/wd3/External
+Logitech | workday:logitech/wd5/Logitech
+Richemont | workday:richemont/wd3/broadbean_external
+Sulzer | workday:sulzer/wd502/SulzerJobs
+Omya | workday:omya/wd3/Omya
+Procter & Gamble | workday:pg/wd5/1000
+BD Switzerland | workday:bdx/wd1/EXTERNAL_CAREER_SITE_SWITZERLAND
+Abbott | workday:abbott/wd5/abbottcareers
+Médecins Sans Frontières | workday:msf/wd3/work-with-msf-ocg-hq-lhs
+UNHCR | workday:unhcr/wd3/External
+Air Liquide | workday:airliquidehr/wd3/AirLiquideExternalCareer
+ERM | workday:erm/wd3/ERM_Careers
+IQVIA | workday:iqvia/wd1/IQVIA
+AIG | workday:aig/wd1/aig
+Carhartt WIP | workday:carharttwip/wd103/CarharttWIP
+Huntsman | workday:huntsman/wd1/Huntsman
+Livit | workday:swisslife/wd3/livit-ag-career-stellenboerse
+GPV Switzerland | recruitee:gpvswitzerland
+cross-ING | recruitee:crossing
+SwissPeak Partners | recruitee:swisspeakpartnersgmbh
+Jobtome | recruitee:jobtome
+Kellerhals Carrard | personio:kellerhals-carrard
+FELFEL | personio:felfel
+MYTY | personio:myty
+evulpo | personio:evulpo
+Boost | personio:boost-inc
+Wüest Partner | smartrecruiters:wuestpartner
+SCRT | smartrecruiters:SCRT
+HCI Hospitality | smartrecruiters:hcihospitality
+## LU
+Quintet Private Bank | smartrecruiters:KBLEpb
+Wavestone | smartrecruiters:Wavestone1
+Gcore | smartrecruiters:Gcore
+ispace | lever:ispace-inc
+Keyrock | ashby:keyrock
+Tide | greenhouse:tide
+Arendt | workday:arendt/wd3/Jobopportunities
+SEI | workday:seic/wd1/SEI_Global_Services
+Apex Group | workday:theapexgroup/wd3/apexgroupcareers
+Northern Trust | workday:ntrs/wd1/northerntrust
+Aztec Group | workday:aztecgroup/wd103/External
+LGT Capital Partners | workday:lgtcp/wd502/lgtcpcurrentvacancies
+HedgeServ | workday:hedgeserv/wd1/HedgeServ
+Blackstone | workday:blackstone/wd1/BX_External_Site
+T. Rowe Price | workday:troweprice/wd5/TRowePriceInternational
+Stryker | workday:stryker/wd1/StrykerCareers
+Aubay | recruitee:aubay
+Sword Technologies | recruitee:swordtechnologies
+Global Jet | recruitee:globaljetluxembourg
+Designer Outlet Luxembourg | recruitee:designeroutletluxembourg
+Avega | personio:avega
+## NO
+Palantir Technologies | lever:palantir
+Arc'teryx | lever:arcteryx.com
+Dun & Bradstreet | lever:dnb
+Sanity | ashby:Sanity
+Heaviside Industries | ashby:heaviside
+WPP Media | greenhouse:wppmedia
+DNO | workday:dno/wd3/DNO_Careers
+Hogan Lovells | workday:hoganlovells/wd3/Search
+Nordic Office of Architecture | workday:norconsult/wd3/Nordic_Office_of_Architecture_Career_Site@NO
+Antire | recruitee:antire
+Kantega | recruitee:kantega
+Statkraft | smartrecruiters:statkraft1
+## SE
+Mojang Studios | greenhouse:mojangab
+EQT Group | greenhouse:eqtpartners
+Recorded Future | greenhouse:recordedfuture
+Datatonic | ashby:datatonic
+Securitas | smartrecruiters:Securitas
+Evolution | smartrecruiters:Evolution
+Hagakliniken | smartrecruiters:Hagakliniken
+JINX Engineers | smartrecruiters:JINXEngineers
+Electrolux | workday:electrolux/wd3/ElectroluxCareerSite
+Dentsu | workday:dentsuaegis/wd3/DAN_GLOBAL
+Seco Tools | workday:sandvik/wd3/seco-jobs
+Alfa Laval | workday:alfalaval/wd3/Alfa_Laval_jobs
+Lyten | workday:lyten/wd503/Lyten_EU_Career_Site
+Tobii Dynavox | workday:us/wd103/tobii_dynavox
+SEB | lever:seb@eu
+Siteimprove | lever:siteimprove@eu
+## DK
+Tekla | greenhouse:tekla
+Nordic Marcom | greenhouse:nordicmarcom
+Complir | ashby:complir
+Corti | ashby:corti
+LEGO | workday:lego/wd103/LEGO_External
+VELUX | workday:velux/wd3/Velux_Residential
+Bavarian Nordic | workday:bavariannordic/wd103/BavarianNordic
+Danmarks Nationalbank | workday:nationalbanken/wd103/Danmarks_Nationalbank
+Ayvens | workday:ayvens/wd3/AyvensCareers
+AGC Biologics | workday:agcbio/wd5/agcbio_careers
+Otis | workday:otis/wd504/REC_Ext_Gateway
+Norconsult Denmark | workday:norconsult/wd3/Norconsult_Career_Site_Denmark@DK
+Sartorius | workday:sartorius/wd3/sartoriuscareers
+Pfizer | workday:pfizer/wd1/PfizerCareers
+Better Collective | recruitee:bettercollective
+SOUNDBOKS | recruitee:soundboks
+Signifly | recruitee:signifly
+ChurchDesk | recruitee:churchdesk
+## FI
+Oura | greenhouse:oura
+Reaktor | ashby:Reaktor
+Metsä Group | workday:metsagroup/wd103/MetsaGroup_Careers
+Mehiläinen | workday:mehilainen/wd103/mehilainen_careers
+Posti | workday:posti/wd3/external
+Aalto University | workday:aalto/wd3/aalto
+Stora Enso | workday:storaenso/wd502/Stora_Enso_site_opportunities
+Solenis | workday:solenis/wd1/Solenis
+Context& | recruitee:contextfinlandoy
+Vuono Group | recruitee:vuonogroup
+Rebase | recruitee:rebase1
+Sulava | recruitee:sulavaoy
+Kaupunkiliikenne | recruitee:kaupunkiliikenne
+## IS
+Embla Medical | workday:ossur/wd3/EmblaMedicalCareersGlobal
+Alvotech | workday:alvotech/wd103/Alvotech_Careers
+## REST OF EUROPE
+Westernacher Consulting | lever:westernacher@eu
+Quantinuum | lever:quantinuum@eu
+Unzer | lever:unzer@eu
+XM | lever:xm@eu
+Mobileye | lever:mobileye@eu
+Jacquemus | lever:jacquemus@eu
+Cirrus Logic | lever:cirrus@eu
+Abzena | lever:abzena@eu
+Lovehoney Group | lever:lovehoneygroup@eu
+Columbia Shipmanagement | lever:csmcy@eu
+Quadcode | lever:quadcode@eu
+Silverfin | lever:silverfin@eu
+Byborg Enterprises | lever:byborgenterprises@eu
+Swave | lever:swave@eu
+Finom | lever:pnlfin@eu
+Wypoon Technologies | lever:wypoon@eu
