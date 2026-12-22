@@ -37,11 +37,6 @@ you set up by hand (profile, tracks, database) needs attention.
   time, newest postings first, and keeps them in `texts-*.json.gz`. The country
   files carry as many as a browser can load; `index.json` says how many.
 
-### Fixed
-
-- American towns no longer land in Europe: "Mobile, AL" was filed under Albania,
-  "Long Island, New York" under Iceland.
-
 ### Changed
 
 - **Made for leaving Italy.** A CV from Italy, or a job title typed on the Italian
@@ -69,6 +64,16 @@ you set up by hand (profile, tracks, database) needs attention.
   text is told among thirteen, not five; what it could not tell it called English.
 - A skill named both by you and by ESCO ("IFRS", "ifrs") counts once in the score and
   is written once in the reasons.
+- American towns no longer land in Europe: "Mobile, AL" was filed under Albania,
+  "Long Island, New York" under Iceland.
+- **A meal voucher is not a salary.** Bonuses, relocation help, sales quotas and
+  vouchers named a few words before a figure are no longer read as the pay, nor is
+  "IFRS 15"; "14 mensilità" and "40 uur per week" no longer make a yearly or monthly
+  figure monthly or weekly. On the feed of 22 December this corrects or drops 55
+  salaries and finds 5 that were missed.
+- **A release published by hand on GitHub** gets its packages from the release
+  workflow, which used to stop because the release was already there; and the notes
+  read as paragraphs, not as lines cut at eighty columns.
 
 ## [1.4.0] — 2026-12-22
 
