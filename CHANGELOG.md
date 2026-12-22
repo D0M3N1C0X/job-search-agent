@@ -7,8 +7,25 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-22
+
+Abroadway: the web app that runs this engine in the browser, its nightly feed of
+about twenty thousand postings from employers' own boards, and the site around it.
+Nothing you set up by hand needs attention: the database migrates itself.
+
 ### Added
 
+- **The way in for someone who reads no Italian.** The Italian home page,
+  the site's front door, shows "This page is in Italian. Read it in English"
+  to a browser whose languages include no Italian; nobody is redirected.
+- **Ways to help that take five minutes**: an "Add an employer" issue form
+  and one line in `catalogue/candidates/` for a pull request, both explained
+  in the README's new "Help it grow" with translating the app and reporting
+  a wrong score (the form now takes the web app's breakdown too). A code of
+  conduct, and everything a contributor reads in English: the hosted beta's
+  notes (`cloud/README.md`, switched off and saying so) and the registers of
+  the relocation figures and guides (`relocation/SOURCES.md`,
+  `relocation/guides/REGISTER.md`, formerly `REGISTRO.md`).
 - **Ready for the own domain in one change.** `jsa/public_site.py` names the
   site's public address: GitHub Pages until `DOMAIN` is set, then the domain,
   which `wrangler.jsonc` routes on Cloudflare (apex and www, DNS records and
@@ -267,6 +284,33 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **CVs written the usual English way are read whole.** Skills and languages
+  listed with commas ("Go, Python (Django, FastAPI), AWS"; "English (native),
+  Spanish (B1)") were read as one item, or not at all: seven English CVs of
+  seven trades, dropped on the web app, came back with no skill and half
+  their languages. A comma now separates items, except inside brackets; a
+  level written twice ("German (fluent, C1)") keeps the CEFR one; and a job
+  title alone under the name is the headline. On the night's real feed the
+  five European CVs with postings to find went from 11 good matches to 48.
+- **A "Product Designer" is a user interface designer**, not an industrial
+  one, and a "Frontend Developer" or a "Solutions Engineer" is named at all:
+  the market's titles for them are in `jsa/data/market_titles.json`
+  (recorded in `evaluation/README.md`, since one is in the held-out set).
+- **A CV from outside Europe starts from all its countries**, ticked, instead
+  of stopping at "pick at least one country" on the button: someone in
+  Austin moving to Europe now gets 1,008 postings that fit, 289 of them good.
+- **One employer does not fill the first screen.** Postings with the same
+  score are listed one employer at a time, so eight openings of one company
+  tied at 70 no longer push everyone else below the fold.
+- **"Remote · Remote" is said once.** A posting whose location already names
+  its work mode ("Remote Germany", "Munich Hybrid"), 689 of the night's
+  19,913, no longer gets the mode added after it on the card and in the
+  detail.
+- **The CI on main stays the code's verdict.** Since December 2026 GitHub's
+  macOS machines are often too busy to take a job, which turned main red with
+  nothing wrong. macOS now runs on every pull request, one test job and the
+  installer, not again on the merge; `ci-retry.yml` tries a job again, twice
+  at most, when no machine took it and nothing else failed.
 - `jsa import` no longer puts the email address and phone number into the
   location when the CV writes them on the city's line.
 - **The web app, gone over screen by screen**, on a phone and a desktop, light
@@ -541,7 +585,8 @@ The first public release.
   statuses and notes written to SQLite. `jsa demo` shows it on synthetic data.
 - `jsa install` puts `jsa` on PATH and, on macOS, adds a Dock app.
 
-[Unreleased]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.1.0...v1.2.0
+[Unreleased]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/d9be4e4...v1.3.0
+[1.2.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.1.0...d9be4e4
 [1.1.0]: https://github.com/D0M3N1C0X/job-search-agent/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/D0M3N1C0X/job-search-agent/releases/tag/v1.0.0

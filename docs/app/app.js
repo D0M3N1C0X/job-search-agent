@@ -252,6 +252,9 @@ async function readFile(file) {
     if (S.feed && S.settings.countries.some((c) => !(S.feed.countries || {})[c])) {
       S.settings.countries = S.settings.countries.filter((c) => (S.feed.countries || {})[c]);
     }
+    // A CV from outside the feed's countries (Austin, Toronto, Mumbai) is someone looking at Europe as a
+    // whole: start from all of it, ticked and in sight, rather than from an error on the button.
+    S.countriesAll = !S.settings.countries.length;
     offer(out.suggestions);
     say('');
     renderReview();
@@ -518,7 +521,20 @@ function filtered() {
   });
   if (f.sort === 'new') rows.sort((a, b) => String(b.posted || b.verified).localeCompare(String(a.posted || a.verified)) || b.score - a.score);
   if (f.sort === 'pay') rows.sort((a, b) => ((payOf(b) || {}).high || (payOf(b) || {}).low || 0) - ((payOf(a) || {}).high || (payOf(a) || {}).low || 0) || b.score - a.score);
-  return rows;
+  return f.sort === 'new' || f.sort === 'pay' ? rows : spread(rows);
+}
+
+// Best first, and inside a tie one employer at a time: eight openings of one company at the same score
+// would otherwise fill the first screen, and the order inside a tie says nothing anyway.
+function spread(rows) {
+  const count = new Map();
+  const turn = rows.map((r) => {
+    const key = `${r.score}\u0000${r.company}`;
+    const n = count.get(key) || 0;
+    count.set(key, n + 1);
+    return n;
+  });
+  return rows.map((r, i) => [r, turn[i], i]).sort((a, b) => b[0].score - a[0].score || a[1] - b[1] || a[2] - b[2]).map(([r]) => r);
 }
 
 function activeFilters() {
@@ -626,9 +642,18 @@ function ageText(row) {
   return T('age_days', {when: row.age < 60 ? rtf.format(-row.age, 'day') : rtf.format(-Math.round(row.age / 30), 'month')});
 }
 
+// Where the job is and how it is worked, in one line. A posting whose location
+// already says so ("Remote Germany", "Munich Hybrid") does not get the mode twice.
+function placeLine(row) {
+  const where = row.location || (row.country ? country(row.country) : '');
+  const mode = row.remote === 'remote' || row.remote === 'hybrid' ? row.remote : '';
+  const label = mode ? T(mode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+  const said = mode && new RegExp(`\\b(${mode}|${label})\\b`, 'i').test(where);
+  return [where, mode && !said ? T(mode) : ''].filter(Boolean).join(' · ');
+}
+
 function card(row) {
-  const place = [row.location || (row.country ? country(row.country) : ''), row.remote === 'remote' ? T('remote') : row.remote === 'hybrid' ? T('hybrid') : '']
-    .filter(Boolean).join(' · ');
+  const place = placeLine(row);
   const facts = [payText(row), ageText(row), ...(row.flags || []).map((f) => T(`flag_${f}`)),
     S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : '',
     S.saved[row.id] ? T('saved_badge') : ''].filter(Boolean);
@@ -670,7 +695,7 @@ function detailView(id, d) {
   out.push(el('p', {class: `score s-${d.verdict} big`}, el('span', {class: 'n', text: String(d.score)}), el('span', {class: 'v', text: T(VERDICT[d.verdict])})));
   out.push(el('h2', {id: 'd-title', tabindex: '-1', text: p.title}));
   out.push(el('p', {class: 'meta'}, el('strong', {text: p.company}),
-    ` · ${[p.location || (p.country ? country(p.country) : ''), p.remote === 'remote' ? T('remote') : p.remote === 'hybrid' ? T('hybrid') : ''].filter(Boolean).join(' · ')}`));
+    ` · ${placeLine(p)}`));
   const actions = el('div', {class: 'd-actions'});
   if (url) {
     actions.append(el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),

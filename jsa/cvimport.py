@@ -145,6 +145,9 @@ LANGUAGE_NAMES = {
 }
 LANGUAGE_CODES = {name: code for code, names in LANGUAGE_NAMES.items() for name in names.split()}
 SPLIT = re.compile(r"\s*[·•|;]\s*|\s{3,}")
+# A list of skills or languages, where most CVs separate with commas too: "Go, Python (Django, FastAPI)".
+# A comma inside brackets stays, and so do the commas of a place, which SPLIT is used for.
+LIST = re.compile(r"\s*(?:[·•|;]|,(?![^()]*\)))\s*|\s{3,}")
 BULLET = re.compile(r"^\s*[•·▪◦\-–—*]\s*")
 
 
@@ -307,6 +310,8 @@ def _identity(header: list[str], draft: Draft) -> None:
                     draft.location, draft.country = line, guess_country(line)
                 elif not draft.headline:
                     draft.headline = line
+            elif not draft.headline and _title_alone(line):
+                draft.headline = line.strip()
         if not draft.location:
             for line in header[1:5]:
                 if code := guess_country(line):
@@ -317,6 +322,14 @@ def _identity(header: list[str], draft: Draft) -> None:
 
 
 _LEVEL_OF = {_folded(word): level for level, words in LEVEL_MEANS.items() for word in words}
+
+
+def _title_alone(line: str) -> bool:
+    """A job title on its own line under the name: "Senior Backend Engineer". Not an address, a
+    contact detail or a place: no digit, no @, no link, a few words, no country named."""
+    words = line.split()
+    return (1 <= len(words) <= 8 and len(line) <= 70 and not re.search(r"[\d@/]|www\.|https?:", line)
+            and not guess_country(line))
 
 
 def language_code(name: str) -> str:
@@ -331,13 +344,19 @@ def language_code(name: str) -> str:
 def _languages(lines: list[str], draft: Draft) -> None:
     seen = {lang["code"] for lang in draft.languages}
     for line in lines:
-        for piece in SPLIT.split(line):
+        for piece in LIST.split(line):
             piece = piece.strip()
-            found = LEVEL.search(piece) if piece else None
-            if found is None:
+            levels = [m.group(1) for m in LEVEL.finditer(piece)] if piece else []
+            if not levels:
                 continue
-            level = found.group(1)
-            name = re.sub(r"[(),:]", " ", piece.replace(level, "")).strip(" -–—:")
+            # "German (fluent, C1)": the CEFR level when there is one, "native" over anything else.
+            cefr = [lv for lv in levels if re.fullmatch(r"[ABC][12]", lv, re.I)]
+            native = [lv for lv in levels if _LEVEL_OF.get(_folded(lv)) == "native"]
+            level = (native or cefr or levels)[0]
+            name = piece
+            for word in levels:
+                name = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", " ", name)
+            name = re.sub(r"[(),:]", " ", name).strip(" -–—:")
             name = re.sub(r"\s+", " ", name)
             if not 2 <= len(name) <= 24:
                 continue
@@ -352,7 +371,7 @@ def _languages(lines: list[str], draft: Draft) -> None:
 def _skills(lines: list[str], draft: Draft) -> None:
     for line in lines:
         body = re.sub(r"^[A-Za-zÀ-ÿ &]{3,28}:\s*", "", BULLET.sub("", line))
-        for piece in SPLIT.split(body):
+        for piece in LIST.split(body):
             piece = piece.strip(" .,")
             if 2 <= len(piece) <= 60:
                 draft.skills.append(piece)

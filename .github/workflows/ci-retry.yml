@@ -1,0 +1,40 @@
+name: CI retry
+
+# Since December 2026 GitHub's macOS arm64 machines are often too busy: a job
+# waits, is "not acquired by Runner of type hosted even after multiple
+# attempts", and is cancelled after about fifteen minutes without running a
+# single step. That says nothing about the code. So when every job that is not
+# green in a CI run is one of those, the run tries them again, twice at most.
+# A job that ran and failed is never retried, and nothing is checked out here.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Only jobs no machine took? Then once more
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")]')
+          total=$(jq 'length' <<<"$jobs")
+          unplaced=$(jq '[.[] | select(.conclusion == "cancelled" and (.runner_name // "") == "" and (.steps | length) == 0)] | length' <<<"$jobs")
+          echo "not green: $total job(s), of which no machine took $unplaced"
+          jq -r '.[] | "  \(.name): \(.conclusion)"' <<<"$jobs"
+          if [ "$total" -gt 0 ] && [ "$unplaced" -eq "$total" ]; then
+            gh api -X POST "repos/$REPO/actions/runs/$RUN/rerun-failed-jobs"
+            echo "::notice::Run $RUN, attempt $ATTEMPT: tried again the $unplaced job(s) that no machine took"
+          fi

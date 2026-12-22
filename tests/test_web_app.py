@@ -239,6 +239,20 @@ class CountryPanel(unittest.TestCase):
                 self.assertTrue((APP.parent / d["guide"]).is_file(), f"{name} {code}: {d['guide']}")
 
 
+class FrontDoor(unittest.TestCase):
+    """The Italian home page is the site's front door: a browser that reads no Italian is shown the English
+    one, hidden until the script sees the browser's languages, and never redirected."""
+
+    def test_the_italian_page_offers_english_and_the_english_page_does_not(self):
+        italian = (APP.parent / "index.html").read_text(encoding="utf-8")
+        english = (APP.parent / "index.en.html").read_text(encoding="utf-8")
+        hint = re.search(r'<p class="wrap langhint" id="langhint" lang="en" hidden>.*?href="index.en.html".*?</p>', italian)
+        self.assertIsNotNone(hint)
+        self.assertNotIn('id="langhint"', english)
+        self.assertNotIn("location.replace", italian)
+        self.assertIn("navigator.languages", italian)
+
+
 class Markup(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

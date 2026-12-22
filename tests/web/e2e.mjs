@@ -54,6 +54,21 @@ LINGUE
 Italiano madrelingua · Inglese C1 · Tedesco B1
 `;
 const CV_WORDS = [MARKER, MARKER.toLowerCase(), 'Quirkleberry', '333 000 0000', 'Fabbrica Esempio'];
+const ABROAD = `Jordan Example
+Senior Backend Engineer
+Austin, TX, USA · jordan@example.com
+
+EXPERIENCE
+Software Engineer    Jan 2020 – Present
+Example Inc. · Austin, TX
+- Built Go services on Kubernetes
+
+SKILLS
+Go, Python (Django, FastAPI), Kubernetes, AWS
+
+LANGUAGES
+English (native), Spanish (B1)
+`;
 
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.zip': 'application/zip',
@@ -144,6 +159,9 @@ check(good > 0, 'not one good match for an HR business partner among the HR post
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
 const shown = await page.$$eval('#jobs li', (els) => els.length);
 check(shown > 0, 'no job shown');
+const twice = await page.$$eval('#jobs .job .meta', (els) => els.map((e) => e.textContent)
+  .filter((t) => /remote.*·\s*(remote|da remoto)\s*$/i.test(t)));
+check(twice.length === 0, `the work mode is said twice: "${twice[0]}"`);
 await axe(page, 'results, desktop');
 
 // The job dialog: opens on Enter, takes focus, closes on Escape, gives focus back.
@@ -229,6 +247,16 @@ check(kept.includes('occupations'), 'the choices were not kept on the device');
 // A second visit picks the search up with no CV.
 await page.reload();
 await page.waitForSelector('#jobs li', {timeout: 120000});
+
+// A CV written the way most English ones are (commas, levels in brackets) from outside Europe: every skill and
+// language read, and the search starts from all the countries, ticked, rather than from an error on the button.
+await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(ABROAD)});
+await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+check(await page.$eval('#country-all', (e) => e.checked), 'a CV from Austin, Texas, did not start from all countries');
+const abroadSkills = await page.$$eval('#skill-list li:not(.none)', (els) => els.length);
+check(abroadSkills === 4, `four skills expected from a list with commas, read ${abroadSkills}`);
+const abroadLanguages = await page.$$eval('#language-list .name', (els) => els.map((e) => e.textContent));
+check(abroadLanguages.length === 2, `two languages expected from "English (native), Spanish (B1)", read: ${abroadLanguages}`);
 check(errors.length === 0, `errors in the page: ${errors.slice(0, 3).join(' | ')}`);
 await desktop.close();
 
