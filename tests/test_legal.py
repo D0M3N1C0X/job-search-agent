@@ -65,7 +65,8 @@ class TrueOfTheCode(unittest.TestCase):
         app = text("app/app.js")
         saved = re.search(r"const \{([^}]*)\} = S\.settings;", app).group(1)
         fields = {f.strip() for f in saved.split(",")}
-        self.assertEqual(fields, {"countries", "remote", "languages", "years", "city", "skills", "occupations", "marks"})
+        # "abroad" is the countries said in one word: all of Europe but Italy.
+        self.assertEqual(fields, {"countries", "abroad", "remote", "languages", "years", "city", "skills", "occupations", "marks"})
         notice = legal.privacy("en")["sections"][2][1][2]
         for word in ("occupations", "skills", "countries", "remote work", "languages", "years of experience", "city",
                      "more like this or not for me", "filters",

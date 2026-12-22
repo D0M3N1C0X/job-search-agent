@@ -246,6 +246,18 @@ class CountryPanel(unittest.TestCase):
                 self.assertTrue((APP.parent / d["guide"]).is_file(), f"{name} {code}: {d['guide']}")
 
 
+class MovingGuides(unittest.TestCase):
+    """The app sends whoever looks at a country's jobs to the site's guide for moving there."""
+
+    def test_every_guide_is_linked_and_every_link_lands(self):
+        source = (APP / "app.js").read_text(encoding="utf-8")
+        linked = dict(re.findall(r"([A-Z]{2}): '([a-z-]+)'", re.search(r"const GUIDES = \{(.*?)\};", source, re.S).group(1)))
+        written = {p.stem.upper() for p in (APP.parent.parent / "relocation" / "guides").glob("??.json")}
+        self.assertEqual(set(linked), written)
+        for code, slug in linked.items():
+            self.assertTrue((APP.parent / "paesi" / f"{slug}.html").is_file(), code)
+
+
 class FrontDoor(unittest.TestCase):
     """The Italian home page is the site's front door: a browser that reads no Italian is shown the English
     one, hidden until the script sees the browser's languages, and never redirected."""

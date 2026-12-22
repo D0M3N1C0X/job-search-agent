@@ -155,8 +155,13 @@ const reviewAt = Date.now() - started;
 await axe(page, 'review, desktop');
 const occupations = await page.$$eval('#occ-list input:checked + label .name', (els) => els.map((e) => e.textContent));
 check(occupations.length > 0, 'no occupation was suggested and checked for the test CV');
-const countries = await page.$$eval('#country-list input:checked', (els) => els.map((e) => e.value));
-check(countries.includes('IT'), `the CV's country was not picked (picked: ${countries})`);
+// A CV from Italy starts from the rest of Europe. Picking a country there turns that off: only that one is searched.
+const ticked = () => page.$$eval('#country-list input:checked', (els) => els.map((e) => e.id || e.value).join());
+check(await ticked() === 'country-abroad', `a CV from Milan starts from "${await ticked()}", not from all of Europe but Italy`);
+await page.check('#country-list input[value="IT"]');
+check(await ticked() === 'IT', `with Italy picked, the search reads "${await ticked()}"`);
+await page.check('#country-abroad');
+check(await ticked() === 'country-abroad', `back to all of Europe but Italy, the search reads "${await ticked()}"`);
 const languages = await page.$$eval('#language-list .name', (els) => els.map((e) => e.textContent));
 check(languages.length === 3, `three languages expected from the CV, read: ${languages}`);
 const skills = await page.$$eval('#skill-list li:not(.none)', (els) => els.length);
@@ -171,6 +176,16 @@ check(good > 0, 'not one good match for an HR business partner among the HR post
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
 const shown = await page.$$eval('#jobs li', (els) => els.length);
 check(shown > 0, 'no job shown');
+check(await page.$$eval('#f-country option', (els) => els.length > 3 && !els.some((e) => e.value === 'IT')), 'all of Europe but Italy lists jobs in Italy, or in too few countries');
+// The jobs that do not fit are counted, not listed, until someone asks for all of them.
+const read = await page.$eval('#results-count', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
+const rowsIn = () => page.$eval('#shown', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
+const fitting = await rowsIn();
+await page.selectOption('#f-level', 'all');
+await page.waitForFunction((n) => document.querySelector('#jobs').getAttribute('aria-busy') === 'false'
+  && Number(document.querySelector('#shown').textContent.split(' of ')[1].replace(/\D/g, '')) === n, read, {timeout: 120000});
+await page.selectOption('#f-level', 'review');
+check(await rowsIn() === fitting && fitting < read, `of ${read} jobs read, ${fitting} fitted before asking for all and ${await rowsIn()} after`);
 const twice = await page.$$eval('#jobs .job .where', (els) => els.map((e) => e.textContent)
   .filter((t) => /(remote|da remoto).*(remote|da remoto)\s*$/i.test(t)));
 check(twice.length === 0, `the work mode is said twice: "${twice[0]}"`);
@@ -538,6 +553,8 @@ async function byTitle(options, where) {
   };
   await atRest(mobile);
   await sideways('start');
+  check(await mobile.$$eval('#board-rows .dep-job span', (els) => els.length > 1 && !els.some((e) => e.textContent.endsWith('Italia'))),
+    `the first screen, in Italian, offers jobs in Italy (${where})`);
   await axe(mobile, `start, ${where}`);
   await mobile.locator('#board-rows .dep').first().click();
   await mobile.waitForSelector('#d-body .description li');
@@ -554,6 +571,7 @@ async function byTitle(options, where) {
   await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
   await sideways('review');
   await axe(mobile, `review, ${where}`);
+  check(await mobile.isChecked('#country-abroad'), `a job title typed in Italian does not start from the rest of Europe (${where})`);
   await mobile.check('#country-list input[value="IT"]');
   await mobile.check('#country-list input[value="DE"]');
   await mobile.click('#review-form button[type=submit]');
@@ -568,6 +586,11 @@ async function byTitle(options, where) {
   check(await mobile.isVisible('.land[data-code="DE"].live'), `the map does not show Germany (${where})`);
   check(await mobile.$$eval('.map-counts span', (els) => els.length) === 2, `the map does not carry the two countries' counts (${where})`);
   await sideways('results with the map');
+  // A country chosen on the map brings its moving guide.
+  await mobile.click('#place-list [data-place="DE"]');
+  check(await mobile.$eval('#place-guide a', (e) => new URL(e.href).pathname) === '/paesi/germania.html', `Germany chosen, no guide to moving there (${where})`);
+  await axe(mobile, `results in one country, ${where}`);
+  await mobile.click('#place-list [data-place="DE"]');
   await axe(mobile, `results with the map, ${where}`);
   // Italian dates and numbers: "dell'8 dic", never "del 8"; 2.400 grouped as 21.418 is. The test feed is of 8 December.
   const feedLine = await mobile.$eval('#feed-line', (e) => e.textContent);

@@ -194,6 +194,7 @@ legend + *{clear:both}
 .langs{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:8px}
 .lang-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lang-row .name{min-width:120px;font-weight:600}
+@media (max-width:560px){.lang-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.lang-row .btn{width:auto;min-height:44px}}
 .skill-list{list-style:none;padding:0;margin:8px 0 12px;display:flex;flex-wrap:wrap;gap:8px}
 .skill-list li.none{background:none;padding:0;color:var(--muted)}
 .skill-list li{display:inline-flex;align-items:center;gap:4px;background:var(--chosen);border-radius:8px;padding:2px 4px 2px 12px;font-size:15px}
@@ -237,6 +238,9 @@ legend + *{clear:both}
 .place[aria-pressed=true] b{color:var(--board)}
 .place-toggle{font:inherit;font-size:14px;font-weight:600;min-height:36px;padding:0 10px;border:0;background:transparent;color:var(--flap-ink);
  text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.place-guide{margin:12px 0 0;font-size:14px;color:var(--night-ink)}
+.guide-link{display:inline-block;padding:4px 0;font-size:14px;font-weight:600;color:var(--flap-ink);text-underline-offset:4px;text-decoration-color:var(--board-field)}
+.guide-link:hover{text-decoration-color:currentColor}
 @media (min-width:1000px){.map-toggle{display:none}}
 /* Without room beside the list, the map waits behind its button and the countries are one line to swipe. */
 @media (max-width:999px){

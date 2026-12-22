@@ -64,6 +64,12 @@ class Choice(unittest.TestCase):
                          ["Graphic designer", "Civil engineer", "Accountant"])
         self.assertEqual(build_board.pay_of(posting(3, "x", pay=paid)), {"annual_low_eur": 40000, "annual_high_eur": 50000})
 
+    def test_the_languages_the_page_speaks_come_before_the_pay(self):
+        paid = {"annual_low_eur": 40000, "annual_high_eur": 50000}
+        german = "Wir suchen eine Person für das Team und bieten dir einen Platz, an dem du mit uns wachsen kannst. " * 6
+        self.assertEqual(self.titles([posting(1, "Graphic designer", pay=paid, description=german), posting(2, "Accountant")]),
+                         ["Accountant", "Graphic designer"])
+
     def test_one_for_each_employer_and_kind_of_work(self):
         self.assertEqual(self.titles([posting(1, "Accountant"), posting(2, "Civil engineer", company="employer 1"),
                                       posting(3, "Financial analyst"), posting(4, "Software developer"), posting(5, "Web developer")]),

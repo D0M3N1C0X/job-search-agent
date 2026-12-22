@@ -36,12 +36,12 @@ classification of occupations.
 | | |
 |---|---|
 | **Supply** | 20,177 open roles from the boards of 307 employers in 39 European countries, rebuilt every night (feed of 14 Dec 2026: 298 boards answered, 4 empty, 5 in error, all reported) |
-| **Speed** | First results 10–11 s after dropping a CV, on the real feed, on a laptop or a phone-sized screen |
+| **Speed** | First results 8–12 s after dropping a CV, and all of Europe read in about half a minute: 47,196 postings, the feed of 22 Dec 2026, in Chromium on a desktop-class machine |
 | **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before the matcher was tuned; a title it cannot place gets no answer rather than a wrong one |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 647 offline tests in under two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 676 offline tests in about two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -240,16 +240,18 @@ All of it in one command: `jsa run` (add `--serve` to open the dashboard when it
 [The web app](https://d0m3n1c0x.github.io/job-search-agent/app/) is the same
 engine with nothing to install. Drop a CV, or type a job title; it shows what it
 read (occupations, skills, countries, languages, years) so you can correct it,
-then scores the postings of the night's feed in the countries you chose (about
-twenty thousand across Europe, from employers' own boards) and lists them best
-first, with the reason for each score. A map of Europe beside them counts the jobs that fit in each
-country, and a tap on one shows those alone. Filters for remote and pay, "more like this" and "not for me",
+then scores the postings of the night's feed, from employers' own boards, in the
+countries you chose and lists them best first, with the reason for each score. It is
+made for people in Italy who want to work abroad: a CV from there starts from all of
+Europe but Italy, one from anywhere else from all of it. A map of Europe beside the
+list counts the jobs that fit in each country; a tap on one shows those alone, with
+the guide to moving there. Filters for remote and pay, "more like this" and "not for me",
 and the list as a CSV. Italian and English, keyboard and screen
 reader friendly, usable on a phone.
 
 **Something to look at before you give anything.** The first screen is a board of
 real postings from the night's feed, one per employer and per kind of work, those
-that state their pay first. Any of them can start a search: "Jobs like this" takes
+in a language the page speaks and with the pay stated first. Any of them can start a search: "Jobs like this" takes
 its occupation and its country.
 
 **The applications, on your device alone.** Save a job, mark it as sent, answered,

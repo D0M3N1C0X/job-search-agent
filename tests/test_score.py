@@ -29,6 +29,22 @@ class TestDetectors(unittest.TestCase):
         self.assertEqual(detect_language("We are looking for a candidate with experience in the team"), "en")
         self.assertEqual(detect_language("Siamo alla ricerca di un candidato con esperienza nel nostro team e nella nostra azienda"), "it")
         self.assertEqual(detect_language("Poszukujemy kandydata do pracy w naszej firmie oraz na stanowisko"), "pl")
+        # The other languages Europe's employers write in: taken for English, a German advert would pass for one
+        # that anybody who reads English can answer.
+        for lang, text in {
+            "de": "Wir suchen eine Fachkraft für das Lager und bieten dir ein Team, das sich auf dich freut",
+            "nl": "Wij zoeken een collega voor het magazijn. Je werkt met ons team en krijgt een vast contract",
+            "fr": "Nous cherchons une personne pour le poste de comptable, avec le sens du service et de la rigueur",
+            "es": "Buscamos una persona para el puesto de contable, con experiencia y ganas de crecer en la empresa",
+            "pt": "Procuramos uma pessoa para a nossa equipa, com experiencia em vendas e gosto pelo contacto",
+            "sv": "Vi söker en medarbetare som har erfarenhet av lager och som trivs med att arbeta i ett team",
+            "da": "Vi søger en medarbejder, der har erfaring med lager og er god til at arbejde i et team af kolleger",
+            "cs": "Hledáme kolegu na pozici skladníka. Práce je na směny a nabízíme zázemí stabilní firmy pro vás",
+            "ro": "Căutăm un coleg pentru echipa din București, cu experiență în vânzări și dorință de a învăța",
+            "hu": "Raktárost keresünk a budapesti csapatba. Fontos, hogy legyen tapasztalat és egy jó hozzáállás",
+            "fi": "Etsimme varastotyöntekijää. Sinulla on kokemusta ja olet valmis oppimaan uutta, työ on vuorotyötä",
+        }.items():
+            self.assertEqual(detect_language(text), lang)
 
     def test_seniority_detection(self):
         self.assertEqual(detect_seniority("Senior HR Advisor"), "senior")
@@ -179,6 +195,33 @@ class TestScoring(unittest.TestCase):
         for score in named:
             self.assertEqual(score.verdict, "reject", score.track)
             self.assertIn("rejected on this track", explain(score))
+
+
+class TestFloor(unittest.TestCase):
+    """With a floor, what cannot reach it gets no score; whatever can scores to the point as it does without."""
+
+    POSTINGS = [
+        job(title="HR Advisor", description="Employee relations, labour law and HR policy. 3 years of experience in HR."),
+        job(title="Payroll Specialist", description="Payroll, HRIS, reporting on absence and employee relations."),
+        job(title="Software Engineer", description="Python and Kubernetes. You know your employment law."),
+        job(title="Forklift Driver", description=""),
+        job(title="Something Else", description="As an HR advisor you handle employee relations, HR policy and HRIS."),
+    ]
+
+    def test_the_same_scores_above_it_and_none_below(self):
+        kept = 0
+        for posting in self.POSTINGS:
+            full = score_all(posting, PROFILE, TRACKS)
+            for floor in (1, 45, 70, 101):
+                quick = score_all(posting, PROFILE, TRACKS, floor=floor)
+                if quick:
+                    kept += 1
+                    self.assertEqual([(s.track, s.score, s.verdict, s.breakdown) for s in quick],
+                                     [(s.track, s.score, s.verdict, s.breakdown) for s in full])
+                else:
+                    self.assertTrue(all(s.verdict == "reject" or s.score < floor for s in full), (posting.title, floor))
+        self.assertGreater(kept, 3)
+        self.assertEqual(score_all(self.POSTINGS[3], PROFILE, TRACKS, floor=45), [])
 
 
 class TestKeywordShortcut(unittest.TestCase):

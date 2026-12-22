@@ -9,8 +9,9 @@ tools/build_web.py calls `write_board` on the night's feed, and the app gets:
 
 Which postings: rules, no judgement. Recent, posted once, with a place and a text; a title that is an
 occupation's own name (so that "more jobs like this" searches the right one); one per employer and one per kind
-of work, so that the board shows how much there is and not how much sales there is. Those that say what they pay
-come first: it is what most people look for, and what most postings leave out.
+of work, so that the board shows how much there is and not how much sales there is. Those written in a language of
+the page come first, because whoever moves abroad starts from those; then those that say what they pay: it is what
+most people look for, and what most postings leave out.
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from jsa.esco import COUNTRY_LANGUAGES, Esco  # noqa: E402
 from jsa.feed import read_json_gz  # noqa: E402
+from jsa.score import detect_language  # noqa: E402
 
 PER_COUNTRY = 6
 LONGEST_TITLE = 60
@@ -73,7 +75,7 @@ def kind(occupation: int, esco: Esco) -> str:
 def choose(postings: list[dict[str, Any]], esco: Esco, limit: int = PER_COUNTRY) -> list[tuple[dict[str, Any], int]]:
     """The postings for one country's board, with the occupation each one names."""
     ready = sorted((p for p in postings if fits(p)),
-                   key=lambda p: (pay_of(p) is None, p["fresh"]["age_days"], str(p["id"])))
+                   key=lambda p: (detect_language(p["description"]) not in NAMES, pay_of(p) is None, p["fresh"]["age_days"], str(p["id"])))
     chosen: list[tuple[dict[str, Any], int]] = []
     employers: set[str] = set()
     kinds: set[str] = set()

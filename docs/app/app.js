@@ -17,6 +17,12 @@ const PAGE = 40;
 const BOARD_ROWS = 6;           // postings the first screen's board shows at a time
 // Where an application stands, in the order it moves. Kept on the device under these names: do not rename them.
 const STAGES = ['sent', 'reply', 'interview', 'offer', 'closed'];
+// Abroadway is for people in Italy who want to work abroad: there a search starts, and the board, leave Italy out until asked.
+const HOME = 'IT';
+// The moving guides of the site (relocation/guides), by country: what a contract, a home and the tax office ask for there.
+const GUIDES = {AT: 'austria', BE: 'belgio', BG: 'bulgaria', CH: 'svizzera', CZ: 'cechia', DE: 'germania', EE: 'estonia', ES: 'spagna', FR: 'francia',
+  HR: 'croazia', HU: 'ungheria', IE: 'irlanda', LT: 'lituania', LU: 'lussemburgo', LV: 'lettonia', NL: 'paesi-bassi', PL: 'polonia', PT: 'portogallo',
+  RO: 'romania', SI: 'slovenia', SK: 'slovacchia'};
 const QUIET_DAYS = 10;          // days without a step before a nudge, as the desktop app has it (follow_up_days)
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'];
 const LANGUAGE_CODES = ['en', 'it', 'de', 'fr', 'es', 'pt', 'nl', 'pl', 'ro', 'cs', 'sk', 'hu', 'el', 'sv', 'da',
@@ -82,10 +88,12 @@ const S = {
   lang: pickLang(),
   ready: false, build: {}, feed: null,
   remember: true,
-  settings: {countries: [], remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}},
+  settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}},
   choices: [],            // occupations offered in the review: {code, name, titles, skills, checked}
   read: null,             // what the CV gave, for the review
-  rows: [], tracks: [], scoring: false, total: 0,
+  // The jobs of the list; `everything` when the ones that do not fit are in it too. How many were read, and which of
+  // the saved and applied-for ones are among them.
+  rows: [], everything: false, analysed: 0, here: new Set(), tracks: [], scoring: false,
   filters: {...FILTERS_CLEAR, sort: 'score'},
   limit: PAGE, saved: {}, marksChanged: 0,
   // The feed's date the last time a list was shown here (seen), and the one before (since): a job first seen
@@ -142,9 +150,9 @@ const language = (code) => {
 
 /* ------------------------------------------------------------- saving */
 function saved() {
-  const {countries, remote, languages, years, city, skills, occupations, marks} = S.settings;
+  const {countries, abroad, remote, languages, years, city, skills, occupations, marks} = S.settings;
   return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved, apps: S.apps, visit: S.visit,
-    settings: {countries, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
+    settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
     names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
 }
 
@@ -160,6 +168,7 @@ function restore() {
     const data = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (!data || data.v !== 1 || !data.remember || !data.settings) return false;
     Object.assign(S.settings, data.settings);
+    S.countriesAll = !S.settings.countries.length && !S.settings.abroad;
     // "New only" is for the visit it was ticked in: the next one starts from the whole list.
     Object.assign(S.filters, data.filters || {}, {fresh: false});
     S.saved = data.saved || {};
@@ -196,7 +205,7 @@ worker.onmessage = (event) => {
     onProgress(m);
   } else if (m.type === 'partial' && m.id === S.runId) {
     S.rows = m.rows;
-    S.total = m.total;
+    S.analysed = m.scored;
     renderResults(true);
   }
 };
@@ -287,7 +296,8 @@ async function loadBoard() {
 }
 
 function boardRows() {
-  const all = S.boardCountry ? S.board.countries[S.boardCountry].rows : S.board.mix.map((id) => S.board.byId.get(id));
+  const everywhere = () => S.board.mix.map((id) => S.board.byId.get(id)).filter((r) => S.lang !== 'it' || r.country !== HOME);
+  const all = S.boardCountry ? S.board.countries[S.boardCountry].rows : everywhere();
   const from = (S.boardTurn * BOARD_ROWS) % all.length;
   // The last turn is filled from the top of the list again, so the board never changes height.
   return {all, rows: all.length <= BOARD_ROWS ? all : [...all, ...all].slice(from, from + BOARD_ROWS)};
@@ -369,7 +379,7 @@ function boardJobView(id, p) {
 // "More like this" searches the posting's occupation, by the name ESCO gives it, in the posting's country.
 async function searchLike(p) {
   closeDetail();
-  S.settings.countries = [p.country];
+  Object.assign(S.settings, {countries: [p.country], abroad: false});
   S.countriesAll = false;
   const trade = p.trade[S.lang] || p.trade.en;
   await fromTitle(trade, p.title, trade);
@@ -393,9 +403,13 @@ async function readFile(file) {
     if (S.feed && S.settings.countries.some((c) => !(S.feed.countries || {})[c])) {
       S.settings.countries = S.settings.countries.filter((c) => (S.feed.countries || {})[c]);
     }
+    // Someone in Italy is here to leave it, for a while at least: a CV from there, or one that names no country on the
+    // Italian page, starts from everywhere else.
+    S.settings.abroad = S.settings.countries.includes(HOME) || (S.lang === 'it' && !out.settings.countries.length);
+    if (S.settings.abroad) S.settings.countries = [];
     // A CV from outside the feed's countries (Austin, Toronto, Mumbai) is someone looking at Europe as a
     // whole: start from all of it, ticked and in sight, rather than from an error on the button.
-    S.countriesAll = !S.settings.countries.length;
+    S.countriesAll = !S.settings.countries.length && !S.settings.abroad;
     offer(out.suggestions);
     say('');
     renderReview();
@@ -411,6 +425,11 @@ async function fromTitle(title, shown = title, only = '') {
   clearAlert();
   say(T('reading'));
   try {
+    // A title says nothing of where: the same start, everywhere, or everywhere but Italy for who reads in Italian.
+    if (!S.settings.countries.length && !S.settings.abroad) {
+      S.settings.abroad = S.lang === 'it';
+      S.countriesAll = !S.settings.abroad;
+    }
     const out = await ask('fromTitle', {title, settings: {...S.settings, ui: S.lang}});
     S.read = {titles: [shown], skills: 0, roles: 0, missing: []};
     offer(out.suggestions, only);
@@ -529,17 +548,35 @@ function addSkill() {
   input.focus();
 }
 
+// The countries a search reads: those picked, or all the feed has but Italy. None means all of them.
+const searched = () => (S.settings.abroad ? Object.keys(S.feed.countries).filter((c) => c !== HOME && c !== 'remote') : S.settings.countries);
+
 function renderCountries() {
   const box = $('#country-list');
   const countries = Object.entries((S.feed && S.feed.countries) || {}).filter(([code]) => code !== 'remote')
     .sort((a, b) => country(a[0]).localeCompare(country(b[0]), locale()));
-  const all = !S.settings.countries.length && S.countriesAll;
-  const allBox = el('label', {class: 'chip'}, el('input', {type: 'checkbox', id: 'country-all', checked: all,
-    onchange: (e) => { S.countriesAll = e.target.checked; if (e.target.checked) S.settings.countries = []; renderCountries(); }}),
-  ` ${T('countries_all')}`);
-  box.replaceChildren(allBox, ...countries.map(([code, info]) => el('label', {class: 'chip'},
-    el('input', {type: 'checkbox', value: code, checked: S.settings.countries.includes(code), disabled: all,
+  const {abroad} = S.settings;
+  const all = !S.settings.countries.length && !abroad && S.countriesAll;
+  // Two ways to say "wherever it is", one at a time; each clears the single countries, and picking one of those turns
+  // it off again, so that "only Germany" is one tap away.
+  const whole = (id, label, checked, set) => el('label', {class: 'chip'}, el('input', {type: 'checkbox', id, checked,
+    onchange: (e) => {
+      S.settings.countries = [];
+      S.settings.abroad = false;
+      S.countriesAll = false;
+      set(e.target.checked);
+      fieldError('#country-error', '');
+      renderCountries();
+      $(`#${id}`).focus();
+    }}), ` ${T(label)}`);
+  const known = countries.some(([code]) => code === HOME) && (S.lang === 'it' || abroad);
+  box.replaceChildren(...(known ? [whole('country-abroad', 'countries_abroad', abroad, (on) => { S.settings.abroad = on; })] : []),
+    whole('country-all', 'countries_all', all, (on) => { S.countriesAll = on; }), ...countries.map(([code, info]) => el('label', {class: 'chip'},
+    el('input', {type: 'checkbox', value: code, checked: S.settings.countries.includes(code),
       onchange: (e) => {
+        S.settings.abroad = false;
+        S.countriesAll = false;
+        for (const id of ['#country-abroad', '#country-all']) if ($(id)) $(id).checked = false;
         S.settings.countries = e.target.checked ? [...S.settings.countries, code] : S.settings.countries.filter((c) => c !== code);
         fieldError('#country-error', '');
       }}),
@@ -585,7 +622,7 @@ function submitReview(e) {
   readReviewForm();
   let bad = null;
   if (!S.settings.occupations.length) { fieldError('#occ-error', T('occ_pick')); bad = bad || '#occ-search'; }
-  if (!S.settings.countries.length && !S.countriesAll) { fieldError('#country-error', T('countries_pick')); bad = bad || '#country-all'; }
+  if (!S.settings.countries.length && !S.settings.abroad && !S.countriesAll) { fieldError('#country-error', T('countries_pick')); bad = bad || '#country-all'; }
   if (bad) { $(bad).focus(); return; }
   persist();
   run();
@@ -614,6 +651,8 @@ async function run(behind = false) {
   S.runId = id;
   turnVisit();            // before the first partial list, so a card is marked new by the same date throughout
   S.rows = [];
+  S.everything = false;
+  S.analysed = 0;
   S.scoring = true;
   S.limit = PAGE;
   S.marksChanged = 0;
@@ -624,13 +663,14 @@ async function run(behind = false) {
   if (!behind) show('results');
   renderResults();
   try {
-    const out = await ask('run', {settings: {...S.settings, ui: S.lang}, feed: S.feed});
+    const out = await ask('run', {settings: {...S.settings, countries: searched(), ui: S.lang}, feed: S.feed, ids: Object.keys({...S.apps, ...S.saved})});
     if (S.runId !== id) return;
     S.scoring = false;
     if (!out.ok) { $('#progress-box').hidden = true; renderResults(); fail(T('error', {msg: out.error})); return; }
     S.rows = out.rows;
     S.tracks = out.tracks;
-    S.total = out.total;
+    S.analysed = out.total;
+    S.here = new Set(out.here);
     for (const t of out.tracks) {
       const choice = S.choices.find((c) => c.code === t.code);
       if (choice) choice.name = t.label;
@@ -644,12 +684,35 @@ async function run(behind = false) {
     // Now that the list is here, the applications in it open here too: drawn again unless one is being changed.
     if (S.view === 'results') $('#h-results').focus();
     else if (S.view === 'apps' && !$('#apps-list').contains(document.activeElement)) renderApps();
+    if (S.filters.level === 'all') await readRest();
   } catch (e) {
     S.scoring = false;
     $('#progress-box').hidden = true;
     renderResults();
     fail(T('error', {msg: e.message}));
   }
+}
+
+// Most of Europe's jobs are other jobs: the search sets them aside unscored. Asked for all of them, it scores those too.
+async function readRest() {
+  if (S.everything || S.scoring || !S.analysed) return;
+  const id = seq + 1;
+  S.runId = id;
+  S.scoring = true;
+  $('#progress-box').hidden = false;
+  renderResults();
+  try {
+    const out = await ask('rest');
+    if (S.runId !== id) return;
+    S.rows = out.rows;
+    S.everything = true;
+  } catch (e) {
+    if (S.runId !== id) return;
+    fail(T('error', {msg: e.message}));
+  }
+  S.scoring = false;
+  $('#progress-box').hidden = true;
+  renderResults();
 }
 
 // A list shown from a newer feed than last time moves the visit on: what was "seen" becomes "since".
@@ -745,10 +808,10 @@ function renderResults(partial = false) {
   const good = S.rows.filter((r) => r.verdict === 'pass').length;
   const review = S.rows.filter((r) => r.verdict === 'review').length;
   // The summary: how many are worth a look, out of how many read, and how fresh the feed is.
-  $('#summary').hidden = !S.rows.length && S.scoring;
+  $('#summary').hidden = !S.analysed;
   // The count on the board's flaps, one character to a flap; read aloud, it is still one number.
   $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...[...num(good + review)].map((ch) => el('i', {text: ch}))), ' ',
-    el('span', {text: T('sum_of', {total: num(S.rows.length)})}));
+    el('span', {text: T('sum_of', {total: num(S.analysed)})}));
   const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
     good ? el('li', {class: 'good', text: T('sum_good', {n: num(good)})}) : null,
@@ -809,6 +872,9 @@ function renderPlaces() {
     ...(counts.length > PLACES_FIRST ? [el('li', {class: 'place-more'}, el('button', {type: 'button', class: 'place-toggle', 'aria-expanded': String(Boolean(S.allPlaces)),
       onclick: () => { S.allPlaces = !S.allPlaces; renderPlaces(); $('.place-toggle').focus(); }},
     S.allPlaces ? T('places_less') : T('places_more', {n: num(counts.length - PLACES_FIRST)})))] : []));
+  const guide = guideLink(chosen);
+  $('#place-guide').hidden = !guide;
+  $('#place-guide').replaceChildren(...(guide ? [el('span', {text: `${placeName(chosen)}: `}), guide] : []));
   drawMap(n);
 }
 
@@ -912,7 +978,7 @@ function renderEmpty() {
   const f = S.filters;
   let text = 'no_results', action = 'f_reset';
   if (f.saved && !Object.keys(S.saved).length) [text, action] = ['no_saved', 'show_all'];
-  else if (!S.rows.length) [text, action] = ['no_results', 'change'];
+  else if (!S.analysed) [text, action] = ['no_results', 'change'];
   else if (!activeFilters()) [text, action] = ['no_results_none', 'show_rejected'];
   $('#no-results-text').textContent = T(text);
   const button = $('#no-results-btn');
@@ -929,6 +995,7 @@ function emptyAction(action) {
   renderResults();
   persist();
   ($('#jobs .open') || $('#h-results')).focus();
+  if (S.filters.level === 'all') readRest();
 }
 
 function renderMarks() {
@@ -1027,16 +1094,20 @@ function ticket(p, scored = null) {
   // "Remote in Europe" has already said how.
   const how = p.country && {remote: 'remote', hybrid: 'hybrid', onsite: 'onsite'}[p.remote];
   const since = p.posted_at || p.first_seen;
-  const cell = (label, value, more) => el('div', {}, el('dt', {text: T(label)}), el('dd', {}, el('strong', {text: value}), more ? el('span', {text: more}) : null));
+  const cell = (label, value, more, link) => el('div', {}, el('dt', {text: T(label)}), el('dd', {}, el('strong', {text: value}), more ? el('span', {text: more}) : null, link));
   return el('header', {class: 'ticket'},
     scored ? el('p', {class: `score s-${scored.verdict} big`}, el('span', {class: 'n', text: String(scored.score)}), el('span', {class: 'v', text: T(VERDICT[scored.verdict])})) : null,
     el('div', {class: 'ticket-job'}, el('h2', {id: 'd-title', tabindex: '-1', text: p.title}), el('p', {text: p.company})),
     el('dl', {class: 'strip'},
-      cell('f_where', where.name || where.line, where.name && where.line ? where.line : ''),
+      cell('f_where', where.name || where.line, where.name && where.line ? where.line : '', guideLink(p.country)),
       cell('f_paid', pay ? pay.amount : T('f_paid_none'), pay ? pay.unit : ''),
       how ? cell('f_how', T(how)) : null,
       since ? cell(p.posted_at ? 'f_since' : 'f_seen', day(since), p.verified ? T('f_verified', {date: day(p.verified)}) : '') : null));
 }
+
+// What moving there takes, from the site's guides: written for people who leave from Italy.
+const guideLink = (code) => (GUIDES[code] ? el('a', {class: 'guide-link', href: `../paesi/${GUIDES[code]}.html`, target: '_blank', rel: 'noopener'},
+  T('guide_link'), el('span', {class: 'visually-hidden', text: `: ${country(code)} ${T('detail_open_note')}`})) : null);
 
 function saveTile(id, p, then) {
   const on = Boolean(S.saved[id]);
@@ -1305,7 +1376,7 @@ function renderApps() {
 function appRow(id, stage) {
   const job = S.apps[id] || S.saved[id];
   const where = [cityOf(job), job.country ? country(job.country) : (/remote/i.test(job.location) ? T('remote_europe') : '')].filter(Boolean).join(', ');
-  const here = S.rows.some((r) => r.id === id);
+  const here = S.here.has(id) || S.rows.some((r) => r.id === id);
   const quiet = ['sent', 'reply', 'interview'].includes(stage) ? daysSince(lastStep(job).d) : 0;
   const selectId = `stage-${id}`;
   return el('li', {class: 'app-row'},
@@ -1656,9 +1727,10 @@ async function forget() {
   try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
   await ask('forget');
   Object.assign(S, {letters: {}, letterLang: {}, signature: {}});
-  S.settings = {countries: [], remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}};
+  S.settings = {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}};
+  S.countriesAll = false;
   S.choices = [];
-  S.rows = [];
+  Object.assign(S, {rows: [], everything: false, analysed: 0, here: new Set()});
   S.saved = {};
   S.apps = {};
   S.visit = {seen: '', since: ''};
@@ -1722,6 +1794,7 @@ function wire() {
       S.limit = PAGE;
       renderResults();
       persist();
+      if (S.filters.level === 'all') readRest();
     });
   }
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());

@@ -141,7 +141,7 @@ const commands = {
     await ensureEsco(settings);
     return call('find', [title]);
   },
-  async run({settings, feed}, id) {
+  async run({settings, feed, ids}, id) {
     await ensureEsco(settings);
     const configured = call('configure', [settings]);
     if (!configured.ok) return {ok: false, error: 'no occupation'};
@@ -154,17 +154,27 @@ const commands = {
     let shownAt = 0;
     const started = performance.now();
     while (!step.done) {
-      step = call('score', [400]);
+      step = call('score', [200]);
       post({type: 'progress', id, stage: 'score', scored: step.scored, total: step.total});
-      // The first results as soon as there are some, then every few seconds: a long list need not wait.
-      if (!step.done && (shownAt === 0 ? step.scored >= Math.min(1200, step.total) : performance.now() - shownAt > 4000)) {
+      // The likeliest jobs come first, so the first results are shown at once, then again every few seconds.
+      if (!step.done && (shownAt === 0 || performance.now() - shownAt > 4000)) {
         shownAt = performance.now();
         post({type: 'partial', id, rows: call('results'), scored: step.scored, total: step.total});
       }
       await new Promise((resolve) => setTimeout(resolve, 0));   // lets a newer command in
     }
-    return {ok: true, rows: call('results'), tracks: configured.tracks, missing: failed.concat(loaded.missing),
+    return {ok: true, rows: call('results'), here: call('holds', [ids]), tracks: configured.tracks, missing: failed.concat(loaded.missing),
       total: step.total, seconds: Math.round((performance.now() - started) / 100) / 10};
+  },
+  // The jobs the search set aside, scored in full for whoever asks to see them all.
+  async rest(_, id) {
+    let step = {done: false};
+    while (!step.done) {
+      step = call('score_low', [400]);
+      post({type: 'progress', id, stage: 'score', scored: step.scored, total: step.total});
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    return {rows: call('results', [true])};
   },
   async detail({id}) { return call('detail', [id]); },
   async letter({id, settings, language}) { return call('letter', [id, settings, language]); },

@@ -29,7 +29,8 @@ OPEN_STATUSES = {"shortlisted", "drafted", "ready", "submitted", "screening", "i
 CLOSED_STATUSES = {"offer", "rejected", "withdrawn", "ghosted"}
 
 _WS = re.compile(r"\s+")
-_NOT_WORD_ASCII = re.compile(r"[^a-z0-9+#/ ]+")
+# An ASCII character as canonical text writes it: letters lower case, digits, "+", "#" and "/" kept, a space for the rest.
+_ASCII = "".join(c if c.isalnum() or c in "+#/" else " " for c in map(chr, range(128))).lower()
 _NOT_WORD = re.compile(r"[^\w+#/ ]+|_+")
 # Latin letters that Unicode does not decompose into a base letter and an accent.
 _LETTERS = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "æ": "ae", "Æ": "Ae", "œ": "oe", "Œ": "Oe",
@@ -57,6 +58,14 @@ def fold_marks(value: str) -> str:
 
 
 @lru_cache(maxsize=4096)
+def _stretch(value: str) -> str:
+    """A non-ASCII stretch in canonical form, its case aside. Few are different: "ü", "é" and "–" come back all the time."""
+    # Accents off ("é" is "e" plus an accent), then the letters that carry no accent to take off ("ł", "ß").
+    # Other scripts keep their letters: "Счетоводител" and "Λογιστής" are words, not punctuation.
+    return _NOT_WORD.sub(" ", fold_marks(value.translate(_LETTERS)).replace("&", " and "))
+
+
+@lru_cache(maxsize=4096)
 def canonical(value: str | None) -> str:
     """Lowercase, punctuation-light form used for matching and dedup.
 
@@ -64,14 +73,12 @@ def canonical(value: str | None) -> str:
     family, a dozen times a posting."""
     if not value:
         return ""
+    if not value.isascii():
+        value = _NON_ASCII.sub(lambda m: _stretch(m.group(0)), value)
+    value = value.replace("&", " and ")
     if value.isascii():
-        value = _NOT_WORD_ASCII.sub(" ", value.lower().replace("&", " and "))
-        return _WS.sub(" ", value).strip()
-    # Accents off ("é" is "e" plus an accent), then the letters that carry no accent to take off ("ł", "ß").
-    value = fold_marks(value.translate(_LETTERS))
-    # Other scripts keep their letters: "Счетоводител" and "Λογιστής" are words, not punctuation.
-    value = _NOT_WORD.sub(" ", value.lower().replace("&", " and "))
-    return _WS.sub(" ", value).strip()
+        return " ".join(value.translate(_ASCII).split())
+    return _WS.sub(" ", _NOT_WORD.sub(" ", value.lower())).strip()
 
 
 def normalize_title(title: str | None) -> str:
