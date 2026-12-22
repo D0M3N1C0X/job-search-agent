@@ -504,6 +504,7 @@ def parse_personio(body: str, company: str, *, handle: str = "", domain: str = "
 WORKDAY_PAGE = 20          # the most the endpoint returns per request
 WORKDAY_MAX_JOBS = 2000    # per employer per run; countries go in ISO order, so a low cap loses IT, PL, SE...
 WORKDAY_PAUSE = 0.4        # seconds between requests
+WORKDAY_MIN_READ = 0.8     # below this share of a country's postings, the read failed
 _POSTED = re.compile(r"posted\s+(today|yesterday|(\d+)\+?\s+days?\s+ago)", re.I)
 _EUROPE_CODES = set("""AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV
 MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM XK""".split())
@@ -607,18 +608,27 @@ def workday(handle: str, company: str = "", **opts: Any) -> list[Job]:
     param, by_country = found
     jobs: list[Job] = []
     for code in sorted(c for c in by_country if c in _EUROPE_CODES):
-        offset, total = 0, 0
+        offset, total, read, retried = 0, 0, 0, False
         while len(jobs) < WORKDAY_MAX_JOBS:
             time.sleep(WORKDAY_PAUSE)
             page = http_json(api + "/jobs", body={**query, "appliedFacets": {param: by_country[code]} if param else {},
                                                    "offset": offset}, **opts)
             # Only the first page carries the total; later pages say 0.
             total = total or page.get("total") or 0
-            batch = parse_workday(page, company, handle=handle, country=code)
-            jobs.extend(batch)
+            # Postings listed, not postings parsed: one without a link is skipped,
+            # and must not make a full page look like the last one.
+            listed = len(page.get("jobPostings") or [])
+            if not listed and offset < total and not retried:
+                retried = True
+                continue
+            jobs.extend(parse_workday(page, company, handle=handle, country=code))
+            read += listed
             offset += WORKDAY_PAGE
-            if len(batch) < WORKDAY_PAGE or (total and offset >= total):
+            if not listed or (offset >= total if total else listed < WORKDAY_PAGE):
                 break
+        if len(jobs) < WORKDAY_MAX_JOBS and read < total * WORKDAY_MIN_READ:
+            # A board read by half is an error, not a shorter board.
+            raise FetchError(f"workday/{handle}: {read} of {total} postings read in {code}")
     return jobs[:WORKDAY_MAX_JOBS]
 
 
