@@ -79,6 +79,51 @@ class StatedInText(unittest.TestCase):
         self.assertIsNone(read("Sample Equity grade: 4 New hire equity: $32,000-$48,000 Annual Refresh: $10,000",
                                "PL"))
 
+    def test_perks_and_targets_are_not_the_pay(self):
+        # Each of these was read as the pay of a job on the feed of 22 December 2026.
+        for country, text in [
+                ("GB", "Benefits: Anniversary Rewards (£250, £500, £750, 4-week fully paid sabbatical)"),
+                ("DE", "Compensation: VSOP options. Relocation support: up to €2,500 and four weeks' accommodation"),
+                ("DE", "Vergütung: VSOP. Relocation-Unterstützung: Bis zu 2.500 € Umzugskostenzuschuss"),
+                ("ES", "Salario competitivo. Ayuda para la reubicación: hasta 2.500 € y cuatro semanas"),
+                ("GB", "Fertility HRA (up to $10,000 per year)"),
+                ("FR", "Meal vouchers: €10/day, 50% covered"),
+                ("NL", "Salary, company bonus 8%, 950 € gross monthly car allowance, laptop"),
+                ("ES", "Bonus mensual de 500€ sujeto a Partner Status"),
+                ("NL", "Een startbonus van € 1.500,-, een aantrekkelijk salaris"),
+                ("IT", "Retribuzione competitiva, con un bonus annuale fino a 15k, legato ai risultati"),
+                ("FR", "Compensation. Experience hitting annual quotas of $600K+ ARR"),
+                ("FR", "Annual reunion event: managing a budget of €300k to bring people together"),
+                ("SI", "Regres za letni dopust v višini 2.200 EUR bruto")]:
+            with self.subTest(text=text):
+                self.assertIsNone(read(text, country))
+
+    def test_the_pay_is_found_past_a_perk(self):
+        self.assertEqual(read("Pacchetto retributivo: RAL 45.000 | welfare aziendale | buoni pasto €8", "IT"),
+                         ("EUR", 45000, 45000, "year"))
+        self.assertEqual(read("Loon tussen 2.300 en 2.500 per maand • Bruto bonus van max 500€/maand", "BE"),
+                         ("EUR", 2300, 2500, "month"))
+        self.assertEqual(read("RAL compresa tra 24 K e 33 K + bonus", "IT"), ("EUR", 24000, 33000, "year"))
+        self.assertEqual(read("Annual bonus, base salary €40,000", "IE"), ("EUR", 40000, 40000, "year"))
+        self.assertEqual(read("Relocation support. Salary: €40,000 a year", "IE"), ("EUR", 40000, 40000, "year"))
+
+    def test_half_a_word_is_not_a_word_for_pay(self):
+        # "gene|ral ledger", cut where the reading window starts, made a yearly salary of "IFRS 15".
+        for tail in ("general ledger", "architectural"):
+            for pad in range(60, 100):
+                self.assertIsNone(read(f"{tail} {'x' * pad} IFRS 15, with a clear view", "GB"))
+
+    def test_the_hours_and_the_payments_are_not_the_period(self):
+        self.assertEqual(read("Bruto maandsalaris vanaf € 2.773,33 op fulltime basis (40 uur per week)", "NL"),
+                         ("EUR", 2773.33, None, "month"))
+        self.assertEqual(read("Salaris: €3.800 - €5.800 (op basis van 38,75 uur per week)", "NL"),
+                         ("EUR", 3800, 5800, "month"))
+        self.assertEqual(read("RAL: € 23.212 (14 mensilità)", "IT"), ("EUR", 23212, 23212, "year"))
+
+    def test_a_code_beats_a_sign(self):
+        self.assertEqual(read("Base salary between $43,500 - $45,000 PLN gross per month", "PL"),
+                         ("PLN", 43500, 45000, "month"))
+
     def test_a_bonus_after_the_salary_does_not_cancel_it(self):
         self.assertEqual(read("€60,000 plus bonus, salary negotiable"), ("EUR", 60000, 60000, "year"))
         self.assertEqual(read("Salary: €60k base + equity"), ("EUR", 60000, 60000, "year"))
