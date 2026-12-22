@@ -128,11 +128,13 @@ def privacy(lang: str) -> dict:
                     "sito, se usa altro che una semplice lettura o se porta con sé una di quelle parole.",
                     "Se spunti «Ricorda le mie scelte su questo dispositivo», il browser conserva nella sua memoria "
                     "locale ciò che hai confermato: mestieri, competenze, paesi, lavoro da remoto, lingue, anni di "
-                    "esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate e la "
+                    "esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate, le "
+                    "candidature che segni (l’offerta, a che punto è e le date) e la "
                     "data dell’ultima lista di offerte che hai visto, per segnarti alla visita dopo quelle nuove. "
                     "Il CV non viene mai conservato. Senza quella spunta resta solo la "
                     "lingua della pagina. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
-                    "con il pulsante nell’app o svuotando i dati del sito nel browser.",
+                    "con il pulsante nell’app o svuotando i dati del sito nel browser. «Scarica una copia» salva offerte e "
+                    "candidature in un file sul tuo computer o telefono, che resta tuo.",
                     "Se scrivi una lettera di presentazione nell’app, il testo, le righe del CV, il nome e i contatti "
                     "restano nella pagina finché è aperta: non vengono conservati né inviati. Il file Word lo crea il "
                     "browser. Il pulsante «Copia per la tua IA» mette negli appunti la bozza, le righe del CV e "
@@ -209,10 +211,11 @@ def privacy(lang: str) -> dict:
                 "anything but read, or carries one of those words.",
                 "If you tick “Remember my choices on this device”, the browser keeps in its local storage what you "
                 "confirmed: occupations, skills, countries, remote work, languages, years of experience, city, the "
-                "postings you marked as more like this or not for me, filters, saved postings, and the date of the last "
+                "postings you marked as more like this or not for me, filters, saved postings, the applications you mark (the "
+                "posting, where it stands and the dates), and the date of the last "
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
-                "in your browser.",
+                "in your browser. “Download a copy” saves your postings and applications to a file on your own device.",
                 "If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts "
                 "stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. "
                 "The “Copy for your AI” button puts the draft, the lines of your CV and the posting on the clipboard, "

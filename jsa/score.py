@@ -45,13 +45,24 @@ SENIORITY_PATTERNS = [
 ]
 SENIORITY_ORDER = ["intern", "junior", "mid", "senior", "head"]
 
-# Rough language identification, enough to pick the cover-letter language.
+# Rough language identification, enough to pick the cover letter's language and the first screen's jobs: the words
+# a text in each language cannot do without, accents folded as `canonical` writes them.
 LANG_MARKERS = {
     "it": r"\b(e|di|il|la|per|con|del|della|dei|nostro|azienda|ricerca|candidat[oi]|requisiti|offriamo)\b",
     "pl": r"\b(i|w|na|do|oraz|firma|praca|wymagania|oferujemy|stanowisko|umowa|zespo)\b",
     "es": r"\b(y|de|la|el|para|con|empresa|puesto|requisitos|ofrecemos)\b",
     "fr": r"\b(et|de|le|la|pour|avec|entreprise|poste|exigences|nous offrons)\b",
     "en": r"\b(and|the|for|with|you|we|role|team|experience|requirements|responsibilities)\b",
+    "de": r"\b(und|der|die|das|mit|fur|wir|sie|ist|eine?[nmrs]?|deine?|ihre?|zum|zur|bei|auf|von)\b",
+    "nl": r"\b(de|het|een|en|van|voor|met|je|jij|jouw|wij|onze|bij|aan|naar|wordt)\b",
+    "pt": r"\b(e|de|do|da|dos|das|para|com|uma?|os|em|nossa|voce|empresa|experiencia|sao|nao)\b",
+    "sv": r"\b(och|att|som|med|for|du|vi|ar|en|ett|till|av|pa|din|hos|kommer)\b",
+    "da": r"\b(og|at|som|med|for|du|vi|er|en|et|til|af|pa|din|hos|bliver)\b",
+    "no": r"\b(og|a|som|med|for|du|vi|er|en|et|til|av|pa|din|hos|blir)\b",
+    "fi": r"\b(ja|on|etta|tai|seka|sinulla|meilla|olet|tyo|myos|ovat|kanssa)\b",
+    "cs": r"\b(a|v|na|se|je|pro|s|si|nebo|jsme|prace|pozice|nabizime|pozadujeme)\b",
+    "ro": r"\b(si|de|in|cu|pentru|la|din|sau|este|un|experienta|echipa|oferim)\b",
+    "hu": r"\b(a|az|es|egy|hogy|vagy|nem|valamint|munka|kinalunk|elvarasok)\b",
 }
 
 # Years of experience asked for. A number of years is a requirement only when
@@ -138,13 +149,14 @@ def required_years(text: str) -> int:
 
 
 # Keyword lists are reused across thousands of postings, so each list is
-# compiled once into a single alternation and matched in one pass. Searching
-# term by term meant hundreds of scans of every description; this is one.
+# compiled once into a single alternation. Searching term by term meant
+# hundreds of scans of every description; this is one.
 #
 # The alternation is the definition; `_matches` gets the same answer faster.
-# A term can only match where the posting has its first word, so each list is
-# indexed by first word, each posting by where its words are, and only those
-# places are tried, in the order and with the precedence the alternation
+# A term can only be where the posting has its first word, so each list is
+# indexed by first word: the terms whose first word is nowhere in the posting
+# are never looked for, and most postings share no word with most lists. What
+# is found is then read in the order, and with the precedence, the alternation
 # would use. The regex itself runs only for the rare list with a term that
 # does not start with a letter or digit.
 _MATCHERS: dict[tuple[str, ...], tuple[re.Pattern[str] | None, dict[str, str],
@@ -185,8 +197,9 @@ def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str],
             re.compile(r"(?<!\w)(?:" + "|".join(parts) + r")(?!\w)")
             if parts else None
         )
-        # (group, -length, needle) by first word: the alternation tries the plural group, then the fixed
-        # one, each longest first; two needles of one length cannot both start at the same place.
+        # (group, -length, needle) by first word, which for a term of one word may be its plural: the alternation
+        # tries the plural group, then the fixed one, each longest first; two needles of one length cannot both
+        # start at the same place.
         index: dict[str, list[tuple[int, int, str]]] = {}
         regex_only = False
         for group, needles in ((0, plural), (1, fixed)):
@@ -195,38 +208,21 @@ def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str],
                 if first is None:
                     regex_only = True
                     continue
-                index.setdefault(first.group(0), []).append((group, -len(needle), needle))
-        for entries in index.values():
-            entries.sort()
+                word = first.group(0)
+                for start in ((word, word + "s", word + "es") if group == 0 and word == needle else (word,)):
+                    index.setdefault(start, []).append((group, -len(needle), needle))
         _MATCHERS[key] = (pattern, mapping, index, regex_only)
     return _MATCHERS[key]
 
 
-# Where each word of a recent haystack starts, by the word and by the word less a plural ending.
-_RUNS: dict[str, tuple[dict[str, list[int]], dict[int, str]]] = {}
-
-
-def _runs(haystack: str) -> tuple[dict[str, list[int]], dict[int, str]]:
-    found = _RUNS.get(haystack)
-    if found is None:
-        if len(_RUNS) > 16:
-            _RUNS.clear()
-        starts: dict[str, list[int]] = {}
-        word_at: dict[int, str] = {}
-        for m in _RUN.finditer(haystack):
-            word, at = m.group(0), m.start()
-            word_at[at] = word
-            starts.setdefault(word, []).append(at)
-            if word.endswith("s"):
-                starts.setdefault(word[:-1], []).append(at)
-                if word.endswith("es"):
-                    starts.setdefault(word[:-2], []).append(at)
-        found = _RUNS[haystack] = (starts, word_at)
-    return found
+@lru_cache(maxsize=16)
+def _words(haystack: str) -> frozenset[str]:
+    """The words of a recent haystack: every list of every track is asked of the same few."""
+    return frozenset(_RUN.findall(haystack))
 
 
 def _boundary(text: str, at: int) -> bool:
-    """(?!\\w) at `at`."""
+    """No letter, digit or underscore at `at`."""
     return at >= len(text) or not (text[at].isalnum() or text[at] == "_")
 
 
@@ -238,31 +234,26 @@ def _matches(terms: list[str], haystack: str) -> list[str]:
     hits = set()
     if regex_only:
         for match in pattern.finditer(haystack):
-            found = next(g for g in match.groups() if g)
-            hits.add(mapping[found])
+            hits.add(mapping[next(g for g in match.groups() if g)])
         return [term for term in terms if term in hits]
-    starts, word_at = _runs(haystack)
-    places = sorted({at for word in index.keys() & starts.keys() for at in starts[word]})
+    found: list[tuple[int, int, int, str, int]] = []
+    for word in index.keys() & _words(haystack):
+        for group, length, needle in index[word]:
+            at = haystack.find(needle)
+            while at >= 0:
+                end = at + len(needle)
+                if group == 0 and haystack.startswith("s", end) and _boundary(haystack, end + 1):
+                    end += 1
+                elif group == 0 and haystack.startswith("es", end) and _boundary(haystack, end + 2):
+                    end += 2
+                if (at == 0 or _boundary(haystack, at - 1)) and _boundary(haystack, end):
+                    found.append((at, group, length, needle, end))
+                at = haystack.find(needle, at + 1)
     reached = 0
-    for at in places:
-        if at < reached:
-            continue
-        word = word_at[at]
-        tried = [e for w in {word, word[:-1] if word.endswith("s") else word,
-                             word[:-2] if word.endswith("es") else word} for e in index.get(w, ())]
-        for group, _, needle in sorted(tried):
-            if not haystack.startswith(needle, at):
-                continue
-            end = at + len(needle)
-            if group == 0 and haystack.startswith("s", end) and _boundary(haystack, end + 1):
-                end += 1
-            elif group == 0 and haystack.startswith("es", end) and _boundary(haystack, end + 2):
-                end += 2
-            elif not _boundary(haystack, end):
-                continue
+    for at, _, _, needle, end in sorted(found):
+        if at >= reached:
             hits.add(mapping[needle])
             reached = end
-            break
     return [term for term in terms if term in hits]
 
 
@@ -600,6 +591,12 @@ def title_rule(title_c: str, text: str, track: dict[str, Any]) -> tuple[float, d
                     "strong": strong, "good": good, "weak": weak, "avoid": avoid}
 
 
+def names_the_job(title: str, tracks: list[dict[str, Any]]) -> bool:
+    """Whether a posting's title has a title of one of the tracks in it."""
+    title_c = canonical(title)
+    return any(_matches(t.get("titles", {}).get(how, []), title_c) for t in tracks for how in ("strong", "good", "weak"))
+
+
 def skills_rule(text: str, track: dict[str, Any]) -> tuple[float, dict[str, Any]]:
     """Must-have terms weigh 70%, nice-to-have 30%, each against the number the track calls enough."""
     must_hits = _matches(track.get("must_have_any", []), text)
@@ -745,10 +742,32 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     )
 
 
+def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], prefs: dict[str, Any], extra: float) -> bool:
+    """Whether the posting can score `floor` on this track, with full marks for what has not been read yet: the level
+    and the years. Cheapest first: most postings are another job, and the title and the skills already say so."""
+    best = WEIGHTS["seniority"] + extra + location_rule(job, prefs)[0]
+    title, detail = title_rule(normalize_title(job.title), text, track)
+    if detail["avoid"] and not (detail["strong"] or detail["good"]):
+        return False                                       # another job by name: rejected whatever it scores
+    best += title
+    if round(best + WEIGHTS["skills"] + WEIGHTS["domain"]) < floor:
+        return False
+    best += skills_rule(text, track)[0]
+    return round(best + WEIGHTS["domain"]) >= floor and round(best + domain_rule(text, track)[0]) >= floor
+
+
 def score_all(job: Job, profile: dict[str, Any], tracks: list[dict[str, Any]],
-              feedback: Feedback | None = None) -> list[Score]:
-    """Score a job against every track. The best track is the one to apply on."""
+              feedback: Feedback | None = None, floor: int = 0) -> list[Score]:
+    """Score a job against every track. The best track is the one to apply on.
+
+    With a `floor`, a posting that cannot reach it on any track is not read to the end and gets no score at all:
+    an empty list. Every other posting scores as it would without."""
     text = canonical(job.text())
+    if floor:
+        prefs = profile.get("preferences", {})
+        extra = max(0.0, feedback.adjust(job)[0]) if feedback is not None else 0.0
+        if not any(_reaches(floor, job, text, t, prefs, extra) for t in tracks):
+            return []
     # Gates and the person's marks depend on the posting and the profile, never on the track: read once.
     gates = check_gates(job, profile, text)
     marks = feedback.adjust(job) if feedback is not None else None

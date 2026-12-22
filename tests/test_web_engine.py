@@ -89,6 +89,12 @@ class EngineCase(unittest.TestCase):
             pass
         return chosen
 
+    def everything(self):
+        """Every row, the postings that do not fit included, as the page gets them when asked for all."""
+        while not self.engine.score_low(2)["done"]:
+            pass
+        return self.engine.results(everything=True)
+
 
 class ReadingACV(EngineCase):
     def test_suggests_settings_from_the_cv(self):
@@ -168,19 +174,50 @@ class Scoring(EngineCase):
         self.assertEqual(track["esco"]["skills_from_person"], 3)
         self.assertEqual(track["label"], "addetto alle risorse umane")
 
+    def test_a_skill_the_person_and_esco_both_name_counts_once(self):
+        self.ready()
+        track = self.engine.tracks[0]
+        theirs = next(k for k in track["nice_to_have"] if k == k.lower())
+        self.ready(skills=[theirs.upper()])
+        track = self.engine.tracks[0]
+        words = [w.lower() for w in [*track["must_have_any"], *track["nice_to_have"]]]
+        self.assertEqual(words.count(theirs), 1)
+        self.assertEqual(track["must_have_any"][0], theirs.upper())
+
     def test_scores_in_steps_and_ranks_the_best_first(self):
         self.ready()
-        rows = self.engine.results()
+        rows = self.everything()
         self.assertEqual(len(rows), 4)
         self.assertEqual(rows, sorted(rows, key=lambda r: (-r["score"], r["company"].lower(), r["id"])))
         self.assertEqual(rows[-1]["title"], "Software Engineer")
         hr = next(r for r in rows if r["id"] == "j1")
         self.assertGreater(hr["score"], rows[-1]["score"])
 
+    def test_the_list_holds_what_fits_and_the_rest_waits_to_be_asked_for(self):
+        self.ready()
+        rows = self.engine.results()
+        self.assertEqual({r["id"] for r in rows}, {"j1", "j3", "j4"})
+        self.assertIn("j2", self.engine.low)                       # the software engineer: set aside, not scored
+        self.assertNotIn("j2", self.engine.scores)
+        # Opened from elsewhere (the applications, a link), it is scored then, in full.
+        alone = self.engine.detail("j2")
+        self.assertEqual(alone["verdict"], "reject")
+        self.assertEqual(self.engine.holds(["j2", "j4", "gone"]), ["j2", "j4"])
+        everything = self.everything()
+        self.assertEqual([r for r in everything if r["verdict"] != "reject"], rows)
+        self.assertEqual(next(r["score"] for r in everything if r["id"] == "j2"), alone["score"])
+        self.assertEqual(self.engine.low, [])
+
+    def test_the_jobs_that_name_the_occupation_are_read_first(self):
+        # j3 (Recruiter) is a sister occupation, j2 (Software Engineer) another job: the likeliest first, then the newest.
+        self.ready()
+        self.assertEqual(self.engine.order[-1], "j2")
+        self.assertEqual(self.engine.order[:3], ["j4", "j3", "j1"])
+
     def test_a_row_says_why_in_the_posting_s_words(self):
         # The card's "why": the occupation's skills the posting names, must-haves first, at most four.
         self.ready()
-        rows = {r["id"]: r for r in self.engine.results()}
+        rows = {r["id"]: r for r in self.everything()}
         self.assertEqual(rows["j1"]["skills"], ["Employee relations", "Labour law"])
         self.assertEqual(rows["j2"]["skills"], [])
         self.assertTrue(all(len(r["skills"]) <= 4 and r["gate"] is None for r in rows.values()))

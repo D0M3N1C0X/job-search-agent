@@ -20,9 +20,14 @@
 <a class="skip" href="#main" data-i18n="skip">Vai al contenuto</a>
 <header class="top"><div class="wrap top-in">
   <a class="brand" href="../"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg><b>Abroadway</b><span class="sub" data-i18n="brand_sub">Ricerca di lavoro in Europa</span></a>
+  <div class="top-end">
+  <button id="nav-apps" class="nav-apps" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>
+    <span class="nav-word" data-i18n="apps_open">Candidature</span> <span id="nav-apps-n" class="badge" hidden></span></button>
   <label class="lang-pick"><span class="visually-hidden">Lingua · Language</span>
     <select id="lang"></select>
   </label>
+  </div>
 </div></header>
 
 <main id="main" class="wrap" tabindex="-1">
@@ -31,29 +36,48 @@
 
   <!-- 1. Start: a CV, or a job title -->
   <section id="view-start" aria-labelledby="h-start">
-    <h1 id="h-start" data-i18n="h1">Le offerte giuste per il tuo CV, in tutta Europa.</h1>
-    <p class="lede" data-i18n="lede"></p>
-    <p id="feed-note" class="note" role="status" hidden></p>
-    <div id="drop" class="drop">
-      <p class="drop-title" data-i18n="drop_title">Trascina qui il tuo CV</p>
-      <p class="drop-or" data-i18n="drop_or">oppure</p>
-      <label class="btn btn-accent" for="cv"><span data-i18n="drop_pick">Scegli il file</span></label>
-      <input id="cv" class="file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-describedby="drop-types private">
-      <p id="drop-types" class="small" data-i18n="drop_types"></p>
-    </div>
-    <p id="private" class="private"><span data-i18n="private_short"></span></p>
-    <details class="how">
-      <summary data-i18n="private_more">Come fai a esserne sicuro</summary>
-      <p data-i18n="private_body"></p>
-    </details>
-    <form id="title-form" class="title-form">
-      <h2 data-i18n="no_cv">Non hai il CV a portata di mano?</h2>
-      <label for="title-input" data-i18n="title_label">Scrivi il mestiere che cerchi</label>
-      <div class="row">
-        <input id="title-input" type="text" maxlength="120" autocomplete="off" data-i18n-ph="title_ph" required>
-        <button class="btn btn-night" type="submit" data-i18n="title_go">Cerca</button>
+    <div class="start-in">
+      <h1 id="h-start" data-i18n="h1">Le offerte giuste per il tuo CV, in tutta Europa.</h1>
+      <p class="lede" data-i18n="lede"></p>
+      <p id="feed-note" class="note" role="status" hidden></p>
+      <div id="drop" class="drop">
+        <p class="drop-title" data-i18n="drop_title">Trascina qui il tuo CV</p>
+        <p class="drop-or" data-i18n="drop_or">oppure</p>
+        <label class="btn btn-accent" for="cv"><span data-i18n="drop_pick">Scegli il tuo CV</span></label>
+        <input id="cv" class="file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-describedby="drop-types private">
+        <p id="drop-types" class="small" data-i18n="drop_types"></p>
       </div>
-    </form>
+    </div>
+
+    <!-- Real jobs from the night's feed, for whoever wants to look before handing over a CV. -->
+    <section id="board" class="depart" aria-labelledby="board-h" hidden>
+      <div class="dep-head">
+        <h2 id="board-h" data-i18n="board_h">Aperte stanotte</h2>
+        <label><span class="visually-hidden" data-i18n="board_country">Offerte da mostrare: Paese</span>
+          <select id="board-country"></select></label>
+      </div>
+      <ol id="board-rows" class="dep-rows"></ol>
+      <div class="dep-foot">
+        <p id="board-line"></p>
+        <button id="board-more" class="dep-more" type="button" data-i18n="board_more">Altre offerte</button>
+      </div>
+    </section>
+
+    <div class="start-more">
+      <form id="title-form" class="title-form">
+        <h2 data-i18n="no_cv">Non hai il CV a portata di mano?</h2>
+        <label for="title-input" data-i18n="title_label">Scrivi il mestiere che cerchi</label>
+        <div class="row">
+          <input id="title-input" type="text" maxlength="120" autocomplete="off" data-i18n-ph="title_ph" required>
+          <button class="btn btn-night" type="submit" data-i18n="title_go">Cerca</button>
+        </div>
+      </form>
+      <p id="private" class="private"><span data-i18n="private_short"></span></p>
+      <details class="how">
+        <summary data-i18n="private_more">Come fai a esserne sicuro</summary>
+        <p data-i18n="private_body"></p>
+      </details>
+    </div>
   </section>
 
   <!-- 2. Review: what was read, and the choices the score starts from -->
@@ -119,6 +143,7 @@
 
       <label class="check"><input id="remember" type="checkbox" checked aria-describedby="remember-help"> <span data-i18n="remember"></span></label>
       <p id="remember-help" class="small" data-i18n="remember_help"></p>
+      <p id="remember-warn" class="field-error" role="status" hidden></p>
 
       <div class="actions">
         <button class="btn btn-accent" type="submit" data-i18n="show_jobs">Mostra le offerte</button>
@@ -145,6 +170,21 @@
       </div>
     </div>
 
+    <!-- Where the jobs are: the map, and the same countries as buttons beside it. Both set the country filter. -->
+    <section id="places" class="places" aria-labelledby="places-h" hidden>
+      <div class="places-head">
+        <h2 id="places-h" data-i18n="places_h">Dove sono</h2>
+        <button id="map-toggle" class="map-toggle" type="button" aria-expanded="false" aria-controls="map" data-i18n="map_show">Mostra la mappa</button>
+      </div>
+      <div id="map" class="map">
+        <div id="map-land" class="map-land" aria-hidden="true"></div>
+        <p id="map-say" class="map-say" aria-hidden="true"></p>
+      </div>
+      <ul id="place-list" class="place-list"></ul>
+      <p id="place-guide" class="place-guide" hidden></p>
+    </section>
+
+    <div class="results-list">
     <details id="filters" class="filters">
       <summary><span data-i18n="filters">Filtri</span> <span id="filters-n" class="badge" hidden></span></summary>
       <form id="filter-form" class="filter-grid">
@@ -223,9 +263,30 @@
         <div>
           <h3 data-i18n="tools_device">Su questo dispositivo</h3>
           <p class="small" data-i18n="forget_help"></p>
+          <p id="forget-warn" class="field-error" role="status"></p>
         </div>
         <button id="forget" class="btn btn-danger" type="button" data-i18n="forget"></button>
       </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- 4. Applications: what was saved and sent, and where each one stands. On this device alone. -->
+  <section id="view-apps" aria-labelledby="h-apps" hidden>
+    <h1 id="h-apps" tabindex="-1" data-i18n="apps_h">Le tue candidature</h1>
+    <p id="apps-device" class="lede"></p>
+    <div id="apps-remember" class="marks-box" hidden>
+      <p data-i18n="apps_not_kept"></p>
+      <button id="apps-keep" class="btn btn-night" type="button" data-i18n="apps_keep"></button>
+    </div>
+    <ul id="apps-sum" class="apps-sum"></ul>
+    <div id="apps-undo" class="marks-box" role="status" hidden></div>
+    <div id="apps-list"></div>
+    <div class="actions">
+      <button id="apps-back" class="btn btn-night" type="button"></button>
+      <button id="apps-export" class="btn btn-light" type="button" data-i18n="apps_export"></button>
+      <button id="apps-import" class="btn btn-light" type="button" data-i18n="apps_import"></button>
+      <input id="apps-file" class="file" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
     </div>
   </section>
 </main>
@@ -244,6 +305,7 @@
     · <a href="../privacy.html" data-i18n="foot_privacy" data-i18n-href="foot_privacy_href">Privacy</a> · <a href="../termini.html" data-i18n="foot_terms" data-i18n-href="foot_terms_href">Termini d’uso</a></p>
 </footer>
 <script src="i18n.js"></script>
+<script src="map.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

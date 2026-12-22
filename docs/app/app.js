@@ -8,11 +8,22 @@
 'use strict';
 
 const I18N = window.JSA_I18N;
+const MAP = window.JSA_MAP;
 const LOCALES = {it: 'it-IT', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', pl: 'pl-PL'};
 const STORE = 'jsa-web';
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_OCCUPATIONS = 4;
 const PAGE = 40;
+const BOARD_ROWS = 6;           // postings the first screen's board shows at a time
+// Where an application stands, in the order it moves. Kept on the device under these names: do not rename them.
+const STAGES = ['sent', 'reply', 'interview', 'offer', 'closed'];
+// Abroadway is for people in Italy who want to work abroad: there a search starts, and the board, leave Italy out until asked.
+const HOME = 'IT';
+// The moving guides of the site (relocation/guides), by country: what a contract, a home and the tax office ask for there.
+const GUIDES = {AT: 'austria', BE: 'belgio', BG: 'bulgaria', CH: 'svizzera', CZ: 'cechia', DE: 'germania', EE: 'estonia', ES: 'spagna', FR: 'francia',
+  HR: 'croazia', HU: 'ungheria', IE: 'irlanda', LT: 'lituania', LU: 'lussemburgo', LV: 'lettonia', NL: 'paesi-bassi', PL: 'polonia', PT: 'portogallo',
+  RO: 'romania', SI: 'slovenia', SK: 'slovacchia'};
+const QUIET_DAYS = 10;          // days without a step before a nudge, as the desktop app has it (follow_up_days)
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'];
 const LANGUAGE_CODES = ['en', 'it', 'de', 'fr', 'es', 'pt', 'nl', 'pl', 'ro', 'cs', 'sk', 'hu', 'el', 'sv', 'da',
   'fi', 'no', 'bg', 'hr', 'sl', 'lt', 'lv', 'et', 'ga', 'mt', 'uk', 'ru', 'tr', 'ar', 'zh', 'ja', 'ko', 'hi'];
@@ -56,6 +67,7 @@ const ICONS = {
   stop: 'M12 3l10 18H2zM12 10v5M12 18h.01',
   letter: 'M3 6h18v12H3zM3 7l9 7 9-7',
   back: 'M20 12H5M11 6l-6 6 6 6',
+  find: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
 };
 function icon(name, filled = false) {
   const svg = document.createElementNS(SVG, 'svg');
@@ -77,15 +89,21 @@ const S = {
   lang: pickLang(),
   ready: false, build: {}, feed: null,
   remember: true,
-  settings: {countries: [], remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}},
+  settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}},
   choices: [],            // occupations offered in the review: {code, name, titles, skills, checked}
   read: null,             // what the CV gave, for the review
-  rows: [], tracks: [], scoring: false, total: 0,
+  // The jobs of the list; `everything` when the ones that do not fit are in it too. How many were read, and which of
+  // the saved and applied-for ones are among them.
+  rows: [], everything: false, analysed: 0, here: new Set(), tracks: [], scoring: false,
   filters: {...FILTERS_CLEAR, sort: 'score'},
   limit: PAGE, saved: {}, marksChanged: 0,
   // The feed's date the last time a list was shown here (seen), and the one before (since): a job first seen
   // after `since` is new to this device. Dates only, no job ids: the device learns no more than it already keeps.
   visit: {seen: '', since: ''},
+  // Where each application stands, by posting: {title, company, url, country, location, steps: [{s, d}]}. What the
+  // person marks and nothing else, on this device alone.
+  apps: {}, undo: null,
+  board: null, boardTurn: 0, boardCountry: '',
   // Letters being written, by language and posting, the language each was last read in, and who signs them: in
   // this page's memory, never on the device.
   letters: {}, letterLang: {}, signature: {},
@@ -133,9 +151,9 @@ const language = (code) => {
 
 /* ------------------------------------------------------------- saving */
 function saved() {
-  const {countries, remote, languages, years, city, skills, occupations, marks} = S.settings;
-  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved, visit: S.visit,
-    settings: {countries, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
+  const {countries, abroad, remote, languages, years, city, skills, occupations, marks} = S.settings;
+  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved, apps: S.apps, visit: S.visit,
+    settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
     names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
 }
 
@@ -151,9 +169,11 @@ function restore() {
     const data = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (!data || data.v !== 1 || !data.remember || !data.settings) return false;
     Object.assign(S.settings, data.settings);
+    S.countriesAll = !S.settings.countries.length && !S.settings.abroad;
     // "New only" is for the visit it was ticked in: the next one starts from the whole list.
     Object.assign(S.filters, data.filters || {}, {fresh: false});
     S.saved = data.saved || {};
+    S.apps = cleanApps(data.apps);
     const visit = data.visit || {};
     S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
     S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, checked: true, titles: [], skills: []}));
@@ -186,7 +206,7 @@ worker.onmessage = (event) => {
     onProgress(m);
   } else if (m.type === 'partial' && m.id === S.runId) {
     S.rows = m.rows;
-    S.total = m.total;
+    S.analysed = m.scored;
     renderResults(true);
   }
 };
@@ -200,7 +220,7 @@ function onStatus(m) {
     say(T('engine_ready'));
     renderFoot();
     renderFeedNote();
-    if (S.autostart) { S.autostart = false; run(); }
+    if (S.autostart) { S.autostart = false; run(S.view === 'apps'); }
   } else if (m.stage === 'failed') {
     fail(T('engine_failed', {msg: m.error}));
   } else if (m.stage === 'loading') {
@@ -232,8 +252,9 @@ function fail(text) {
 function clearAlert() { $('#alert').hidden = true; $('#alert').textContent = ''; }
 
 function show(view) {
-  for (const v of ['start', 'review', 'results']) $(`#view-${v}`).hidden = v !== view;
+  for (const v of ['start', 'review', 'results', 'apps']) $(`#view-${v}`).hidden = v !== view;
   S.view = view;
+  $('#nav-apps').setAttribute('aria-pressed', String(view === 'apps'));
   const heading = view === 'start' ? null : $(`#h-${view}`);
   if (heading) heading.focus();
   window.scrollTo(0, 0);
@@ -253,8 +274,116 @@ function applyLang() {
   pick.replaceChildren(...Object.keys(I18N).map((code) => el('option', {value: code, selected: code === S.lang}, I18N[code].lang_name)));
   renderFoot();
   renderFeedNote();
+  renderBoard();
+  renderNav();
   if (S.view === 'review') renderReview();
   if (S.view === 'results') renderResults();
+  if (S.view === 'apps') renderApps();
+}
+
+/* --------------------------------------------------------------- board */
+// Real postings before any CV: a few rows from the night's feed (tools/build_board.py), read by the page itself so
+// that they are there while the engine is still loading. Without the file the first screen stands on its own.
+async function loadBoard() {
+  try {
+    const response = await fetch('feed/board.json', {cache: 'no-cache'});
+    if (!response.ok) return;
+    const board = await response.json();
+    if (board.version !== 1 || !board.mix.length) return;
+    board.byId = new Map(Object.values(board.countries).flatMap((c) => c.rows).map((r) => [r.id, r]));
+    S.board = board;
+    renderBoard(true);
+  } catch { /* no board tonight */ }
+}
+
+function boardRows() {
+  const everywhere = () => S.board.mix.map((id) => S.board.byId.get(id)).filter((r) => S.lang !== 'it' || r.country !== HOME);
+  const all = S.boardCountry ? S.board.countries[S.boardCountry].rows : everywhere();
+  const from = (S.boardTurn * BOARD_ROWS) % all.length;
+  // The last turn is filled from the top of the list again, so the board never changes height.
+  return {all, rows: all.length <= BOARD_ROWS ? all : [...all, ...all].slice(from, from + BOARD_ROWS)};
+}
+
+// The city alone, as a board has room for: "Frankfurt, Hesse, Germany" and "Berlin 🇩🇪" are Frankfurt and Berlin.
+// A posting that gives the country as its place has no city to show.
+function cityOf(row) {
+  const city = String(row.location || '').split(/[;,(]/)[0].replace(/[^\p{L}\p{N}\s.'’/-]/gu, '').trim();
+  const same = [country(row.country), englishCountry(row.country)].filter(Boolean).map((c) => c.toLowerCase());
+  return same.some((c) => city.toLowerCase().includes(c)) || /^(the |remote)/i.test(city) ? '' : city;
+}
+
+function renderBoard(turn = false) {
+  const box = $('#board');
+  document.body.classList.toggle('has-board', Boolean(S.board));
+  box.hidden = !S.board;
+  if (!S.board) return;
+  const {all, rows} = boardRows();
+  const names = Object.keys(S.board.countries).sort((a, b) => country(a).localeCompare(country(b), locale()));
+  $('#board-country').replaceChildren(el('option', {value: '', selected: !S.boardCountry}, T('board_all')),
+    ...names.map((c) => el('option', {value: c, selected: c === S.boardCountry}, country(c))));
+  $('#board-rows').replaceChildren(...rows.map((r) => {
+    const pay = payParts(r);
+    const place = [cityOf(r), country(r.country)].filter(Boolean).join(', ');
+    return el('li', {class: turn ? 'turn' : null}, el('button', {type: 'button', class: 'dep', 'data-id': r.id, onclick: (e) => openBoardJob(r, e.currentTarget)},
+      el('span', {class: 'dep-code', 'aria-hidden': 'true'}, [...r.country].map((ch) => el('i', {text: ch}))),
+      el('span', {class: 'dep-job'}, el('b', {text: r.title}), el('span', {text: `${r.company}, ${place}`})),
+      el('span', {class: 'dep-pay'}, pay ? [el('b', {text: pay.amount}), el('span', {text: pay.unit})] : el('span', {text: T('board_no_pay')}))));
+  }));
+  $('#board-line').textContent = S.boardCountry
+    ? T('board_line_country', {n: num(S.board.countries[S.boardCountry].jobs), country: country(S.boardCountry), date: day(S.board.generated)})
+    : T('board_line', {n: num(S.board.postings), employers: num(S.board.employers), date: day(S.board.generated)});
+  $('#board-more').hidden = all.length <= BOARD_ROWS;
+}
+
+async function openBoardJob(row, opener) {
+  const id = row.id;
+  const p = {...row, description: null};
+  S.opener = opener;
+  S.openerId = id;
+  const draw = () => $('#d-body').replaceChildren(...boardJobView(id, p));
+  draw();
+  openDialog();
+  try {
+    const response = await fetch(`feed/board/${encodeURIComponent(row.country)}.json`, {cache: 'no-cache'});
+    const found = (await response.json())[id];
+    p.description = found.text;
+    p.description_cut = found.cut;
+  } catch {
+    p.description = '';
+  }
+  if (S.openerId === id && $('#detail').open) {
+    const text = $('#d-body .d-text');
+    if (text) text.replaceWith(textView(p));
+  }
+}
+
+function boardJobView(id, p) {
+  const url = safeUrl(p.url);
+  const redraw = (tile) => {
+    $('#d-body').replaceChildren(...boardJobView(id, p));
+    const again = $(`#d-body [data-tile="${tile}"]`);
+    if (again) again.focus();
+  };
+  return [
+    ticket(p),
+    el('div', {class: 'd-actions'},
+      el('button', {type: 'button', class: 'btn btn-accent d-like', onclick: () => searchLike(p)}, icon('find'), T('board_like')),
+      url ? el('a', {class: 'btn btn-light d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
+        icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null,
+      el('div', {class: 'quick'}, saveTile(id, p, () => redraw('save')))),
+    el('p', {class: 'small', text: T('board_like_help', {trade: p.trade[S.lang] || p.trade.en, country: country(p.country)})}),
+    textView(p),
+    el('p', {class: 'small', text: sourceLine(p)}),
+  ];
+}
+
+// "More like this" searches the posting's occupation, by the name ESCO gives it, in the posting's country.
+async function searchLike(p) {
+  closeDetail();
+  Object.assign(S.settings, {countries: [p.country], abroad: false});
+  S.countriesAll = false;
+  const trade = p.trade[S.lang] || p.trade.en;
+  await fromTitle(trade, p.title, trade);
 }
 
 /* --------------------------------------------------------------- start */
@@ -275,9 +404,13 @@ async function readFile(file) {
     if (S.feed && S.settings.countries.some((c) => !(S.feed.countries || {})[c])) {
       S.settings.countries = S.settings.countries.filter((c) => (S.feed.countries || {})[c]);
     }
+    // Someone in Italy is here to leave it, for a while at least: a CV from there, or one that names no country on the
+    // Italian page, starts from everywhere else.
+    S.settings.abroad = S.settings.countries.includes(HOME) || (S.lang === 'it' && !out.settings.countries.length);
+    if (S.settings.abroad) S.settings.countries = [];
     // A CV from outside the feed's countries (Austin, Toronto, Mumbai) is someone looking at Europe as a
     // whole: start from all of it, ticked and in sight, rather than from an error on the button.
-    S.countriesAll = !S.settings.countries.length;
+    S.countriesAll = !S.settings.countries.length && !S.settings.abroad;
     offer(out.suggestions);
     say('');
     renderReview();
@@ -289,13 +422,18 @@ async function readFile(file) {
   }
 }
 
-async function fromTitle(title) {
+async function fromTitle(title, shown = title, only = '') {
   clearAlert();
   say(T('reading'));
   try {
+    // A title says nothing of where: the same start, everywhere, or everywhere but Italy for who reads in Italian.
+    if (!S.settings.countries.length && !S.settings.abroad) {
+      S.settings.abroad = S.lang === 'it';
+      S.countriesAll = !S.settings.abroad;
+    }
     const out = await ask('fromTitle', {title, settings: {...S.settings, ui: S.lang}});
-    S.read = {titles: [title], skills: 0, roles: 0, missing: []};
-    offer(out.suggestions);
+    S.read = {titles: [shown], skills: 0, roles: 0, missing: []};
+    offer(out.suggestions, only);
     say('');
     renderReview();
     show('review');
@@ -304,9 +442,11 @@ async function fromTitle(title) {
   }
 }
 
-function offer(suggestions) {
+// The best occupation starts chosen, and the second when it is close; when the occupation is known, that one alone.
+function offer(suggestions, only = '') {
   const best = suggestions[0] ? suggestions[0].score : 0;
-  S.choices = suggestions.map((s, i) => ({...s, checked: i === 0 || (i < 2 && s.score >= best * 0.6)}));
+  const known = suggestions.findIndex((s) => only && s.name.toLowerCase() === only.toLowerCase());
+  S.choices = suggestions.map((s, i) => ({...s, checked: known >= 0 ? i === known : i === 0 || (i < 2 && s.score >= best * 0.6)}));
 }
 
 /* -------------------------------------------------------------- review */
@@ -329,6 +469,7 @@ function renderReview() {
   $('#city').value = S.settings.city || '';
   $('#remote').checked = S.settings.remote !== false;
   $('#remember').checked = S.remember;
+  warnRemember();
 }
 
 function renderChoices() {
@@ -408,17 +549,35 @@ function addSkill() {
   input.focus();
 }
 
+// The countries a search reads: those picked, or all the feed has but Italy. None means all of them.
+const searched = () => (S.settings.abroad ? Object.keys(S.feed.countries).filter((c) => c !== HOME && c !== 'remote') : S.settings.countries);
+
 function renderCountries() {
   const box = $('#country-list');
   const countries = Object.entries((S.feed && S.feed.countries) || {}).filter(([code]) => code !== 'remote')
     .sort((a, b) => country(a[0]).localeCompare(country(b[0]), locale()));
-  const all = !S.settings.countries.length && S.countriesAll;
-  const allBox = el('label', {class: 'chip'}, el('input', {type: 'checkbox', id: 'country-all', checked: all,
-    onchange: (e) => { S.countriesAll = e.target.checked; if (e.target.checked) S.settings.countries = []; renderCountries(); }}),
-  ` ${T('countries_all')}`);
-  box.replaceChildren(allBox, ...countries.map(([code, info]) => el('label', {class: 'chip'},
-    el('input', {type: 'checkbox', value: code, checked: S.settings.countries.includes(code), disabled: all,
+  const {abroad} = S.settings;
+  const all = !S.settings.countries.length && !abroad && S.countriesAll;
+  // Two ways to say "wherever it is", one at a time; each clears the single countries, and picking one of those turns
+  // it off again, so that "only Germany" is one tap away.
+  const whole = (id, label, checked, set) => el('label', {class: 'chip'}, el('input', {type: 'checkbox', id, checked,
+    onchange: (e) => {
+      S.settings.countries = [];
+      S.settings.abroad = false;
+      S.countriesAll = false;
+      set(e.target.checked);
+      fieldError('#country-error', '');
+      renderCountries();
+      $(`#${id}`).focus();
+    }}), ` ${T(label)}`);
+  const known = countries.some(([code]) => code === HOME) && (S.lang === 'it' || abroad);
+  box.replaceChildren(...(known ? [whole('country-abroad', 'countries_abroad', abroad, (on) => { S.settings.abroad = on; })] : []),
+    whole('country-all', 'countries_all', all, (on) => { S.countriesAll = on; }), ...countries.map(([code, info]) => el('label', {class: 'chip'},
+    el('input', {type: 'checkbox', value: code, checked: S.settings.countries.includes(code),
       onchange: (e) => {
+        S.settings.abroad = false;
+        S.countriesAll = false;
+        for (const id of ['#country-abroad', '#country-all']) if ($(id)) $(id).checked = false;
         S.settings.countries = e.target.checked ? [...S.settings.countries, code] : S.settings.countries.filter((c) => c !== code);
         fieldError('#country-error', '');
       }}),
@@ -446,6 +605,11 @@ function renderLanguages() {
       .map(([c, name]) => el('option', {value: c}, name)));
 }
 
+// Applications live where the choices do: not remembering the one forgets the other, and that is said beforehand.
+function warnRemember() {
+  fieldError('#remember-warn', !$('#remember').checked && Object.keys(S.apps).length ? T('remember_apps') : '');
+}
+
 function readReviewForm() {
   S.settings.years = Math.max(0, Math.min(50, parseInt($('#years').value, 10) || 0));
   S.settings.city = $('#city').value.trim();
@@ -459,7 +623,7 @@ function submitReview(e) {
   readReviewForm();
   let bad = null;
   if (!S.settings.occupations.length) { fieldError('#occ-error', T('occ_pick')); bad = bad || '#occ-search'; }
-  if (!S.settings.countries.length && !S.countriesAll) { fieldError('#country-error', T('countries_pick')); bad = bad || '#country-all'; }
+  if (!S.settings.countries.length && !S.settings.abroad && !S.countriesAll) { fieldError('#country-error', T('countries_pick')); bad = bad || '#country-all'; }
   if (bad) { $(bad).focus(); return; }
   persist();
   run();
@@ -474,10 +638,13 @@ function renderFeedNote() {
   note.textContent = note.hidden ? '' : T('feed_none');
 }
 
-async function run() {
+// `behind`: the search picked up from the last visit, while the person is already looking at their applications. It runs
+// without taking them away, and "Back to the jobs" leads to it.
+async function run(behind = false) {
   clearAlert();
+  if (behind) S.before = 'results';
   if (!hasFeed()) {
-    show('results');
+    if (!behind) show('results');
     fail(T('feed_none'));
     return;
   }
@@ -485,6 +652,8 @@ async function run() {
   S.runId = id;
   turnVisit();            // before the first partial list, so a card is marked new by the same date throughout
   S.rows = [];
+  S.everything = false;
+  S.analysed = 0;
   S.scoring = true;
   S.limit = PAGE;
   S.marksChanged = 0;
@@ -492,16 +661,17 @@ async function run() {
   $('#progress-box').hidden = false;
   $('#progress-label').textContent = T('loading_jobs');
   $('#progress').removeAttribute('value');
-  show('results');
+  if (!behind) show('results');
   renderResults();
   try {
-    const out = await ask('run', {settings: {...S.settings, ui: S.lang}, feed: S.feed});
+    const out = await ask('run', {settings: {...S.settings, countries: searched(), ui: S.lang}, feed: S.feed, ids: Object.keys({...S.apps, ...S.saved})});
     if (S.runId !== id) return;
     S.scoring = false;
     if (!out.ok) { $('#progress-box').hidden = true; renderResults(); fail(T('error', {msg: out.error})); return; }
     S.rows = out.rows;
     S.tracks = out.tracks;
-    S.total = out.total;
+    S.analysed = out.total;
+    S.here = new Set(out.here);
     for (const t of out.tracks) {
       const choice = S.choices.find((c) => c.code === t.code);
       if (choice) choice.name = t.label;
@@ -512,13 +682,38 @@ async function run() {
     renderResults();
     const fresh = freshCount();
     if (fresh) say(T('fresh_say', {n: num(fresh), date: day(S.visit.since)}));
-    $('#h-results').focus();
+    // Now that the list is here, the applications in it open here too: drawn again unless one is being changed.
+    if (S.view === 'results') $('#h-results').focus();
+    else if (S.view === 'apps' && !$('#apps-list').contains(document.activeElement)) renderApps();
+    if (S.filters.level === 'all') await readRest();
   } catch (e) {
     S.scoring = false;
     $('#progress-box').hidden = true;
     renderResults();
     fail(T('error', {msg: e.message}));
   }
+}
+
+// Most of Europe's jobs are other jobs: the search sets them aside unscored. Asked for all of them, it scores those too.
+async function readRest() {
+  if (S.everything || S.scoring || !S.analysed) return;
+  const id = seq + 1;
+  S.runId = id;
+  S.scoring = true;
+  $('#progress-box').hidden = false;
+  renderResults();
+  try {
+    const out = await ask('rest');
+    if (S.runId !== id) return;
+    S.rows = out.rows;
+    S.everything = true;
+  } catch (e) {
+    if (S.runId !== id) return;
+    fail(T('error', {msg: e.message}));
+  }
+  S.scoring = false;
+  $('#progress-box').hidden = true;
+  renderResults();
 }
 
 // A list shown from a newer feed than last time moves the visit on: what was "seen" becomes "since".
@@ -540,8 +735,7 @@ function payOf(row) {
   return {low: p.annual_low_eur, high: p.annual_high_eur};
 }
 
-function filtered() {
-  const f = S.filters;
+function filtered(f = S.filters) {
   const min = parseInt(f.minPay, 10) || 0;
   const q = f.search.trim().toLowerCase();
   const rows = S.rows.filter((r) => {
@@ -615,10 +809,10 @@ function renderResults(partial = false) {
   const good = S.rows.filter((r) => r.verdict === 'pass').length;
   const review = S.rows.filter((r) => r.verdict === 'review').length;
   // The summary: how many are worth a look, out of how many read, and how fresh the feed is.
-  $('#summary').hidden = !S.rows.length && S.scoring;
+  $('#summary').hidden = !S.analysed;
   // The count on the board's flaps, one character to a flap; read aloud, it is still one number.
   $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...[...num(good + review)].map((ch) => el('i', {text: ch}))), ' ',
-    el('span', {text: T('sum_of', {total: num(S.rows.length)})}));
+    el('span', {text: T('sum_of', {total: num(S.analysed)})}));
   const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
     good ? el('li', {class: 'good', text: T('sum_good', {n: num(good)})}) : null,
@@ -628,6 +822,7 @@ function renderResults(partial = false) {
       T('sum_new', {n: num(fresh), date: day(S.visit.since)}))) : null,
     S.feed && S.feed.generated ? el('li', {text: T('sum_feed', {date: day(S.feed.generated)})}) : null,
   ].filter(Boolean));
+  renderPlaces();
   if (partial) say(T('partial'));
   else if (!S.scoring) say('');
   $('#jobs').setAttribute('aria-busy', S.scoring ? 'true' : 'false');
@@ -643,6 +838,134 @@ function renderResults(partial = false) {
   renderMarks();
 }
 
+/* ----------------------------------------------------------------- map */
+const REMOTE = 'remote';        // how the country filter names the jobs that belong to no country
+const placeName = (code) => (code === REMOTE ? T('remote_europe') : country(code));
+const PLACES_FIRST = 8;
+
+// How many jobs each country has under the filters in force, the country's own aside: what a tap on it will show.
+function placeCounts() {
+  const counts = new Map();
+  for (const r of filtered({...S.filters, country: ''})) counts.set(r.country || REMOTE, (counts.get(r.country || REMOTE) || 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || placeName(a[0]).localeCompare(placeName(b[0]), locale()));
+}
+
+// Four steps of red by share of the largest count: more jobs, brighter country.
+const step = (n, most) => (!n ? 0 : n >= most * 0.5 ? 4 : n >= most * 0.2 ? 3 : n >= most * 0.05 ? 2 : 1);
+
+function renderPlaces() {
+  const counts = placeCounts();
+  const chosen = S.filters.country;
+  // One country has nothing to compare: the map comes with the second.
+  const known = new Set(S.rows.map((r) => r.country || REMOTE));
+  const box = $('#places');
+  box.hidden = known.size < 2 && !chosen;
+  $('#view-results').classList.toggle('has-map', !box.hidden);
+  if (box.hidden) return;
+  const n = Object.fromEntries(counts);
+  const total = counts.reduce((sum, [, c]) => sum + c, 0);
+  const button = (code, name, count) => el('li', {}, el('button', {type: 'button', class: 'place', 'data-place': code,
+    'aria-pressed': String(code === chosen), onclick: () => choosePlace(code)}, el('span', {text: name}), ' ', el('b', {text: num(count)})));
+  const shown = S.allPlaces ? counts : counts.slice(0, PLACES_FIRST);
+  if (chosen && !shown.some(([code]) => code === chosen)) shown.push([chosen, n[chosen] || 0]);
+  $('#place-list').classList.toggle('all', Boolean(S.allPlaces));
+  $('#place-list').replaceChildren(button('', T('places_all'), total), ...shown.map(([code, count]) => button(code, placeName(code), count)),
+    ...(counts.length > PLACES_FIRST ? [el('li', {class: 'place-more'}, el('button', {type: 'button', class: 'place-toggle', 'aria-expanded': String(Boolean(S.allPlaces)),
+      onclick: () => { S.allPlaces = !S.allPlaces; renderPlaces(); $('.place-toggle').focus(); }},
+    S.allPlaces ? T('places_less') : T('places_more', {n: num(counts.length - PLACES_FIRST)})))] : []));
+  const guide = guideLink(chosen);
+  $('#place-guide').hidden = !guide;
+  $('#place-guide').replaceChildren(...(guide ? [el('span', {text: `${placeName(chosen)}: `}), guide] : []));
+  drawMap(n);
+}
+
+function choosePlace(code) {
+  S.filters.country = S.filters.country === code ? '' : code;
+  S.limit = PAGE;
+  renderResults();
+  persist();
+  const again = $(`#place-list [data-place="${S.filters.country}"]`);
+  if (again) again.focus({preventScroll: true});
+}
+
+function svgNode(tag, attrs, ...children) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+
+// The map says nothing the buttons do not: it is hidden from screen readers, and a tap on it does what they do.
+function drawMap(n) {
+  const land = $('#map-land');
+  const most = Math.max(1, ...Object.entries(n).filter(([code]) => code !== REMOTE).map(([, c]) => c));
+  const chosen = S.filters.country;
+  const shapes = Object.entries(MAP.countries).map(([code, c]) => {
+    const count = n[code] || 0;
+    const live = count || code === chosen;
+    const attrs = {class: `land m${step(count, most)}${code === chosen ? ' on' : ''}${live ? ' live' : ''}${c.size < 60 ? ' little' : ''}`, 'data-code': code};
+    // Malta or Luxembourg would be a speck: a dot stands on it, large enough to see and to touch.
+    const small = c.size < 14 && live ? [svgNode('circle', {cx: c.x, cy: c.y, r: 11})] : [];
+    const g = svgNode('g', attrs, svgNode('path', {d: c.d}), ...small);
+    if (live) {
+      g.addEventListener('click', () => choosePlace(code));
+      g.addEventListener('pointerenter', () => sayPlace(code, count));
+      g.addEventListener('pointerleave', () => sayPlace(chosen, n[chosen] || 0));
+    }
+    return g;
+  });
+  // The chosen country last, so that its outline lies over its neighbours'.
+  shapes.sort((a, b) => a.classList.contains('on') - b.classList.contains('on'));
+  land.replaceChildren(svgNode('svg', {viewBox: `0 0 ${MAP.width} ${MAP.height}`, focusable: 'false'},
+    svgNode('path', {class: 'around', d: MAP.around}), ...shapes), el('div', {class: 'map-counts'}));
+  land.dataset.counts = JSON.stringify(n);
+  labelMap();
+  sayPlace(chosen, n[chosen] || 0);
+}
+
+// The counts on the map, the largest first, each only where it covers none already there.
+function labelMap() {
+  const land = $('#map-land');
+  const layer = $('.map-counts', land);
+  if (!layer) return;
+  const n = JSON.parse(land.dataset.counts || '{}');
+  const width = land.clientWidth, scale = width / MAP.width;
+  const placed = [];
+  layer.replaceChildren();
+  if (!width) return;
+  for (const [code, count] of Object.entries(n).sort((a, b) => b[1] - a[1])) {
+    const c = MAP.countries[code];
+    if (!c) continue;
+    const text = num(count);
+    const w = text.length * 8 + 6, h = 18;
+    const box = {l: c.x * scale - w / 2, t: c.y * scale - h / 2};
+    // The chosen country is there to be seen, and its number is in the line below: a small one carries none.
+    if (code === S.filters.country && c.size * scale < w * 1.6) continue;
+    // Beside a small country, not over it.
+    if (c.size * scale < w * 0.7) box.t -= h / 2 + c.size * scale / 2 + 4;
+    if (placed.some((q) => box.l < q.l + q.w && box.l + w > q.l && box.t < q.t + h && box.t + h > q.t)) continue;
+    placed.push({...box, w});
+    const label = el('span', {class: `m${step(count, Math.max(...Object.values(n)))}`, text});
+    label.style.left = `${box.l}px`;
+    label.style.top = `${box.t}px`;
+    label.style.width = `${w}px`;
+    layer.append(label);
+  }
+}
+
+function sayPlace(code, count) {
+  $('#map-say').textContent = code ? T(count === 1 ? 'map_say_one' : 'map_say', {place: placeName(code), n: num(count)}) : T('map_hint');
+}
+
+function toggleMap() {
+  const open = $('#map').classList.toggle('unfolded');
+  const button = $('#map-toggle');
+  button.setAttribute('aria-expanded', String(open));
+  button.dataset.i18n = open ? 'map_hide' : 'map_show';
+  button.textContent = T(button.dataset.i18n);
+  labelMap();
+}
+
 function toggleFresh() {
   S.filters.fresh = !S.filters.fresh;
   S.limit = PAGE;
@@ -656,7 +979,7 @@ function renderEmpty() {
   const f = S.filters;
   let text = 'no_results', action = 'f_reset';
   if (f.saved && !Object.keys(S.saved).length) [text, action] = ['no_saved', 'show_all'];
-  else if (!S.rows.length) [text, action] = ['no_results', 'change'];
+  else if (!S.analysed) [text, action] = ['no_results', 'change'];
   else if (!activeFilters()) [text, action] = ['no_results_none', 'show_rejected'];
   $('#no-results-text').textContent = T(text);
   const button = $('#no-results-btn');
@@ -673,6 +996,7 @@ function emptyAction(action) {
   renderResults();
   persist();
   ($('#jobs .open') || $('#h-results')).focus();
+  if (S.filters.level === 'all') readRest();
 }
 
 function renderMarks() {
@@ -683,28 +1007,11 @@ function renderMarks() {
 
 const VERDICT = {pass: 'v_pass', review: 'v_review', reject: 'v_reject'};
 
-function payText(row) {
-  const pay = payOf(row);
-  if (!pay || (!pay.low && !pay.high)) return '';
-  const amount = pay.low && pay.high && pay.low !== pay.high ? `${euros(pay.low)}–${euros(pay.high)}` : euros(pay.high || pay.low);
-  return T('per_year', {amount});
-}
-
 function ageText(row) {
   if (row.age == null) return '';
   if (row.age <= 0) return T('age_today');
   const rtf = new Intl.RelativeTimeFormat(locale(), {numeric: 'auto'});
   return T('age_days', {when: row.age < 60 ? rtf.format(-row.age, 'day') : rtf.format(-Math.round(row.age / 30), 'month')});
-}
-
-// Where the job is and how it is worked, in one line. A posting whose location
-// already says so ("Remote Germany", "Munich Hybrid") does not get the mode twice.
-function placeLine(row) {
-  const where = row.location || (row.country ? country(row.country) : '');
-  const mode = row.remote === 'remote' || row.remote === 'hybrid' ? row.remote : '';
-  const label = mode ? T(mode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
-  const said = mode && new RegExp(`\\b(${mode}|${label})\\b`, 'i').test(where);
-  return [where, mode && !said ? T(mode) : ''].filter(Boolean).join(' · ');
 }
 
 // The pay as a figure and its unit apart, so a column of them can be read down like times on a board.
@@ -716,14 +1023,15 @@ function payParts(row) {
 
 // The destination: the country by name in the page's language, then the place as the posting writes it and how
 // the job is worked there.
-function whereParts(row) {
+function whereParts(row, how = true) {
   const name = row.country ? country(row.country) : (row.remote === 'remote' ? T('remote_europe') : '');
-  const mode = row.remote === 'remote' || row.remote === 'hybrid' ? row.remote : '';
+  const mode = how && (row.remote === 'remote' || row.remote === 'hybrid') ? row.remote : '';
   // The country is said above in the page's language: "Greece" alone, or after the city, says nothing more.
   const above = [name, englishCountry(row.country)].filter(Boolean).map((c) => c.toLowerCase());
-  const parts = row.location && !(mode === 'remote' && !row.country) ? String(row.location).split(/,\s*/) : [];
+  const parts = row.location && !(row.remote === 'remote' && !row.country) ? String(row.location).split(/,\s*/) : [];
   if (parts.length && above.includes(parts[parts.length - 1].trim().toLowerCase())) parts.pop();
-  const place = parts.join(', ');
+  // "Stockholm, Stockholm" is said once.
+  const place = parts.filter((x, i) => x.trim() !== (parts[i - 1] || '').trim()).join(', ');
   const said = mode && new RegExp(`\\b(${mode}|${T(mode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'i').test(place);
   return {name, line: [place, mode && !said && (row.country || mode !== 'remote') ? T(mode).toLowerCase() : ''].filter(Boolean).join(' · ')};
 }
@@ -731,7 +1039,8 @@ function whereParts(row) {
 function card(row) {
   // Quiet beside the employer: when, and for which occupation. A chip is kept for what should stop the eye.
   const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : ''].filter(Boolean);
-  const facts = [S.saved[row.id] ? T('saved_badge') : '', ...(row.flags || []).map((f) => T(`flag_${f}`))].filter(Boolean);
+  const stage = stageOf(row.id);
+  const facts = [stage ? stageLine(row.id) : S.saved[row.id] ? T('saved_badge') : '', ...(row.flags || []).map((f) => T(`flag_${f}`))].filter(Boolean);
   const titleId = `t-${row.id}`;
   const pay = payParts(row);
   const where = whereParts(row);
@@ -759,10 +1068,14 @@ async function openDetail(id, opener) {
   S.openerId = id;
   const d = await ask('detail', {id});
   if (!d) return;
-  const body = $('#d-body');
-  body.replaceChildren(...detailView(id, d));
+  $('#d-body').replaceChildren(...detailView(id, d));
+  openDialog();
+}
+
+function openDialog() {
   const dialog = $('#detail');
   dialog.classList.remove('wide');
+  dialog.classList.add('sheet-job');
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   $('#d-title').focus();
@@ -773,50 +1086,125 @@ function closeDetail() {
   if (dialog.open) dialog.close();
 }
 
+// The top of a job: a strip of the board with what people look for first. Its score when it has one, then where,
+// how much, how and since when. A thing the posting leaves out is left out here too, except the pay: that it is
+// not said is worth knowing.
+function ticket(p, scored = null) {
+  const pay = payParts(p);
+  const where = whereParts(p, false);
+  // "Remote in Europe" has already said how.
+  const how = p.country && {remote: 'remote', hybrid: 'hybrid', onsite: 'onsite'}[p.remote];
+  const since = p.posted_at || p.first_seen;
+  const cell = (label, value, more, link) => el('div', {}, el('dt', {text: T(label)}), el('dd', {}, el('strong', {text: value}), more ? el('span', {text: more}) : null, link));
+  return el('header', {class: 'ticket'},
+    scored ? el('p', {class: `score s-${scored.verdict} big`}, el('span', {class: 'n', text: String(scored.score)}), el('span', {class: 'v', text: T(VERDICT[scored.verdict])})) : null,
+    el('div', {class: 'ticket-job'}, el('h2', {id: 'd-title', tabindex: '-1', text: p.title}), el('p', {text: p.company})),
+    el('dl', {class: 'strip'},
+      cell('f_where', where.name || where.line, where.name && where.line ? where.line : '', guideLink(p.country)),
+      cell('f_paid', pay ? pay.amount : T('f_paid_none'), pay ? pay.unit : ''),
+      how ? cell('f_how', T(how)) : null,
+      since ? cell(p.posted_at ? 'f_since' : 'f_seen', day(since), p.verified ? T('f_verified', {date: day(p.verified)}) : '') : null));
+}
+
+// What moving there takes, from the site's guides: written for people who leave from Italy.
+const guideLink = (code) => (GUIDES[code] ? el('a', {class: 'guide-link', href: `../paesi/${GUIDES[code]}.html`, target: '_blank', rel: 'noopener'},
+  T('guide_link'), el('span', {class: 'visually-hidden', text: `: ${country(code)} ${T('detail_open_note')}`})) : null);
+
+function saveTile(id, p, then) {
+  const on = Boolean(S.saved[id]);
+  return tile('save', T('save'), on, () => { toggleSaved(id, p); then(); });
+}
+
+const tile = (name, label, pressed, onclick) => el('button', {type: 'button', class: 'tile', 'data-tile': name,
+  'aria-pressed': pressed ? 'true' : 'false', onclick}, icon(name, pressed && name === 'save'), el('span', {text: label}));
+
+const sourceLine = (p) => (p.source ? T('fact_source', {source: PLATFORMS[String(p.source).toLowerCase()] || capital(String(p.source))}) : '');
+
+// Why this score, in the few lines someone reads before deciding: what speaks for it, then what stands in the way.
+function reasons(b) {
+  const yes = [], no = (b.gates || []).map(gateText);
+  const mine = new Set((S.settings.skills || []).map((x) => x.toLowerCase()));
+  const hits = b.skills ? [...new Set([...b.skills.must_have, ...b.skills.nice_to_have])] : [];
+  const own = hits.filter((h) => mine.has(h.toLowerCase()));
+  if (own.length) yes.push(T('r_own', {list: own.slice(0, 6).join(', ')}));
+  else if (hits.length) yes.push(T('r_trade', {list: hits.slice(0, 5).join(', ')}));
+  if (b.title && b.title.strong.length) yes.push(T('r_title', {list: b.title.strong[0]}));
+  else if (b.title && b.title.avoid && b.title.avoid.length) no.push(capital(T('another_job', {list: b.title.avoid.slice(0, 3).join(', ')})));
+  const s = b.seniority;
+  if (s && s.years_required && !(b.gates || []).some((g) => g.gate === 'experience')) {
+    (s.capped ? no : yes).push(T('r_years', {asked: s.years_required, have: s.years_profile}));
+  }
+  const line = (name, text) => el('li', {class: name === 'stop' ? 'no' : 'yes'}, icon(name), el('span', {text}));
+  return el('ul', {class: 'reasons'}, yes.map((t) => line('fits', t)), [...new Set(no)].map((t) => line('stop', t)));
+}
+
 function detailView(id, d) {
   const p = d.posting;
-  const b = d.breakdown;
   const row = S.rows.find((r) => r.id === id) || {};
   const url = safeUrl(p.url);
   const mark = (S.settings.marks[id] || {}).value || '';
-  const out = [];
-  out.push(el('p', {class: `score s-${d.verdict} big`}, el('span', {class: 'n', text: String(d.score)}), el('span', {class: 'v', text: T(VERDICT[d.verdict])})));
-  out.push(el('h2', {id: 'd-title', tabindex: '-1', text: p.title}));
-  out.push(el('p', {class: 'meta'}, el('strong', {text: p.company}),
-    ` · ${placeLine(p)}`));
-  const actions = el('div', {class: 'd-actions'});
-  const write = el('button', {type: 'button', class: 'btn btn-light d-letter', onclick: () => openLetter(id, p)}, icon('letter'), T('letter_open'));
-  if (url) {
-    actions.append(el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
-      icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})));
-  }
-  actions.append(write);
-  const tile = (name, label, pressed, onclick) => el('button', {type: 'button', class: 'tile', 'data-tile': name,
-    'aria-pressed': pressed ? 'true' : 'false', onclick}, icon(name, pressed && name === 'save'), el('span', {text: label}));
-  actions.append(el('div', {class: 'quick'},
-    tile('save', T('save'), Boolean(S.saved[id]), () => { toggleSaved(id, p); refreshDetail(id, 'save'); }),
-    tile('more', T('more_like'), mark === 'more', () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id, 'more'); }),
-    tile('less', T('not_for_me'), mark === 'less', () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id, 'less'); })));
-  out.push(actions);
-  if (mark) out.push(el('p', {class: 'small', role: 'status', text: mark === 'more' ? T('marked_more') : T('marked_less')}));
+  const wide = !window.matchMedia('(max-width: 860px)').matches;
+  // The row holds the pay already in euros a year; the posting holds it as written.
+  return [
+    ticket({...p, pay: row.pay}, d),
+    reasons(d.breakdown),
+    el('div', {class: 'd-actions'},
+      url ? el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => remindSent(id)}, T('detail_open'),
+        icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null,
+      el('button', {type: 'button', class: 'btn btn-light d-letter', onclick: () => openLetter(id, p)}, icon('letter'), T('letter_open')),
+      el('div', {class: 'quick'},
+        saveTile(id, p, () => refreshDetail(id, 'save')),
+        tile('more', T('more_like'), mark === 'more', () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id, 'more'); }),
+        tile('less', T('not_for_me'), mark === 'less', () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id, 'less'); }))),
+    mark ? el('p', {class: 'small', role: 'status', text: mark === 'more' ? T('marked_more') : T('marked_less')}) : null,
+    stagePicker(id, p),
+    el('div', {class: 'd-grid'},
+      el('details', {class: 'd-why', open: wide}, el('summary', {}, el('h3', {text: T('why', {score: d.score})})),
+        S.tracks.length > 1 ? el('p', {class: 'small', text: T('why_track', {name: d.track})}) : null,
+        el('ul', {class: 'dims'}, dims(d.breakdown)),
+        d.others && d.others.length ? el('p', {class: 'small', text: T('others', {list: d.others.map((o) => `${o.track} ${o.score}`).join(', ')})}) : null,
+        el('p', {class: 'small source', text: sourceLine(p)})),
+      textView(p, S.settings.skills || [])),
+  ].filter(Boolean);
+}
 
-  out.push(el('h3', {text: T('why', {score: d.score})}));
-  if (S.tracks.length > 1) out.push(el('p', {class: 'small', text: T('why_track', {name: d.track})}));
-  out.push(el('ul', {class: 'dims'}, dims(b)));
-  if (d.others && d.others.length) out.push(el('p', {class: 'small', text: T('others', {list: d.others.map((o) => `${o.track} ${o.score}`).join(', ')})}));
-  if (b.gates && b.gates.length) {
-    out.push(el('h3', {text: T('gates_h')}), el('ul', {class: 'gates'}, b.gates.map((g) => el('li', {text: gateText(g)}))));
-  }
-  out.push(el('h3', {text: T('facts_h')}));
-  const facts = [payText(row) ? T('pay_stated', {amount: payText(row)}) : T('fact_pay_none')];
-  if (p.verified) facts.push(T('fact_verified', {date: day(p.verified)}));
-  if (p.posted_at) facts.push(T('fact_posted', {date: day(p.posted_at)}));
-  else if (p.first_seen) facts.push(T('fact_first', {date: day(p.first_seen)}));
-  if (p.source) facts.push(T('fact_source', {source: PLATFORMS[String(p.source).toLowerCase()] || capital(String(p.source))}));
-  out.push(el('ul', {class: 'facts-list'}, facts.map((f) => el('li', {text: f}))));
-  out.push(el('h3', {text: T('description_h')}), el('div', {class: 'description', text: p.description || ''}));
-  if (p.description_cut) out.push(el('p', {class: 'small', text: T('description_cut')}));
-  return out;
+/* The posting's text, laid out as its author meant it: the feed keeps lines and bullets, not the headings and
+   lists they stood for. Nothing is added, left out or put in another order. */
+const BULLET = /^\s*(?:[•●·‣▪◦–*]|-(?=\s))\s*/;
+function textBlocks(text) {
+  const lines = String(text).split('\n').map((l) => l.trim()).filter(Boolean);
+  const blocks = [];
+  lines.forEach((line, i) => {
+    const bullet = BULLET.exec(line);
+    if (bullet && line.length > bullet[0].length) {
+      const last = blocks[blocks.length - 1];
+      if (last && last.kind === 'list') last.items.push(line.slice(bullet[0].length));
+      else blocks.push({kind: 'list', items: [line.slice(bullet[0].length)]});
+      return;
+    }
+    const next = lines[i + 1] || '';
+    // A heading: a short line that is no sentence, with something under it to head.
+    const heads = line.length <= 80 && next && (/:$/.test(line) || (!/[.;,!…]$/.test(line) && (BULLET.test(next) || next.length > 80)));
+    blocks.push({kind: heads ? 'head' : 'para', text: line});
+  });
+  return blocks;
+}
+
+// The person's own skills stand out where the posting names them.
+function marked(text, skills) {
+  const words = skills.filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length);
+  if (!words.length) return [text];
+  return text.split(new RegExp(`(?<![\\p{L}\\p{N}])(${words.join('|')})(?![\\p{L}\\p{N}])`, 'giu')).map((part, i) => (i % 2 ? el('mark', {text: part}) : part));
+}
+
+function textView(p, skills = []) {
+  const blocks = p.description ? textBlocks(p.description) : [];
+  const body = p.description == null ? [el('p', {class: 'small', role: 'status', text: T('text_loading')})]
+    : !blocks.length ? [el('p', {class: 'none', text: T('text_none')})]
+      : blocks.map((b) => (b.kind === 'list' ? el('ul', {}, b.items.map((item) => el('li', {}, marked(item, skills))))
+        : el(b.kind === 'head' ? 'h4' : 'p', {}, marked(b.text, skills))));
+  return el('section', {class: 'd-text'}, el('h3', {text: T('description_h')}), el('div', {class: 'description'}, body),
+    p.description_cut ? el('p', {class: 'small', text: T('description_cut')}) : null);
 }
 
 async function refreshDetail(id, tile) {
@@ -888,6 +1276,175 @@ function gateText(g) {
   return T('gate_other', {reason});
 }
 
+/* -------------------------------------------------------- applications */
+// What the device keeps of a job the person saved or applied for: enough to name it and find it again.
+const jobRecord = (p) => ({title: p.title, company: p.company, url: safeUrl(p.url), country: p.country || '', location: p.location || ''});
+const appOf = (id) => S.apps[id] || null;
+const lastStep = (app) => app.steps[app.steps.length - 1];
+const stageOf = (id) => (appOf(id) ? lastStep(appOf(id)).s : '');
+const stageLine = (id) => { const last = lastStep(appOf(id)); return T(`on_${last.s}`, {date: day(last.d)}); };
+const daysSince = (iso) => Math.max(0, Math.round((Date.parse(`${today()}T12:00:00Z`) - Date.parse(`${iso}T12:00:00Z`)) / 864e5));
+// Today where the person is: an application sent at one in the morning is not yesterday's.
+function today() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((x) => String(x).padStart(2, '0')).join('-');
+}
+
+// Applications read back from the device or from a copy: anything that is not one is dropped, never shown.
+function cleanApps(data) {
+  const out = {};
+  for (const [id, a] of Object.entries(data && typeof data === 'object' ? data : {})) {
+    const steps = (Array.isArray(a && a.steps) ? a.steps : []).filter((x) => x && STAGES.includes(x.s) && day10(x.d)).map((x) => ({s: x.s, d: day10(x.d)}));
+    if (steps.length && a.title) out[String(id)] = {...cleanJob(a), steps};
+  }
+  return out;
+}
+const cleanJob = (a) => {
+  const text = (v) => String(v ?? '').slice(0, 300);
+  return {title: text(a.title), company: text(a.company), url: String(safeUrl(a.url)), country: /^[A-Z]{2}$/.test(a.country) ? a.country : '', location: text(a.location)};
+};
+
+// The stage the person taps. The one it already has takes the last step back; an earlier or later one is the next step.
+function setStage(id, p, stage) {
+  const app = appOf(id);
+  if (!app) S.apps[id] = {...jobRecord(p), steps: [{s: stage, d: today()}]};
+  else if (lastStep(app).s !== stage) app.steps.push({s: stage, d: today()});
+  else {
+    app.steps.pop();
+    if (!app.steps.length) delete S.apps[id];
+  }
+  persist();
+  renderNav();
+}
+
+function stagePicker(id, p) {
+  const now = stageOf(id);
+  return el('div', {class: 'stages', role: 'group', 'aria-labelledby': 'stages-h'},
+    el('h3', {id: 'stages-h', text: T('stages_h')}),
+    el('div', {class: 'stage-row'}, STAGES.map((stage) => el('button', {type: 'button', class: `stage st-${stage}`, 'data-tile': stage,
+      'aria-pressed': String(stage === now), onclick: () => { setStage(id, p, stage); refreshDetail(id, stage); }}, T(`st_${stage}`)))),
+    el('p', {class: 'small', id: 'stage-say', role: 'status', text: now ? `${stageLine(id)}. ${T('stages_undo')}` : T('stages_help')}));
+}
+
+// Back from the employer's page, the question is whether it was sent.
+function remindSent(id) {
+  const say = $('#stage-say');
+  if (say && !stageOf(id)) say.textContent = T('stages_sent');
+}
+
+function renderNav() {
+  const open = Object.keys(S.apps).filter((id) => stageOf(id) !== 'closed').length + toSend().length;
+  const node = $('#nav-apps-n');
+  node.hidden = !open;
+  node.textContent = num(open);
+}
+
+// Saved and not sent yet: the first thing to do.
+const toSend = () => Object.keys(S.saved).filter((id) => !S.apps[id]);
+
+function openApps() {
+  if (S.view === 'apps') { closeApps(); return; }
+  S.undo = null;
+  S.before = S.view;
+  renderApps();
+  show('apps');
+}
+function closeApps() { show(S.before === 'results' || S.before === 'review' ? S.before : 'start'); if (S.view === 'results') renderResults(); }
+
+function renderApps() {
+  // What needs the person first, what is over last.
+  const groups = [['offer', []], ['interview', []], ['reply', []], ['sent', []], ['save', toSend()], ['closed', []]];
+  const by = Object.fromEntries(groups);
+  for (const id of Object.keys(S.apps)) by[stageOf(id)].push(id);
+  // Longest without news first where news is awaited; the latest first where it is over.
+  for (const stage of STAGES) by[stage].sort((a, b) => (stage === 'closed' ? -1 : 1) * lastStep(S.apps[a]).d.localeCompare(lastStep(S.apps[b]).d));
+  const any = groups.some(([, ids]) => ids.length);
+  $('#apps-device').textContent = T(any ? 'apps_device' : 'apps_none');
+  $('#apps-remember').hidden = S.remember || !any;
+  $('#apps-sum').hidden = !any;
+  $('#apps-sum').replaceChildren(...['save', ...STAGES].map((stage) => el('li', {class: `st-${stage}`},
+    el('b', {}, [...num(by[stage].length)].map((ch) => el('i', {text: ch}))), el('span', {text: T(`many_${stage}`)}))));
+  $('#apps-list').replaceChildren(...groups.filter(([, ids]) => ids.length).map(([stage, ids]) => el('section', {class: 'app-group', 'aria-labelledby': `g-${stage}`},
+    el('h2', {id: `g-${stage}`, text: T(`many_${stage}`)}), el('ul', {class: 'app-rows'}, ids.map((id) => appRow(id, stage))))));
+  const undo = $('#apps-undo');
+  undo.hidden = !S.undo;
+  undo.replaceChildren(...(S.undo ? [el('p', {text: T('apps_removed', {title: S.undo.job.title})}),
+    el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: undoRemove, text: T('apps_undo')})] : []));
+  $('#apps-back').textContent = T(S.before === 'results' ? 'apps_back' : 'apps_back_start');
+  $('#apps-export').hidden = !any;
+}
+
+function appRow(id, stage) {
+  const job = S.apps[id] || S.saved[id];
+  const where = [cityOf(job), job.country ? country(job.country) : (/remote/i.test(job.location) ? T('remote_europe') : '')].filter(Boolean).join(', ');
+  const here = S.here.has(id) || S.rows.some((r) => r.id === id);
+  const quiet = ['sent', 'reply', 'interview'].includes(stage) ? daysSince(lastStep(job).d) : 0;
+  const selectId = `stage-${id}`;
+  return el('li', {class: 'app-row'},
+    el('div', {class: 'app-job'},
+      // In tonight's list, the job opens here; otherwise its own page does.
+      el('h3', {}, here ? el('button', {type: 'button', class: 'open', 'data-id': id, onclick: (e) => openDetail(id, e.currentTarget)}, job.title)
+        : job.url ? el('a', {class: 'open', href: safeUrl(job.url), target: '_blank', rel: 'noopener noreferrer'}, job.title, el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`}))
+          : job.title),
+      el('p', {class: 'meta'}, el('strong', {text: job.company}), where ? `, ${where}` : ''),
+      stage !== 'save' ? el('p', {class: 'small', text: S.apps[id].steps.map((x) => T(`on_${x.s}`, {date: day(x.d)})).join(' · ')}) : null,
+      quiet >= QUIET_DAYS ? el('p', {class: 'quiet'}, icon('letter'), el('span', {text: T('apps_quiet', {n: num(quiet)})})) : null),
+    el('div', {class: 'app-do'},
+      el('label', {for: selectId, class: 'visually-hidden', text: `${T('stages_h')}: ${job.title}`}),
+      el('select', {id: selectId, onchange: (e) => { setStage(id, job, e.target.value); renderApps(); const again = document.getElementById(selectId); if (again) again.focus(); }},
+        stage === 'save' ? el('option', {value: '', selected: true}, T('many_save')) : null,
+        STAGES.map((x) => el('option', {value: x, selected: x === stage}, T(`st_${x}`)))),
+      el('button', {type: 'button', class: 'app-off', 'aria-label': `${T('remove')}: ${job.title}`, onclick: () => removeApp(id)}, T('remove'))));
+}
+
+function removeApp(id) {
+  S.undo = {id, job: S.apps[id] || S.saved[id], app: S.apps[id], saved: S.saved[id]};
+  delete S.apps[id];
+  delete S.saved[id];
+  persist();
+  renderNav();
+  renderApps();
+  $('#apps-undo button').focus();
+}
+
+function undoRemove() {
+  const {id, app, saved: kept} = S.undo;
+  if (app) S.apps[id] = app;
+  if (kept) S.saved[id] = kept;
+  S.undo = null;
+  persist();
+  renderNav();
+  renderApps();
+  $('#h-apps').focus();
+}
+
+// A copy to keep or to carry to another device: there is no account to do it.
+function exportApps() {
+  const data = {app: 'abroadway', v: 1, date: today(), saved: S.saved, apps: S.apps};
+  download(`abroadway-${today()}.json`, 'application/json', `${JSON.stringify(data, null, 2)}\n`);
+}
+
+async function importApps(file) {
+  clearAlert();
+  $('#apps-file').value = '';
+  if (!file) return;
+  try {
+    const data = file.size < MAX_BYTES ? JSON.parse(await file.text()) : null;
+    if (!data || data.app !== 'abroadway') throw new Error('not a copy');
+    const apps = cleanApps(data.apps);
+    // Where both know a job, the one with more steps has the news.
+    for (const [id, a] of Object.entries(apps)) if (!S.apps[id] || a.steps.length > S.apps[id].steps.length) S.apps[id] = a;
+    for (const [id, j] of Object.entries(data.saved || {})) if (j && j.title && !S.saved[id]) S.saved[id] = cleanJob(j);
+    S.undo = null;
+    persist();
+    renderNav();
+    renderApps();
+    say(T('apps_imported'));
+  } catch {
+    fail(T('apps_bad_copy'));
+  }
+}
+
 /* -------------------------------------------------------------- letter */
 // The engine offers true parts (jsa/letters.py), the person chooses, changes and completes them, and the sheet
 // beside shows the letter they make. A draft lives in S.letters while the page is open: closing the dialog keeps
@@ -923,6 +1480,7 @@ function showLetter(draft) {
   $('#d-body').replaceChildren(...letterView(draft));
   drawLetter(draft);
   const dialog = $('#detail');
+  dialog.classList.remove('sheet-job');
   dialog.classList.add('wide');
   dialog.scrollTop = 0;
   $('#d-title').focus();
@@ -1114,8 +1672,9 @@ function setMark(id, p, value) {
 
 function toggleSaved(id, p) {
   if (S.saved[id]) delete S.saved[id];
-  else S.saved[id] = {title: p.title, company: p.company, url: safeUrl(p.url)};
+  else S.saved[id] = jobRecord(p);
   persist();
+  renderNav();
 }
 
 /* -------------------------------------------------------------- export */
@@ -1149,16 +1708,35 @@ async function exportTracks() {
   download('tracks-web.json', 'application/json', `${JSON.stringify(data, null, 2)}\n`);
 }
 
+// The first tap says what would go with it when there are applications to lose; the second erases.
+async function askForget() {
+  const n = Object.keys(S.apps).length;
+  const button = $('#forget');
+  if (n && button.dataset.i18n !== 'forget_sure') {
+    button.dataset.i18n = 'forget_sure';
+    button.textContent = T('forget_sure');
+    $('#forget-warn').textContent = T(n === 1 ? 'forget_apps_one' : 'forget_apps', {n: num(n)});
+    return;
+  }
+  button.dataset.i18n = 'forget';
+  button.textContent = T('forget');
+  $('#forget-warn').textContent = '';
+  await forget();
+}
+
 async function forget() {
   try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
   await ask('forget');
   Object.assign(S, {letters: {}, letterLang: {}, signature: {}});
-  S.settings = {countries: [], remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}};
+  S.settings = {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}};
+  S.countriesAll = false;
   S.choices = [];
-  S.rows = [];
+  Object.assign(S, {rows: [], everything: false, analysed: 0, here: new Set()});
   S.saved = {};
+  S.apps = {};
   S.visit = {seen: '', since: ''};
   S.read = null;
+  renderNav();
   S.runId = 0;
   show('start');
   say(T('forgotten'));
@@ -1194,6 +1772,7 @@ function wire() {
     if (title) fromTitle(title);
   });
   $('#review-form').addEventListener('submit', submitReview);
+  $('#remember').addEventListener('change', warnRemember);
   $('#review-back').addEventListener('click', () => show('start'));
   $('#occ-find').addEventListener('click', findOccupation);
   $('#skill-add-btn').addEventListener('click', addSkill);
@@ -1216,6 +1795,7 @@ function wire() {
       S.limit = PAGE;
       renderResults();
       persist();
+      if (S.filters.level === 'all') readRest();
     });
   }
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
@@ -1242,19 +1822,31 @@ function wire() {
     persist();
   });
   $('#dock-export').addEventListener('click', exportCsv);
-  $('#rescore').addEventListener('click', run);
+  $('#rescore').addEventListener('click', () => run());
   $('#change').addEventListener('click', () => { renderReview(); show('review'); });
   $('#new-cv').addEventListener('click', () => show('start'));
   $('#export-csv').addEventListener('click', exportCsv);
   $('#export-tracks').addEventListener('click', exportTracks);
-  $('#forget').addEventListener('click', forget);
+  $('#forget').addEventListener('click', askForget);
+  $('#nav-apps').addEventListener('click', openApps);
+  $('#apps-back').addEventListener('click', closeApps);
+  $('#apps-export').addEventListener('click', exportApps);
+  $('#apps-import').addEventListener('click', () => $('#apps-file').click());
+  $('#apps-file').addEventListener('change', (e) => importApps(e.target.files[0]));
+  $('#apps-keep').addEventListener('click', () => { S.remember = true; persist(); renderApps(); $('#h-apps').focus(); });
+  $('#board-country').addEventListener('change', (e) => { S.boardCountry = e.target.value; S.boardTurn = 0; renderBoard(true); });
+  $('#board-more').addEventListener('click', () => { S.boardTurn += 1; renderBoard(true); });
+  $('#map-toggle').addEventListener('click', toggleMap);
+  new ResizeObserver(labelMap).observe($('#map-land'));
   $('#d-close').addEventListener('click', closeDetail);
   const dialog = $('#detail');
   // Focus goes back to the job it came from: the same button, or the one drawn in its place after a change in the dialog.
   dialog.addEventListener('close', () => {
-    const back = (S.opener && document.contains(S.opener) && S.opener)
-      || document.querySelector(`#jobs .open[data-id="${CSS.escape(String(S.openerId))}"]`) || $('#h-results');
-    back.focus();
+    const seen = (node) => node && document.contains(node) && node.offsetParent !== null;
+    const back = (seen(S.opener) && S.opener)
+      || document.querySelector(`main section:not([hidden]) [data-id="${CSS.escape(String(S.openerId))}"]`) || $(`#h-${S.view}`);
+    if (S.view === 'apps') renderApps();
+    (seen(back) ? back : document.querySelector(`#apps-list [data-id="${CSS.escape(String(S.openerId))}"]`) || $(`#h-${S.view}`)).focus();
   });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDetail(); });
   // A letter lives in this page alone: leaving with words typed and neither copied nor downloaded asks first.
@@ -1270,7 +1862,10 @@ function wire() {
 wire();
 applyLang();
 show('start');
-if (restore()) {
+loadBoard();
+const back = restore();
+renderNav();
+if (back) {
   S.autostart = true;
   say(T('welcome_back'));
 }

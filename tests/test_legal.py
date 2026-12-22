@@ -65,12 +65,21 @@ class TrueOfTheCode(unittest.TestCase):
         app = text("app/app.js")
         saved = re.search(r"const \{([^}]*)\} = S\.settings;", app).group(1)
         fields = {f.strip() for f in saved.split(",")}
-        self.assertEqual(fields, {"countries", "remote", "languages", "years", "city", "skills", "occupations", "marks"})
+        # "abroad" is the countries said in one word: all of Europe but Italy.
+        self.assertEqual(fields, {"countries", "abroad", "remote", "languages", "years", "city", "skills", "occupations", "marks"})
         notice = legal.privacy("en")["sections"][2][1][2]
         for word in ("occupations", "skills", "countries", "remote work", "languages", "years of experience", "city",
                      "more like this or not for me", "filters",
-                     "saved postings", "the date of the last", "The CV is never kept"):
+                     "saved postings", "the applications you mark", "the date of the last", "The CV is never kept"):
             self.assertIn(word, notice)
+
+    def test_an_application_is_the_posting_its_stage_and_dates(self):
+        # What the person marks, and what names the posting: no note, no CV, no letter.
+        app = text("app/app.js")
+        self.assertIn("apps: S.apps,", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
+        kept = re.search(r"const jobRecord = \(p\) => \(\{(.*?)\}\);", app).group(1)
+        self.assertEqual(re.findall(r"(\w+): ", kept), ["title", "company", "url", "country", "location"])
+        self.assertIn("(the posting, where it stands and the dates)", legal.privacy("en")["sections"][2][1][2])
 
     def test_the_visit_is_dates_only(self):
         # Besides the settings, the device keeps the feed's date at the last visit and the one before: never ids.

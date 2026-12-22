@@ -15,6 +15,9 @@
 //     app, on the home page and on a country guide;
 //   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus;
 //   - a cover letter is not what the person chose and wrote, or any word of it is kept on the device or sent;
+//   - the first screen has no real jobs on it before a CV, or one of them does not open, or does not lead to a search;
+//   - the map and the countries beside it do not count, or do not filter, what the list shows;
+//   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -117,6 +120,12 @@ async function axe(page, where) {
   }
 }
 
+// The board is there and its flaps have come to rest: contrast is read on what stays.
+async function atRest(page) {
+  await page.waitForSelector('#board-rows .dep', {timeout: 10000});
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState === 'finished'), null, {timeout: 5000});
+}
+
 function watch(context) {
   const seen = [];
   context.on('request', (r) => seen.push({url: r.url(), method: r.method(), body: r.postData() || ''}));
@@ -133,6 +142,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
 const started = Date.now();
 await page.goto(`${ORIGIN}/app/?lang=en`);
+await atRest(page);
 await axe(page, 'start, desktop');
 // A file with almost no text: refused with the page's own sentence for it, not the engine's message.
 await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from('Alex Rivera')});
@@ -145,8 +155,13 @@ const reviewAt = Date.now() - started;
 await axe(page, 'review, desktop');
 const occupations = await page.$$eval('#occ-list input:checked + label .name', (els) => els.map((e) => e.textContent));
 check(occupations.length > 0, 'no occupation was suggested and checked for the test CV');
-const countries = await page.$$eval('#country-list input:checked', (els) => els.map((e) => e.value));
-check(countries.includes('IT'), `the CV's country was not picked (picked: ${countries})`);
+// A CV from Italy starts from the rest of Europe. Picking a country there turns that off: only that one is searched.
+const ticked = () => page.$$eval('#country-list input:checked', (els) => els.map((e) => e.id || e.value).join());
+check(await ticked() === 'country-abroad', `a CV from Milan starts from "${await ticked()}", not from all of Europe but Italy`);
+await page.check('#country-list input[value="IT"]');
+check(await ticked() === 'IT', `with Italy picked, the search reads "${await ticked()}"`);
+await page.check('#country-abroad');
+check(await ticked() === 'country-abroad', `back to all of Europe but Italy, the search reads "${await ticked()}"`);
 const languages = await page.$$eval('#language-list .name', (els) => els.map((e) => e.textContent));
 check(languages.length === 3, `three languages expected from the CV, read: ${languages}`);
 const skills = await page.$$eval('#skill-list li:not(.none)', (els) => els.length);
@@ -161,6 +176,16 @@ check(good > 0, 'not one good match for an HR business partner among the HR post
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
 const shown = await page.$$eval('#jobs li', (els) => els.length);
 check(shown > 0, 'no job shown');
+check(await page.$$eval('#f-country option', (els) => els.length > 3 && !els.some((e) => e.value === 'IT')), 'all of Europe but Italy lists jobs in Italy, or in too few countries');
+// The jobs that do not fit are counted, not listed, until someone asks for all of them.
+const read = await page.$eval('#results-count', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
+const rowsIn = () => page.$eval('#shown', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
+const fitting = await rowsIn();
+await page.selectOption('#f-level', 'all');
+await page.waitForFunction((n) => document.querySelector('#jobs').getAttribute('aria-busy') === 'false'
+  && Number(document.querySelector('#shown').textContent.split(' of ')[1].replace(/\D/g, '')) === n, read, {timeout: 120000});
+await page.selectOption('#f-level', 'review');
+check(await rowsIn() === fitting && fitting < read, `of ${read} jobs read, ${fitting} fitted before asking for all and ${await rowsIn()} after`);
 const twice = await page.$$eval('#jobs .job .where', (els) => els.map((e) => e.textContent)
   .filter((t) => /(remote|da remoto).*(remote|da remoto)\s*$/i.test(t)));
 check(twice.length === 0, `the work mode is said twice: "${twice[0]}"`);
@@ -270,6 +295,56 @@ const download = page.waitForEvent('download');
 await page.click('#dock-export');
 check((await download).suggestedFilename().endsWith('.csv'), 'Export did not download a CSV');
 
+// An application, marked from the job: sent, then where it stands on a screen of its own, moved on, taken off, put back.
+const en = await page.evaluate(() => window.JSA_I18N.en);
+const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('jsa-web')));
+const badge = () => page.$eval('#nav-apps-n', (e) => (e.hidden ? '' : e.textContent));
+check(await badge() === '', `with no application the badge says "${await badge()}"`);
+await page.click('#nav-apps');
+check(await page.$eval('#apps-device', (e) => e.textContent) === en.apps_none, 'with no application, the screen does not say how to begin');
+await page.click('#apps-back');
+await page.waitForSelector('#view-results:not([hidden])');
+await page.locator('#jobs .open').first().click();
+await page.click('#d-body [data-tile="sent"]');
+await page.waitForSelector('#d-body [data-tile="sent"][aria-pressed="true"]');
+check(await page.evaluate(() => document.activeElement.dataset.tile === 'sent'), 'focus left "Sent" after pressing it');
+check((await page.$eval('#stage-say', (e) => e.textContent)).endsWith(en.stages_undo), 'after "Sent" nothing says how to take it back');
+await page.click('#d-body [data-tile="sent"]');
+await page.waitForSelector('#d-body [data-tile="sent"][aria-pressed="false"]');
+check(Object.keys((await stored()).apps).length === 0, '"Sent", pressed again, was not taken back');
+await page.click('#d-body [data-tile="sent"]');
+const sentTitle = await page.$eval('#d-title', (e) => e.textContent);
+await page.click('#d-close');
+await page.locator('#jobs .open').nth(1).click();
+await page.click('#d-body [data-tile="save"]');
+await page.click('#d-close');
+check(await badge() === '2', `one sent and one saved, the badge says "${await badge()}"`);
+await page.click('#nav-apps');
+check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'h-apps'), 'the applications screen did not take focus');
+const sums = () => page.$$eval('#apps-sum b', (els) => els.map((e) => e.textContent).join(' '));
+check(await sums() === '1 1 0 0 0 0', `one to send and one sent, the board says "${await sums()}"`);
+check((await page.$$eval('.app-row h3', (els) => els.map((e) => e.textContent))).includes(sentTitle), 'the job sent is not among the applications');
+await axe(page, 'applications, desktop');
+await page.selectOption('.app-group[aria-labelledby="g-sent"] select', 'interview');
+check(await sums() === '1 0 0 1 0 0', `moved to interview, the board says "${await sums()}"`);
+check((await page.evaluate(() => document.activeElement && document.activeElement.tagName)) === 'SELECT', 'focus was lost by changing a stage');
+await page.click('.app-group[aria-labelledby="g-interview"] .app-off');
+check(await sums() === '1 0 0 0 0 0', 'an application taken off is still counted');
+await page.click('#apps-undo button');
+check(await sums() === '1 0 0 1 0 0', 'Undo did not put the application back');
+const copy = page.waitForEvent('download');
+await page.click('#apps-export');
+const copied = JSON.parse(await readFile(await (await copy).path(), 'utf8'));
+check(copied.app === 'abroadway' && Object.keys(copied.apps).length === 1 && Object.keys(copied.saved).length === 1, 'the copy does not hold the applications');
+// A job in the list opens here, and closing it comes back here.
+await page.locator('.app-row .open').first().click();
+await page.waitForSelector('dialog#detail[open]');
+await page.keyboard.press('Escape');
+await page.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('open'), null, {timeout: 2000}).catch(() => {});
+check(await page.evaluate(() => Boolean(document.activeElement.closest('#apps-list'))), 'focus did not come back to the application');
+await page.click('#apps-back');
+await page.waitForSelector('#view-results:not([hidden])');
+
 // The worker refuses to send anything anywhere, whatever a script inside it tries.
 const [worker] = page.workers();
 check(Boolean(worker), 'no worker found');
@@ -310,9 +385,19 @@ check(kept.includes('occupations'), 'the choices were not kept on the device');
 // first seen since (one copy of the test feed's postings) are marked new, counted on the board, and can be shown alone.
 await page.evaluate((key) => {
   const data = JSON.parse(localStorage.getItem(key));
+  for (const a of Object.values(data.apps)) for (const step of a.steps) step.d = '2026-11-20';
   localStorage.setItem(key, JSON.stringify({...data, visit: {seen: '2026-12-01', since: ''}}));
 }, 'jsa-web');
 await page.reload();
+// Straight to the applications, while the search is still being picked up: it must not take the person away from them.
+await page.click('#nav-apps');
+check(await page.$$eval('.app-row', (els) => els.length) === 2, 'the applications were not there after a reload');
+check(await page.$$eval('.app-row .quiet', (els) => els.length) === 1, 'an interview of weeks ago, with no news since, gets no word');
+await page.waitForSelector('#jobs li', {state: 'attached', timeout: 120000});
+await page.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+check(await page.isVisible('#view-apps'), 'the search, picked up again, took the person away from the applications');
+check(await page.$eval('#apps-back', (e) => e.textContent) === en.apps_back, 'the way back does not lead to the jobs');
+await page.click('#apps-back');
 await page.waitForSelector('#jobs li', {timeout: 120000});
 await page.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
 const chip = await page.$('#sum-chips .new button');
@@ -366,8 +451,92 @@ const abroadSkills = await page.$$eval('#skill-list li:not(.none)', (els) => els
 check(abroadSkills === 4, `four skills expected from a list with commas, read ${abroadSkills}`);
 const abroadLanguages = await page.$$eval('#language-list .name', (els) => els.map((e) => e.textContent));
 check(abroadLanguages.length === 2, `two languages expected from "English (native), Spanish (B1)", read: ${abroadLanguages}`);
+// Not remembering would lose the applications: said before it happens.
+await page.uncheck('#remember');
+check(await page.$eval('#remember-warn', (e) => !e.hidden && e.textContent) === en.remember_apps, 'unticking "Remember" does not say the applications go too');
+await page.check('#remember');
+check(await page.$eval('#remember-warn', (e) => e.hidden), 'the warning stayed after ticking "Remember" again');
+
+// All of Europe: the map counts what the list holds, and a tap on a country, there or among the names, filters it.
+await page.click('#review-form button[type=submit]');
+await page.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+await page.waitForSelector('#places:not([hidden]) .land.live');
+const placeCount = (code) => page.$eval(`#place-list [data-place="${code}"] b`, (e) => Number(e.textContent.replace(/\D/g, '')));
+const listed = () => page.$eval('#shown', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
+const whole = await placeCount('');
+check(whole > 0 && whole === await listed(), `the map counts ${whole} jobs, the list ${await listed()}`);
+const parts = await page.$$eval('#place-list [data-place]:not([data-place=""]) b', (els) => els.map((e) => Number(e.textContent.replace(/\D/g, ''))));
+check(parts.reduce((a, b) => a + b, 0) === whole, `the countries add up to ${parts.reduce((a, b) => a + b, 0)}, not ${whole}`);
+await axe(page, 'results with the map, desktop');
+const spot = await page.$eval('.land[data-code="ES"] path', (e) => {
+  const box = e.getBoundingClientRect();
+  return {x: box.left + box.width * 0.5, y: box.top + box.height * 0.45};
+});
+await page.mouse.click(spot.x, spot.y);
+check(await page.$eval('#f-country', (e) => e.value) === 'ES', 'a click on Spain on the map did not filter the list');
+check(await listed() === await placeCount('ES'), `Spain has ${await placeCount('ES')} jobs on the map and ${await listed()} in the list`);
+check(await page.$$eval('#jobs .job .where strong', (els) => els.every((e) => e.textContent === 'Spain')), 'with Spain chosen, other countries are listed');
+check(await page.$eval('.land.on', (e) => e.dataset.code) === 'ES', 'Spain is not marked on the map');
+await page.click('#place-list [data-place="ES"]');
+check(await listed() === whole, 'Spain, pressed again, did not bring the whole list back');
+
+// Erasing asks once more when applications would go, then leaves nothing; a copy brings them back, a wrong file nothing.
+await page.click('#forget');
+check((await page.$eval('#forget-warn', (e) => e.textContent)) === en.forget_apps_one && (await stored()) !== null, 'the first tap did not warn, or already erased');
+await page.click('#forget');
+await page.waitForSelector('#view-start:not([hidden])');
+check((await stored()) === null && await badge() === '', 'something was left on the device after erasing');
+await page.click('#nav-apps');
+await page.setInputFiles('#apps-file', {name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app": "other"}')});
+await page.waitForFunction((text) => document.querySelector('#alert').textContent === text, en.apps_bad_copy);
+const [first] = Object.keys(copied.apps);
+copied.apps.bad = {title: 'No link', company: 'X', url: 'javascript:alert(1)', steps: [{s: 'sent', d: '2026-12-01'}]};
+copied.apps.empty = {title: 'No stage', steps: []};
+await page.setInputFiles('#apps-file', {name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(copied))});
+await page.waitForSelector('.app-row');
+check(await sums() === '1 1 0 1 0 0', `restored from the copy, the board says "${await sums()}"`);
+check((await stored()).apps[first].steps.length === 2, 'the copy lost the steps of an application');
+check(await page.$$eval('.app-row a', (els) => els.every((e) => /^https?:/.test(e.href))), 'a copy put a link that is not a web address');
+nothingLeft();
 check(errors.length === 0, `errors in the page: ${errors.slice(0, 3).join(' | ')}`);
 await desktop.close();
+
+// ------------------------------------------------------------------ before any CV: the board
+{
+  const context = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
+  const seen = watch(context);
+  const first = await context.newPage();
+  await first.goto(`${ORIGIN}/app/`);
+  await atRest(first);
+  const rows = () => first.$$eval('#board-rows .dep', (els) => els.map((e) => e.dataset.id));
+  const turn = await rows();
+  check(turn.length === 6 && new Set(turn).size === 6, `the board shows ${turn.length} jobs`);
+  check(!seen.some((r) => /jobs-[A-Za-z]+\.json\.gz$/.test(r.url)), 'the board made the page fetch a whole country');
+  await axe(first, 'start with the board, desktop');
+  await first.click('#board-more');
+  check((await rows()).join() !== turn.join(), '"More jobs" showed the same ones');
+  await first.selectOption('#board-country', 'IT');
+  check(await first.$$eval('#board-rows .dep-job span', (els) => els.length > 1 && els.every((e) => e.textContent.endsWith('Italy'))),
+    'with Italy chosen, the board shows other countries');
+  await first.locator('#board-rows .dep', {hasText: 'Accountant'}).click();
+  await first.waitForSelector('#d-body .description li');
+  check((await first.$eval('#d-body .description', (e) => e.textContent)).includes('nobody is hiring'), 'the text of a job on the board is not whole');
+  await axe(first, 'a job from the board, desktop');
+  await first.click('#d-body [data-tile="save"]');
+  check(await first.$eval('#nav-apps-n', (e) => e.textContent) === '1', 'a job saved from the board is not counted');
+  await first.keyboard.press('Escape');
+  await first.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('dep'), null, {timeout: 2000}).catch(() => {});
+  check(await first.evaluate(() => document.activeElement.classList.contains('dep')), 'focus did not go back to the board');
+  await first.locator('#board-rows .dep', {hasText: 'Accountant'}).click();
+  await first.click('.d-like');
+  await first.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+  check(await first.$$eval('#occ-list input:checked + label .name', (els) => els.map((e) => e.textContent).join()) === 'Accountant', '"Jobs like this" did not choose its occupation');
+  check(await first.$$eval('#country-list input:checked', (els) => els.map((e) => e.value).join()) === 'IT', '"Jobs like this" did not choose its country');
+  await first.reload();
+  await first.waitForSelector('#board-rows .dep');
+  check(await first.$eval('#nav-apps-n', (e) => e.textContent) === '1', 'a job saved before any search was not kept');
+  await context.close();
+}
 
 // ------------------------------------------------------------------ by a job title, light and dark
 // No CV this time: a title, then the results. On an Italian phone in both themes, and on a desktop in the dark.
@@ -382,8 +551,15 @@ async function byTitle(options, where) {
     const wide = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(wide <= 1, `the page scrolls sideways (${view}, ${where}): ${wide}px`);
   };
+  await atRest(mobile);
   await sideways('start');
+  check(await mobile.$$eval('#board-rows .dep-job span', (els) => els.length > 1 && !els.some((e) => e.textContent.endsWith('Italia'))),
+    `the first screen, in Italian, offers jobs in Italy (${where})`);
   await axe(mobile, `start, ${where}`);
+  await mobile.locator('#board-rows .dep').first().click();
+  await mobile.waitForSelector('#d-body .description li');
+  await axe(mobile, `a job from the board, ${where}`);
+  await mobile.click('#d-close');
   if (where === 'phone') {
     await mobile.setInputFiles('#cv', {name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF')});
     await mobile.waitForSelector('#alert:not([hidden])', {timeout: 90000});
@@ -395,12 +571,27 @@ async function byTitle(options, where) {
   await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
   await sideways('review');
   await axe(mobile, `review, ${where}`);
+  check(await mobile.isChecked('#country-abroad'), `a job title typed in Italian does not start from the rest of Europe (${where})`);
   await mobile.check('#country-list input[value="IT"]');
+  await mobile.check('#country-list input[value="DE"]');
   await mobile.click('#review-form button[type=submit]');
   await mobile.waitForSelector('#jobs li', {timeout: 120000});
   await mobile.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
   await sideways('results');
   await axe(mobile, `results, ${where}`);
+  if (await mobile.isVisible('#map-toggle')) {
+    check(!(await mobile.isVisible('#map-land')), `the map pushes the list down before it is asked for (${where})`);
+    await mobile.click('#map-toggle');
+  }
+  check(await mobile.isVisible('.land[data-code="DE"].live'), `the map does not show Germany (${where})`);
+  check(await mobile.$$eval('.map-counts span', (els) => els.length) === 2, `the map does not carry the two countries' counts (${where})`);
+  await sideways('results with the map');
+  // A country chosen on the map brings its moving guide.
+  await mobile.click('#place-list [data-place="DE"]');
+  check(await mobile.$eval('#place-guide a', (e) => new URL(e.href).pathname) === '/paesi/germania.html', `Germany chosen, no guide to moving there (${where})`);
+  await axe(mobile, `results in one country, ${where}`);
+  await mobile.click('#place-list [data-place="DE"]');
+  await axe(mobile, `results with the map, ${where}`);
   // Italian dates and numbers: "dell'8 dic", never "del 8"; 2.400 grouped as 21.418 is. The test feed is of 8 December.
   const feedLine = await mobile.$eval('#feed-line', (e) => e.textContent);
   check(feedLine.includes('dell’8 dic 2026'), `the feed's date reads "${feedLine}"`);
@@ -410,6 +601,11 @@ async function byTitle(options, where) {
   await mobile.locator('#jobs .open').first().click();
   await mobile.waitForSelector('dialog#detail[open]');
   await axe(mobile, `job dialog, ${where}`);
+  const fits = await mobile.$eval('#detail', (e) => ({over: e.scrollWidth - e.clientWidth, beside: window.innerWidth <= 560 ? window.innerWidth - e.getBoundingClientRect().width : 0,
+    out: [...e.querySelectorAll('.score > *, .stage')].filter((x) => x.scrollWidth > x.parentElement.clientWidth + 1 || x.scrollWidth > x.clientWidth + 1).length}));
+  check(fits.over <= 1 && fits.beside === 0 && fits.out === 0, `the job does not fit the screen (${where}): ${JSON.stringify(fits)}`);
+  await mobile.click('#d-body [data-tile="sent"]');
+  await mobile.waitForSelector('#d-body [data-tile="sent"][aria-pressed="true"]');
   await mobile.click('.d-letter');
   await mobile.waitForSelector('#l-sheet p');
   await axe(mobile, `letter, ${where}`);
@@ -417,6 +613,11 @@ async function byTitle(options, where) {
   check(over <= 1, `the letter scrolls sideways (${where}): ${over}px`);
   const beside = await mobile.$eval('#detail', (e) => (window.innerWidth <= 560 ? window.innerWidth - e.getBoundingClientRect().width : 0));
   check(beside === 0, `the letter leaves ${beside}px of the phone empty (${where})`);
+  await mobile.click('#d-close');
+  await mobile.click('#nav-apps');
+  await mobile.waitForSelector('.app-row');
+  await sideways('applications');
+  await axe(mobile, `applications, ${where}`);
   check(seen.length === 0, `errors in the page (${where}): ${seen.slice(0, 3).join(' | ')}`);
   await context.close();
 }

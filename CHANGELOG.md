@@ -9,10 +9,56 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **Real jobs before any CV.** The web app opens on a board of tonight's
+  postings, chosen by rule: recent, with a text, one per employer and per kind of
+  work, those in a language the page speaks first and then those that state their
+  pay, in all of Europe or in one country.
+  Open one, save it, or ask for "Jobs like this", which starts a search from its
+  occupation and country. `tools/build_board.py` writes it, light enough for a
+  phone to open at once.
+- **A map of Europe beside the results.** Each country carries how many jobs fit
+  under the filters you set, and a tap on it, on the map or in the list of names,
+  shows those alone. On a phone the names come first and the map opens on
+  request. `tools/build_map.py` draws it from Natural Earth's outlines. A country
+  chosen there, and a job abroad, link the site's guide to moving there.
+- **Your applications.** Mark a job as sent, answered, at interview, offered or
+  closed, and find them all on one screen with the jobs you saved, what needs you
+  first at the top, and a word when ten days pass with no news. They live on your
+  device alone, and only with "Remember my choices" ticked: a file you download
+  carries them to another one. The privacy notice says so, and erasing your data
+  asks twice when it would take them.
 - **Teamtailor boards.** `jsa` reads the public feed every Teamtailor careers
   site has (`"provider": "teamtailor"`, the handle being the part before
   `.teamtailor.com`), and so does the nightly feed. Lever boards on Lever's
   European host work too, as `handle@eu`.
+
+### Changed
+
+- **Made for leaving Italy.** A CV from Italy, or a job title typed on the Italian
+  page, starts from "All of Europe but Italy", and the first screen in Italian shows
+  jobs abroad. Italy, all of Europe or a single country are one tap away, and picking
+  a country no longer needs "All of Europe" unticked first.
+- **All of Europe in under half a minute, down from more than two and a half.** On
+  the feed of 22 December (44,263 postings outside Italy) the same search took 160
+  seconds in the browser and now takes 25 to 29, with the same jobs and the same
+  scores, checked on four occupations. The postings whose title names the occupation
+  are read first, so the list is nearly complete within seconds; one that cannot
+  reach the list whatever its last lines say is set aside unread, and scored in full
+  if you ask to see the set-aside ones. `score_all(..., floor=45)` does it.
+- **The job screen starts with what decides.** Title, score, place, yearly pay, how
+  it is worked and since when on one strip; under it, in plain words, what speaks
+  for the job and what stands in the way. The posting's text has its headings and
+  lists back, with your own skills marked in it; the points of the score fold away
+  on a phone.
+- A search picked up from your last visit no longer takes you away from your
+  applications while you are reading them.
+
+### Fixed
+
+- **A posting in German is no longer taken for one in English.** The language of a
+  text is told among thirteen, not five; what it could not tell it called English.
+- A skill named both by you and by ESCO ("IFRS", "ifrs") counts once in the score and
+  is written once in the reasons.
 
 ## [1.4.0] — 2026-12-22
 

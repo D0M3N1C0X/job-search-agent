@@ -15,7 +15,7 @@ run under CPython, which is how the tests drive them.
     engine.configure(settings)                # countries, languages, years, occupations
     engine.load_feed(engine.shards(available))  # the shards the worker fetched
     while not engine.score(500)["done"]: ...  # in steps, so the page can show progress
-    engine.results()                          # one compact row per posting, best first
+    engine.results()                          # one compact row per posting worth a look, best first
     engine.detail(job_id)                     # the posting and why it scored so
 
 The worker reaches these through `dispatch`, which takes a method's name, its arguments as JSON and,
@@ -36,8 +36,8 @@ from .esco import Esco, search_languages, suggest, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .letters import letter_docx, outline
-from .models import Job
-from .score import CEFR, SCORER_VERSION, score_all
+from .models import Job, canonical
+from .score import CEFR, REVIEW_AT, SCORER_VERSION, names_the_job, score_all
 
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
@@ -143,6 +143,7 @@ class Engine:
         self.postings: dict[str, dict[str, Any]] = {}
         self.order: list[str] = []
         self.scores: dict[str, Any] = {}
+        self.low: list[str] = []            # read as far as it takes to know that they do not fit
         self.position = 0
         self._marks: Feedback | None = None
 
@@ -298,7 +299,11 @@ class Engine:
             track["label"] = self._name(occ)
             # ESCO names skills as an occupation needs them ("hire people"); postings rarely write them so.
             # The person's own skills, as they confirmed them, are what a posting is looked for first.
-            track["must_have_any"] = list(dict.fromkeys([*skills, *track["must_have_any"]]))
+            # One skill counts once: "IFRS" from the CV and "ifrs" among ESCO's are the same word in a posting.
+            own = {canonical(s) for s in skills}
+            for wanted in ("must_have_any", "nice_to_have"):
+                track[wanted] = [k for k in track[wanted] if canonical(k) not in own]
+            track["must_have_any"] = [*skills, *track["must_have_any"]]
             track["esco"]["skills_from_person"] = len(skills)
             tracks.append(track)
         return tracks
@@ -333,8 +338,12 @@ class Engine:
         return {"ok": not missing, "postings": len(self.postings), "missing": missing, "generated": generated}
 
     def restart(self) -> None:
-        self.order = sorted(self.postings, key=lambda i: (str(self.postings[i].get("verified", "")), i), reverse=True)
+        """Back to the first posting. The ones whose title names the occupation come first, the newest before: they are
+        nearly all of what the list will show, and the person sees them while the rest is read."""
+        newest = sorted(self.postings, key=lambda i: (str(self.postings[i].get("verified", "")), i), reverse=True)
+        self.order = sorted(newest, key=lambda i: not names_the_job(str(self.postings[i].get("title", "")), self.tracks))
         self.scores = {}
+        self.low = []
         self.position = 0
 
     # ------------------------------------------------------------ score
@@ -347,7 +356,10 @@ class Engine:
         return Feedback(marks, self.esco)
 
     def score(self, batch: int = 500) -> dict[str, Any]:
-        """Score the next `batch` postings. Call until "done"; the page shows "scored" of "total" meanwhile."""
+        """Score the next `batch` postings. Call until "done"; the page shows "scored" of "total" meanwhile.
+
+        All of Europe is forty thousand postings, and nearly all of them are other jobs: those are set aside as soon as
+        their title and skills show that they cannot reach the list. `score_low` gives them their score if asked."""
         if not self.tracks:
             return {"done": True, "scored": 0, "total": len(self.order), "error": "no occupation"}
         if self.position == 0:
@@ -355,18 +367,31 @@ class Engine:
         end = min(len(self.order), self.position + max(1, batch))
         for job_id in self.order[self.position:end]:
             job = _job(self.postings[job_id])
-            ranked = score_all(job, self.profile, self.tracks, self._marks)
-            self.scores[job_id] = ranked
+            ranked = score_all(job, self.profile, self.tracks, self._marks, floor=REVIEW_AT)
+            if ranked:
+                self.scores[job_id] = ranked
+            else:
+                self.low.append(job_id)
         self.position = end
         return {"done": end >= len(self.order), "scored": end, "total": len(self.order)}
 
-    def results(self) -> list[dict[str, Any]]:
-        """One compact row per scored posting, best first: what the list and its filters need."""
+    def score_low(self, batch: int = 500) -> dict[str, Any]:
+        """The full score of the next postings `score` set aside, for whoever asks to see those too."""
+        for job_id in self.low[:max(1, batch)]:
+            self.scores[job_id] = score_all(_job(self.postings[job_id]), self.profile, self.tracks, self._marks)
+        self.low = self.low[max(1, batch):]
+        return {"done": not self.low, "scored": len(self.scores), "total": len(self.scores) + len(self.low)}
+
+    def results(self, everything: bool = False) -> list[dict[str, Any]]:
+        """One compact row per posting that fits or is worth a look, best first: what the list and its filters need.
+        With `everything`, the rejected ones that have a score are in it too."""
         labels = {t["id"]: i for i, t in enumerate(self.tracks)}
         mine = set(self.profile.get("skills", []))
         rows = []
         for job_id, ranked in self.scores.items():
             best = ranked[0]
+            if best.verdict == "reject" and not everything:
+                continue
             p = self.postings[job_id]
             pay = p.get("pay") or None
             fresh = p.get("fresh") or {}
@@ -401,10 +426,20 @@ class Engine:
         rows.sort(key=lambda r: (-r["score"], r["company"].lower(), r["id"]))
         return rows
 
+    def holds(self, job_ids: list[str]) -> list[str]:
+        """Which of these postings the search has read: the page can open them, in the list or not."""
+        return [i for i in job_ids if i in self.postings]
+
+    def _ranked(self, job_id: str) -> Any:
+        """The scores of a posting, read now in full if it had been set aside."""
+        if job_id not in self.scores and job_id in self.postings and self.tracks:
+            return score_all(_job(self.postings[job_id]), self.profile, self.tracks, self._marks)
+        return self.scores.get(job_id)
+
     def detail(self, job_id: str) -> dict[str, Any] | None:
         """The posting as the drawer shows it, with the breakdown of its best occupation and the others' scores."""
-        ranked = self.scores.get(job_id)
         posting = self.postings.get(job_id)
+        ranked = self._ranked(job_id)
         if not ranked or posting is None:
             return None
         labels = {t["id"]: t["label"] for t in self.tracks}
@@ -423,7 +458,7 @@ class Engine:
 
     def letter(self, job_id: str, settings: dict[str, Any], language: str | None = None) -> dict[str, Any] | None:
         """The parts of a cover letter for one posting, from the CV in memory: see jsa/letters.py."""
-        ranked = self.scores.get(job_id)
+        ranked = self._ranked(job_id)
         posting = self.postings.get(job_id)
         if not ranked or posting is None:
             return None
@@ -443,7 +478,8 @@ class Engine:
 
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
-                   "configure", "shards", "load_feed", "score", "results", "detail", "letter", "letter_file", "export"})
+                   "configure", "shards", "load_feed", "score", "score_low", "results", "holds", "detail", "letter",
+                   "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
