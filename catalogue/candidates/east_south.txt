@@ -1,0 +1,157 @@
+# Eastern and Southern Europe: Romania, Czechia, Hungary, Greece, Portugal,
+# Bulgaria, Slovakia, the Baltics and the Balkans. Handles were read from public
+# job-board URLs found with site-restricted web searches in December 2026; the
+# probe decides which of them still answer. A section says where the board was
+# found, not the only place it hires. Left out on purpose: staffing agencies and
+# boards of paid-per-task work (ad rating, voice recording), which are not jobs
+# to move country for.
+## RO
+Romanian Software | smartrecruiters:ROMANIANSOFTWARE
+Canam | smartrecruiters:GroupeCanam
+Netcentric | smartrecruiters:Netcentric
+Ubisoft | smartrecruiters:ubisoft2
+Dachser Romania | smartrecruiters:DachserRomania
+MET Group | smartrecruiters:metgroup
+Mazars Romania | smartrecruiters:MazarsRomania
+Fliff | lever:Fliff
+Swapcard | lever:swapcard
+Yassir | lever:Yassir
+Veeam Software | greenhouse:veeamsoftware
+Speechify | greenhouse:speechify
+IONOS Romania | greenhouse:ionosro
+Check Point Software | smartrecruiters:CheckPointSoftwareTechnologies2
+Cresta | greenhouse:cresta
+Wellhub | greenhouse:gympass
+Onapsis | greenhouse:onapsis
+Flutter | workday:flutterbe/wd3/BFRomania_External
+Genpact | workday:genpact/wd108/External_Careers
+Broadridge | workday:broadridge/wd5/Careers
+CSL | workday:csl/wd1/CSL_External
+8x8 | workday:8x8inc/wd5/8x8_External_Careers
+## CZ
+2N Telekomunikace | smartrecruiters:2NTELEKOMUNIKACEAs
+Aukro | smartrecruiters:AukroSro
+YIT | smartrecruiters:YIT1
+Tieto | smartrecruiters:Tieto2
+Apify | ashby:apify
+Emplifi | greenhouse:emplifimonster
+Y Soft | greenhouse:ysoftcorporation
+Gen Digital | ashby:gen-digital
+Hangar 13 | greenhouse:hangar13
+Oddin | lever:oddin
+Pattern | lever:pattern
+Stanley Black & Decker | workday:sbdinc/wd1/Stanley_Black_Decker_Career_Site
+Zentiva | workday:zentiva/wd3/Zentiva
+ROCKWOOL | workday:rockwoolgroup/wd3/ROCKWOOL
+Levi Strauss | workday:levistraussandco/wd5/External
+Esko | workday:veralto/wd1/EskoJobs
+Schreiber Foods | workday:schreiberfoods/wd115/Schreiber_Careers
+## HU
+Audi Hungaria | smartrecruiters:AudiHungariaZrt
+Photel | smartrecruiters:PhotelZrt
+Docler Holding | smartrecruiters:DoclerHolding
+SEON | ashby:seon
+ABBYY | greenhouse:abbyy
+Instructure | ashby:instructure
+HousingAnywhere | greenhouse:housinganywhere
+Yext | greenhouse:yext
+Steelcase | smartrecruiters:SteelcaseInc
+Intrum | workday:intrum/wd3/External
+EUROAPI | workday:euroapi/wd502/EUROAPI_Careers
+Medtronic | workday:medtronic/wd1/MedtronicCareers
+## GR
+Kpler | lever:kpler
+Delian Alliance Industries | ashby:delian
+Mysten Labs | ashby:mystenlabs
+Shield AI | ashby:shield
+Twin Prime | ashby:twinprime
+Guidepoint | greenhouse:guidepoint
+TaskUs | workday:taskus/wd1/Careers
+Trafigura | workday:trafigura/wd3/TrafiguraCareerSite
+Live Nation | workday:livenation/wd503/TMExternalSite
+European Dynamics | workable:european-dynamics
+Stoiximan | workable:stoiximan
+Fysiko Aerio | workable:fysiko-aerio
+Forvis Mazars Greece | workable:forvismazars-greece
+Imithea | workable:imitheamg
+PRODYNA | workable:prodyna
+Flaixible | workable:flaixible
+LearnWorlds | workable:learnworlds
+Bioiatriki | workable:bioiatriki
+Sfakianakis Group | workable:sfakianakis
+OTS | workable:otssa
+IEK AKMI | workable:iek-akmh
+LPP Greece | workable:lpp-greece
+Antenna Group | workable:antenna
+Provil | workable:provil
+Actionline | workable:actionline-ltd
+## PT
+DB Services Portugal | smartrecruiters:DBServicesPortugal
+Natixis in Portugal | smartrecruiters:NatixisInPortugal
+Claranet | smartrecruiters:Claranet
+Magic Beans | smartrecruiters:MagicBeansLda
+Bluwalk | smartrecruiters:Bluwalk
+Bordr | smartrecruiters:bordr
+TSMG | lever:tsmg
+ComparaJá | greenhouse:comparaja
+Dashlane | greenhouse:dashlane
+Capital on Tap | greenhouse:capitalontap
+Web Summit | lever:websummit
+Relay Commerce | lever:relay-commerce
+Iterable | greenhouse:iterable
+Santander | workday:santander/wd3/SantanderCareers
+Iberdrola | workday:iberdrola/wd3/Iberdrola
+Babel | workday:babelgroup/wd103/REC_External_Career_Site
+Carglass | workday:belron/wd3/Carglass_Careers
+Avis Budget Group | workday:avisbudget/wd1/ABG_Careers
+Bose | workday:boseallaboutme/wd503/Bose_Careers
+## BG
+Genko Bulgaria | smartrecruiters:GENKOBULGARIALTD
+Cashwave | smartrecruiters:Cashwave
+WorkBoard | greenhouse:workboard
+Insurify | greenhouse:insurify
+Handshake | ashby:handshake
+Infinite Lambda | ashby:infinite%20lambda
+Constructor TECH | greenhouse:constructortech
+DXC Technology | workday:dxctechnology/wd1/DXCJobs
+Broadcom | workday:broadcom/wd1/External_Career
+Sensata | workday:sensata/wd1/Sensata-Careers
+Accelleron | workday:accelleron/wd3/Accelleron
+Light & Wonder | workday:lnw/wd5/LightWonderExternalCareers
+Disney | workday:disney/wd5/disneycareer
+SIV Harris | workday:harriscomputer/wd3/siv
+## SK
+Eurowag | smartrecruiters:eurowag
+Deutsche Telekom IT Solutions Slovakia | smartrecruiters:DeutscheTelekomITSolutionsSlovakia
+## BALTICS
+Inbank | greenhouse:inbank
+Hostinger | ashby:hostinger
+Surfshark | ashby:surfshark
+BURGA | ashby:burga
+Omnisend | lever:omnisend
+Ajax Systems | lever:ajax
+Ubiquiti | greenhouse:ubiquiti
+PSI CRO | smartrecruiters:psicro
+Bondora | greenhouse:bondora
+Wolt | greenhouse:wolt
+Circle K | workday:circlek/wd3/CircleKStoreJobs
+Nasdaq | workday:nasdaq/wd1/Global_External_Site
+Dexcom | workday:dexcom/wd1/Dexcom
+Architus | workable:architus
+## BALKANS
+cargo-partner | lever:cargo-partner
+Aleph | lever:aleph
+AUTO1 Group | greenhouse:auto1group
+Vivify Ideas | smartrecruiters:VivifyIdeas1
+Provectus | lever:provectus
+Ergomed | smartrecruiters:Ergomed
+Florence Healthcare | greenhouse:florenceeu
+BrainRocket | greenhouse:brainrocketltd
+Easygo | greenhouse:easygo
+GDi | smartrecruiters:GDiDoo
+Studion | lever:gostudion
+A1 Hrvatska | workday:a1group/wd3/A1_Jobs_cr
+Infobip | workday:infobip/wd3/InfobipCareers
+Eli Lilly | workday:lilly/wd115/LLY
+TSYS | workday:tsys/wd1/TSYS
+NCR Atleos | workday:ncratleos/wd1/ext_non_usalteos
