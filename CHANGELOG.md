@@ -31,6 +31,16 @@ you set up by hand (profile, tracks, database) needs attention.
   site has (`"provider": "teamtailor"`, the handle being the part before
   `.teamtailor.com`), and so does the nightly feed. Lever boards on Lever's
   European host work too, as `handle@eu`.
+- **The posting's text for every employer.** SmartRecruiters and Workday, most
+  of the feed, list postings without their text, so the web app could judge them
+  only by title and place. The nightly feed now reads those texts a share at a
+  time, newest postings first, and keeps them in `texts-*.json.gz`. The country
+  files carry as many as a browser can load; `index.json` says how many.
+
+### Fixed
+
+- American towns no longer land in Europe: "Mobile, AL" was filed under Albania,
+  "Long Island, New York" under Iceland.
 
 ### Changed
 

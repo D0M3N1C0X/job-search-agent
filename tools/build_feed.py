@@ -29,6 +29,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, help="read only the first N boards of the catalogue")
     parser.add_argument("--boards", help="comma-separated provider/handle pairs to read instead")
     parser.add_argument("--report", type=Path, help="append a Markdown report here (the workflow's step summary)")
+    parser.add_argument("--text-minutes", type=float, default=0, metavar="N",
+                        help="spend up to N minutes reading the texts that board lists leave out")
     parser.add_argument("--sample-pay", type=int, default=0, metavar="N",
                         help="print N postings with the pay read from them, to check the reading by eye")
     args = parser.parse_args(argv)
@@ -43,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.limit:
         boards = boards[: args.limit]
     try:
-        index = build(args.out, boards, previous=args.previous)
+        index = build(args.out, boards, previous=args.previous, text_seconds=args.text_minutes * 60)
     except FeedError as exc:
         print(f"feed: {exc}", file=sys.stderr)
         if args.report:
@@ -59,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
         if board["state"] != "ok":
             print(f"  {board['state']:<5} {board['board']}  {board['error'][:140]}")
     for code, info in sorted(index["countries"].items(), key=lambda kv: -kv[1]["jobs"]):
-        print(f"  {code:<6} {info['jobs']:>6} postings  {info['with_pay']:>5} with pay  {info['bytes'] // 1024:>6} KB")
+        print(f"  {code:<6} {info['jobs']:>6} postings  {info['with_pay']:>5} with pay  "
+              f"{info['with_text']:>6} with text  {info['bytes'] // 1024:>6} KB")
     if args.sample_pay:
         print_pay_sample(args.out, index, args.sample_pay)
     return 0
@@ -88,9 +91,9 @@ def print_pay_sample(out: Path, index: dict, count: int) -> None:
 def write_report(path: Path, index: dict, sources: dict) -> None:
     """What a maintainer reads in the run: the totals, then every board that did not answer with roles."""
     lines = ["## Feed", "", *(f"- {line}" for line in summary(index)), "",
-             "| Country | Postings | With pay | Size |", "|---|---:|---:|---:|"]
+             "| Country | Postings | With pay | With text | Size |", "|---|---:|---:|---:|---:|"]
     for code, info in sorted(index["countries"].items(), key=lambda kv: -kv[1]["jobs"]):
-        lines.append(f"| {code} | {info['jobs']} | {info['with_pay']} | {info['bytes'] // 1024} KB |")
+        lines.append(f"| {code} | {info['jobs']} | {info['with_pay']} | {info['with_text']} | {info['bytes'] // 1024} KB |")
     problems = [b for b in sources["boards"] if b["state"] != "ok"]
     if problems:
         lines += ["", "| Board | State | Error |", "|---|---|---|"]

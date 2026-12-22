@@ -32,7 +32,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     permissions:
       contents: write   # only the publish step uses it, and only outside pull requests
     steps:
@@ -50,7 +50,7 @@ jobs:
           fi
       - name: Read every board
         run: |
-          args="--out out --report $GITHUB_STEP_SUMMARY"
+          args="--out out --report $GITHUB_STEP_SUMMARY --text-minutes 12"
           if [ -d previous ]; then args="$args --previous previous"; fi
           if [ "${{ github.event_name }}" = "pull_request" ]; then args="$args --sample-pay 80"; fi
           python tools/build_feed.py $args
