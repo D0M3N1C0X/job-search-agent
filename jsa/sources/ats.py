@@ -510,8 +510,8 @@ MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM XK""".split())
 
 
 def _workday_parts(handle: str) -> tuple[str, str, str]:
-    """"tenant/wd3/Site" -> (tenant, "wd3", "Site")."""
-    parts = handle.strip("/").split("/")
+    """"tenant/wd3/Site" -> (tenant, "wd3", "Site"); a trailing "@NO" is dropped."""
+    parts = handle.partition("@")[0].strip("/").split("/")
     if len(parts) != 3 or not all(parts):
         raise FetchError(f"workday handle must be tenant/wdN/site, got {handle!r}")
     return parts[0], parts[1], parts[2]
@@ -537,7 +537,8 @@ def _country_facet(facets: list[dict[str, Any]]) -> tuple[str, dict[str, list[st
         for facet in items:
             values = [v for v in facet.get("values", []) if isinstance(v, dict)]
             leaves = [v for v in values if "id" in v and "descriptor" in v]
-            if len(leaves) >= 2:
+            # One value is enough when the facet says it is the country: a national employer.
+            if len(leaves) >= 2 or leaves and "country" in facet.get("facetParameter", "").lower():
                 mapped: dict[str, list[str]] = {}
                 for v in leaves:
                     code = guess_country(v["descriptor"])
@@ -596,6 +597,10 @@ def workday(handle: str, company: str = "", **opts: Any) -> list[Job]:
     query = {"appliedFacets": {}, "limit": WORKDAY_PAGE, "offset": 0, "searchText": ""}
     first = http_json(api + "/jobs", body=query, **opts)
     found = _country_facet(first.get("facets") or [])
+    national = handle.partition("@")[2].upper()
+    if national in _EUROPE_CODES:
+        # "tenant/wdN/site@NO": a national employer whose board names only towns or shops.
+        found = "", {national: []}
     if not found:
         # No way to ask for Europe only: read what the first page offers and stop.
         return [j for j in parse_workday(first, company, handle=handle) if j.country in _EUROPE_CODES]
@@ -605,7 +610,7 @@ def workday(handle: str, company: str = "", **opts: Any) -> list[Job]:
         offset, total = 0, 0
         while len(jobs) < WORKDAY_MAX_JOBS:
             time.sleep(WORKDAY_PAUSE)
-            page = http_json(api + "/jobs", body={**query, "appliedFacets": {param: by_country[code]},
+            page = http_json(api + "/jobs", body={**query, "appliedFacets": {param: by_country[code]} if param else {},
                                                    "offset": offset}, **opts)
             # Only the first page carries the total; later pages say 0.
             total = total or page.get("total") or 0

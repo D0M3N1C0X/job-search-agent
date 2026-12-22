@@ -1,0 +1,77 @@
+# Switzerland, Austria and the Nordic countries. Handles were read from public
+# job-board URLs found with site-restricted web searches in December 2026; the
+# probe decides which of them still answer. "@NO" after a Workday site gives the
+# country of a national employer whose board names only towns or shops.
+## CH
+Raiffeisen Schweiz | workday:raiffeisen/wd3/jobs-raiffeisen
+Vontobel | workday:vontobel/wd3/Vontobel_External_Career
+Lonza | workday:lonza/wd3/Lonza_Careers
+Lombard Odier | workday:lombardodier/wd3/Lombard_Odier_Careers
+EHL | workday:ehl/wd3/EHL
+Eraneos | workday:eraneos/wd3/Eraneos_External_Career_Site
+Swiss Medical Network | smartrecruiters:SwissMedicalNetwork1
+Hôpitaux Universitaires de Genève | smartrecruiters:HUG
+Hospice général | smartrecruiters:Hospicegeneral
+SMG Swiss Marketplace Group | smartrecruiters:SMGSwissMarketplaceGroup
+Crealogix | smartrecruiters:CREALOGIX
+Syntegon | smartrecruiters:SYNTEGON
+Jua | ashby:jua
+Scalera | ashby:scalera
+Cradle | ashby:cradlebio
+## AT
+Plansee | workday:myhr/wd3/PlanseeGroup_Career
+Magna | workday:magna/wd3/Magna
+Zeppelin | workday:zeppelin/wd3/careers
+Bosch | smartrecruiters:BoschGroup
+Motel One | smartrecruiters:MotelOne
+Ankerbrot | smartrecruiters:Ankerbrot
+LTS Transport | smartrecruiters:LTSTransportUndLogistics
+## SE
+Telia | workday:teliacompany/wd3/Telia_careers
+Saab | workday:saabgroup/wd116/Saab_careers
+Axis Communications | workday:axis/wd3/External_Career_Site
+Husqvarna | workday:husqvarnagroup/wd3/External_Career_Site
+H&M Group | smartrecruiters:HMGroup
+AFRY | smartrecruiters:AFRY
+Rentokil Initial | smartrecruiters:RentokilInitial1
+Rituals | smartrecruiters:Rituals1
+SMCP | smartrecruiters:SMCP
+Truecaller | greenhouse:truecaller
+Joe & the Juice Sweden | greenhouse:jjse
+Legora | ashby:legora
+Endra | ashby:endra
+## DK
+STARK | workday:stark/wd3/STARK-Denmark
+If Insurance | workday:if/wd502/Careers
+GN Group | workday:gngroup/wd502/GN-Careers
+Maersk | workday:maersk/wd3/Maersk_Careers
+JYSK | smartrecruiters:JYSK
+ISS | smartrecruiters:ISSWorldServicesAS
+Ramboll | smartrecruiters:Ramboll3
+Deloitte Nordic | smartrecruiters:DeloitteNordic
+Joe & the Juice Denmark | greenhouse:jjdk
+Brandwatch | greenhouse:brandwatch
+Cision | greenhouse:cision
+Dreamdata | workable:dreamdata
+## NO
+Equinor | workday:equinor/wd3/EQNR
+NorgesGruppen | workday:norgesgruppen/wd3/karriere@NO
+Norconsult | workday:norconsult/wd3/Norconsult_Career_Site
+AutoStore | workday:autostore/wd3/autostore
+Wilhelmsen | workday:wilhelmsen/wd3/Wilhelmsen
+Telenor | workday:telenorgroup/wd3/TelenorGroup_careers
+Tietoevry | workday:tieto/wd3/Tieto_Careers_External_Site
+Orkla | smartrecruiters:Orkla
+Sopra Steria | smartrecruiters:SopraSteria1
+Cognite | greenhouse:cognite
+## FI
+S Group | workday:sok/wd502/S-ryhman-avoimet-tyopaikat@FI
+Valmet | workday:valmet/wd103/External
+UPM | workday:upm/wd103/Careers
+Ponsse | workday:ponsse/wd3/PonsseCareers
+Fiskars | workday:fiskars/wd3/FiskarsGroup
+AlphaSense | greenhouse:alphasense
+Small Giant Games | greenhouse:sggcareers
+MariaDB | greenhouse:mariadbplc
+Aiven | greenhouse:aiven36
+Yousician | greenhouse:yousician

@@ -317,6 +317,26 @@ class TestWorkday(unittest.TestCase):
         with self.assertRaises(ats.FetchError):
             ats._workday_parts("acme/Careers")
 
+    def test_a_national_employer_is_read_whole(self):
+        def reply(facets, asked):
+            def answer(url, body=None, **_):
+                asked.append((url, body["appliedFacets"], body["offset"]))
+                start = body["offset"]
+                return {"total": 25, "facets": facets, "jobPostings": [
+                    {"title": f"Job {n}", "externalPath": f"/job/Shop/Job_{n}", "locationsText": "Joker Sagene"}
+                    for n in range(start, min(start + 20, 25))]}
+            return answer
+        country = [{"facetParameter": "locationMainGroup", "values": [
+            {"facetParameter": "locationCountry", "values": [{"descriptor": "Denmark", "id": "dk1"}]}]}]
+        for handle, facets, code, applied in (("acme/wd3/Jobs", country, "DK", {"locationCountry": ["dk1"]}),
+                                              ("acme/wd3/Jobs@NO", [], "NO", {})):
+            asked = []
+            with mock.patch.object(ats, "http_json", reply(facets, asked)), mock.patch.object(ats.time, "sleep"):
+                jobs = ats.workday(handle, "Acme")
+            self.assertEqual((len(jobs), {j.country for j in jobs}), (25, {code}))
+            self.assertEqual([a[1:] for a in asked[1:]], [(applied, 0), (applied, 20)])
+            self.assertTrue(all("@" not in a[0] for a in asked) and "@" not in jobs[0].url)
+
     def test_probing_never_guesses_a_workday_board(self):
         seen = []
         fakes = {name: (lambda n: lambda *a, **k: seen.append(n) or [])(name) for name in ats.PROVIDERS}
