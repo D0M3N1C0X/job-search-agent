@@ -21,9 +21,11 @@ What goes in is what the product promises:
   build: nothing is published and the previous feed stays up.
 - **the text, where the board's list leaves it out.** SmartRecruiters and
   Workday list postings without their text, which costs one request each. It is
-  read a share each night, newest postings first, and kept from then on in
-  `texts-*.json.gz`. The country files carry as many as fit a size a browser
-  can load, again newest first; `index.json` says how many postings have one.
+  read a share each night, newest postings first, and kept from then on. All of
+  them together are too heavy for a browser, so they sit apart from the country
+  files, in `texts/<n>.json.gz`, a few postings each, similar jobs together. A
+  posting's `text_in` is the n of its file: the web app loads only the files of
+  the jobs whose title fits.
 - **the facts a person needs before an hour of work**: the pay the posting
   states, how old it is, when it was last seen, whether it keeps coming back.
 """
@@ -39,19 +41,21 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Callable, Iterable, Iterator
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
 
 from .freshness import signals
-from .models import Job
+from .models import Job, canonical
 from .pay import REFERENCE_RATES, RATES_NOTE, extract_pay, parse_ecb_rates
 from .sources import ats
 from .sources.ats import EUROPE, _REGION_EUROPE, _fold
 from .util import FetchError, http_get, log
 
+if TYPE_CHECKING:
+    from .esco import Esco
+
 FEED_VERSION = 1
 DESCRIPTION_CHARS = 3500     # what the browser scores on; the full text stays on the employer's page
-COUNTRY_BYTES = 3_000_000    # a country file takes no more archived texts past this size
-FEED_BYTES = 15_000_000      # nor do the country files together: "all of Europe" loads every one
+TEXTS_PER_FILE = 40          # texts in one file of the archive
 TEXT_WORKERS = {"smartrecruiters": 3, "workday": 3}   # requests at once, per system
 TEXT_FAILURES = 15           # failures in a row after which a system is left alone until tomorrow
 CARRY_DAYS = 3               # a board that fails keeps its postings this long
@@ -162,40 +166,39 @@ def read_texts(jobs: list[Job], seconds: float, read: ReadText = read_text,
 def read_archive(previous: Path | None) -> dict[str, dict[str, Any]]:
     """The texts read on earlier nights: {posting id: {"text", "cut"}}."""
     out: dict[str, dict[str, Any]] = {}
-    for path in sorted(previous.glob("texts-*.json.gz")) if previous else []:
+    # "texts-*" is where the first nights kept them.
+    for path in sorted([*previous.glob("texts-*.json.gz"), *previous.glob("texts/*.json.gz")]) if previous else []:
         texts = (read_json_gz(path) or {}).get("texts")
         out.update(texts if isinstance(texts, dict) else {})
     return out
 
 
-def write_archive(out: Path, archive: dict[str, dict[str, Any]], today: str) -> None:
-    """Sixteen files, by the id's first digit: one would pass GitHub's limit on file size."""
-    for digit in "0123456789abcdef":
-        write_json_gz(out / f"texts-{digit}.json.gz", {
-            "version": FEED_VERSION, "generated": today,
-            "texts": {k: v for k, v in archive.items() if k.startswith(digit)}})
+def by_occupation(postings: list[dict[str, Any]], esco: Esco | None) -> list[dict[str, Any]]:
+    """Postings with similar jobs next to each other: by occupation group, then by title."""
+    groups: dict[str, str] = {}
+
+    def group(title: str) -> str:
+        if title not in groups:
+            found = (esco.classify(title) or esco.guess(title, 1)) if esco else []
+            groups[title] = esco.occupations[found[0].occupation].isco if esco and found else "9999"
+        return groups[title]
+    return sorted(postings, key=lambda p: (group(p["title"]), canonical(p["title"]), p["id"]))
 
 
-def publish_texts(shards: dict[str, list[dict[str, Any]]], archive: dict[str, dict[str, Any]],
-                  country_bytes: int = COUNTRY_BYTES, feed_bytes: int = FEED_BYTES) -> None:
-    """Put archived texts into the country files, newest posting first, while there is room.
-
-    Each text is charged what it weighs compressed on its own. Together they
-    compress better, so the files end up under the limits, never over.
-    """
-    used = {shard: len(zlib.compress(json.dumps(items, ensure_ascii=False).encode(), 6))
-            for shard, items in shards.items()}
-    total = sum(used.values())
-    waiting = [(p["posted_at"], p["id"], shard, p) for shard, items in shards.items() for p in items
-               if not p["description"] and p["id"] in archive]
-    for _, job_id, shard, item in sorted(waiting, key=lambda w: w[:2], reverse=True):
-        row = archive[job_id]
-        weight = len(zlib.compress(row["text"].encode(), 6))
-        if used[shard] + weight > country_bytes or total + weight > feed_bytes:
-            continue
-        item.update(description=row["text"], description_cut=row["cut"])
-        used[shard] += weight
-        total += weight
+def write_archive(out: Path, postings: list[dict[str, Any]], archive: dict[str, dict[str, Any]],
+                  esco: Esco | None, today: str) -> int:
+    """The archived texts in small files; each posting is told which one holds its own. Returns the file count."""
+    folder = out / "texts"
+    folder.mkdir(exist_ok=True)
+    ordered = by_occupation([p for p in postings if p["id"] in archive], esco)
+    files = range(0, len(ordered), TEXTS_PER_FILE)
+    for n, start in enumerate(files):
+        block = ordered[start:start + TEXTS_PER_FILE]
+        for p in block:
+            p.update(description="", description_cut=False, text_in=n)
+        write_json_gz(folder / f"{n}.json.gz", {"version": FEED_VERSION, "generated": today,
+                                                "texts": {p["id"]: archive[p["id"]] for p in block}})
+    return len(files)
 
 
 def shard_for(job: Job) -> str:
@@ -319,7 +322,8 @@ def posting(job: Job, row: dict[str, Any], rates: dict[str, float], today: str) 
 def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = None,
           fetch: Fetch = _fetch, rates: tuple[dict[str, float], str] | None = None,
           today: str | None = None, min_ok: float = MIN_BOARDS_OK,
-          text_seconds: float = 0, read: ReadText = read_text) -> dict[str, Any]:
+          text_seconds: float = 0, read: ReadText = read_text,
+          esco: Esco | None = None) -> dict[str, Any]:
     """Read every board, write the feed into `out`, return the index. Raises FeedError, writing nothing,
     when the night is not fit to publish."""
     today = today or date.today().isoformat()
@@ -376,19 +380,14 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
         shards.setdefault(shard, []).append(old)
         carried += 1
 
-    # The archive follows what is published; which of its texts travel with the postings depends on their weight.
-    open_ids = {p["id"] for items in shards.values() for p in items}
-    archive = {job_id: row for job_id, row in archive.items() if job_id in open_ids}
-    for items in shards.values():
-        for item in items:
-            if item["id"] in archive:
-                item.update(description="", description_cut=False)
-    publish_texts(shards, archive)
-
     out.mkdir(parents=True, exist_ok=True)
-    for stale in (*out.glob("jobs-*.json.gz"), *out.glob("texts-*.json.gz")):
+    for stale in (*out.glob("jobs-*.json.gz"), *out.glob("texts-*.json.gz"), *out.glob("texts/*.json.gz")):
         stale.unlink()
-    write_archive(out, archive, today)
+    # Only what is published stays in the archive: a closed posting takes its text with it.
+    published = [p for items in shards.values() for p in items]
+    for p in published:
+        p.pop("text_in", None)      # a posting carried over names one of last night's files
+    text_files = write_archive(out, published, archive, esco, today)
     countries: dict[str, dict[str, Any]] = {}
     for shard, items in sorted(shards.items()):
         items.sort(key=lambda p: (p["company"].lower(), p["title"].lower(), p["id"]))
@@ -397,7 +396,7 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
                                           "jobs": items})
         countries[shard] = {"file": name, "jobs": len(items), "bytes": size,
                             "with_pay": sum(1 for p in items if p.get("pay")),
-                            "with_text": sum(1 for p in items if p.get("description"))}
+                            "with_text": sum(1 for p in items if p.get("description") or "text_in" in p)}
     write_json_gz(out / "state.json.gz", {"version": FEED_VERSION, "postings": state})
     sources = sorted(statuses, key=lambda s: (s["state"] != "error", s["state"] != "empty", s["board"]))
     (out / "sources.json").write_text(json.dumps({"generated": today, "boards": sources},
@@ -412,7 +411,8 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
         "outside_europe": outside,
         "carried_over": carried,
         "changes": counts,
-        "texts": {**texts, "kept": kept, "archived": len(archive),
+        "texts": {**texts, "kept": kept, "files": text_files,
+                  "archived": sum(1 for p in published if "text_in" in p),
                   "with_text": sum(c["with_text"] for c in countries.values())},
         "countries": countries,
     }

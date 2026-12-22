@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from jsa.config import load_catalogue  # noqa: E402
+from jsa.esco import Esco  # noqa: E402
 from jsa.feed import FeedError, build, summary  # noqa: E402
 
 
@@ -45,7 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.limit:
         boards = boards[: args.limit]
     try:
-        index = build(args.out, boards, previous=args.previous, text_seconds=args.text_minutes * 60)
+        index = build(args.out, boards, previous=args.previous, text_seconds=args.text_minutes * 60,
+                      esco=Esco.load())
     except FeedError as exc:
         print(f"feed: {exc}", file=sys.stderr)
         if args.report:

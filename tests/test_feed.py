@@ -1,15 +1,14 @@
 """The nightly feed, built offline from fake boards: what is published, what is carried, what fails."""
 
 import json
-import random
 import shutil
 import tempfile
 import unittest
-import zlib
 from pathlib import Path
 
-from jsa.feed import (DESCRIPTION_CHARS, TEXT_FAILURES, FeedError, build, merge_state, publish_texts, read_archive,
-                      read_json_gz, read_texts, shard_for)
+from jsa.esco import Esco
+from jsa.feed import (DESCRIPTION_CHARS, TEXT_FAILURES, TEXTS_PER_FILE, FeedError, build, by_occupation, merge_state,
+                      read_archive, read_json_gz, read_texts, shard_for, write_json_gz)
 from jsa.models import Job
 from jsa.util import FetchError
 
@@ -132,12 +131,13 @@ class Texts(unittest.TestCase):
             raise AssertionError("read twice")
         roles["acme"] = [listed("Analyst", "2026-12-01")]
         second, index = self.night("two", roles, previous=first, text_seconds=60, read=never)
-        self.assertEqual(index["texts"], {"read": 0, "failed": 0, "kept": 1, "archived": 1, "with_text": 1})
+        self.assertEqual(index["texts"], {"read": 0, "failed": 0, "kept": 1, "files": 1, "archived": 1, "with_text": 1})
         old, new = (read_json_gz(d / "jobs-DE.json.gz")["jobs"][0] for d in (first, second))
-        self.assertEqual(len(new["description"]), DESCRIPTION_CHARS)
-        for key in ("description", "description_cut", "remote"):
-            self.assertEqual(old[key], new[key])
-        self.assertTrue(new["description_cut"])
+        self.assertEqual(old["remote"], new["remote"])
+        self.assertEqual((new["description"], new["text_in"]), ("", 0))     # the text travels apart
+        for night in (first, second):
+            row = read_json_gz(night / "texts" / "0.json.gz")["texts"][new["id"]]
+            self.assertEqual((len(row["text"]), row["cut"]), (DESCRIPTION_CHARS, True))
         self.assertEqual(new["pay"]["annual_low_eur"], 50000)
 
         roles["acme"] = []                                                  # closed: its text goes too
@@ -150,26 +150,29 @@ class Texts(unittest.TestCase):
         second, index = self.night("two", {**roles, "acme": TimeoutError("slow")}, previous=first)
         self.assertEqual((index["carried_over"], index["texts"]["with_text"], len(read_archive(second))), (1, 1, 1))
 
-    def test_texts_fit_the_size_a_browser_can_load(self):
-        texts = {str(n): {"text": "".join(random.Random(n).choices("abcdefghij klmnop", k=900)), "cut": False}
-                 for n in range(40)}
+    def test_every_posting_names_the_file_that_holds_its_text(self):
+        titles = ["Accountant", "Nurse", "Software Developer"]
+        roles = [listed(f"{titles[n % 3]} {n}", "2026-12-01") for n in range(TEXTS_PER_FILE * 2 + 5)]
+        out, index = self.night("one", {"acme": roles, "borealis": [], "cobalt": []}, text_seconds=60,
+                                read=lambda job: f"About {job.title}")
+        self.assertEqual((index["texts"]["files"], len(list(out.glob("texts/*")))), (3, 3))
+        for p in read_json_gz(out / "jobs-DE.json.gz")["jobs"]:
+            row = read_json_gz(out / "texts" / f"{p['text_in']}.json.gz")["texts"][p["id"]]
+            self.assertEqual(row["text"], f"About {p['title']}")
 
-        def shards():
-            return {c: [{"id": str(n), "posted_at": f"2026-12-{n % 20 + 1:02}", "description": ""}
-                        for n in range(40) if (n % 2 == 0) == (c == "DE")] for c in ("DE", "FR")}
+    def test_similar_jobs_sit_together(self):
+        titles = ["Nurse", "Accountant", "Registered Nurse", "Senior Accountant", "Zzyx"]
+        for esco in (Esco.load(), None):
+            order = [p["title"] for p in by_occupation([{"id": t, "title": t} for t in titles], esco)]
+            self.assertEqual(sorted(order), sorted(titles))
+            if esco:
+                self.assertEqual(abs(order.index("Nurse") - order.index("Registered Nurse")), 1)
+                self.assertEqual(abs(order.index("Accountant") - order.index("Senior Accountant")), 1)
+                self.assertEqual(order[-1], "Zzyx")
 
-        def dates(items, there):
-            return [p["posted_at"] for p in items if bool(p["description"]) == there]
-
-        by_country = shards()
-        publish_texts(by_country, texts, country_bytes=4000, feed_bytes=10**6)
-        for items in by_country.values():
-            self.assertTrue(dates(items, True) and dates(items, False))
-            self.assertLessEqual(len(zlib.compress(json.dumps(items).encode(), 6)), 4000)
-        both = shards()
-        publish_texts(both, texts, country_bytes=10**6, feed_bytes=4000)
-        self.assertLess(sum(len(dates(i, True)) for i in both.values()),
-                        sum(len(dates(i, True)) for i in by_country.values()))
+    def test_the_first_archive_layout_is_still_read(self):
+        write_json_gz(self.dir / "texts-a.json.gz", {"texts": {"a1": {"text": "Hello", "cut": False}}})
+        self.assertEqual(read_archive(self.dir)["a1"]["text"], "Hello")
 
     def test_newest_first_until_the_time_is_up(self):
         roles = [listed(f"R{day:02}", f"2026-12-{day:02}") for day in range(1, 21)]
