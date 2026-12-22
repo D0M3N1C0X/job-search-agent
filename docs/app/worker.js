@@ -167,6 +167,13 @@ const commands = {
       total: step.total, seconds: Math.round((performance.now() - started) / 100) / 10};
   },
   async detail({id}) { return call('detail', [id]); },
+  async letter({id, settings, language}) { return call('letter', [id, settings, language]); },
+  // A CV read for its lines alone: what it says goes into the letter, and the search it would suggest is left out.
+  async letterCv({name, data, id, settings, language}) {
+    const read = call('read_cv', [name], data);
+    return read.ok ? {ok: true, letter: call('letter', [id, settings, language])} : {ok: false, reason: read.reason};
+  },
+  async letterFile({letter}) { return call('letter_file', [letter]); },
   async exportTracks() { return call('export'); },
   async forget() { call('forget_cv'); return true; },
 };

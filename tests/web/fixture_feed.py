@@ -47,7 +47,8 @@ def build(out: Path, copies: int = 3) -> dict:
                 "id": f"fx{n:05d}", "company": f"{p['company']} {copy + 1}", "title": p["title"],
                 "url": f"https://jobs.example.org/{n}", "location": CITIES[country] if shard != "remote" else "Remote, Europe",
                 "country": country if shard != "remote" else "", "remote": remote, "source": "greenhouse",
-                "posted_at": f"2026-11-{1 + n % 28:02d}", "first_seen": "2026-11-01", "verified": "2026-12-08",
+                "posted_at": f"2026-11-{1 + n % 28:02d}", "first_seen": "2026-12-08" if copy == 1 else "2026-11-01",
+                "verified": "2026-12-08",
                 "description": p["description"], "description_cut": False, "pay": pay,
                 "fresh": {"age_days": 7 + n % 30, "label": "recent", "reopened": 0, "flags": []},
             })

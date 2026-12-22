@@ -14,6 +14,7 @@
 //   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone, in the light or the dark theme: in the
 //     app, on the home page and on a country guide;
 //   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus;
+//   - a cover letter is not what the person chose and wrote, or any word of it is kept on the device or sent;
 //   - the summary of the results or the action bar under them does not do what it says.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -53,7 +54,8 @@ Employee relations · Workforce planning · Change management · SAP SuccessFact
 LINGUE
 Italiano madrelingua · Inglese C1 · Tedesco B1
 `;
-const CV_WORDS = [MARKER, MARKER.toLowerCase(), 'Quirkleberry', '333 000 0000', 'Fabbrica Esempio'];
+const LETTER_WORD = 'Zibibbo';    // what the person writes in a letter: never kept, never sent
+const CV_WORDS = [LETTER_WORD, MARKER, MARKER.toLowerCase(), 'Quirkleberry', '333 000 0000', 'Fabbrica Esempio'];
 const ABROAD = `Jordan Example
 Senior Backend Engineer
 Austin, TX, USA · jordan@example.com
@@ -122,7 +124,7 @@ function watch(context) {
 }
 
 // ------------------------------------------------------------------ a first visit, on a desktop
-const desktop = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
+const desktop = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}, permissions: ['clipboard-read', 'clipboard-write']});
 const requests = watch(desktop);
 const page = await desktop.newPage();
 const errors = [];
@@ -159,9 +161,17 @@ check(good > 0, 'not one good match for an HR business partner among the HR post
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
 const shown = await page.$$eval('#jobs li', (els) => els.length);
 check(shown > 0, 'no job shown');
-const twice = await page.$$eval('#jobs .job .meta', (els) => els.map((e) => e.textContent)
-  .filter((t) => /remote.*·\s*(remote|da remoto)\s*$/i.test(t)));
+const twice = await page.$$eval('#jobs .job .where', (els) => els.map((e) => e.textContent)
+  .filter((t) => /(remote|da remoto).*(remote|da remoto)\s*$/i.test(t)));
 check(twice.length === 0, `the work mode is said twice: "${twice[0]}"`);
+// A card says at a glance the score, why the job fits, where it goes and what it pays, or that it does not say.
+const bare = await page.$$eval('#jobs .job', (els) => els.filter((e) => !['.score .n', '.where strong', '.pay'].every((s) =>
+  e.querySelector(s) && e.querySelector(s).textContent.trim())).length);
+const again = await page.$$eval('#jobs .job .where', (els) => els.map((e) => [...e.children].map((c) => c.textContent))
+  .filter(([name, line]) => line && line.split(' · ')[0].split(', ').includes(name)).map((t) => t.join(' / ')));
+check(again.length === 0, `the country is said twice: "${again[0]}"`);
+check(bare === 0, `${bare} cards lack the score, the place or the pay`);
+check(await page.$$eval('#jobs .why', (els) => els.length) > 0, 'no card says which skills it shares with the person');
 await axe(page, 'results, desktop');
 
 // The job dialog: opens on Enter, takes focus, closes on Escape, gives focus back.
@@ -178,6 +188,55 @@ for (const want of ['true', 'false']) {
   check(await page.evaluate(() => document.activeElement && document.activeElement.dataset.tile === 'save'),
     `focus left Save after pressing it (${want})`);
 }
+
+// A cover letter: the CV's lines offered, the person's own words, and a sheet that says what they chose.
+const sheet = () => page.$eval('#l-sheet', (e) => e.innerText);
+await page.click('.d-letter');
+await page.waitForSelector('#l-sheet p');
+check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'd-title'), 'the letter did not take focus');
+check(await page.$$eval('#l-sheet .l-todo', (els) => els.length) === 1, 'with no reason written, the sheet does not say where it goes');
+check(await page.$$eval('.l-quotes li', (els) => els.length) > 0, 'nothing of what the posting says of the employer is shown');
+check(!/\[object |undefined|null/.test(await page.$eval('#d-body', (e) => e.innerText)), 'the letter screen shows a value of the code');
+check((await sheet()).includes(`Elena ${MARKER}`), 'the letter is not signed with the name on the CV');
+check(await page.$$eval('[id^="l-line-"][type="checkbox"]:checked', (els) => els.length) === 2, 'the two closest lines of the CV do not start chosen');
+await page.fill('#l-why', `${LETTER_WORD} orchards need people who stay.`);
+check((await sheet()).includes(`${LETTER_WORD} orchards need people who stay.`), 'the sheet does not show what was written');
+check(await page.$$eval('#l-sheet .l-todo', (els) => els.length) === 0, 'the sheet still asks for the reason after it was written');
+const firstLine = await page.$eval('#l-line-0-t', (e) => e.value);
+check((await sheet()).includes(firstLine), 'the sheet lacks a chosen line');
+await page.uncheck('#l-line-0');
+check(!(await sheet()).includes(firstLine) && !(await page.isVisible('#l-line-0-t')), 'a line taken out stayed in the letter');
+await page.check('#l-line-0');
+await page.fill('#l-line-0-t', 'Quietly rewritten by hand.');
+check((await sheet()).includes('Quietly rewritten by hand.'), 'changed words did not reach the sheet');
+await page.fill('#l-own', 'I am a passionate gardener.');
+check((await page.$eval('#l-empty', (e) => e.textContent)).includes('passionate'), 'an empty phrase was not pointed at');
+await axe(page, 'letter, desktop');
+await page.click('[data-letter-lang="it"]');
+await page.waitForFunction(() => document.querySelector('#l-sheet').innerText.includes('Gentile team di selezione'));
+await page.click('[data-letter-lang="en"]');
+await page.waitForFunction(() => document.querySelector('#l-sheet').innerText.includes('Dear Hiring Team'));
+check((await sheet()).includes(LETTER_WORD) && (await sheet()).includes('Quietly rewritten by hand.'), 'the letter was lost by changing its language and back');
+const letterFile = page.waitForEvent('download');
+await page.click('#l-docx');
+const docx = await letterFile;
+check(/^cover-letter.*\.docx$/.test(docx.suggestedFilename()), `the letter was downloaded as ${docx.suggestedFilename()}`);
+check((await readFile(await docx.path())).subarray(0, 2).toString() === 'PK', 'the letter is not a Word file');
+const clipboard = () => page.evaluate(() => window.navigator.clipboard.readText());
+await page.click('#l-copy');
+await page.waitForFunction(() => document.querySelector('#l-said').textContent === window.JSA_I18N.en.letter_copied);
+check((await clipboard()).includes(LETTER_WORD) && (await clipboard()).includes(`Elena ${MARKER}`), 'the copied letter is not the one on the sheet');
+await page.click('.l-ai summary');
+await page.click('#l-ai');
+await page.waitForFunction(() => document.querySelector('#l-said').textContent === window.JSA_I18N.en.letter_ai_copied);
+const prompt = await clipboard();
+check(prompt.includes(LETTER_WORD) && prompt.includes('make nothing up'), 'the text for an AI lacks the draft or its rules');
+check(![MARKER, MARKER.toLowerCase(), '333 000 0000'].some((w) => prompt.includes(w)), 'the text for an AI carries the name or the contacts');
+await page.click('.l-back');
+await page.waitForSelector('#d-body .d-letter');
+await page.click('.d-letter');
+await page.waitForSelector('#l-sheet p');
+check((await sheet()).includes(LETTER_WORD), 'the letter was lost by going back to the job');
 await page.keyboard.press('Escape');
 await page.waitForSelector('dialog#detail:not([open])', {state: 'attached'});
 // The dialog's close event, which gives focus back, comes a moment after the dialog has closed.
@@ -229,24 +288,74 @@ if (worker) {
 
 // Every request: this site, GET, and nothing of the CV in it. The one exception is the visit count, when the
 // build has one: a GET to its address with the page's path, and nothing else.
-for (const r of requests) {
-  for (const word of CV_WORDS) check(!r.url.includes(word) && !r.body.includes(word), `the CV's "${word}" left in ${r.url}`);
-  check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
-  if (COUNT && r.url.startsWith(`${COUNT}?`)) {
-    check(/^\?p=\/[a-z0-9/._-]*$/.test(r.url.slice(COUNT.length)), `the visit count sent more than a page's path: ${r.url}`);
-    continue;
+const nothingLeft = () => {
+  for (const r of requests) {
+    for (const word of CV_WORDS) check(!r.url.includes(word) && !r.body.includes(word), `the CV's "${word}" left in ${r.url}`);
+    check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
+    if (COUNT && r.url.startsWith(`${COUNT}?`)) {
+      check(/^\?p=\/[a-z0-9/._-]*$/.test(r.url.slice(COUNT.length)), `the visit count sent more than a page's path: ${r.url}`);
+      continue;
+    }
+    check(r.url.startsWith(`${ORIGIN}/`), `request to another address: ${r.method} ${r.url}`);
   }
-  check(r.url.startsWith(`${ORIGIN}/`), `request to another address: ${r.method} ${r.url}`);
-}
+};
+nothingLeft();
 if (COUNT) check(requests.some((r) => r.url === `${COUNT}?p=/app/`), 'the visit to the app was not counted, though the site counts visits');
 check(requests.some((r) => r.url.endsWith('pyodide.asm.wasm')), 'the worker\'s requests were not seen: the check above would prove nothing');
 const kept = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
 for (const word of CV_WORDS) check(!kept.includes(word), `the device keeps the CV's "${word}"`);
 check(kept.includes('occupations'), 'the choices were not kept on the device');
 
-// A second visit picks the search up with no CV.
+// A second visit picks the search up with no CV. Made as if the last list had been seen on 1 December: the jobs
+// first seen since (one copy of the test feed's postings) are marked new, counted on the board, and can be shown alone.
+await page.evaluate((key) => {
+  const data = JSON.parse(localStorage.getItem(key));
+  localStorage.setItem(key, JSON.stringify({...data, visit: {seen: '2026-12-01', since: ''}}));
+}, 'jsa-web');
 await page.reload();
 await page.waitForSelector('#jobs li', {timeout: 120000});
+await page.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+const chip = await page.$('#sum-chips .new button');
+check(Boolean(chip), 'no "new since your last visit" on the board after a newer feed');
+if (chip) {
+  const chipText = await chip.textContent();
+  check(/^\d+ new since 1 Dec 2026$/.test(chipText), `the new jobs read "${chipText}"`);
+  const fresh = parseInt(chipText, 10);
+  check(fresh > 0 && await page.$$eval('#jobs .facts .new', (els) => els.length) > 0, 'no card is marked new');
+  await chip.click();
+  check(await page.$eval('#sum-chips .new button', (e) => e.getAttribute('aria-pressed')) === 'true', 'the new-jobs switch is not pressed');
+  check(await page.$eval('#f-new', (e) => e.checked), 'the chip did not tick "new only" in the filters');
+  const onlyNew = await page.$$eval('#jobs .job', (els) => els.every((e) => e.querySelector('.facts .new')));
+  check(onlyNew, 'with "new only" a job that is not new is listed');
+  const shownLine = await page.$eval('#shown', (e) => e.textContent);
+  check(shownLine.endsWith(`of ${fresh}`), `the board says ${fresh} new, the list "${shownLine}"`);
+  await axe(page, 'results with new jobs, desktop');
+  await page.click('#sum-chips .new button');
+  check(await page.$$eval('#jobs .job', (els) => els.some((e) => !e.querySelector('.facts .new'))), 'pressed again, the list stayed new only');
+  const visit = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).visit, 'jsa-web');
+  check(visit && visit.seen === '2026-12-08' && visit.since === '2026-12-01', `the visit kept is ${JSON.stringify(visit)}`);
+}
+
+// After a reload the CV is gone, so a letter asks for it: read again, it fills the letter around what was written and
+// leaves the search as it was.
+const searchBefore = await page.evaluate((key) => JSON.stringify(JSON.parse(localStorage.getItem(key)).settings), 'jsa-web');
+await page.locator('#jobs .open').first().click();
+await page.click('.d-letter');
+await page.waitForSelector('#l-cv', {state: 'attached'});
+check(!(await sheet()).includes(MARKER), 'the CV was still there after a reload');
+await axe(page, 'letter without a CV, desktop');
+await page.fill('#l-why', `${LETTER_WORD} again.`);
+await page.setInputFiles('#l-cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from('Alex Rivera')});
+await page.waitForFunction(() => document.querySelector('#l-cv-error').textContent === window.JSA_I18N.en.cv_short);
+await page.setInputFiles('#l-cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(CV)});
+await page.waitForSelector('#l-line-0', {state: 'attached'});
+check((await sheet()).includes(MARKER) && (await sheet()).includes(`${LETTER_WORD} again.`), 'the CV did not fill the letter, or what was written was lost');
+await page.keyboard.press('Escape');
+const searchAfter = await page.evaluate((key) => JSON.stringify(JSON.parse(localStorage.getItem(key)).settings), 'jsa-web');
+check(searchBefore === searchAfter, 'a CV read for a letter changed the search');
+const keptLater = await page.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+for (const word of CV_WORDS) check(!keptLater.includes(word), `after a letter the device keeps "${word}"`);
+nothingLeft();
 
 // A CV written the way most English ones are (commas, levels in brackets) from outside Europe: every skill and
 // language read, and the search starts from all the countries, ticked, rather than from an error on the button.
@@ -301,6 +410,13 @@ async function byTitle(options, where) {
   await mobile.locator('#jobs .open').first().click();
   await mobile.waitForSelector('dialog#detail[open]');
   await axe(mobile, `job dialog, ${where}`);
+  await mobile.click('.d-letter');
+  await mobile.waitForSelector('#l-sheet p');
+  await axe(mobile, `letter, ${where}`);
+  const over = await mobile.$eval('#detail', (e) => e.scrollWidth - e.clientWidth);
+  check(over <= 1, `the letter scrolls sideways (${where}): ${over}px`);
+  const beside = await mobile.$eval('#detail', (e) => (window.innerWidth <= 560 ? window.innerWidth - e.getBoundingClientRect().width : 0));
+  check(beside === 0, `the letter leaves ${beside}px of the phone empty (${where})`);
   check(seen.length === 0, `errors in the page (${where}): ${seen.slice(0, 3).join(' | ')}`);
   await context.close();
 }

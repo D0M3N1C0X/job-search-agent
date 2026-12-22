@@ -267,7 +267,8 @@ footer.l-foot{margin-top:56px}
 <h2>Your CV and your choices in the app</h2>
 <p>When you drop a CV into the app, the file is read inside the page by Python running in the browser. The page downloads from the site only what it needs (the program, the ESCO classification, the night's postings) and sends nothing: no server receives the CV or anything taken from it.</p>
 <p>That is checked, not promised: on every change to the code <a href="https://github.com/D0M3N1C0X/job-search-agent/blob/main/tests/web/e2e.mjs" rel="noopener">an automated test</a> opens the app in Chromium, drops a CV with marker words in it, and fails if any request leaves the site, does anything but read, or carries one of those words.</p>
-<p>If you tick “Remember my choices on this device”, the browser keeps in its local storage what you confirmed: occupations, skills, countries, remote work, languages, years of experience, city, the postings you marked as more like this or not for me, filters and saved postings. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves the device and we never see it; delete it with the button in the app or by clearing the site’s data in your browser.</p>
+<p>If you tick “Remember my choices on this device”, the browser keeps in its local storage what you confirmed: occupations, skills, countries, remote work, languages, years of experience, city, the postings you marked as more like this or not for me, filters, saved postings, and the date of the last list of postings you saw, to mark the new ones on your next visit. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves the device and we never see it; delete it with the button in the app or by clearing the site’s data in your browser.</p>
+<p>If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. The “Copy for your AI” button puts the draft, the lines of your CV and the posting on the clipboard, without the name and contacts of the signature; if you paste them into another service, whoever runs it receives them, under its own privacy notice.</p>
 <h2>The service that hosts the site</h2>
 <p>The site is served by GitHub Pages, from GitHub, Inc. As GitHub puts it, when a GitHub Pages site is visited <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection" rel="noopener">the visitor’s IP address is logged and stored for security purposes</a>. That log is GitHub’s, handled under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">its own privacy statement</a>; we have no access to it.</p>
 <p>If the site moves to another host, this page will say so before the move.</p>
@@ -285,7 +286,7 @@ footer.l-foot{margin-top:56px}
 <p>You can also complain to the Italian <a href="https://www.garanteprivacy.it" rel="noopener">Garante per la protezione dei dati personali</a> or to <a href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en" rel="noopener">the authority of the country where you live or work</a>.</p>
 <h2>Changes</h2>
 <p>Email alerts are not live yet. Before they are, this page will say what they keep, for how long and how to unsubscribe. The same goes for any other change: the page changes before the service does, not after.</p>
-<p class="updated">Last updated 15 December 2026.</p>
+<p class="updated">Last updated 22 December 2026.</p>
 </main>
 <footer class="l-foot"><div class="wrap">
   <span><a href="privacy.en.html">Privacy</a> · <a href="terms.en.html">Terms of use</a></span>

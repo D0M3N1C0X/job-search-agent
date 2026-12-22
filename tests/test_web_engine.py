@@ -177,6 +177,14 @@ class Scoring(EngineCase):
         hr = next(r for r in rows if r["id"] == "j1")
         self.assertGreater(hr["score"], rows[-1]["score"])
 
+    def test_a_row_says_why_in_the_posting_s_words(self):
+        # The card's "why": the occupation's skills the posting names, must-haves first, at most four.
+        self.ready()
+        rows = {r["id"]: r for r in self.engine.results()}
+        self.assertEqual(rows["j1"]["skills"], ["Employee relations", "Labour law"])
+        self.assertEqual(rows["j2"]["skills"], [])
+        self.assertTrue(all(len(r["skills"]) <= 4 and r["gate"] is None for r in rows.values()))
+
     def test_the_detail_explains_the_score(self):
         self.ready()
         detail = self.engine.detail("j1")

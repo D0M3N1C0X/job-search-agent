@@ -69,8 +69,14 @@ class TrueOfTheCode(unittest.TestCase):
         notice = legal.privacy("en")["sections"][2][1][2]
         for word in ("occupations", "skills", "countries", "remote work", "languages", "years of experience", "city",
                      "more like this or not for me", "filters",
-                     "saved postings", "The CV is never kept"):
+                     "saved postings", "the date of the last", "The CV is never kept"):
             self.assertIn(word, notice)
+
+    def test_the_visit_is_dates_only(self):
+        # Besides the settings, the device keeps the feed's date at the last visit and the one before: never ids.
+        app = text("app/app.js")
+        self.assertIn("visit: S.visit,", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
+        self.assertRegex(app, r"S\.visit = \{seen: day10\(visit\.seen\), since: day10\(visit\.since\)\};")
 
 
 if __name__ == "__main__":

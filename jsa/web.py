@@ -24,6 +24,7 @@ for `read_cv`, the file's bytes, and answers JSON: only the methods named in CAL
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 from datetime import date
@@ -34,6 +35,7 @@ from .cvimport import UnreadableCV, parse, read_bytes, to_profile
 from .esco import Esco, search_languages, suggest, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
+from .letters import letter_docx, outline
 from .models import Job
 from .score import CEFR, SCORER_VERSION, score_all
 
@@ -133,7 +135,8 @@ class Engine:
         self.esco_languages: tuple[str, ...] = ()
         self.ui = "en"
         self.profile = base_profile()     # what the scorer reads: made from the settings
-        self.cv = base_profile()          # what the CV said, until occupations are chosen
+        self.cv = base_profile()          # what the CV said: in memory, for the occupations and the letters
+        self.sender: dict[str, str] = {}  # who signs a letter: name and contacts, in memory, asked for by letters alone
         self.occupations: list[int] = []
         self.tracks: list[dict[str, Any]] = []
         self.marks: dict[str, dict[str, str]] = {}
@@ -185,9 +188,9 @@ class Engine:
 
     # ------------------------------------------------------------- input
     #
-    # What a CV says is held here, in memory, only until the person has chosen the occupations to search:
-    # `suggestions` reads it. Scoring reads the settings alone (countries, languages, years, city), which
-    # are all the page keeps on the device.
+    # What a CV says is held here, in memory, while the page is open: `suggestions` and `letter` read it.
+    # Scoring reads the settings alone (countries, languages, years, city), which are all the page keeps on
+    # the device: after a reload the CV is gone, and a letter asks for it again.
 
     def read_cv(self, data: bytes, filename: str) -> dict[str, Any]:
         """Read a CV. Returns the settings it suggests and what was read, for the person to check, or why not."""
@@ -197,6 +200,7 @@ class Engine:
             return {"ok": False, "error": str(exc).split("\n")[0], "reason": exc.reason}
         draft = parse(text, how)
         self.cv = to_profile(draft, base_profile())
+        self.sender = {k: str(self.cv["identity"].get(k) or "") for k in ("name", "email", "phone", "location")}
         self.cv["identity"] = {}
         self.cv["languages"] = _languages(self.cv.get("languages"))
         titles = [str(r.get("title", "")) for r in self.cv.get("experience", []) if r.get("title")]
@@ -218,12 +222,12 @@ class Engine:
 
     def from_title(self, title: str) -> dict[str, Any]:
         """No CV at hand: a job title is enough to start from."""
-        self.cv = base_profile()
+        self.cv, self.sender = base_profile(), {}
         self.cv["preferences"]["target_titles"] = [title.strip()[:120]]
         return {"ok": True}
 
     def forget_cv(self) -> None:
-        self.cv = base_profile()
+        self.cv, self.sender = base_profile(), {}
 
     # ------------------------------------------------------- occupations
 
@@ -359,12 +363,16 @@ class Engine:
     def results(self) -> list[dict[str, Any]]:
         """One compact row per scored posting, best first: what the list and its filters need."""
         labels = {t["id"]: i for i, t in enumerate(self.tracks)}
+        mine = set(self.profile.get("skills", []))
         rows = []
         for job_id, ranked in self.scores.items():
             best = ranked[0]
             p = self.postings[job_id]
             pay = p.get("pay") or None
             fresh = p.get("fresh") or {}
+            skills = best.breakdown.get("skills") or {}
+            hits = list(dict.fromkeys([*skills.get("must_have", []), *skills.get("nice_to_have", [])]))
+            own = [s for s in hits if s in mine]
             rows.append({
                 "id": job_id,
                 "title": p.get("title", ""),
@@ -375,6 +383,7 @@ class Engine:
                 "url": p.get("url", ""),
                 "posted": p.get("posted_at", ""),
                 "verified": p.get("verified", ""),
+                "first_seen": p.get("first_seen", ""),
                 "pay": {k: pay.get(k) for k in ("currency", "low", "high", "period", "annual_low_eur",
                                                 "annual_high_eur", "basis")} if pay else None,
                 "age": fresh.get("age_days"),
@@ -383,6 +392,10 @@ class Engine:
                 "verdict": best.verdict,
                 "track": labels.get(best.track, 0),
                 "gates": sorted({g["gate"] for g in best.breakdown.get("gates", [])}),
+                # Why it fits and what stands in the way, as the card says it: the person's skills the posting names
+                # (or, when it names none, the occupation's), and the first gate the posting puts up.
+                "skills": (own or hits)[:4],
+                "gate": next(iter(best.breakdown.get("gates", [])), None),
                 "mark": self.marks.get(job_id, {}).get("value", ""),
             })
         rows.sort(key=lambda r: (-r["score"], r["company"].lower(), r["id"]))
@@ -406,6 +419,20 @@ class Engine:
             "scorer": SCORER_VERSION,
         }
 
+    # ---------------------------------------------------------- letters
+
+    def letter(self, job_id: str, settings: dict[str, Any], language: str | None = None) -> dict[str, Any] | None:
+        """The parts of a cover letter for one posting, from the CV in memory: see jsa/letters.py."""
+        ranked = self.scores.get(job_id)
+        posting = self.postings.get(job_id)
+        if not ranked or posting is None:
+            return None
+        return outline(self.cv, self.sender, posting, ranked[0].breakdown, settings, date.today().isoformat(), language)
+
+    def letter_file(self, letter: dict[str, Any]) -> str:
+        """The finished letter as a Word file, base64: what `dispatch` answers is JSON."""
+        return base64.b64encode(letter_docx(letter)).decode("ascii")
+
     # ----------------------------------------------------------- export
 
     def export(self) -> dict[str, Any]:
@@ -416,7 +443,7 @@ class Engine:
 
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
-                   "configure", "shards", "load_feed", "score", "results", "detail", "export"})
+                   "configure", "shards", "load_feed", "score", "results", "detail", "letter", "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:

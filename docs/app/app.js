@@ -24,7 +24,7 @@ const CV_REFUSED = {missing: 'cv_missing', too_large: 'cv_too_big', docx_broken:
 const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters',
   recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday'};
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
-const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false};
+const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false};
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
   italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
   finnish: 'fi', greek: 'el', norwegian: 'no', japanese: 'ja', chinese: 'zh', mandarin: 'zh', korean: 'ko',
@@ -40,7 +40,7 @@ const el = (tag, attrs = {}, ...children) => {
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v === true ? '' : v);
   }
-  for (const child of children.flat()) {
+  for (const child of children.flat(Infinity)) {
     if (child != null && child !== false) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
   return node;
@@ -51,6 +51,10 @@ const ICONS = {
   more: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 8v8M8 12h8',
   less: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM8 12h8',
   open: 'M14 4h6v6M20 4l-9 9M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4',
+  fits: 'M5 12.5l4.5 4.5L19 7.5',
+  stop: 'M12 3l10 18H2zM12 10v5M12 18h.01',
+  letter: 'M3 6h18v12H3zM3 7l9 7 9-7',
+  back: 'M20 12H5M11 6l-6 6 6 6',
 };
 function icon(name, filled = false) {
   const svg = document.createElementNS(SVG, 'svg');
@@ -64,6 +68,8 @@ function icon(name, filled = false) {
 }
 // Posting URLs are written by strangers: only http(s) links are followed.
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+// A stored date as YYYY-MM-DD, or '' for anything else a device might hold.
+const day10 = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10) : '');
 
 /* ------------------------------------------------------------- state */
 const S = {
@@ -76,6 +82,12 @@ const S = {
   rows: [], tracks: [], scoring: false, total: 0,
   filters: {...FILTERS_CLEAR, sort: 'score'},
   limit: PAGE, saved: {}, marksChanged: 0,
+  // The feed's date the last time a list was shown here (seen), and the one before (since): a job first seen
+  // after `since` is new to this device. Dates only, no job ids: the device learns no more than it already keeps.
+  visit: {seen: '', since: ''},
+  // Letters being written, by language and posting, the language each was last read in, and who signs them: in
+  // this page's memory, never on the device.
+  letters: {}, letterLang: {}, signature: {},
   opener: null, runId: 0,
 };
 
@@ -99,6 +111,11 @@ const locale = () => LOCALES[S.lang] || 'en-GB';
 const grouping = () => (S.lang === 'it' ? {useGrouping: 'always'} : {});
 const num = (n) => new Intl.NumberFormat(locale(), grouping()).format(n);
 const euros = (n) => new Intl.NumberFormat(locale(), {style: 'currency', currency: 'EUR', maximumFractionDigits: 0, ...grouping()}).format(n);
+// "50.900–80.500 €", the currency said once, where the browser can; "€50.900–€80.500" where it cannot.
+const euroRange = (low, high) => {
+  const f = new Intl.NumberFormat(locale(), {style: 'currency', currency: 'EUR', maximumFractionDigits: 0, ...grouping()});
+  return f.formatRange ? f.formatRange(low, high).replace(/\s*[–-]\s*/, '–') : `${f.format(low)}–${f.format(high)}`;
+};
 const day = (iso) => {
   const d = new Date(`${String(iso).slice(0, 10)}T12:00:00Z`);
   return Number.isNaN(d.getTime()) ? String(iso) : new Intl.DateTimeFormat(locale(), {dateStyle: 'medium'}).format(d);
@@ -107,6 +124,8 @@ let regionNames = null, languageNames = null;
 const country = (code) => {
   try { regionNames = regionNames || new Intl.DisplayNames([locale()], {type: 'region'}); return regionNames.of(code) || code; } catch { return code; }
 };
+const englishNames = new Intl.DisplayNames(['en'], {type: 'region'});
+const englishCountry = (code) => { try { return code ? englishNames.of(code) : ''; } catch { return ''; } };
 const language = (code) => {
   try { languageNames = languageNames || new Intl.DisplayNames([locale()], {type: 'language'}); return languageNames.of(code) || code; } catch { return code; }
 };
@@ -114,7 +133,7 @@ const language = (code) => {
 /* ------------------------------------------------------------- saving */
 function saved() {
   const {countries, remote, languages, years, city, skills, occupations, marks} = S.settings;
-  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved,
+  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved, visit: S.visit,
     settings: {countries, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
     names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
 }
@@ -131,8 +150,11 @@ function restore() {
     const data = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (!data || data.v !== 1 || !data.remember || !data.settings) return false;
     Object.assign(S.settings, data.settings);
-    Object.assign(S.filters, data.filters || {});
+    // "New only" is for the visit it was ticked in: the next one starts from the whole list.
+    Object.assign(S.filters, data.filters || {}, {fresh: false});
     S.saved = data.saved || {};
+    const visit = data.visit || {};
+    S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
     S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, checked: true, titles: [], skills: []}));
     return S.settings.occupations && S.settings.occupations.length > 0;
   } catch {
@@ -460,6 +482,7 @@ async function run() {
   }
   const id = seq + 1;     // the id ask() is about to use: progress and partial results carry it
   S.runId = id;
+  turnVisit();            // before the first partial list, so a card is marked new by the same date throughout
   S.rows = [];
   S.scoring = true;
   S.limit = PAGE;
@@ -486,6 +509,8 @@ async function run() {
     persist();
     $('#progress-box').hidden = true;
     renderResults();
+    const fresh = freshCount();
+    if (fresh) say(T('fresh_say', {n: num(fresh), date: day(S.visit.since)}));
     $('#h-results').focus();
   } catch (e) {
     S.scoring = false;
@@ -494,6 +519,19 @@ async function run() {
     fail(T('error', {msg: e.message}));
   }
 }
+
+// A list shown from a newer feed than last time moves the visit on: what was "seen" becomes "since".
+// The same feed again (a second search that day, a reload) keeps the new ones new.
+function turnVisit() {
+  const today = day10(S.feed && S.feed.generated);
+  if (!S.remember || !today) return;
+  if (!S.visit.seen) S.visit = {seen: today, since: ''};
+  else if (S.visit.seen < today) S.visit = {seen: today, since: S.visit.seen};
+}
+
+const isNew = (row) => Boolean(S.visit.since) && String(row.first_seen || '') > S.visit.since;
+// The new ones the summary counts: those that fit, as the list shows them before any filter.
+const freshCount = () => S.rows.filter((r) => r.verdict !== 'reject' && isNew(r)).length;
 
 function payOf(row) {
   const p = row.pay;
@@ -516,6 +554,7 @@ function filtered() {
     if (f.pay && !pay) return false;
     if (min && !(pay && (pay.high || pay.low || 0) >= min)) return false;
     if (f.saved && !S.saved[r.id]) return false;
+    if (f.fresh && !isNew(r)) return false;
     if (q && !`${r.title} ${r.company}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -539,7 +578,7 @@ function spread(rows) {
 
 function activeFilters() {
   const f = S.filters;
-  return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved].filter(Boolean).length;
+  return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved, f.fresh].filter(Boolean).length;
 }
 
 function badge(node, n) {
@@ -558,6 +597,8 @@ function renderFilters() {
   $('#f-search').value = f.search;
   $('#f-pay').checked = f.pay;
   $('#f-saved').checked = f.saved;
+  $('#f-new').checked = f.fresh;
+  $('#f-new-box').hidden = !freshCount() && !f.fresh;
   $('#dock-saved').setAttribute('aria-pressed', String(f.saved));
   const countries = [...new Set(S.rows.map((r) => r.country || 'remote'))].sort((a, b) => country(a).localeCompare(country(b), locale()));
   $('#f-country').replaceChildren(el('option', {value: ''}, T('f_any')),
@@ -577,9 +618,13 @@ function renderResults(partial = false) {
   // The count on the board's flaps, one character to a flap; read aloud, it is still one number.
   $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...[...num(good + review)].map((ch) => el('i', {text: ch}))), ' ',
     el('span', {text: T('sum_of', {total: num(S.rows.length)})}));
+  const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
     good ? el('li', {class: 'good', text: T('sum_good', {n: num(good)})}) : null,
     review ? el('li', {class: 'review', text: T('sum_review', {n: num(review)})}) : null,
+    // New since the last visit: the one chip that does something, showing those alone or all again.
+    fresh ? el('li', {class: 'new'}, el('button', {type: 'button', 'aria-pressed': String(S.filters.fresh), onclick: toggleFresh},
+      T('sum_new', {n: num(fresh), date: day(S.visit.since)}))) : null,
     S.feed && S.feed.generated ? el('li', {text: T('sum_feed', {date: day(S.feed.generated)})}) : null,
   ].filter(Boolean));
   if (partial) say(T('partial'));
@@ -595,6 +640,15 @@ function renderResults(partial = false) {
   more.hidden = rows.length <= S.limit;
   more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
   renderMarks();
+}
+
+function toggleFresh() {
+  S.filters.fresh = !S.filters.fresh;
+  S.limit = PAGE;
+  renderResults();
+  persist();
+  const chip = $('#sum-chips .new button');
+  if (chip) chip.focus();
 }
 
 function renderEmpty() {
@@ -652,19 +706,50 @@ function placeLine(row) {
   return [where, mode && !said ? T(mode) : ''].filter(Boolean).join(' · ');
 }
 
+// The pay as a figure and its unit apart, so a column of them can be read down like times on a board.
+function payParts(row) {
+  const pay = payOf(row);
+  if (!pay || (!pay.low && !pay.high)) return null;
+  return {amount: pay.low && pay.high && pay.low !== pay.high ? euroRange(pay.low, pay.high) : euros(pay.high || pay.low), unit: T('pay_unit')};
+}
+
+// The destination: the country by name in the page's language, then the place as the posting writes it and how
+// the job is worked there.
+function whereParts(row) {
+  const name = row.country ? country(row.country) : (row.remote === 'remote' ? T('remote_europe') : '');
+  const mode = row.remote === 'remote' || row.remote === 'hybrid' ? row.remote : '';
+  // The country is said above in the page's language: "Greece" alone, or after the city, says nothing more.
+  const above = [name, englishCountry(row.country)].filter(Boolean).map((c) => c.toLowerCase());
+  const parts = row.location && !(mode === 'remote' && !row.country) ? String(row.location).split(/,\s*/) : [];
+  if (parts.length && above.includes(parts[parts.length - 1].trim().toLowerCase())) parts.pop();
+  const place = parts.join(', ');
+  const said = mode && new RegExp(`\\b(${mode}|${T(mode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'i').test(place);
+  return {name, line: [place, mode && !said && (row.country || mode !== 'remote') ? T(mode).toLowerCase() : ''].filter(Boolean).join(' · ')};
+}
+
 function card(row) {
-  const place = placeLine(row);
-  const facts = [payText(row), ageText(row), ...(row.flags || []).map((f) => T(`flag_${f}`)),
-    S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : '',
-    S.saved[row.id] ? T('saved_badge') : ''].filter(Boolean);
+  // Quiet beside the employer: when, and for which occupation. A chip is kept for what should stop the eye.
+  const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : ''].filter(Boolean);
+  const facts = [S.saved[row.id] ? T('saved_badge') : '', ...(row.flags || []).map((f) => T(`flag_${f}`))].filter(Boolean);
   const titleId = `t-${row.id}`;
+  const pay = payParts(row);
+  const where = whereParts(row);
+  const skills = row.skills || [];
   return el('li', {class: 'job'},
     el('article', {'aria-labelledby': titleId},
       el('p', {class: `score s-${row.verdict}`}, el('span', {class: 'n', text: String(row.score)}), el('span', {class: 'v', text: T(VERDICT[row.verdict])})),
       el('div', {class: 'body'},
         el('h2', {id: titleId}, el('button', {type: 'button', class: 'open', 'data-id': row.id, onclick: (e) => openDetail(row.id, e.currentTarget)}, row.title)),
-        el('p', {class: 'meta'}, el('strong', {text: row.company}), place ? ` · ${place}` : ''),
-        facts.length ? el('p', {class: 'facts'}, facts.map((f) => el('span', {text: f}))) : null)));
+        el('p', {class: 'meta'}, el('strong', {text: row.company}), about.map((a) => el('span', {text: a}))),
+        skills.length ? el('p', {class: 'why'}, icon('fits'), el('span', {}, el('span', {class: 'visually-hidden', text: `${T('why_label')} `}),
+          skills.join(', '))) : null,
+        row.gate ? el('p', {class: 'stop'}, icon('stop'), el('span', {text: gateText(row.gate)})) : null,
+        facts.length || isNew(row) ? el('p', {class: 'facts'}, isNew(row) ? el('span', {class: 'new', text: T('new_badge')}) : null,
+          facts.map((f) => el('span', {text: f}))) : null),
+      el('div', {class: 'trip'},
+        el('p', {class: 'where'}, el('strong', {text: where.name || where.line}), where.name && where.line ? el('span', {text: where.line}) : null),
+        pay ? el('p', {class: 'pay'}, el('strong', {text: pay.amount}), el('span', {text: pay.unit}))
+          : el('p', {class: 'pay none'}, el('span', {text: T('fact_pay_none')})))));
 }
 
 /* -------------------------------------------------------------- detail */
@@ -676,7 +761,9 @@ async function openDetail(id, opener) {
   const body = $('#d-body');
   body.replaceChildren(...detailView(id, d));
   const dialog = $('#detail');
+  dialog.classList.remove('wide');
   if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
   $('#d-title').focus();
 }
 
@@ -697,10 +784,12 @@ function detailView(id, d) {
   out.push(el('p', {class: 'meta'}, el('strong', {text: p.company}),
     ` · ${placeLine(p)}`));
   const actions = el('div', {class: 'd-actions'});
+  const write = el('button', {type: 'button', class: 'btn btn-light d-letter', onclick: () => openLetter(id, p)}, icon('letter'), T('letter_open'));
   if (url) {
     actions.append(el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
       icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})));
   }
+  actions.append(write);
   const tile = (name, label, pressed, onclick) => el('button', {type: 'button', class: 'tile', 'data-tile': name,
     'aria-pressed': pressed ? 'true' : 'false', onclick}, icon(name, pressed && name === 'save'), el('span', {text: label}));
   actions.append(el('div', {class: 'quick'},
@@ -798,6 +887,219 @@ function gateText(g) {
   return T('gate_other', {reason});
 }
 
+/* -------------------------------------------------------------- letter */
+// The engine offers true parts (jsa/letters.py), the person chooses, changes and completes them, and the sheet
+// beside shows the letter they make. A draft lives in S.letters while the page is open: closing the dialog keeps
+// it, closing the page does not, because it holds what the CV says.
+const LETTER_LANGS = ['it', 'en'];
+
+function newDraft(id, p, parts, before = null) {
+  const {name, email, phone, location: city} = parts.sender;
+  const contact = [city, email, phone].filter(Boolean).join(' · ');
+  return {id, p, parts, touched: Boolean(before && before.touched), kept: false,
+    why: before ? before.why : '', own: before ? before.own : '',
+    name: S.signature.name ?? name, contact: S.signature.contact ?? contact,
+    asks: {on: Boolean(parts.asks), said: null},
+    lines: parts.evidence.map((e) => ({...e, on: e.chosen, said: null})),
+    gaps: parts.gaps.map((g) => ({...g, on: false, said: null})),
+    ends: parts.closings.map((c) => ({...c, on: c.chosen, said: null}))};
+}
+
+async function openLetter(id, p, lang = null) {
+  const parts = await ask('letter', {id, settings: letterSettings(), language: lang || S.letterLang[id] || null});
+  if (!parts) return;
+  const key = `${parts.language} ${id}`;
+  const before = S.letters[key];
+  // A letter begun before a CV was read is made again with its lines, around what the person wrote.
+  if (!before || (!before.parts.has_cv && parts.has_cv)) S.letters[key] = newDraft(id, p, parts, before);
+  S.letterLang[id] = parts.language;
+  showLetter(S.letters[key]);
+}
+
+const letterSettings = () => ({skills: S.settings.skills, city: S.settings.city});
+
+function showLetter(draft) {
+  $('#d-body').replaceChildren(...letterView(draft));
+  drawLetter(draft);
+  const dialog = $('#detail');
+  dialog.classList.add('wide');
+  dialog.scrollTop = 0;
+  $('#d-title').focus();
+}
+
+// What each chosen CV line says in the letter: the person's words, or ours; the second line of one job in a row
+// does not name that job again.
+function lineTexts(draft) {
+  let last = null;
+  return draft.lines.map((line) => {
+    if (!line.on) return line.said ?? line.text;
+    const text = line.said ?? (last === line.role ? line.again : line.text);
+    last = line.role;
+    return text;
+  });
+}
+
+function letterParagraphs(draft) {
+  const texts = lineTexts(draft);
+  const chosen = (items) => items.filter((i) => i.on).map((i) => i.said ?? i.text);
+  const skills = [draft.asks.on ? draft.asks.said ?? draft.parts.asks : '', ...draft.lines.map((l, i) => (l.on ? texts[i] : ''))];
+  const join = (list) => list.map((t) => t.trim()).filter(Boolean).join(' ');
+  return [draft.why, join(skills), draft.own, join(chosen(draft.gaps)), join(chosen(draft.ends))]
+    .flatMap((t) => t.split(/\n+/)).map((t) => t.trim()).filter(Boolean);
+}
+
+function letterText(draft, signed = true) {
+  const {parts} = draft;
+  const head = signed ? [[draft.name, draft.contact].filter(Boolean).join('\n'), `${parts.company}\n${parts.date}`] : [];
+  return [...head, parts.subject, parts.greeting, ...letterParagraphs(draft), signed ? [parts.sign_off, draft.name].filter(Boolean).join('\n') : '']
+    .filter(Boolean).join('\n\n');
+}
+
+function letterView(draft) {
+  const {id, p, parts} = draft;
+  const changed = () => { draft.touched = true; draft.kept = false; drawLetter(draft); };
+  const field = (value, onvalue, attrs) => {
+    const box = el('textarea', {rows: '2', ...attrs, oninput: (e) => { onvalue(e.target.value); changed(); }});
+    box.value = value;
+    return box;
+  };
+  // A sentence to take or leave; taken, its words can be changed.
+  const choice = (item, key, name, source = null) => el('li', {class: 'choice'},
+    el('input', {type: 'checkbox', id: `l-${key}`, checked: item.on, onchange: (e) => {
+      item.on = e.target.checked;
+      $(`#l-${key}-t`).hidden = !item.on;
+      changed();
+    }}),
+    el('label', {for: `l-${key}`, text: name}), source,
+    field(item.said ?? item.text, (v) => { item.said = v; }, {id: `l-${key}-t`, hidden: !item.on, 'aria-label': T('letter_words_of', {line: name}), lang: parts.language}));
+  const section = (key, help, ...content) => el('section', {class: 'part', 'aria-labelledby': `l-h-${key}`},
+    el('h3', {id: `l-h-${key}`, text: T(`letter_${key}_h`)}), help ? el('p', {class: 'small', text: help}) : null, content);
+
+  const lines = [];
+  if (parts.asks) lines.push(choice(Object.assign(draft.asks, {text: parts.asks}), 'asks', T('letter_asks')));
+  draft.lines.forEach((line, i) => lines.push(choice(line, `line-${i}`, line.line,
+    el('p', {class: 'small'}, [line.title, line.company].filter(Boolean).join(', ')))));
+  const cv = parts.has_cv ? null : el('div', {class: 'l-cv'}, el('p', {text: T('letter_cv_none')}),
+    el('input', {type: 'file', id: 'l-cv', class: 'file', accept: '.pdf,.docx,.txt,.md', onchange: (e) => letterCv(draft, e.target)}),
+    el('label', {class: 'btn btn-light', for: 'l-cv', text: T('letter_cv_btn')}),
+    el('p', {id: 'l-cv-error', class: 'field-error', role: 'alert'}));
+
+  return [
+    el('div', {class: 'l-bar'},
+      el('button', {type: 'button', class: 'tile l-back', onclick: () => openDetail(id, S.opener)}, icon('back'), T('letter_back')),
+      el('div', {class: 'l-langs', role: 'group', 'aria-label': T('letter_lang')}, LETTER_LANGS.map((code) => el('button', {type: 'button',
+        class: 'tile', 'data-letter-lang': code, 'aria-pressed': code === parts.language ? 'true' : 'false', lang: code,
+        onclick: () => { if (code !== parts.language) openLetter(id, p, code); }}, I18N[code].lang_name)))),
+    el('h2', {id: 'd-title', tabindex: '-1', text: T('letter_h', {company: parts.company})}),
+    el('p', {class: 'meta', text: parts.role}),
+    el('p', {class: 'small', text: T('letter_private')}),
+    el('div', {class: 'l-grid'},
+      el('div', {class: 'l-parts'},
+        section('why', T('letter_why_help'),
+          field(draft.why, (v) => { draft.why = v; }, {id: 'l-why', rows: '4', 'aria-labelledby': 'l-h-why', lang: parts.language}),
+          parts.quotes.length ? [el('p', {class: 'l-label', text: T('letter_quotes')}),
+            el('ul', {class: 'l-quotes'}, parts.quotes.map((q) => el('li', {text: q})))] : null),
+        section('lines', parts.evidence.length ? T('letter_lines_help') : null,
+          parts.translate ? el('p', {class: 'note', text: T('letter_translate')}) : null,
+          cv,
+          parts.has_cv && !parts.evidence.length ? el('p', {class: 'small', text: T('letter_no_lines')}) : null,
+          lines.length ? el('ul', {class: 'choices'}, lines) : null,
+          el('label', {class: 'l-label', for: 'l-own', text: T('letter_own')}),
+          field(draft.own, (v) => { draft.own = v; }, {id: 'l-own', lang: parts.language})),
+        draft.gaps.length ? section('gaps', T('letter_gaps_help'), el('ul', {class: 'choices'}, draft.gaps.map((g, i) => choice(g, `gap-${i}`, T(`letter_gap_${g.id}`))))) : null,
+        section('end', null, el('ul', {class: 'choices'}, draft.ends.map((c, i) => choice(c, `end-${i}`, T(`letter_end_${c.id}`))))),
+        section('sign', null, el('div', {class: 'pair'}, ['name', 'contact'].map((key) => {
+          const input = el('input', {type: 'text', id: `l-${key}`, autocomplete: key === 'name' ? 'name' : 'off', oninput: (e) => { draft[key] = S.signature[key] = e.target.value; changed(); }});
+          input.value = draft[key];
+          return el('div', {}, el('label', {for: `l-${key}`, text: T(`letter_${key}`)}), input);
+        })))),
+      el('div', {class: 'l-side'},
+        el('section', {class: 'sheet', tabindex: '0', 'aria-labelledby': 'l-h-sheet'}, el('h3', {id: 'l-h-sheet', class: 'visually-hidden', text: T('letter_preview')}),
+          el('div', {id: 'l-sheet', lang: parts.language})),
+        el('p', {id: 'l-count', class: 'small'}),
+        el('p', {id: 'l-empty', class: 'small', role: 'status'}),
+        el('div', {class: 'l-actions'},
+          el('button', {type: 'button', id: 'l-docx', class: 'btn btn-accent', onclick: () => letterDocx(draft)}, T('letter_docx')),
+          el('button', {type: 'button', id: 'l-copy', class: 'btn btn-light', onclick: () => copyLetter(draft, letterText(draft), T('letter_copied'))}, T('letter_copy'))),
+        el('p', {id: 'l-said', class: 'small', role: 'status'}),
+        el('details', {class: 'l-ai'}, el('summary', {text: T('letter_ai_h')}), el('p', {class: 'small', text: T('letter_ai_help')}),
+          el('button', {type: 'button', id: 'l-ai', class: 'btn btn-light small-btn', onclick: () => copyLetter(draft, letterPrompt(draft), T('letter_ai_copied'))}, T('letter_ai'))))),
+  ];
+}
+
+// The sheet, and what depends on every word: how long it is, and the phrases that say nothing.
+function drawLetter(draft) {
+  const {parts} = draft;
+  const texts = lineTexts(draft);
+  draft.lines.forEach((line, i) => { const box = $(`#l-line-${i}-t`); if (box && line.said == null && box.value !== texts[i]) box.value = texts[i]; });
+  const paragraphs = letterParagraphs(draft);
+  $('#l-sheet').replaceChildren(...[
+    draft.name ? el('p', {class: 'l-name', text: draft.name}) : null,
+    draft.contact ? el('p', {class: 'l-contact', text: draft.contact}) : null,
+    el('p', {}, parts.company, el('br'), parts.date),
+    el('p', {}, el('strong', {text: parts.subject})),
+    el('p', {text: parts.greeting}),
+    draft.why.trim() ? null : el('p', {class: 'l-todo', lang: S.lang, text: T('letter_todo')}),
+    ...paragraphs.map((text) => el('p', {text})),
+    el('p', {}, parts.sign_off, draft.name ? [el('br'), draft.name] : null)].filter(Boolean));
+  $('#l-count').textContent = T('letter_count', {n: num(paragraphs.join(' ').split(/\s+/).filter(Boolean).length)});
+  const plain = (text) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  const said = plain(paragraphs.join(' '));
+  const empty = parts.empty_phrases.find((w) => said.includes(plain(w)));
+  const note = empty ? T('letter_empty', {w: empty}) : '';
+  if ($('#l-empty').textContent !== note) $('#l-empty').textContent = note;
+  $('#l-said').textContent = '';
+}
+
+async function letterCv(draft, input) {
+  const file = input.files[0];
+  const error = $('#l-cv-error');
+  if (!file) return;
+  error.textContent = '';
+  if (file.size > MAX_BYTES) { error.textContent = T('cv_too_big'); return; }
+  try {
+    const data = new Uint8Array(await file.arrayBuffer());
+    const out = await ask('letterCv', {name: file.name, data, id: draft.id, settings: letterSettings(), language: draft.parts.language}, [data.buffer]);
+    if (!out.ok) { error.textContent = T(CV_REFUSED[out.reason] || 'cv_failed'); return; }
+    const next = newDraft(draft.id, draft.p, out.letter, draft);
+    S.letters[`${out.letter.language} ${draft.id}`] = next;
+    showLetter(next);
+  } catch (e) {
+    error.textContent = T('error', {msg: e.message});
+  } finally {
+    input.value = '';
+  }
+}
+
+async function letterDocx(draft) {
+  const {parts} = draft;
+  const file = await ask('letterFile', {letter: {name: draft.name, contact: draft.contact, company: parts.company, date: parts.date,
+    subject: parts.subject, greeting: parts.greeting, paragraphs: letterParagraphs(draft), sign_off: parts.sign_off}});
+  const company = parts.company.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 40);
+  download(`${parts.language === 'it' ? 'lettera' : 'cover-letter'}${company ? `-${company}` : ''}.docx`,
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document', Uint8Array.from(window.atob(file), (c) => c.charCodeAt(0)));
+  draft.kept = true;
+  $('#l-said').textContent = T('letter_saved');
+}
+
+async function copyLetter(draft, text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    draft.kept = true;
+    $('#l-said').textContent = done;
+  } catch {
+    $('#l-said').textContent = T('letter_no_copy');
+  }
+}
+
+// For the assistant a person already uses, if they choose to: no name, no contacts, and the rule that keeps it honest.
+function letterPrompt(draft) {
+  const {parts, p} = draft;
+  const lines = draft.lines.map((l) => `- ${l.line} (${[l.title, l.company].filter(Boolean).join(', ')})`).join('\n');
+  return T('letter_ai_prompt', {lang: I18N[parts.language].lang_name, letter: letterText(draft, false), lines: lines || '-',
+    title: p.title, company: p.company, posting: p.description || ''});
+}
+
 /* --------------------------------------------------- marks and saving */
 function setMark(id, p, value) {
   const before = (S.settings.marks[id] || {}).value || '';
@@ -849,10 +1151,12 @@ async function exportTracks() {
 async function forget() {
   try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
   await ask('forget');
+  Object.assign(S, {letters: {}, letterLang: {}, signature: {}});
   S.settings = {countries: [], remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}};
   S.choices = [];
   S.rows = [];
   S.saved = {};
+  S.visit = {seen: '', since: ''};
   S.read = null;
   S.runId = 0;
   show('start');
@@ -903,7 +1207,7 @@ function wire() {
   const filters = {
     '#f-level': ['level', 'value'], '#f-country': ['country', 'value'], '#f-mode': ['mode', 'value'], '#f-occ': ['occ', 'value'],
     '#f-min-pay': ['minPay', 'value'], '#f-search': ['search', 'value'], '#f-sort': ['sort', 'value'],
-    '#f-pay': ['pay', 'checked'], '#f-saved': ['saved', 'checked'],
+    '#f-pay': ['pay', 'checked'], '#f-saved': ['saved', 'checked'], '#f-new': ['fresh', 'checked'],
   };
   for (const [sel, [key, prop]] of Object.entries(filters)) {
     $(sel).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => {
@@ -952,6 +1256,10 @@ function wire() {
     back.focus();
   });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDetail(); });
+  // A letter lives in this page alone: leaving with words typed and neither copied nor downloaded asks first.
+  window.addEventListener('beforeunload', (e) => {
+    if (Object.values(S.letters).some((d) => d.touched && !d.kept)) e.preventDefault();
+  });
   // Bars are drawn from data-w through the CSSOM: style attributes are refused by the CSP.
   new MutationObserver(() => {
     document.querySelectorAll('.bar i[data-w]').forEach((i) => { i.style.width = `${Math.round(Number(i.dataset.w) * 100)}%`; i.removeAttribute('data-w'); });
