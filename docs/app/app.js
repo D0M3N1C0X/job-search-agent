@@ -40,7 +40,7 @@ const el = (tag, attrs = {}, ...children) => {
     else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v === true ? '' : v);
   }
-  for (const child of children.flat()) {
+  for (const child of children.flat(Infinity)) {
     if (child != null && child !== false) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
   return node;
@@ -718,8 +718,11 @@ function payParts(row) {
 function whereParts(row) {
   const name = row.country ? country(row.country) : (row.remote === 'remote' ? T('remote_europe') : '');
   const mode = row.remote === 'remote' || row.remote === 'hybrid' ? row.remote : '';
-  // A place that only repeats the country ("Greece" under "Grecia") says nothing more.
-  const place = row.location && !(mode === 'remote' && !row.country) && ![name, englishCountry(row.country)].includes(row.location) ? row.location : '';
+  // The country is said above in the page's language: "Greece" alone, or after the city, says nothing more.
+  const above = [name, englishCountry(row.country)].filter(Boolean).map((c) => c.toLowerCase());
+  const parts = row.location && !(mode === 'remote' && !row.country) ? String(row.location).split(/,\s*/) : [];
+  if (parts.length && above.includes(parts[parts.length - 1].trim().toLowerCase())) parts.pop();
+  const place = parts.join(', ');
   const said = mode && new RegExp(`\\b(${mode}|${T(mode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'i').test(place);
   return {name, line: [place, mode && !said && (row.country || mode !== 'remote') ? T(mode).toLowerCase() : ''].filter(Boolean).join(' · ')};
 }

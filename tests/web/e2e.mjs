@@ -167,6 +167,9 @@ check(twice.length === 0, `the work mode is said twice: "${twice[0]}"`);
 // A card says at a glance the score, why the job fits, where it goes and what it pays, or that it does not say.
 const bare = await page.$$eval('#jobs .job', (els) => els.filter((e) => !['.score .n', '.where strong', '.pay'].every((s) =>
   e.querySelector(s) && e.querySelector(s).textContent.trim())).length);
+const again = await page.$$eval('#jobs .job .where', (els) => els.map((e) => [...e.children].map((c) => c.textContent))
+  .filter(([name, line]) => line && line.split(' · ')[0].split(', ').includes(name)).map((t) => t.join(' / ')));
+check(again.length === 0, `the country is said twice: "${again[0]}"`);
 check(bare === 0, `${bare} cards lack the score, the place or the pay`);
 check(await page.$$eval('#jobs .why', (els) => els.length) > 0, 'no card says which skills it shares with the person');
 await axe(page, 'results, desktop');
@@ -192,6 +195,8 @@ await page.click('.d-letter');
 await page.waitForSelector('#l-sheet p');
 check(await page.evaluate(() => document.activeElement && document.activeElement.id === 'd-title'), 'the letter did not take focus');
 check(await page.$$eval('#l-sheet .l-todo', (els) => els.length) === 1, 'with no reason written, the sheet does not say where it goes');
+check(await page.$$eval('.l-quotes li', (els) => els.length) > 0, 'nothing of what the posting says of the employer is shown');
+check(!/\[object |undefined|null/.test(await page.$eval('#d-body', (e) => e.innerText)), 'the letter screen shows a value of the code');
 check((await sheet()).includes(`Elena ${MARKER}`), 'the letter is not signed with the name on the CV');
 check(await page.$$eval('[id^="l-line-"][type="checkbox"]:checked', (els) => els.length) === 2, 'the two closest lines of the CV do not start chosen');
 await page.fill('#l-why', `${LETTER_WORD} orchards need people who stay.`);
@@ -410,6 +415,8 @@ async function byTitle(options, where) {
   await axe(mobile, `letter, ${where}`);
   const over = await mobile.$eval('#detail', (e) => e.scrollWidth - e.clientWidth);
   check(over <= 1, `the letter scrolls sideways (${where}): ${over}px`);
+  const beside = await mobile.$eval('#detail', (e) => (window.innerWidth <= 560 ? window.innerWidth - e.getBoundingClientRect().width : 0));
+  check(beside === 0, `the letter leaves ${beside}px of the phone empty (${where})`);
   check(seen.length === 0, `errors in the page (${where}): ${seen.slice(0, 3).join(' | ')}`);
   await context.close();
 }
