@@ -302,6 +302,10 @@ Nothing you set up by hand needs attention: the database migrates itself.
 - **One employer does not fill the first screen.** Postings with the same
   score are listed one employer at a time, so eight openings of one company
   tied at 70 no longer push everyone else below the fold.
+- **"Remote · Remote" is said once.** A posting whose location already names
+  its work mode ("Remote Germany", "Munich Hybrid"), 689 of the night's
+  19,913, no longer gets the mode added after it on the card and in the
+  detail.
 - **The CI on main stays the code's verdict.** Since December 2026 GitHub's
   macOS machines are often too busy to take a job, which turned main red with
   nothing wrong. macOS now runs on every pull request, one test job and the

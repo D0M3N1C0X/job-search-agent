@@ -159,6 +159,9 @@ check(good > 0, 'not one good match for an HR business partner among the HR post
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
 const shown = await page.$$eval('#jobs li', (els) => els.length);
 check(shown > 0, 'no job shown');
+const twice = await page.$$eval('#jobs .job .meta', (els) => els.map((e) => e.textContent)
+  .filter((t) => /remote.*·\s*(remote|da remoto)\s*$/i.test(t)));
+check(twice.length === 0, `the work mode is said twice: "${twice[0]}"`);
 await axe(page, 'results, desktop');
 
 // The job dialog: opens on Enter, takes focus, closes on Escape, gives focus back.

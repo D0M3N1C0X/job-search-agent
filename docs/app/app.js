@@ -642,9 +642,18 @@ function ageText(row) {
   return T('age_days', {when: row.age < 60 ? rtf.format(-row.age, 'day') : rtf.format(-Math.round(row.age / 30), 'month')});
 }
 
+// Where the job is and how it is worked, in one line. A posting whose location
+// already says so ("Remote Germany", "Munich Hybrid") does not get the mode twice.
+function placeLine(row) {
+  const where = row.location || (row.country ? country(row.country) : '');
+  const mode = row.remote === 'remote' || row.remote === 'hybrid' ? row.remote : '';
+  const label = mode ? T(mode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+  const said = mode && new RegExp(`\\b(${mode}|${label})\\b`, 'i').test(where);
+  return [where, mode && !said ? T(mode) : ''].filter(Boolean).join(' · ');
+}
+
 function card(row) {
-  const place = [row.location || (row.country ? country(row.country) : ''), row.remote === 'remote' ? T('remote') : row.remote === 'hybrid' ? T('hybrid') : '']
-    .filter(Boolean).join(' · ');
+  const place = placeLine(row);
   const facts = [payText(row), ageText(row), ...(row.flags || []).map((f) => T(`flag_${f}`)),
     S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : '',
     S.saved[row.id] ? T('saved_badge') : ''].filter(Boolean);
@@ -686,7 +695,7 @@ function detailView(id, d) {
   out.push(el('p', {class: `score s-${d.verdict} big`}, el('span', {class: 'n', text: String(d.score)}), el('span', {class: 'v', text: T(VERDICT[d.verdict])})));
   out.push(el('h2', {id: 'd-title', tabindex: '-1', text: p.title}));
   out.push(el('p', {class: 'meta'}, el('strong', {text: p.company}),
-    ` · ${[p.location || (p.country ? country(p.country) : ''), p.remote === 'remote' ? T('remote') : p.remote === 'hybrid' ? T('hybrid') : ''].filter(Boolean).join(' · ')}`));
+    ` · ${placeLine(p)}`));
   const actions = el('div', {class: 'd-actions'});
   if (url) {
     actions.append(el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
