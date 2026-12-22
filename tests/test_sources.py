@@ -317,6 +317,49 @@ class TestWorkday(unittest.TestCase):
         with self.assertRaises(ats.FetchError):
             ats._workday_parts("acme/Careers")
 
+    def test_a_national_employer_is_read_whole(self):
+        def reply(facets, asked):
+            def answer(url, body=None, **_):
+                asked.append((url, body["appliedFacets"], body["offset"]))
+                start = body["offset"]
+                return {"total": 25, "facets": facets, "jobPostings": [
+                    {"title": f"Job {n}", "externalPath": f"/job/Shop/Job_{n}", "locationsText": "Joker Sagene"}
+                    for n in range(start, min(start + 20, 25))]}
+            return answer
+        country = [{"facetParameter": "locationMainGroup", "values": [
+            {"facetParameter": "locationCountry", "values": [{"descriptor": "Denmark", "id": "dk1"}]}]}]
+        for handle, facets, code, applied in (("acme/wd3/Jobs", country, "DK", {"locationCountry": ["dk1"]}),
+                                              ("acme/wd3/Jobs@NO", [], "NO", {})):
+            asked = []
+            with mock.patch.object(ats, "http_json", reply(facets, asked)), mock.patch.object(ats.time, "sleep"):
+                jobs = ats.workday(handle, "Acme")
+            self.assertEqual((len(jobs), {j.country for j in jobs}), (25, {code}))
+            self.assertEqual([a[1:] for a in asked[1:]], [(applied, 0), (applied, 20)])
+            self.assertTrue(all("@" not in a[0] for a in asked) and "@" not in jobs[0].url)
+
+    def test_a_posting_without_a_link_does_not_end_the_board(self):
+        def board(lost=()):
+            def answer(url, body=None, **_):
+                start = body["offset"]
+                rows = [] if start in lost else [
+                    {"title": f"Job {n}", "externalPath": "" if n == 3 else f"/job/Job_{n}"}
+                    for n in range(start, min(start + 20, 70))]
+                return {"total": 0 if start else 70, "facets": [], "jobPostings": rows}
+            return answer
+        with mock.patch.object(ats.time, "sleep"):
+            with mock.patch.object(ats, "http_json", board()):
+                self.assertEqual(len(ats.workday("acme/wd3/Jobs@IT", "Acme")), 69)
+            # Pages that stay empty before the end: an error, never a shorter board.
+            with mock.patch.object(ats, "http_json", board(lost=(20,))), self.assertRaises(ats.FetchError):
+                ats.workday("acme/wd3/Jobs@IT", "Acme")
+
+    def test_too_many_requests_is_waited_out(self):
+        answers = [ats.FetchError("slow down", status=429), ats.FetchError("slow down", status=429), {"jobPostings": []}]
+        with mock.patch.object(ats, "http_json", side_effect=answers), \
+                mock.patch.object(ats.time, "sleep") as sleep:
+            self.assertEqual(ats._workday_ask("https://x", {}), {"jobPostings": []})
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], list(ats.WORKDAY_WAITS))
+
     def test_probing_never_guesses_a_workday_board(self):
         seen = []
         fakes = {name: (lambda n: lambda *a, **k: seen.append(n) or [])(name) for name in ats.PROVIDERS}

@@ -12,6 +12,7 @@ Each provider function takes the company's board handle and returns Jobs.
 from __future__ import annotations
 
 import re
+import threading
 import time
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -504,14 +505,17 @@ def parse_personio(body: str, company: str, *, handle: str = "", domain: str = "
 WORKDAY_PAGE = 20          # the most the endpoint returns per request
 WORKDAY_MAX_JOBS = 2000    # per employer per run; countries go in ISO order, so a low cap loses IT, PL, SE...
 WORKDAY_PAUSE = 0.4        # seconds between requests
+WORKDAY_WAITS = (15, 45)   # seconds to wait when it answers 429, then the board fails
+_WORKDAY_TURNS = threading.BoundedSemaphore(3)  # employers read at once: all tenants share one platform
+WORKDAY_MIN_READ = 0.8     # below this share of a country's postings, the read failed
 _POSTED = re.compile(r"posted\s+(today|yesterday|(\d+)\+?\s+days?\s+ago)", re.I)
 _EUROPE_CODES = set("""AD AL AT BA BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV
 MC MD ME MK MT NL NO PL PT RO RS SE SI SK SM XK""".split())
 
 
 def _workday_parts(handle: str) -> tuple[str, str, str]:
-    """"tenant/wd3/Site" -> (tenant, "wd3", "Site")."""
-    parts = handle.strip("/").split("/")
+    """"tenant/wd3/Site" -> (tenant, "wd3", "Site"); a trailing "@NO" is dropped."""
+    parts = handle.partition("@")[0].strip("/").split("/")
     if len(parts) != 3 or not all(parts):
         raise FetchError(f"workday handle must be tenant/wdN/site, got {handle!r}")
     return parts[0], parts[1], parts[2]
@@ -537,7 +541,8 @@ def _country_facet(facets: list[dict[str, Any]]) -> tuple[str, dict[str, list[st
         for facet in items:
             values = [v for v in facet.get("values", []) if isinstance(v, dict)]
             leaves = [v for v in values if "id" in v and "descriptor" in v]
-            if len(leaves) >= 2:
+            # One value is enough when the facet says it is the country: a national employer.
+            if len(leaves) >= 2 or leaves and "country" in facet.get("facetParameter", "").lower():
                 mapped: dict[str, list[str]] = {}
                 for v in leaves:
                     code = guess_country(v["descriptor"])
@@ -589,31 +594,61 @@ def parse_workday(data: Any, company: str, *, handle: str, country: str = "") ->
     return jobs
 
 
+def _workday_ask(url: str, body: dict[str, Any], **opts: Any) -> Any:
+    """One page. "Too many requests" means wait, not try again at once."""
+    for wait in WORKDAY_WAITS:
+        try:
+            return http_json(url, body=body, **{**opts, "retries": 1})
+        except FetchError as exc:
+            if exc.status != 429:
+                break
+        time.sleep(wait)
+    return http_json(url, body=body, **opts)
+
+
 @provider("workday")
 def workday(handle: str, company: str = "", **opts: Any) -> list[Job]:
+    with _WORKDAY_TURNS:
+        return _read_workday(handle, company, **opts)
+
+
+def _read_workday(handle: str, company: str, **opts: Any) -> list[Job]:
     api, _public = _workday_base(handle)
     company = company or _workday_parts(handle)[0]
     query = {"appliedFacets": {}, "limit": WORKDAY_PAGE, "offset": 0, "searchText": ""}
-    first = http_json(api + "/jobs", body=query, **opts)
+    first = _workday_ask(api + "/jobs", query, **opts)
     found = _country_facet(first.get("facets") or [])
+    national = handle.partition("@")[2].upper()
+    if national in _EUROPE_CODES:
+        # "tenant/wdN/site@NO": a national employer whose board names only towns or shops.
+        found = "", {national: []}
     if not found:
         # No way to ask for Europe only: read what the first page offers and stop.
         return [j for j in parse_workday(first, company, handle=handle) if j.country in _EUROPE_CODES]
     param, by_country = found
     jobs: list[Job] = []
     for code in sorted(c for c in by_country if c in _EUROPE_CODES):
-        offset, total = 0, 0
+        offset, total, read, retried = 0, 0, 0, False
         while len(jobs) < WORKDAY_MAX_JOBS:
             time.sleep(WORKDAY_PAUSE)
-            page = http_json(api + "/jobs", body={**query, "appliedFacets": {param: by_country[code]},
-                                                   "offset": offset}, **opts)
+            applied = {param: by_country[code]} if param else {}
+            page = _workday_ask(api + "/jobs", {**query, "appliedFacets": applied, "offset": offset}, **opts)
             # Only the first page carries the total; later pages say 0.
             total = total or page.get("total") or 0
-            batch = parse_workday(page, company, handle=handle, country=code)
-            jobs.extend(batch)
+            # Postings listed, not postings parsed: one without a link is skipped,
+            # and must not make a full page look like the last one.
+            listed = len(page.get("jobPostings") or [])
+            if not listed and offset < total and not retried:
+                retried = True
+                continue
+            jobs.extend(parse_workday(page, company, handle=handle, country=code))
+            read += listed
             offset += WORKDAY_PAGE
-            if len(batch) < WORKDAY_PAGE or (total and offset >= total):
+            if not listed or (offset >= total if total else listed < WORKDAY_PAGE):
                 break
+        if len(jobs) < WORKDAY_MAX_JOBS and read < total * WORKDAY_MIN_READ:
+            # A board read by half is an error, not a shorter board.
+            raise FetchError(f"workday/{handle}: {read} of {total} postings read in {code}")
     return jobs[:WORKDAY_MAX_JOBS]
 
 
