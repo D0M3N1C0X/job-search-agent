@@ -1,6 +1,7 @@
 import json
 import random
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from jsa.models import Job, canonical
@@ -243,7 +244,8 @@ class TestFloor(unittest.TestCase):
         job(title="Something Else", description="As an HR advisor you handle employee relations, HR policy and HRIS."),
     ]
 
-    def test_the_same_scores_above_it_and_none_below(self):
+    @mock.patch("jsa.models.now", return_value="2026-12-23T12:00:00+00:00")     # two runs can fall in two seconds
+    def test_the_same_scores_above_it_and_none_below(self, _now):
         kept = 0
         for posting in self.POSTINGS:
             full = score_all(posting, PROFILE, TRACKS)
