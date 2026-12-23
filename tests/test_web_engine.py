@@ -12,6 +12,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 from jsa import feedback, web
 from jsa.web import Engine, dispatch, seniority_for
@@ -279,6 +280,43 @@ class Feed(EngineCase):
         self.assertEqual(self.engine.order, ["j4", "j3", "j2", "j1"])
 
 
+class AnotherJob(EngineCase):
+    """A text can say all the right words about a job that is not the one: what the title says of it comes first."""
+
+    TEXT = "Labour law, employment law, HR policy, payroll, HRIS and recruitment: the tools our HR officers use. English."
+
+    def rows(self, ui="it", **titles):
+        e = self.engine
+        jobs = [posting(int(k[1:]), t, "IT", self.TEXT, remote="remote") for k, t in titles.items()]
+        (self.feed / "jobs-IT.json.gz").write_bytes(gzip.compress(json.dumps({"generated": "2026-12-08", "jobs": jobs}).encode()))
+        settings = {"ui": ui, "languages": [{"code": "it"}, {"code": "en", "level": "C1"}], "countries": ["IT"], "years": 3,
+                    "skills": ["Labour law"], "occupations": ["2423.3"], "remote": True}
+        e.load_esco(e.languages_for(settings))
+        e.configure(settings)
+        e.load_feed(["IT"])
+        while not e.score(10)["done"]:
+            pass
+        return {r["id"]: r for r in e.results(True)}
+
+    def test_a_title_that_names_another_job_is_set_aside_and_says_which(self):
+        rows = self.rows(j1="HR Advisor", j2="Software Engineer", j3="People Wizard")
+        self.assertEqual({i: r["verdict"] == "reject" for i, r in rows.items()}, {"j1": False, "j2": True, "j3": False})
+        gate = self.engine.detail("j2")["breakdown"]["gates"][-1]
+        self.assertEqual((gate["gate"], gate["job"]), ("another_job", "software developer"))
+
+    def test_the_other_job_is_named_in_the_pages_language(self):
+        self.rows(ui="de", j2="Software Engineer")
+        self.assertEqual(self.engine.detail("j2")["breakdown"]["gates"][-1]["job"], "Softwareentwickler")
+
+    def test_a_skill_of_the_person_counts_once(self):
+        made = web.track_for
+        with mock.patch.object(web, "track_for", lambda *a, **k: {**made(*a, **k), "domain": ["labour law", "unions"]}):
+            self.rows(j1="HR Advisor")
+        track = self.engine.tracks[0]
+        self.assertIn("unions", track["domain"])
+        self.assertEqual(sum(k.lower() == "labour law" for name in ("must_have_any", "nice_to_have", "domain") for k in track[name]), 1)
+
+
 class TextsApart(EngineCase):
     """Most employers' lists carry no text: the feed keeps those texts in numbered files, and a search asks for a few."""
 
@@ -305,6 +343,25 @@ class TextsApart(EngineCase):
     def test_only_the_files_of_likely_jobs_are_wanted(self):
         # j2 is another job, j3 has its text already, j4 has none anywhere.
         self.assertEqual(self.engine.texts_wanted(), [7])
+
+    def test_then_those_of_the_jobs_next_to_it_the_nearest_first_and_not_too_many(self):
+        titles = {5: "Accountant", 6: "HR Manager", 7: "Software Engineer", 8: "Nurse"}
+        for number, title in titles.items():
+            self.engine.postings[f"j{number}"] = {**posting(number, title, "IT", ""), "text_in": number + 20}
+        self.engine.restart()
+        self.assertEqual(self.engine.texts_wanted(), [7])
+        self.engine.load_texts([7])
+        self.assertEqual(self.engine.texts_near(), [25, 26], "a nurse's text could not bring her job into the list")
+        with mock.patch.object(web, "NEAR_FILES", 1):
+            self.assertEqual(self.engine.texts_near(), [26], "a manager of HR is nearer to it than an accountant")
+
+    def test_the_jobs_named_are_all_scored_before_any_other(self):
+        # Their texts come after: a posting scored without its own could have been set aside for good.
+        steps = []
+        while not steps or not steps[-1]["done"]:
+            steps.append(self.engine.score(10))
+        self.assertEqual([(s["scored"], s["named"], s["done"]) for s in steps], [(3, True, False), (4, True, True)])
+        self.assertEqual(self.engine.order[-1], "j2")
 
     def test_a_job_opened_wants_its_own_file_whatever_its_title(self):
         self.assertEqual(self.engine.texts_wanted(["j2", "j3", "j4", "unknown"]), [8])

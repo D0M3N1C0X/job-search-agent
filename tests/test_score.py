@@ -25,6 +25,24 @@ def job(**kw):
     return Job(**base)
 
 
+class TestDomainAlone(unittest.TestCase):
+    """The words of an industry, with neither the title nor one skill of the job."""
+
+    POSTING = dict(title="Support Agent", description="You help the students of our school of accounting and taxation.")
+
+    def points(self, **more):
+        made = {"id": "t", "label": "T", "titles": {"strong": ["accountant"], "good": [], "weak": [], "avoid": []},
+                "must_have_any": ["ifrs"], "nice_to_have": [], "domain": ["accounting", "taxation"], "domain_target": 2, "anti": [], **more}
+        return score_job(job(**self.POSTING), PROFILE, made).breakdown["domain"]["points"]
+
+    def test_they_say_nothing_of_the_job_in_a_track_made_from_an_occupation(self):
+        self.assertEqual(self.points(esco={"occupations": ["2411.1"]}), 0)
+        self.assertGreater(self.points(esco={"occupations": ["2411.1"]}, must_have_any=["students"]), 0)
+
+    def test_in_a_track_written_by_hand_they_are_what_the_person_asked_for(self):
+        self.assertGreater(self.points(), 0)
+
+
 class TestDetectors(unittest.TestCase):
     def test_language_detection(self):
         self.assertEqual(detect_language("We are looking for a candidate with experience in the team"), "en")

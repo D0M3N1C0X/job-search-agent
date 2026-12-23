@@ -57,11 +57,17 @@ you set up by hand (profile, tracks, database) needs attention.
   are read first, so the list is nearly complete within seconds; one that cannot
   reach the list whatever its last lines say is set aside unread, and scored in full
   if you ask to see the set-aside ones. `score_all(..., floor=45)` does it.
+- **Looking costs next to nothing.** Opening the web app downloads 0.2 MB, down from 7:
+  the engine is fetched when you touch the title field or the CV button, drag a file
+  over the page, or come back to a search you had made. The page shows the feed's date
+  without waiting for it.
 - **The texts of the jobs that fit, and of no others.** All the postings' texts
   together weigh some 70 MB. When the feed keeps them in small files of similar
   jobs (`text_in` in a posting), the web app fetches those of the postings whose
-  title names your occupation, 0.3 to 2.5 MB for all of Europe on the twelve
-  occupations tried, and the text of any other when you open it. A text it cannot fetch is said, not passed over.
+  title names your occupation, then, with the first results already on the page,
+  those of the jobs next to it, the nearest first and 120 files at most: 0.8 to
+  9.4 MB for all of Europe on the feed of 23 December, and the text of any other
+  when you open it. A text it cannot fetch is said, not passed over.
   The privacy notice says that the host sees which files are asked for.
 - **The same answers in half the scoring time** when every posting has a text.
   Keywords are looked up by the word their list shares least, a posting is set
@@ -98,6 +104,18 @@ you set up by hand (profile, tracks, database) needs attention.
   marketing manager's from 826 to 302, a nurse's from 130 to 128.
   Maintenance and service technicians, read as welders or as nothing, have their
   occupation: 769 jobs where there were 46.
+- **A job of another trade is set aside, and says so.** A posting could reach the
+  list by its text alone: "data", "design" and "scale" counted as skills, and a
+  Full Stack Engineer who works with data passed for a data analyst. Such ordinary
+  words no longer count, what the text says of your field counts only beside a skill
+  or a title of yours, and a posting whose title names a job that shares nothing with
+  yours is set aside with that job's name on the card. On the feed of 23 December,
+  outside Italy, a civil engineer's list goes from 1,171 jobs to 453, a data
+  analyst's from 2,144 to 810, an accountant's from 1,191 to 872.
+- **Modern titles are read as the job they are.** "Développeur Java" was an
+  e-learning developer, "Solutions Architect" a building's architect, "Security
+  Engineer" nothing. With 73 more titles ESCO lacks, a developer finds 2,677 jobs
+  named by their title where there were 2,278.
 - **Titles written for both genders are read whole.** "Chargé(e) de recrutement",
   "Technicien·ne de maintenance", "Impiegato/a amministrativo/a" and "Techniker:in"
   hid the occupation's name from the search.

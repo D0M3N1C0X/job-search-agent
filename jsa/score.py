@@ -23,7 +23,7 @@ from .sources.ats import EUROPE, outside_europe_region
 if TYPE_CHECKING:
     from .feedback import Feedback
 
-SCORER_VERSION = "1.4.0"
+SCORER_VERSION = "1.5.0"
 
 # Points available per dimension. They sum to 100.
 WEIGHTS: dict[str, float] = {
@@ -668,6 +668,10 @@ def title_rule(title_c: str, text: str, track: dict[str, Any]) -> tuple[float, d
                     "strong": strong, "good": good, "weak": weak, "avoid": avoid}
 
 
+def _title_hits(title: dict[str, Any]) -> bool:
+    return bool(title["strong"] or title["good"] or title["weak"])
+
+
 def names_the_job(title: str, tracks: list[dict[str, Any]]) -> bool:
     """Whether a posting's title has a title of one of the tracks in it."""
     title_c = job_title(title)
@@ -784,6 +788,12 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     title_points, breakdown["title"] = title_rule(title_c, text, track)
     skill_points, breakdown["skills"] = skills_rule(text, track)
     domain_points, breakdown["domain"] = domain_rule(text, track)
+    if track.get("esco") and domain_points and not breakdown["skills"]["must_have"] and not _title_hits(breakdown["title"]):
+        # In a track made from an occupation the domain is ESCO's optional knowledge, which says where the job is done,
+        # not what it is: alone, with neither the title nor one skill the job needs, it made a support post at an
+        # accounting school an accountant's. In a track written by hand the domain is what the person asked for.
+        domain_points = breakdown["domain"]["points"] = 0.0
+        breakdown["domain"]["alone"] = True
     location_points, breakdown["location"] = location_rule(job, prefs)
     sen_points, breakdown["seniority"], capped = seniority_rule(job, profile)
     penalty, penalties = penalty_rule(title_c, text, track, prefs)

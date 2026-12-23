@@ -482,7 +482,7 @@ class Esco:
         return found
 
     def keywords(self, skills: Iterable[int], languages: Iterable[str]) -> list[str]:
-        """Skill names short enough to appear in a posting as written, generic skills left out."""
+        """Skill names short enough to appear in a posting as written; generic skills and ordinary words left out."""
         langs = list(languages)
         out: list[str] = []
         for skill in skills:
@@ -490,7 +490,7 @@ class Esco:
                 continue
             longest = KEYWORD_MAX_WORDS if self.skill_types[skill] == "knowledge" else SKILL_MAX_WORDS
             for key in self.skill_labels(skill, langs):
-                if len(key) >= 3 and key.count(" ") < longest and key not in out:
+                if len(key) >= 3 and key.count(" ") < longest and key not in _ORDINARY and key not in out:
                     out.append(key)
         return out
 
@@ -574,6 +574,9 @@ def search_languages(profile: dict[str, Any]) -> list[str]:
 # How much work two occupations share (`Esco.alike`) for one to be, to who does the other: the same job by another
 # name or a kind of it; a job next to it, when ISCO files the two together and when it does not; another job.
 KIND_OF, NEAR_IN_GROUP, NEAR, ANOTHER = 0.3, 0.1, 0.5, 0.1
+# Below this a title that names a job names one with nothing in common: the software developer for a data analyst (0.04),
+# not the financial analyst for an accountant (0.09).
+FOREIGN = 0.05
 
 # Two families ESCO makes one: it files the sales manager under the marketing manager and gives them the same skills.
 # Who looks for one job is not looking for the other. The category manager stays near both.
@@ -581,8 +584,29 @@ _APART = (frozenset(("1221.4", "1221.3.2.1", "1221.3.2.1.4")),                  
           frozenset(("1221.3", "1221.3.2", "1221.3.3", "1221.5", "2432.5")))            # marketing, promotion, communities
 
 # Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs.
-_NO_NAME = frozenset(("apprentice", "ayudante", "conseiller", "conseillere", "mozo", "obsluha", "service manager", "team manager",
-                      "tournant"))
+_NO_NAME = frozenset(("apprentice", "ayudante", "conseiller", "conseillere", "development engineer", "engineering manager",
+                      "field engineer", "mozo", "obsluha", "service manager", "system engineer", "team manager",
+                      "technical support", "tournant"))
+
+# Words ESCO lists among the further names of a skill ("scale" is a drawing's) that any posting has. Chosen by hand among
+# the commonest in 11,600 texts of the feed of 22 December 2026: "data" is in half of them, "scale" in a third. Two of
+# them were enough to send a financial controller's job to a civil engineer.
+_ORDINARY = frozenset("""
+    absorb access accompany administration argument avec balance bas beratung board bon box boxen brainstorm
+    brainstorming brands breaking call cap choose clean collections color colour communicatie communicating
+    communication computer comunicacao comunicacion comunicare comunicazione conduct confidence consultation
+    consultations conversation cooperate coordination copying correspondence craft crafting craftsmanship
+    current data debate decide decider delight deployment design detect did dies durchsetzungsvermogen dust
+    ecosystems email empathise end energy engineering equipment ethics ethique form forma formati frames gold
+    google grundlag haar har hearing highlighting histoire historie history http idiomas innovate instrument
+    integrity interaccion interaction interview kant kommunikasjon kommunikation komunikace komunikacia
+    komunikacja language lassen latin lecture less light literature logic lov machines marken mastering
+    measurement mechanisms mindfulness moral morale multitasking operation ort par paris patterns pelo plan pole
+    politica political politics politique pragen prediction press processes puzzle qualitatsstandards quel rad
+    recovery reflexion relax reporting reproduction reserve resistance rights sad sai salt scale scratch
+    security separation signing silver sizes sounds source space standard storia survey sustainability tailoring
+    tal teambuilding tec term terminology texture tie titoli unity valores vocabulary wild
+""".split())
 
 # How other jobs are written around a word that is a job by itself. ESCO knows "chef de projet" but not every other one.
 _GOES_ON = {"chef": ("chef de", "chef d", "chef du", "chef des", "chef cheffe de", "chef cheffe d", "chef ou cheffe de",
@@ -655,6 +679,34 @@ def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[
             others.update(dict.fromkeys(phrases))
     return {"strong": list(strong), "good": [t for t in good if t not in strong], "weak": [], "avoid": [],
             "others": [t for t in others if t not in strong and t not in good]}
+
+
+class Nearness:
+    """How near the job a title names is to the occupations searched. Many postings share a title: each is read once."""
+
+    def __init__(self, esco: Esco, occupations: Iterable[int]) -> None:
+        self.esco = esco
+        self._near = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
+        self._read: dict[str, tuple[float, int | None]] = {}
+
+    def _of(self, title: str) -> tuple[float, int | None]:
+        if title not in self._read:
+            named = self.esco.classify(title)
+            near = max((self._near[m.occupation] for m in named), default=0.0)
+            # One word of a longer title is no job (a "Principal Engineer" is not a headteacher), nor is a name that says
+            # too little: neither is enough to call the posting another job's.
+            told = named and named[0].words >= min(2, named[0].title_words) and named[0].label not in _NO_NAME
+            self._read[title] = near, named[0].occupation if told else None
+        return self._read[title]
+
+    def of(self, title: str) -> float:
+        """The share of its work with the nearest of them (`Esco.alike`); 0 for a title that names no job."""
+        return self._of(title)[0]
+
+    def another(self, title: str) -> int | None:
+        """The occupation the title names, when it has nothing to do with any of them."""
+        near, occupation = self._of(title)
+        return occupation if near < FOREIGN else None
 
 
 def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],

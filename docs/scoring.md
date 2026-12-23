@@ -18,6 +18,7 @@ else scores:
 | `experience` | The posting asks five or more years beyond the profile's. Only years asked of the candidate count: *"trading for 25 years"* and *"in the past 3 years our headcount tripled"* do not; a range counts from its lower end |
 | `keyword` | A hard-reject term appears (unpaid internship, commission-only, …) |
 | `terms` | The posting describes unpaid or commission-only work |
+| `another_job` | In the web app only: no title of yours is in the posting's, and its title names an occupation of ESCO that shares next to nothing with the ones you searched. A *Solutions Architect* whose posting is full of data is not a data analyst's job |
 
 A gated job scores whatever it scores and is still marked `reject`, with the
 reason attached — so it can be reviewed, not silently discarded.
@@ -32,7 +33,7 @@ not worth preparing on autopilot.
 |---|---:|---|
 | Title | 30 | A `strong` title keyword takes all 30; `good` 70%; `weak` 40%; a keyword found only in the body, 20%. A keyword that is only a piece of one of the track's `others`, the longer names of other jobs, does not count: "chef" in *Chef de projet* |
 | Skills | 30 | 70% from `must_have_any` coverage, 30% from `nice_to_have`, each capped at its target count |
-| Domain | 15 | Domain vocabulary present in the posting, capped at its target |
+| Domain | 15 | Domain vocabulary present in the posting, capped at its target. In a track made from an ESCO occupation it counts only beside a title or a must-have skill |
 | Location | 15 | Full for remote or a preferred city; 80% for a target country when relocation is on; 50% when unknown; 20% outside the targets |
 | Seniority | 10 | Full when the detected level is in `seniority_target`, decaying by distance; a further penalty of 1.5 per year the posting asks for beyond the profile, capped at 6 |
 

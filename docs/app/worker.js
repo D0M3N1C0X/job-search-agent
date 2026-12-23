@@ -128,7 +128,10 @@ async function ensureFeed(shards, files) {
 // The texts the boards' lists leave out, forty to a file: only the files that hold a likely job's are fetched.
 // Says which could not be: those jobs are read by their title and place alone.
 async function readTexts(ids = null) {
-  const wanted = call('texts_wanted', [ids]);
+  return fetchTexts(call('texts_wanted', [ids]));
+}
+
+async function fetchTexts(wanted) {
   const failed = [];
   await Promise.all(wanted.filter((n) => !loadedTexts.has(n)).map(async (n) => {
     try {
@@ -171,6 +174,7 @@ const commands = {
     const unread = await readTexts();
     let step = {done: false, scored: 0, total: loaded.postings};
     let shownAt = 0;
+    let near = false;
     const started = performance.now();
     while (!step.done) {
       step = call('score', [200]);
@@ -179,6 +183,11 @@ const commands = {
       if (!step.done && (shownAt === 0 || performance.now() - shownAt > 4000)) {
         shownAt = performance.now();
         post({type: 'partial', id, rows: call('results'), scored: step.scored, total: step.total});
+      }
+      // Then the texts of the jobs next to these, while the person already reads the list.
+      if (step.named && !step.done && !near) {
+        near = true;
+        unread.push(...await fetchTexts(call('texts_near')));
       }
       await new Promise((resolve) => setTimeout(resolve, 0));   // lets a newer command in
     }

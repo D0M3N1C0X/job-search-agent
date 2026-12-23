@@ -32,16 +32,17 @@ from pathlib import Path
 from typing import Any
 
 from .cvimport import UnreadableCV, parse, read_bytes, to_profile
-from .esco import Esco, search_languages, suggest, track_for
+from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .letters import letter_docx, outline
-from .models import Job, canonical
+from .models import Job, Score, canonical
 from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, job_title, names_the_job, score_all
 
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
 MAX_OCCUPATIONS = 4         # occupations searched at once: each is a track the scorer reads every posting with
+NEAR_FILES = 120            # text files fetched for the jobs next to the ones searched: about 5 MB
 UI_LANGUAGES = ("it", "en", "de", "fr", "es", "pl")
 
 
@@ -114,6 +115,11 @@ def _skills(items: Any) -> list[str]:
     return out[:MAX_SKILLS]
 
 
+def _text_apart(posting: dict[str, Any]) -> bool:
+    """Whether the posting's text is in a numbered file still to be read."""
+    return type(posting.get("text_in")) is int and posting["text_in"] >= 0 and not posting.get("description")
+
+
 def _job(posting: dict[str, Any]) -> Job:
     job = Job(source=str(posting.get("source", "")), company=str(posting.get("company", "")),
               title=str(posting.get("title", "")), url=str(posting.get("url", "")),
@@ -144,6 +150,7 @@ class Engine:
         self.order: list[str] = []
         self.named: set[str] = set()      # the postings whose title names an occupation searched
         self.sift = Sift([])
+        self.nearness: Nearness | None = None   # what a title says of the job, beside the occupations searched
         self.scores: dict[str, Any] = {}
         self.low: list[str] = []            # read as far as it takes to know that they do not fit
         self.position = 0
@@ -286,6 +293,7 @@ class Engine:
             found = [self.esco.find(str(code)) for code in settings.get("occupations") or []]
             self.occupations = [o for o in dict.fromkeys(found) if o is not None][:MAX_OCCUPATIONS]
         self.tracks = self._tracks()
+        self.nearness = Nearness(self.esco, self.occupations) if self.esco is not None and self.occupations else None
         self.restart()
         return {"ok": bool(self.tracks), "tracks": [{"label": t["label"], "code": t["esco"]["occupations"][0]}
                                                     for t in self.tracks]}
@@ -303,7 +311,7 @@ class Engine:
             # The person's own skills, as they confirmed them, are what a posting is looked for first.
             # One skill counts once: "IFRS" from the CV and "ifrs" among ESCO's are the same word in a posting.
             own = {canonical(s) for s in skills}
-            for wanted in ("must_have_any", "nice_to_have"):
+            for wanted in ("must_have_any", "nice_to_have", "domain"):
                 track[wanted] = [k for k in track[wanted] if canonical(k) not in own]
             track["must_have_any"] = [*skills, *track["must_have_any"]]
             track["esco"]["skills_from_person"] = len(skills)
@@ -344,8 +352,19 @@ class Engine:
         heavy to send: the feed keeps them apart, forty to a file, and a posting says in which (`text_in`). Wanted are
         those of the postings whose title names an occupation searched, or of the postings asked for."""
         chosen = [self.postings[i] for i in (self.named if job_ids is None else job_ids) if i in self.postings]
-        return sorted({p["text_in"] for p in chosen
-                       if type(p.get("text_in")) is int and p["text_in"] >= 0 and not p.get("description")})
+        return sorted({p["text_in"] for p in chosen if _text_apart(p)})
+
+    def texts_near(self) -> list[int]:
+        """The files to fetch next, once the jobs whose title names the occupation are on the page: those with the jobs
+        next to it, which only their text can bring into the list. The nearest first, and `NEAR_FILES` at most."""
+        near: dict[int, float] = {}
+        if self.nearness is not None:
+            for posting in self.postings.values():
+                if _text_apart(posting):
+                    how = self.nearness.of(job_title(str(posting.get("title", ""))))
+                    if how >= FOREIGN:
+                        near[posting["text_in"]] = max(how, near.get(posting["text_in"], 0.0))
+        return sorted(sorted(near, key=lambda n: (-near[n], n))[:NEAR_FILES])
 
     def load_texts(self, files: list[int]) -> dict[str, Any]:
         """Give the postings loaded the texts of these files, which the worker wrote into `feed_dir`/texts. One already
@@ -365,7 +384,7 @@ class Engine:
                 posting["description"], posting["description_cut"] = str(row["text"]), bool(row.get("cut"))
                 read += 1
                 if job_id in self.scores:
-                    self.scores[job_id] = score_all(_job(posting), self.profile, self.tracks, self._marks)
+                    self.scores[job_id] = self._score(job_id)
         return {"ok": not missing, "read": read, "missing": missing}
 
     def restart(self) -> None:
@@ -389,8 +408,24 @@ class Engine:
                       id=job_id), str(m["value"])) for job_id, m in self.marks.items()]
         return Feedback(marks, self.esco)
 
+    def _score(self, job_id: str, floor: int = 0) -> list[Score]:
+        """The rules' score, and what they cannot know: a posting that got into the list by its text alone, while its
+        title names a job ESCO knows and that has nothing to do with the ones searched, is that job."""
+        posting = self.postings[job_id]
+        ranked = score_all(_job(posting), self.profile, self.tracks, self._marks, floor, self.sift if floor else None)
+        if ranked and ranked[0].score >= REVIEW_AT and job_id not in self.named and self.esco and self.nearness:
+            other = self.nearness.another(job_title(str(posting.get("title", ""))))
+            if other is not None:
+                name = self.esco.name(other, self.ui)
+                for s in ranked:
+                    s.verdict = "reject"
+                    s.breakdown["gates"] = [*s.breakdown.get("gates", []),
+                                            {"gate": "another_job", "reason": f"the title names another job: {name}", "job": name}]
+        return ranked
+
     def score(self, batch: int = 500) -> dict[str, Any]:
-        """Score the next `batch` postings. Call until "done"; the page shows "scored" of "total" meanwhile.
+        """Score the next `batch` postings. Call until "done"; the page shows "scored" of "total" meanwhile. A batch ends
+        with the last posting whose title names the occupation, and "named" says so: time to fetch `texts_near`.
 
         All of Europe is forty thousand postings, and nearly all of them are other jobs: those are set aside as soon as
         their title and skills show that they cannot reach the list. `score_low` gives them their score if asked."""
@@ -399,20 +434,21 @@ class Engine:
         if self.position == 0:
             self._marks = self._feedback()
         end = min(len(self.order), self.position + max(1, batch))
+        if self.position < len(self.named):
+            end = min(end, len(self.named))
         for job_id in self.order[self.position:end]:
-            job = _job(self.postings[job_id])
-            ranked = score_all(job, self.profile, self.tracks, self._marks, REVIEW_AT, self.sift)
+            ranked = self._score(job_id, REVIEW_AT)
             if ranked:
                 self.scores[job_id] = ranked
             else:
                 self.low.append(job_id)
         self.position = end
-        return {"done": end >= len(self.order), "scored": end, "total": len(self.order)}
+        return {"done": end >= len(self.order), "scored": end, "total": len(self.order), "named": end >= len(self.named)}
 
     def score_low(self, batch: int = 500) -> dict[str, Any]:
         """The full score of the next postings `score` set aside, for whoever asks to see those too."""
         for job_id in self.low[:max(1, batch)]:
-            self.scores[job_id] = score_all(_job(self.postings[job_id]), self.profile, self.tracks, self._marks)
+            self.scores[job_id] = self._score(job_id)
         self.low = self.low[max(1, batch):]
         return {"done": not self.low, "scored": len(self.scores), "total": len(self.scores) + len(self.low)}
 
@@ -466,7 +502,7 @@ class Engine:
     def _ranked(self, job_id: str) -> Any:
         """The scores of a posting, read now in full if it had been set aside."""
         if job_id not in self.scores and job_id in self.postings and self.tracks:
-            return score_all(_job(self.postings[job_id]), self.profile, self.tracks, self._marks)
+            return self._score(job_id)
         return self.scores.get(job_id)
 
     def detail(self, job_id: str) -> dict[str, Any] | None:
@@ -512,8 +548,8 @@ class Engine:
 
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
-                   "configure", "shards", "load_feed", "texts_wanted", "load_texts", "score", "score_low",
-                   "results", "holds", "detail", "letter", "letter_file", "export"})
+                   "configure", "shards", "load_feed", "texts_wanted", "texts_near", "load_texts", "score",
+                   "score_low", "results", "holds", "detail", "letter", "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
