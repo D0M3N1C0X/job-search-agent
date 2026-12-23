@@ -276,11 +276,13 @@ class CommittedData(unittest.TestCase):
                  "1221.3.2": ["Trade Marketing Manager", "Social Media Manager", "Head of Marketing"],
                  "2411.1": ["Senior Accountant", "Assistant(e) comptable", "Financial Controller"],
                  "2221.2": ["Infirmier(ère) H/F", "Gesundheits- und Krankenpfleger (m/w/d)"],
+                 "7233.7": ["Technicien(ne) de maintenance H/F", "Servicetechniker:in", "Maintenance Technician"],
                  "9333.8": ["Mozo/a de almacén", "Magasinier H/F"]}
         wrong = {"5120.1": ["Chef de projet IT", "Chef(fe) d'équipe", "Réceptionniste tournant", "Project Controls Apprentice"],
                  "5131.2": ["Data Steward", "Mozo de almacén", "Maître Chocolatier"],
                  "1221.3.2": ["Area Sales Manager", "Sales Executive", "Senior Bid Manager"],
                  "2411.1": ["Night Auditor", "QA Auditor", "Quantity Surveyor"],
+                 "7212.3": ["Elevator Maintenance Technician"], "2611.1": ["Senior Developer Advocate"],
                  "2221.2": ["BDR Team Manager", "Automation Service Manager", "Management Berater - Operations"],
                  "2511.3": ["Embedded Software Engineer", "Enterprise Architect", "UX Designer"]}
         for expected, cases in ((True, right), (False, wrong)):

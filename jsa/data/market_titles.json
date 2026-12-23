@@ -409,7 +409,13 @@
       "it": ["meccanico", "meccanico auto", "autoriparatore", "meccatronico"]
     },
     "7233.7": {
-      "it": ["manutentore", "manutentore industriale", "meccanico industriale"]
+      "it": ["manutentore", "manutentore industriale", "meccanico industriale", "tecnico manutentore", "addetto alla manutenzione", "manutentore meccanico"],
+      "en": ["maintenance technician", "maintenance mechanic", "service technician", "field service technician"],
+      "de": ["instandhalter", "instandhaltungsmechaniker", "instandhaltungstechniker", "wartungstechniker", "servicetechniker", "industriemechaniker"],
+      "fr": ["technicien de maintenance", "technicienne de maintenance", "technicien maintenance", "agent de maintenance", "mécanicien de maintenance"],
+      "es": ["técnico de mantenimiento", "mecánico de mantenimiento", "operario de mantenimiento"],
+      "nl": ["onderhoudsmonteur", "onderhoudstechnicus", "servicemonteur"],
+      "pl": ["mechanik utrzymania ruchu", "technik utrzymania ruchu"]
     },
     "4110.1": {
       "it": ["impiegato", "impiegato amministrativo", "addetto amministrativo", "impiegato ufficio amministrativo", "office clerk"]
@@ -651,6 +657,12 @@
     },
     "2411.1.7": {
       "it": ["revisore contabile", "revisore legale", "revisore dei conti"]
+    },
+    "1219.1.1": {
+      "en": ["facility manager"],
+      "de": ["facility manager", "facilitymanager"],
+      "fr": ["facility manager", "responsable services généraux"],
+      "it": ["facility manager"]
     }
   }
 }

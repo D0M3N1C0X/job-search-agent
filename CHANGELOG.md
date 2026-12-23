@@ -85,13 +85,15 @@ you set up by hand (profile, tracks, database) needs attention.
   Steward"; who works in marketing, the sales jobs. A name now counts for the
   occupation it belongs to, a longer name of another job is that job, and the near jobs
   are those that share the work, by ESCO's skills, not those filed on the same shelf.
-  On the feed of 22 December, outside Italy, a cook's list goes from 515 jobs to 118, a
+  On the feed of 22 December, outside Italy, a cook's list goes from 515 jobs to 133, a
   marketing manager's from 826 to 302, a nurse's from 130 to 128.
+  Maintenance and service technicians, read as welders or as nothing, have their
+  occupation: 769 jobs where there were 46.
 - **Titles written for both genders are read whole.** "Chargé(e) de recrutement",
   "Technicien·ne de maintenance", "Impiegato/a amministrativo/a" and "Techniker:in"
   hid the occupation's name from the search.
 - **Training is for who starts.** Apprenticeships, internships, working students' jobs
-  and theses are recognised in some twenty languages, 5,000 postings of 62,000, and
+  and theses are recognised in sixteen languages, 5,465 postings of 62,214, and
   set aside from two years of experience on. "At every stage of the product" in a text
   no longer makes a job an internship.
 - **A posting in German is no longer taken for one in English.** The language of a

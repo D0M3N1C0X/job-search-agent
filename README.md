@@ -41,7 +41,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 706 offline tests in about two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 718 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -587,7 +587,7 @@ tested offline against captured payloads.
 python3 -m unittest discover -s tests -t .
 ```
 
-No network, no fixtures on disk, runs in about two seconds. CI runs the suite on
+No network, no fixtures on disk, runs in a few seconds. CI runs the suite on
 Linux (Python 3.10 through 3.14) and, on every pull request, on macOS, alongside
 ruff, mypy and CodeQL; the web app is tested in Chromium before each publication.
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).

@@ -581,11 +581,14 @@ _APART = (frozenset(("1221.4", "1221.3.2.1", "1221.3.2.1.4")),                  
           frozenset(("1221.3", "1221.3.2", "1221.3.3", "1221.5", "2432.5")))            # marketing, promotion, communities
 
 # Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs.
-_NO_NAME = frozenset(("apprentice", "ayudante", "mozo", "obsluha", "service manager", "team manager", "tournant"))
+_NO_NAME = frozenset(("apprentice", "ayudante", "conseiller", "conseillere", "mozo", "obsluha", "service manager", "team manager",
+                      "tournant"))
 
-# How other jobs go on after a word that is a job by itself. ESCO knows "chef de projet" but not every other one.
+# How other jobs are written around a word that is a job by itself. ESCO knows "chef de projet" but not every other one.
 _GOES_ON = {"chef": ("chef de", "chef d", "chef du", "chef des", "chef cheffe de", "chef cheffe d", "chef ou cheffe de",
                      "chef ou cheffe d", "chef barman", "chef for", "chef inom", "chef till"),
+            "advocate": ("developer advocate", "customer advocate", "designer advocate"),
+            "farmaceutica": ("industria farmaceutica",),
             "maitre": ("maitre chocolatier", "maitre d oeuvre", "maitre d ouvrage", "maitre de conference")}
 
 
@@ -593,8 +596,8 @@ def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[
     """The titles a track looks for, and those that hide them.
 
     strong: the names of the occupations and of their kinds. good: those of the jobs near them, by the work they share.
-    A name that belongs to another occupation (its preferred or its market name) counts for that one: "chef de partie"
-    is a further name of the cook, but it is the chef's. others: the longer names of other jobs with one of these words
+    A name that belongs to another occupation (its preferred or its market name) counts for that one: "steward" is
+    a further name of the waiter, but it is the steward's. others: the longer names of other jobs with one of these words
     in them, which `title_rule` reads as that job.
     """
     alike = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
