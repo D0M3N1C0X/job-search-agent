@@ -131,7 +131,7 @@ class Texts(unittest.TestCase):
             raise AssertionError("read twice")
         roles["acme"] = [listed("Analyst", "2026-12-01")]
         second, index = self.night("two", roles, previous=first, text_seconds=60, read=never)
-        self.assertEqual(index["texts"], {"read": 0, "failed": 0, "kept": 1, "files": 1, "archived": 1, "with_text": 1})
+        self.assertEqual(index["texts"], {"read": 0, "failed": 0, "kept": 1, "files": 1, "with_text": 1})
         old, new = (read_json_gz(d / "jobs-DE.json.gz")["jobs"][0] for d in (first, second))
         self.assertEqual(old["remote"], new["remote"])
         self.assertEqual((new["description"], new["text_in"]), ("", 0))     # the text travels apart
@@ -149,6 +149,17 @@ class Texts(unittest.TestCase):
         first, _ = self.night("one", roles, today="2026-12-07", text_seconds=60, read=lambda job: "Payroll.")
         second, index = self.night("two", {**roles, "acme": TimeoutError("slow")}, previous=first)
         self.assertEqual((index["carried_over"], index["texts"]["with_text"], len(read_archive(second))), (1, 1, 1))
+
+    def test_a_text_the_board_gives_whole_travels_apart_too_and_follows_the_board(self):
+        def role(text):
+            return {"acme": [job("Acme", "HR Advisor", "Berlin, Germany", "DE", description=text)], "borealis": [], "cobalt": []}
+        first, _ = self.night("one", role("Old duties."), today="2026-12-07")
+        second, index = self.night("two", role("New duties."), previous=first)
+        posting = read_json_gz(second / "jobs-DE.json.gz")["jobs"][0]
+        self.assertEqual((posting["description"], posting["text_in"], index["countries"]["DE"]["with_text"]), ("", 0, 1))
+        self.assertEqual(read_archive(second), {posting["id"]: {"text": "New duties.", "cut": False}})
+        third, _ = self.night("three", {**role(""), "acme": TimeoutError("slow")}, previous=second)
+        self.assertEqual(read_archive(third), read_archive(second))
 
     def test_every_posting_names_the_file_that_holds_its_text(self):
         titles = ["Accountant", "Nurse", "Software Developer"]

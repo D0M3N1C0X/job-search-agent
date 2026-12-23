@@ -43,6 +43,9 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Changed
 
+- **Lighter country files.** Every posting's text now sits in the feed's text
+  files, where a search fetches those of the jobs whose title fits. On the feed
+  of 22 December the country files go from 12.3 MB to 3.3 MB.
 - **Made for leaving Italy.** A CV from Italy, or a job title typed on the Italian
   page, starts from "All of Europe but Italy", and the first screen in Italian shows
   jobs abroad. Italy, all of Europe or a single country are one tap away, and picking
