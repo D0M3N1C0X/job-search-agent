@@ -10,9 +10,9 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 from jsa import cli, config
-from jsa.esco import Esco, search_languages, split_label, suggest, title_key, track_for
+from jsa.esco import Esco, _said_of_a_woman, search_languages, split_label, suggest, title_key, track_for
 from jsa.models import Job
-from jsa.score import score_job
+from jsa.score import names_the_job, score_job
 from tests.esco_fixture import packed
 from tests.test_cli import CliCase
 
@@ -89,6 +89,47 @@ class Titles(unittest.TestCase):
         self.assertEqual(esco(["en"]).classify("HR Referentin"), [])      # only in the languages loaded
         without = Esco.load(directory=packed(), market=None)
         self.assertEqual(without.classify("HR Referentin"), [])
+
+    def test_joining_words_do_not_count(self):
+        e = esco()
+        for title in ("Addetto risorse umane", "addetto alle risorse umane", "Addetto per le risorse umane"):
+            found = e.classify(title)
+            self.assertEqual([m.occupation for m in found], [e.find("2423.3")], title)
+            self.assertEqual(found[0].confidence, 1.0, title)
+        self.assertEqual(e.classify("Of and for the"), [])
+
+    def test_an_italian_job_is_also_a_womans(self):
+        forms = {"tecnico informatico": ["tecnica informatico", "tecnica informatica"],
+                 "addetto alle vendite": ["addetta alle vendite"], "saldatore": ["saldatrice"],
+                 "infermiere": ["infermiera"], "professore di storia": ["professoressa di storia"],
+                 "dottore commercialista": ["dottoressa commercialista"], "farmacista": [], "badante": [], "": []}
+        for his, hers in forms.items():
+            self.assertEqual(_said_of_a_woman(his), hers, his)
+
+    def test_the_word_that_is_the_job_comes_first(self):
+        market = {"2423.6": {"it": ["selezionatore"]}, "2411.1": {"it": ["contabile"]}}
+        e = Esco.load(["en", "it"], packed(), market=None)
+        e.market = market                                   # Italian opens with the job, English closes with it
+        self.assertEqual([m.occupation for m in e.classify("Selezionatrice contabile")], [e.find("2423.6"), e.find("2411.1")])
+        self.assertEqual([m.occupation for m in e.classify("Nurse programmer")], [e.find("2512.4"), e.find("2221.1")])
+
+    def test_a_guess_is_the_occupation_with_the_name_most_like_the_title(self):
+        e = esco(["en"])
+        for title, code in (("Tax wizard", "2411.2"), ("Chartered wizard", "2411.1"), ("Employee wizard", "2423.3.1")):
+            guesses = e.guess(title)
+            self.assertEqual(guesses[0].occupation, e.find(code), title)
+            self.assertEqual(guesses[0].standing, 1.0)
+            self.assertTrue(all(0 < g.standing <= 1.0 for g in guesses))
+
+    def test_an_occupations_own_name_counts_more_than_anothers_further_name(self):
+        e = Esco.load(["en"], packed(), market=None)
+        nurse, officer = e.find("2221.1"), e.find("2423.3")
+        e.names["en"]["titles"][officer][1].append("nurse responsible for general care")    # a further name of another
+        found = e.classify("Nurse responsible for general care")
+        self.assertEqual([(m.occupation, m.standing) for m in found], [(nurse, 1.0), (officer, 0.5)])
+        first, second = suggest(e, {"identity": {"headline": "Nurse responsible for general care"}})[:2]
+        self.assertEqual((first.occupation, second.occupation), (nurse, officer))
+        self.assertGreater(first.score, second.score)
 
     def test_gendered_names_with_a_slash(self):
         self.assertEqual(split_label("tecnico/tecnica alimentare"), ["tecnico alimentare", "tecnica alimentare"])
@@ -219,6 +260,45 @@ class CommittedData(unittest.TestCase):
         self.assertEqual([code for code in market if code not in self.codes], [])
         self.assertGreater(sum(len(t) for langs in market.values() for t in langs.values()), 500)
 
+    def test_titles_italians_write_name_their_job(self):
+        e = Esco.load(["en", "it"])
+        for title, isco in {"Sviluppatore software": "2512", "Magazziniere": "9333", "OSS": "5321",
+                            "Commercialista": "2411", "Impiegata amministrativa": "4110", "Infermiera": "2221",
+                            "Meccanico": "7231", "Responsabile qualità": "1321", "Saldatrice": "7212"}.items():
+            found = suggest(e, {"identity": {"headline": title}})
+            self.assertEqual(e.occupations[found[0].occupation].isco, isco, title)
+
+    def test_postings_a_search_must_and_must_not_take_for_the_job(self):
+        # Titles from the feed of 22 December 2026, each found by one of ESCO's further names or by its tree.
+        e = Esco.load(["en", "de", "es", "fr", "it"])
+        right = {"5120.1": ["Koch (m/w/d)", "Chef(fe) de partie - Saison 2027", "Commis de cuisine H/F", "Cocinero/a"],
+                 "5131.2": ["Chef(fe) de Rang", "Serveur H/F", "Waiter / Waitress"],
+                 "1221.3.2": ["Trade Marketing Manager", "Social Media Manager", "Head of Marketing"],
+                 "2411.1": ["Senior Accountant", "Assistant(e) comptable", "Financial Controller"],
+                 "2221.2": ["Infirmier(ère) H/F", "Gesundheits- und Krankenpfleger (m/w/d)"],
+                 "7233.7": ["Technicien(ne) de maintenance H/F", "Servicetechniker:in", "Maintenance Technician"],
+                 "9333.8": ["Mozo/a de almacén", "Magasinier H/F"]}
+        wrong = {"5120.1": ["Chef de projet IT", "Chef(fe) d'équipe", "Réceptionniste tournant", "Project Controls Apprentice"],
+                 "5131.2": ["Data Steward", "Mozo de almacén", "Maître Chocolatier"],
+                 "1221.3.2": ["Area Sales Manager", "Sales Executive", "Senior Bid Manager"],
+                 "2411.1": ["Night Auditor", "QA Auditor", "Quantity Surveyor"],
+                 "7212.3": ["Elevator Maintenance Technician"], "2611.1": ["Senior Developer Advocate"],
+                 "2221.2": ["BDR Team Manager", "Automation Service Manager", "Management Berater - Operations"],
+                 "2511.3": ["Embedded Software Engineer", "Enterprise Architect", "UX Designer"]}
+        for expected, cases in ((True, right), (False, wrong)):
+            for code, titles in cases.items():
+                track = track_for(e, [e.find(code)], ["de", "es", "fr", "it"])
+                for title in titles:
+                    self.assertEqual(names_the_job(title, [track]), expected, (e.name(e.find(code)), title))
+
+    def test_a_job_near_is_one_that_shares_the_work(self):
+        e = Esco.load(["en"])
+        cook, chef, bid, marketing = (e.find(code) for code in ("5120.1", "3434.1", "1221.7", "1221.3.2"))
+        self.assertGreater(e.alike(cook)[chef], 0.5)               # filed far apart, nearly the same work
+        self.assertLess(e.alike(marketing)[bid], 0.1)              # filed together, another job
+        self.assertAlmostEqual(e.alike(cook)[cook], 1.0)
+        self.assertAlmostEqual(e.alike(cook)[chef], e.alike(chef)[cook])
+
 
 class Benchmark(unittest.TestCase):
     def test_the_benchmark_reads_and_runs(self):
@@ -234,11 +314,12 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(len(result["titles"]), len(cases["titles"]))
         right = {t["title"] for t in result["titles"] if t["right"]}
         self.assertIn("Personalreferent (m/w/d)", right)
-        for path in bench.SETS.values():      # both sets: labels are ISCO unit groups, no title in both
+        for path in bench.SETS.values():      # every set: labels are ISCO unit groups, no title in two
             labelled = json_module.loads(path.read_text(encoding="utf-8"))
             self.assertTrue(all(len(code) == 4 for c in labelled["titles"] + labelled["profiles"] for code in c["isco"]))
-        dev, holdout = (json_module.loads(bench.SETS[k].read_text(encoding="utf-8"))["titles"] for k in ("dev", "holdout"))
-        self.assertFalse({t["title"] for t in dev} & {t["title"] for t in holdout})
+        titles = [t["title"].lower() for path in bench.SETS.values()
+                  for t in json_module.loads(path.read_text(encoding="utf-8"))["titles"]]
+        self.assertEqual(sorted(titles), sorted(set(titles)))
 
 
 class Command(CliCase):

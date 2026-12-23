@@ -53,6 +53,22 @@ class TestDetectors(unittest.TestCase):
         self.assertEqual(detect_seniority("HR Intern"), "intern")
         self.assertEqual(detect_seniority("HR Specialist"), "mid")
 
+    def test_training_is_read_in_the_language_of_the_place(self):
+        for title in ("Stage - Assistant Manager", "Ausbildung zum Koch (m/w/d)", "Praktikant*in Marketing", "Lehre Metalltechnik",
+                      "Alternance - Achats IT", "Apprenti·e cuisinier·ère", "Tirocinio in contabilità", "BECARIO/A Finanzas",
+                      "Estágio Team Manager", "Duales Studium BWL", "Adatelemző gyakornok", "Staż w dziale IT", "Master Thesis: heat pumps",
+                      "Harjoittelija, vesihuolto", "Project Controls Apprentice (Level 3)", "Werkstudentin Controlling"):
+            self.assertEqual(detect_seniority(title), "intern", title)
+        for title in ("Internship Coordinator", "Apprentice Programme Manager", "Stage Manager", "Leiter Ausbildung",
+                      "Elevator Technician", "Internal Auditor", "Professor für Forschung und Lehre", "Student Advisor"):
+            self.assertNotEqual(detect_seniority(title), "intern", title)
+        self.assertEqual(detect_seniority("Store Manager Trainee"), "junior")
+
+    def test_a_stage_in_the_body_is_not_an_internship(self):
+        self.assertEqual(detect_seniority("QA Engineer", "You'll be involved at every stage of the product lifecycle."), "mid")
+        self.assertEqual(detect_seniority("Robotics Engineer", "An early-stage startup. You will mentor our interns."), "mid")
+        self.assertEqual(detect_seniority("Marketing", "This internship starts in May."), "intern")
+
     def test_required_years(self):
         self.assertEqual(required_years("You have 5+ years of experience and 2 years in HR"), 5)
         self.assertEqual(required_years("no numbers here"), 0)
@@ -258,7 +274,7 @@ class TestKeywordShortcut(unittest.TestCase):
             return " ".join(rng.choice(self.POOL) for _ in range(rng.randint(1, n)))
 
         for _ in range(60):
-            track = {"titles": {how: [words(3) for _ in range(rng.randint(0, 3))] for how in ("strong", "good", "weak")},
+            track = {"titles": {how: [words(3) for _ in range(rng.randint(0, 3))] for how in ("strong", "good", "weak", "others")},
                      **{key: [words(2) for _ in range(rng.randint(0, 8))] for key in ("must_have_any", "nice_to_have", "domain")},
                      "must_have_target": rng.randint(1, 4)}
             sift = Sift([track])

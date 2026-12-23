@@ -37,7 +37,7 @@ from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .letters import letter_docx, outline
 from .models import Job, canonical
-from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, names_the_job, score_all
+from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, job_title, names_the_job, score_all
 
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
@@ -373,7 +373,7 @@ class Engine:
         nearly all of what the list will show, and the person sees them while the rest is read."""
         self.sift = Sift(self.tracks)
         titles = ((i, str(p.get("title", ""))) for i, p in self.postings.items())
-        self.named = {i for i, title in titles if self.sift.may_name(canonical(title)) and names_the_job(title, self.tracks)}
+        self.named = {i for i, title in titles if self.sift.may_name(job_title(title)) and names_the_job(title, self.tracks)}
         newest = sorted(self.postings, key=lambda i: (str(self.postings[i].get("verified", "")), i), reverse=True)
         self.order = sorted(newest, key=lambda i: i not in self.named)
         self.scores = {}

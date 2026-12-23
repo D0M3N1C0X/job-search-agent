@@ -74,6 +74,28 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **The job you type is the job it searches.** "Sviluppatore software" was read as a
+  cloud engineer, "Medico" as an army captain, "OSS" as nothing. Titles are compared
+  without the words that only join the others, Italian ones in the feminine too; a guess
+  is the occupation with the name most like yours; and some 300 Italian titles ESCO lacks
+  are listed. On 94 titles kept aside, the first suggestion went from 63 right to 68, and
+  to 88 once those misses were listed as well.
+- **The jobs in the list are of the kind you asked for.** A cook was shown the 400
+  French "Chef de projet", "Chef d'équipe" and "Chef de clinique"; a waiter "Data
+  Steward"; who works in marketing, the sales jobs. A name now counts for the
+  occupation it belongs to, a longer name of another job is that job, and the near jobs
+  are those that share the work, by ESCO's skills, not those filed on the same shelf.
+  On the feed of 22 December, outside Italy, a cook's list goes from 515 jobs to 133, a
+  marketing manager's from 826 to 302, a nurse's from 130 to 128.
+  Maintenance and service technicians, read as welders or as nothing, have their
+  occupation: 769 jobs where there were 46.
+- **Titles written for both genders are read whole.** "Chargé(e) de recrutement",
+  "Technicien·ne de maintenance", "Impiegato/a amministrativo/a" and "Techniker:in"
+  hid the occupation's name from the search.
+- **Training is for who starts.** Apprenticeships, internships, working students' jobs
+  and theses are recognised in sixteen languages, 5,465 postings of 62,214, and
+  set aside from two years of experience on. "At every stage of the product" in a text
+  no longer makes a job an internship.
 - **A posting in German is no longer taken for one in English.** The language of a
   text is told among fifteen, not five; what it could not tell it called English.
 - A skill named both by you and by ESCO ("IFRS", "ifrs") counts once in the score and

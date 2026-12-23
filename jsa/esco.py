@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -53,6 +54,11 @@ TITLE_MAX_WORDS = 8
 TITLE_KEYS = 1
 # A word in the names of this many occupations ("specialist", "manager", "operator") names none of them alone.
 GENERIC_TITLE_WORD = 40
+# An occupation that a title names only by one of ESCO's other names, against one whose own name it is:
+# "magazziniere" is the warehouse worker's, and a further name of the inventory manager's.
+OTHER_NAME = 0.5
+# Languages that put the job first and what kind after it ("infermiere specialista"); the others do the reverse.
+_JOB_FIRST = frozenset(("ar", "es", "fr", "ga", "it", "mt", "pl", "pt", "ro"))
 # Words about seniority, not about the job: "Senior Accountant" is an accountant.
 _SENIORITY = re.compile(r"\b(?:senior|junior|sr|jr|medior|mlodszy|mlodsza|starszy|starsza)\b")
 # Endings written after a slash for the feminine form: German "/in", Czech "/ka", Spanish "/a", Romanian "/ă".
@@ -104,6 +110,47 @@ def split_label(label: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+# Words that only join the others: ESCO writes "sviluppatore di software" and "responsabile della qualita",
+# a CV "sviluppatore software" and "responsabile qualita". Left out of both before they are compared; not
+# "ai", "av", "die" and "e", which are also "AI engineer", "AV technician", "die maker" and "e-commerce".
+_JOINING = frozenset(
+    "of for and in the to at "                                                             # English
+    "di del dello della dei degli delle dell d a al allo alla agli alle all da per con ed nel nella il lo gli "
+    "de du des la le les l en au aux et pour "                                             # French
+    "las los el y para do da dos das em "                                                  # Spanish, Portuguese
+    "fur der das den im und von vom zum zur mit "                                      # German
+    "van voor het "                                                                        # Dutch
+    "ds do w i z na och "                                                               # Polish, Swedish
+    .split())
+
+
+def _bare(key: str) -> str:
+    """A title key without its joining words; whole when nothing else is left."""
+    return " ".join(w for w in key.split() if w not in _JOINING) or key
+
+
+# How an Italian job said of a man ends, and of a woman. ESCO gives most Italian names in the first form alone.
+_ITALIAN_WOMAN = (("essore", "essoressa"), ("dottore", "dottoressa"), ("tore", "trice"), ("iere", "iera"), ("o", "a"))
+
+
+def _said_of_a_woman(key: str) -> list[str]:
+    """An Italian name as a woman writes it: "tecnico informatico" is also "tecnica informatica".
+
+    The job is its first word; the words up to the first joining one may agree with it or not ("addetta
+    vendite", "impiegata amministrativa"), so both forms are made. Nothing for a name that does not change.
+    """
+    def turned(word: str) -> str:
+        return next((word[:-len(his)] + hers for his, hers in _ITALIAN_WOMAN if word.endswith(his)), word)
+
+    words = key.split()
+    if not words or turned(words[0]) == words[0]:
+        return []
+    end = next((i for i, word in enumerate(words) if word in _JOINING), len(words))
+    alone = [turned(words[0]), *words[1:]]
+    agreeing = [*(turned(w) for w in words[:end]), *words[end:]]
+    return list(dict.fromkeys((" ".join(alone), " ".join(agreeing))))
+
+
 def title_key(text: str) -> str:
     """The form both a job title and an occupation's name take before they are compared."""
     return " ".join(_SENIORITY.sub(" ", _GENDER.sub(" ", normalize_title(text).replace("/", " "))).split())
@@ -133,6 +180,7 @@ class Match:
     preferred: bool
     market: bool = False    # a title from market_titles.json, not one of ESCO's names
     exact: bool = True      # False: no name matched, only rare words of the title did
+    standing: float = 1.0   # what this reading is worth against the title's best one
 
     @property
     def confidence(self) -> float:
@@ -167,8 +215,11 @@ class Esco:
         self.generic = {s for s, n in enumerate(uses) if n > limit}
         self._titles: dict[str, list[tuple[int, bool, bool]]] | None = None
         self._word_df: dict[str, int] = {}
-        self._word_names: dict[str, dict[int, int]] = {}
+        self._word_names: dict[str, list[str]] = {}
+        self._jobs: dict[str, set[str]] = {}        # of each name, the word that is the job
+        self._opens: dict[str, bool] = {}           # whether a name's language puts the job first
         self._skills: dict[str, set[int]] | None = None
+        self._skill_worth: dict[int, float] | None = None
         self._by_uuid = {o.uuid: o.index for o in self.occupations}
         self._by_isco: dict[str, list[int]] = {}
         for occ in self.occupations:
@@ -257,30 +308,35 @@ class Esco:
         if self._titles is None:
             index: dict[str, list[tuple[int, bool, bool]]] = {}
 
-            def add(key: str, occ: int, preferred: bool, market: bool) -> None:
-                if len(key) < 3 or len(key.split()) > TITLE_MAX_WORDS:
-                    return
-                entries = index.setdefault(key, [])
-                for i, (o, p, m) in enumerate(entries):
-                    if o == occ:
-                        entries[i] = (o, p or preferred, m or market)
-                        return
-                entries.append((occ, preferred, market))
+            def add(written: str, lang: str, occ: int, preferred: bool, market: bool) -> None:
+                for name in (written, *(_said_of_a_woman(written) if lang == "it" else ())):
+                    key = _bare(name)
+                    words = key.split()
+                    if len(key) < 3 or len(words) > TITLE_MAX_WORDS:
+                        continue
+                    first = lang in _JOB_FIRST
+                    self._jobs.setdefault(key, set()).add(words[0 if first else -1])
+                    self._opens[key] = self._opens.get(key, True) and first
+                    entries = index.setdefault(key, [])
+                    for i, (o, p, m) in enumerate(entries):
+                        if o == occ:
+                            entries[i] = (o, p or preferred, m or market)
+                            break
+                    else:
+                        entries.append((occ, preferred, market))
 
             for lang in self.languages:
                 for occ, (preferred, others) in enumerate(self.names[lang].get("titles", [])):
                     for key in preferred:
-                        add(key, occ, True, False)
+                        add(key, lang, occ, True, False)
                     for key in others:
-                        add(key, occ, False, False)
-            # How many occupations each word names, and the shortest name of each that has it: from ESCO only.
+                        add(key, lang, occ, False, False)
+            # How many occupations each word names, and the names that have it: from ESCO only.
             df: dict[str, set[int]] = {}
             for key, entries in index.items():
                 for word in set(key.split()):
-                    names = self._word_names.setdefault(word, {})
-                    for occ, _, _ in entries:
-                        df.setdefault(word, set()).add(occ)
-                        names[occ] = min(names.get(occ, 99), len(key.split()))
+                    self._word_names.setdefault(word, []).append(key)
+                    df.setdefault(word, set()).update(occ for occ, _, _ in entries)
             self._word_df = {word: len(occs) for word, occs in df.items()}
             for code, by_language in self.market.items():
                 found = self.find(code)
@@ -289,7 +345,7 @@ class Esco:
                 for lang, titles in by_language.items():
                     if lang in self.languages:
                         for title in titles:
-                            add(title_key(title), found, True, True)
+                            add(title_key(title), lang, found, True, True)
             self._titles = index
         return self._titles
 
@@ -299,12 +355,15 @@ class Esco:
         The longest run of the title's words that is a name of one, a market title before an ESCO name of
         the same length, and instead of ESCO's own readings of that very title ("enfermera" is a nurse, not a
         phlebotomist); a lone word that names many occupations ("Specialist") counts only as a market title.
+        Of names of one length, one where the title says the job comes first: a "manutentore meccanico" is a
+        maintenance worker before a car mechanic, as Italian opens with the job and English closes with it.
         No name, no occupation: `guess` has the weaker reading.
         """
-        words = title_key(title).split()
+        words = _bare(title_key(title)).split()
         index = self._title_index()
         for n in range(min(len(words), TITLE_MAX_WORDS), 0, -1):
             found: list[Match] = []
+            aside: set[int] = set()      # occupations named by words that only say what kind of job it is
             for start in range(len(words) - n + 1):
                 phrase = " ".join(words[start:start + n])
                 generic = n == 1 and self._word_df.get(phrase, 0) >= GENERIC_TITLE_WORD
@@ -314,33 +373,55 @@ class Esco:
                 for occ, preferred, market in entries:
                     if (market or not generic) and all(m.occupation != occ for m in found):
                         found.append(Match(occ, phrase, n, len(words), preferred, market))
+                        if start != (0 if self._opens.get(phrase) else len(words) - n):
+                            aside.add(occ)
             if found:
-                return sorted(found, key=lambda m: (not m.market, not m.preferred, self.occupations[m.occupation].code))
+                found.sort(key=lambda m: (not m.market, m.occupation in aside, not m.preferred,
+                                          self.occupations[m.occupation].code.count("."),
+                                          self.occupations[m.occupation].code))
+                if found[0].preferred:
+                    for m in found:
+                        m.standing = 1.0 if m.preferred else OTHER_NAME
+                return found
         return []
 
     def guess(self, title: str, limit: int = 5) -> list[Match]:
-        """For a title no name matches: occupations whose names hold its words that few occupations share.
+        """For a title no name matches: the occupations with the name most like it.
 
-        A hint to show as one, never an answer: on the held-out benchmark these guesses were right 6 times
-        in 19, against 33 in 36 for `classify`.
+        A name must hold a word of the title that few occupations share. Of those, the closest is the one that
+        has most of the title and little else, each word weighing more the fewer occupations it names, and
+        where the title's word is the job: for "Medico", "medico specialista" and not "assistente medico".
+        An occupation's own name comes before its others, and one called so by several names before one
+        called so once.
+        A hint to show as one, never an answer: evaluation/README.md has how often it is right.
         """
-        self._title_index()     # counts how many occupations each word names
-        words = title_key(title).split()
-        rare = [w for w in dict.fromkeys(words) if len(w) > 2 and 0 < self._word_df.get(w, 0) < GENERIC_TITLE_WORD]
-        if not rare:
-            return []
+        index = self._title_index()     # counts how many occupations each word names
+        words = list(dict.fromkeys(_bare(title_key(title)).split()))
+        rare = [w for w in words if len(w) > 2 and 0 < self._word_df.get(w, 0) < GENERIC_TITLE_WORD]
         total = len(self.occupations)
-        weight: dict[int, float] = {}
-        shared: dict[int, list[str]] = {}
-        shortest: dict[int, int] = {}
-        for word in rare:
-            idf = math.log(total / self._word_df[word])
-            for occ, length in self._word_names[word].items():
-                weight[occ] = weight.get(occ, 0.0) + idf
-                shared.setdefault(occ, []).append(word)
-                shortest[occ] = min(shortest.get(occ, 99), length)
-        ranked = sorted(weight, key=lambda o: (-weight[o], shortest[o], self.occupations[o].code))[:limit]
-        return [Match(o, " ".join(shared[o]), len(shared[o]), len(words), False, exact=False) for o in ranked]
+
+        def weight(some: Iterable[str]) -> float:
+            return sum(math.log(total / self._word_df[w]) for w in some if self._word_df.get(w))
+
+        asked = weight(words)
+        best: dict[int, tuple[float, str]] = {}
+        named: dict[int, int] = {}
+        for key in dict.fromkeys(name for word in rare for name in self._word_names[word]):
+            has = set(key.split())
+            shared = weight(w for w in words if w in has)
+            likeness = 2 * shared / (asked + weight(has)) * (1.0 if self._jobs[key].intersection(words) else OTHER_NAME)
+            for occ, preferred, _ in index[key]:
+                named[occ] = named.get(occ, 0) + 1
+                mine = likeness * (1.0 if preferred else 0.85)
+                if mine > best.get(occ, (0.0, ""))[0]:
+                    best[occ] = (mine, key)
+        ranked = sorted(best, key=lambda o: (-round(best[o][0], 6), -named[o], self.occupations[o].code))[:limit]
+        out = []
+        for occ in ranked:
+            shares = [w for w in words if w in best[occ][1].split()]
+            out.append(Match(occ, " ".join(shares), len(shares), len(words), False, exact=False,
+                             standing=best[occ][0] / best[ranked[0]][0]))
+        return out
 
     def proximity(self, a: int, b: int) -> float:
         """1 for the same occupation, then by how much of the ISCO code and the ESCO tree they share."""
@@ -361,6 +442,25 @@ class Esco:
 
     def children(self, occupation: int) -> list[int]:
         return [o.index for o in self.occupations if o.parent == occupation]
+
+    def alike(self, occupation: int) -> list[float]:
+        """How much of its work every occupation shares with this one, 0 to 1: the cosine of their skills, an optional
+        one counting half and a skill few occupations have counting more. ESCO's tree does not say it: the bid manager
+        is filed beside the marketing manager with nothing in common, the chef in another major group than the cook."""
+        if self._skill_worth is None:
+            uses = Counter(s for o in self.occupations for s in {*o.essential, *o.optional})
+            self._skill_worth = {s: math.log(len(self.occupations) / n) ** 2 for s, n in uses.items()}
+        worth = self._skill_worth
+        this = self.occupations[occupation]
+        mine = {**dict.fromkeys(this.optional, 0.5), **dict.fromkeys(this.essential, 1.0)}
+        size = math.sqrt(sum(share * share * worth[s] for s, share in mine.items()))
+        out = []
+        for other in self.occupations:
+            theirs = {**dict.fromkeys(other.optional, 0.5), **dict.fromkeys(other.essential, 1.0)}
+            common = sum(share * mine[s] * worth[s] for s, share in theirs.items() if s in mine)
+            out.append(common / size / math.sqrt(sum(share * share * worth[s] for s, share in theirs.items()))
+                       if common else 0.0)
+        return out
 
     def skills_named(self, text: str) -> dict[int, str]:
         """The skills a canonical text names, generic ones left out, each with the words that named it."""
@@ -434,7 +534,8 @@ def suggest(esco: Esco, profile: dict[str, Any], limit: int = 8) -> list[Suggest
 
     Titles weigh 65%: each CV title adds its weight times the share of its
     words the occupation's name covers (half that for a title no name
-    matches, read by `guess`: the person picks from this list). Skills weigh 35%: two points for an
+    matches, read by `guess`: the person picks from this list), less for a
+    reading that is worse than the title's best. Skills weigh 35%: two points for an
     essential skill the CV names, one for an optional one, eight points for
     the full share. Generic skills earn nothing.
     """
@@ -442,7 +543,8 @@ def suggest(esco: Esco, profile: dict[str, Any], limit: int = 8) -> list[Suggest
     title_points: dict[int, float] = {}
     for title, weight in _cv_titles(profile):
         for match in (esco.classify(title) or esco.guess(title))[:3]:   # a guess counts half
-            title_points[match.occupation] = title_points.get(match.occupation, 0.0) + weight * match.confidence
+            points = weight * match.confidence * match.standing
+            title_points[match.occupation] = title_points.get(match.occupation, 0.0) + points
             found.setdefault(match.occupation, Suggestion(match.occupation, 0.0)).titles.append((title, match.label))
     names_of = esco.skills_named(_cv_text(profile))
     named = set(names_of)
@@ -456,7 +558,8 @@ def suggest(esco: Esco, profile: dict[str, Any], limit: int = 8) -> list[Suggest
         entry = found.setdefault(occ.index, Suggestion(occ.index, 0.0))
         entry.score = round(0.65 * title_share + 0.35 * skill_share, 3)
         entry.skills = sorted({names_of[s] for s in essential | optional})
-    ranked = sorted(found.values(), key=lambda s: (-s.score, esco.occupations[s.occupation].code))
+    ranked = sorted(found.values(), key=lambda s: (-s.score, -title_points.get(s.occupation, 0.0),
+                                                   esco.occupations[s.occupation].code))
     return [s for s in ranked if s.score > 0][:limit]
 
 
@@ -468,12 +571,97 @@ def search_languages(profile: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(lang for lang in langs if re.fullmatch(r"[a-z]{2}", lang)))
 
 
+# How much work two occupations share (`Esco.alike`) for one to be, to who does the other: the same job by another
+# name or a kind of it; a job next to it, when ISCO files the two together and when it does not; another job.
+KIND_OF, NEAR_IN_GROUP, NEAR, ANOTHER = 0.3, 0.1, 0.5, 0.1
+
+# Two families ESCO makes one: it files the sales manager under the marketing manager and gives them the same skills.
+# Who looks for one job is not looking for the other. The category manager stays near both.
+_APART = (frozenset(("1221.4", "1221.3.2.1", "1221.3.2.1.4")),                          # commerce, sales, sales online
+          frozenset(("1221.3", "1221.3.2", "1221.3.3", "1221.5", "2432.5")))            # marketing, promotion, communities
+
+# Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs.
+_NO_NAME = frozenset(("apprentice", "ayudante", "conseiller", "conseillere", "mozo", "obsluha", "service manager", "team manager",
+                      "tournant"))
+
+# How other jobs are written around a word that is a job by itself. ESCO knows "chef de projet" but not every other one.
+_GOES_ON = {"chef": ("chef de", "chef d", "chef du", "chef des", "chef cheffe de", "chef cheffe d", "chef ou cheffe de",
+                     "chef ou cheffe d", "chef barman", "chef for", "chef inom", "chef till"),
+            "advocate": ("developer advocate", "customer advocate", "designer advocate"),
+            "farmaceutica": ("industria farmaceutica",),
+            "maitre": ("maitre chocolatier", "maitre d oeuvre", "maitre d ouvrage", "maitre de conference")}
+
+
+def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[str, list[str]]:
+    """The titles a track looks for, and those that hide them.
+
+    strong: the names of the occupations and of their kinds. good: those of the jobs near them, by the work they share.
+    A name that belongs to another occupation (its preferred or its market name) counts for that one: "steward" is
+    a further name of the waiter, but it is the steward's. others: the longer names of other jobs with one of these words
+    in them, which `title_rule` reads as that job.
+    """
+    alike = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
+    codes = {esco.occupations[o].code for o in occupations}
+    for one, other in (_APART, _APART[::-1]):
+        if codes & one and not codes & other:
+            alike = [0.0 if esco.occupations[o].code in other else share for o, share in enumerate(alike)]
+    below = {c for o in occupations for c in esco.children(o) if alike[c] >= KIND_OF}
+    own = list(dict.fromkeys([*occupations, *sorted(below)]))
+    group = {s for o in occupations for s in [*esco.siblings(o), *esco.children(o)]}
+    near = [o for o in range(len(alike)) if o not in own and alike[o] >= (NEAR_IN_GROUP if o in group else NEAR)]
+    rank = {**dict.fromkeys(near, 1), **dict.fromkeys(own, 0)}
+
+    names = {o: list(dict.fromkeys([*esco.labels(o, langs), *esco.market_labels(o, langs)])) for o in rank}
+    wanted = {t for listed in names.values() for t in listed}
+    # Who else has each name: as its own, or among the further ones.
+    owners: dict[str, set[int]] = {}
+    sharers: dict[str, set[int]] = {}
+    alone = {t for t in wanted if " " not in t}
+    others: dict[str, None] = {}
+    for lang in langs:
+        for occ, (preferred, further) in enumerate(esco.names.get(lang, {}).get("titles", [])):
+            for key in preferred:
+                if key in wanted:
+                    owners.setdefault(key, set()).add(occ)
+            for key in further:
+                if key in wanted:
+                    sharers.setdefault(key, set()).add(occ)
+            if occ not in rank and alike[occ] < ANOTHER:
+                others.update((key, None) for key in (*preferred, *further)
+                              if " " in key and key not in wanted and not alone.isdisjoint(key.split()))
+    for occ_code, by_language in esco.market.items():
+        owner = esco.find(occ_code)
+        if owner is not None:
+            for key in wanted.intersection(title_key(t) for lang in langs for t in by_language.get(lang, [])):
+                owners.setdefault(key, set()).add(owner)
+
+    strong: dict[str, None] = {}
+    good: dict[str, None] = {}
+    for occ in [*own, *near]:
+        for key in names[occ]:
+            words = key.split()
+            if key in _NO_NAME or (len(words) > 1 and words[0] in _JOINING):      # "in operations"
+                continue
+            if rank[occ] and len(key) < 4:                                        # "sef", "sen": a word of something else
+                continue
+            whose = owners.get(key, set())
+            best = min((rank[o] for o in whose if o in rank), default=2)
+            if rank[occ] == 0 and (best == 0 or not whose):
+                strong[key] = None
+            elif best < 2 or (rank[occ] == 1 and not whose and sharers.get(key, set()) <= rank.keys()):
+                good[key] = None
+    for word, phrases in _GOES_ON.items():
+        if word in strong or word in good:
+            others.update(dict.fromkeys(phrases))
+    return {"strong": list(strong), "good": [t for t in good if t not in strong], "weak": [], "avoid": [],
+            "others": [t for t in others if t not in strong and t not in good]}
+
+
 def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],
               base: dict[str, Any] | None = None) -> dict[str, Any]:
     """A positioning track for these occupations, in the shape of tracks.json.
 
-    Titles: the occupations' names and their narrower occupations' (strong),
-    the rest of their ISCO unit group (good). Keywords: short names of their
+    Titles: see `_track_titles`. Keywords: short names of their
     essential skills (must-have) and optional skills (nice-to-have); the
     knowledge their unit group shares is the domain. `base` lends the parts
     that are about the CV, not the occupation (sections, skill groups).
@@ -482,10 +670,6 @@ def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],
     main = occupations[0]
     own = list(dict.fromkeys(o for occ in occupations for o in [occ, *esco.children(occ)]))
     near = [o for occ in occupations for o in esco.siblings(occ) if o not in own]
-    # The titles postings write ("HR Business Partner", "Personalreferentin") count with ESCO's own names.
-    strong = list(dict.fromkeys(t for o in own for t in [*esco.labels(o, langs), *esco.market_labels(o, langs)]))
-    good = [t for t in dict.fromkeys(x for o in near for x in [*esco.labels(o, langs), *esco.market_labels(o, langs)])
-            if t not in strong]
     essential = [s for o in occupations for s in esco.occupations[o].essential]
     optional = [s for o in occupations for s in esco.occupations[o].optional]
     group_knowledge = [s for o in [*own, *near] for s in esco.occupations[o].essential
@@ -503,7 +687,7 @@ def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],
                                           "additional", "languages"]),
         "skill_groups": base.get("skill_groups", []),
         "cover_angle": base.get("cover_angle", ""),
-        "titles": {"strong": strong, "good": good, "weak": [], "avoid": []},
+        "titles": _track_titles(esco, occupations, langs),
         "must_have_any": must,
         "must_have_target": 3,
         "nice_to_have": nice,
