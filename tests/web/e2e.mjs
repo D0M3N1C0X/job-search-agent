@@ -17,10 +17,11 @@
 //   - a cover letter is not what the person chose and wrote, or any word of it is kept on the device or sent;
 //   - the first screen has no real jobs on it before a CV, or one of them does not open, or does not lead to a search;
 //   - the map and the countries beside it do not count, or do not filter, what the list shows;
+//   - a search fetches the texts of jobs that do not fit, or a job opened stays without the text the feed has;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says.
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { extname, join, normalize, resolve } from 'node:path';
 
@@ -177,6 +178,12 @@ check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FI
 const shown = await page.$$eval('#jobs li', (els) => els.length);
 check(shown > 0, 'no job shown');
 check(await page.$$eval('#f-country option', (els) => els.length > 3 && !els.some((e) => e.value === 'IT')), 'all of Europe but Italy lists jobs in Italy, or in too few countries');
+// The texts the lists leave out are fetched for the jobs whose title fits, and for those alone.
+const textFiles = () => new Set(requests.filter((r) => /\/feed\/texts\/\d+\.json\.gz/.test(r.url)).map((r) => r.url));
+const allTextFiles = (await readdir(join(SITE, 'app/feed/texts'))).length;
+const fetchedTexts = textFiles().size;
+check(fetchedTexts > 0 && fetchedTexts < allTextFiles / 2, `${fetchedTexts} of the feed's ${allTextFiles} files of texts were fetched for one occupation`);
+check(await page.$eval('#alert', (e) => e.hidden), `after the search the page says "${await page.$eval('#alert', (e) => e.textContent)}"`);
 // The jobs that do not fit are counted, not listed, until someone asks for all of them.
 const read = await page.$eval('#results-count', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
 const rowsIn = () => page.$eval('#shown', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
@@ -184,6 +191,18 @@ const fitting = await rowsIn();
 await page.selectOption('#f-level', 'all');
 await page.waitForFunction((n) => document.querySelector('#jobs').getAttribute('aria-busy') === 'false'
   && Number(document.querySelector('#shown').textContent.split(' of ')[1].replace(/\D/g, '')) === n, read, {timeout: 120000});
+// One that does not fit, opened: its text is fetched then, and the list and the job say the same score.
+await page.fill('#f-search', 'Civil engineer');
+await page.waitForSelector('#jobs [data-id="tr3NL"]');
+check(textFiles().size === fetchedTexts, 'listing the jobs that do not fit fetched their texts');
+await page.click('#jobs [data-id="tr3NL"]');
+await page.waitForSelector('dialog#detail[open]');
+check((await page.$eval('#d-body', (e) => e.textContent)).includes('the finished job'), 'a job opened does not show the text the feed keeps apart');
+check(textFiles().size === fetchedTexts + 1, `opening one job fetched ${textFiles().size - fetchedTexts} files of texts`);
+const scores = await page.evaluate(() => ['#d-body .score .n', '.job:has([data-id="tr3NL"]) .score .n'].map((s) => document.querySelector(s).textContent));
+check(scores[0] === scores[1], `a job scores ${scores[1]} in the list and ${scores[0]} opened`);
+await page.keyboard.press('Escape');
+await page.fill('#f-search', '');
 await page.selectOption('#f-level', 'review');
 check(await rowsIn() === fitting && fitting < read, `of ${read} jobs read, ${fitting} fitted before asking for all and ${await rowsIn()} after`);
 const twice = await page.$$eval('#jobs .job .where', (els) => els.map((e) => e.textContent)

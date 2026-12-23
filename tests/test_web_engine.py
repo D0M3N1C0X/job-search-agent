@@ -279,6 +279,64 @@ class Feed(EngineCase):
         self.assertEqual(self.engine.order, ["j4", "j3", "j2", "j1"])
 
 
+class TextsApart(EngineCase):
+    """Most employers' lists carry no text: the feed keeps those texts in numbered files, and a search asks for a few."""
+
+    def setUp(self):
+        super().setUp()
+        jobs = [posting(1, "HR Advisor", "IT", ""), posting(2, "Software Engineer", "IT", ""),
+                posting(3, "HR Advisor", "IT", "An HR advisor for employee relations and labour law. English."),
+                posting(4, "HR Advisor", "IT", "")]
+        jobs[0]["text_in"], jobs[1]["text_in"], jobs[2]["text_in"] = 7, 8, 9
+        self.write("jobs-IT", {"generated": "2026-12-08", "jobs": jobs})
+        (self.feed / "texts").mkdir()
+        self.write("texts/7", {"texts": {"j1": {"text": "Employee relations and labour law. English.", "cut": True},
+                                         "closed": {"text": "Gone since last night.", "cut": False}}})
+        self.write("texts/8", {"texts": {"j2": {"text": "Python, SQL, debugging.", "cut": False}}})
+        e = self.engine
+        e.load_esco(e.languages_for({"ui": "it", "languages": [{"code": "it"}], "countries": ["IT"]}))
+        read = e.read_cv(CV.encode(), "cv.txt")
+        e.configure({**read["settings"], "occupations": ["2423.3"], "ui": "it", "countries": ["IT"], "remote": False})
+        e.load_feed(["IT"])
+
+    def write(self, name, data):
+        (self.feed / f"{name}.json.gz").write_bytes(gzip.compress(json.dumps(data).encode()))
+
+    def test_only_the_files_of_likely_jobs_are_wanted(self):
+        # j2 is another job, j3 has its text already, j4 has none anywhere.
+        self.assertEqual(self.engine.texts_wanted(), [7])
+
+    def test_a_job_opened_wants_its_own_file_whatever_its_title(self):
+        self.assertEqual(self.engine.texts_wanted(["j2", "j3", "j4", "unknown"]), [8])
+
+    def test_a_number_that_is_not_one_is_never_asked_for(self):
+        for wrong in ("../../x", True, -1, 1.5, None):
+            self.engine.postings["j1"]["text_in"] = wrong
+            self.assertEqual(self.engine.texts_wanted(), [], wrong)
+
+    def test_the_texts_reach_the_postings_and_the_score(self):
+        self.engine.score(10)
+        before = self.engine.detail("j1")["score"]
+        self.assertEqual(self.engine.load_texts([7]), {"ok": True, "read": 1, "missing": []})
+        after = self.engine.detail("j1")
+        self.assertEqual(after["posting"]["description"], "Employee relations and labour law. English.")
+        self.assertTrue(after["posting"]["description_cut"])
+        self.assertGreater(after["score"], before)
+        self.assertEqual(after["row"], next(r for r in self.engine.results(True) if r["id"] == "j1"))
+        self.assertEqual(self.engine.texts_wanted(), [], "what is here is not fetched again")
+
+    def test_a_file_that_is_not_there_or_not_a_file_of_texts_is_reported(self):
+        self.write("texts/3", {"jobs": []})
+        self.assertEqual(self.engine.load_texts([3, 5, 7]), {"ok": False, "read": 1, "missing": [3, 5]})
+
+    def test_a_job_its_file_no_longer_holds_is_one_without_a_text(self):
+        # The index of one night and the files of another: the numbers have changed in between.
+        self.write("texts/7", {"texts": {"j2": {"text": "Python.", "cut": False}, "j1": {"cut": False}}})
+        self.assertTrue(self.engine.load_texts([7])["ok"])
+        self.assertEqual(self.engine.postings["j1"]["description"], "")
+        self.assertIsNotNone(self.engine.detail("j1"))
+
+
 class Settings(unittest.TestCase):
     def test_years_set_the_levels_read_against(self):
         self.assertEqual(seniority_for(0), ["intern", "junior"])
@@ -373,9 +431,20 @@ class BuildingTheSite(unittest.TestCase):
         (source / "index.json").write_text(json.dumps({"countries": {"IT": {"file": "jobs-IT.json.gz"}}}))
         build_web.copy_feed(source, self.root / "feed")
         self.assertTrue((self.root / "feed" / "jobs-IT.json.gz").is_file())
+        self.assertFalse((self.root / "feed" / "texts").exists(), "a feed without texts apart has no folder for them")
         (source / "index.json").write_text(json.dumps({"countries": {"DE": {"file": "../../etc/passwd"}}}))
         with self.assertRaises(build_web.BuildError):
             build_web.copy_feed(source, self.root / "feed2")
+
+
+    def test_the_texts_kept_apart_are_published_with_the_feed(self):
+        source = self.root / "src"
+        (source / "texts").mkdir(parents=True)
+        (source / "index.json").write_text(json.dumps({"countries": {}}))
+        for name in ("0.json.gz", "12.json.gz", "notes.json.gz"):
+            (source / "texts" / name).write_bytes(b"x")
+        build_web.copy_feed(source, self.root / "feed")
+        self.assertEqual(sorted(p.name for p in (self.root / "feed" / "texts").iterdir()), ["0.json.gz", "12.json.gz"])
 
 
 class CountingVisits(unittest.TestCase):

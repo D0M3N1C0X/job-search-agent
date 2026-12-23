@@ -47,6 +47,7 @@ let call = null;       // the Python dispatcher: call(method, json) -> json
 let build = {};
 const loadedEsco = new Set();
 const loadedFeed = new Set();
+const loadedTexts = new Set();
 
 const post = (msg) => self.postMessage(msg);
 const status = (stage, extra = {}) => post({type: 'status', stage, ...extra});
@@ -69,7 +70,7 @@ async function start() {
   py = await loadPyodide({indexURL: new URL('pyodide/', BASE).href, packages: [], fullStdLib: false});
   py.unpackArchive(engineZip, 'zip', {extractDir: '/engine'});
   py.FS.mkdirTree('/esco');
-  py.FS.mkdirTree('/feed');
+  py.FS.mkdirTree('/feed/texts');
   await Promise.all(['index.json', 'core.json.gz'].map(async (name) =>
     py.FS.writeFile(`/esco/${name}`, await bytes(v(`esco/${name}`)))));
   const feedIndex = await feedIndexOrNull();
@@ -124,6 +125,23 @@ async function ensureFeed(shards, files) {
   return failed;
 }
 
+// The texts the boards' lists leave out, forty to a file: only the files that hold a likely job's are fetched.
+// Says which could not be: those jobs are read by their title and place alone.
+async function readTexts(ids = null) {
+  const wanted = call('texts_wanted', [ids]);
+  const failed = [];
+  await Promise.all(wanted.filter((n) => !loadedTexts.has(n)).map(async (n) => {
+    try {
+      py.FS.writeFile(`/feed/texts/${n}.json.gz`, await bytes(v(`feed/texts/${n}.json.gz`)));
+      loadedTexts.add(n);
+    } catch {
+      failed.push(n);
+    }
+  }));
+  const here = wanted.filter((n) => !failed.includes(n));
+  return failed.concat(here.length ? call('load_texts', [here]).missing : []);
+}
+
 const commands = {
   async readCv({name, data, settings}) {
     const read = call('read_cv', [name], data);
@@ -150,6 +168,7 @@ const commands = {
     post({type: 'progress', id, stage: 'feed', shards});
     const failed = await ensureFeed(shards, feed.countries);
     const loaded = call('load_feed', [shards.filter((s) => !failed.includes(s))]);
+    const unread = await readTexts();
     let step = {done: false, scored: 0, total: loaded.postings};
     let shownAt = 0;
     const started = performance.now();
@@ -163,8 +182,9 @@ const commands = {
       }
       await new Promise((resolve) => setTimeout(resolve, 0));   // lets a newer command in
     }
-    return {ok: true, rows: call('results'), here: call('holds', [ids]), tracks: configured.tracks, missing: failed.concat(loaded.missing),
-      total: step.total, seconds: Math.round((performance.now() - started) / 100) / 10};
+    return {ok: true, rows: call('results'), here: call('holds', [ids]), tracks: configured.tracks,
+      missing: failed.concat(loaded.missing), unread: unread.length, total: step.total,
+      seconds: Math.round((performance.now() - started) / 100) / 10};
   },
   // The jobs the search set aside, scored in full for whoever asks to see them all.
   async rest(_, id) {
@@ -176,11 +196,18 @@ const commands = {
     }
     return {rows: call('results', [true])};
   },
-  async detail({id}) { return call('detail', [id]); },
-  async letter({id, settings, language}) { return call('letter', [id, settings, language]); },
+  async detail({id}) {
+    await readTexts([id]);
+    return call('detail', [id]);
+  },
+  async letter({id, settings, language}) {
+    await readTexts([id]);
+    return call('letter', [id, settings, language]);
+  },
   // A CV read for its lines alone: what it says goes into the letter, and the search it would suggest is left out.
   async letterCv({name, data, id, settings, language}) {
     const read = call('read_cv', [name], data);
+    await readTexts([id]);
     return read.ok ? {ok: true, letter: call('letter', [id, settings, language])} : {ok: false, reason: read.reason};
   },
   async letterFile({letter}) { return call('letter_file', [letter]); },

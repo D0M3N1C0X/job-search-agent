@@ -60,10 +60,10 @@ The engine reads employers’ own job boards every night and runs <em>inside the
 nothing installed, and the CV never leaves the page.</p>
 
 <div class="board">
-  <div class="fig"><b>20,177</b><span>live postings from 307 employers in 39 countries, rebuilt every night</span></div>
+  <div class="fig"><b>62,214</b><span>live postings from 659 employers in 42 countries, rebuilt every night</span></div>
   <div class="fig"><b>~10 s</b><span>from dropping a CV to the first ranked results, on the real feed</span></div>
   <div class="fig"><b>21 of 30</b><span>held-out postings scored as a person labelled them; none worth applying to rejected</span></div>
-  <div class="fig"><b>590</b><span>offline tests in under two seconds; zero runtime dependencies</span></div>
+  <div class="fig"><b>706</b><span>offline tests in about two seconds; zero runtime dependencies</span></div>
 </div>
 
 <div class="cols">
@@ -77,7 +77,7 @@ nothing installed, and the CV never leaves the page.</p>
     <p>One Python engine, standard library only, behind three doors: a web app that runs it in the browser, a nightly
     feed built by GitHub Actions, and a desktop tool with a dashboard that tailors the CV and tracks every reply.</p>
     <div class="flow">
-      <div class="box"><b>307 job boards</b>Greenhouse, Lever, Ashby, Workday…</div><span class="arr">→</span>
+      <div class="box"><b>659 job boards</b>Greenhouse, Lever, Ashby, Workday…</div><span class="arr">→</span>
       <div class="box"><b>Nightly feed</b>one file per country, every board’s state logged</div><span class="arr">→</span>
       <div class="box dark"><b>Engine in the browser</b>CV + ESCO in 28 languages → ranked, explained</div>
     </div>
@@ -99,13 +99,13 @@ nothing installed, and the CV never leaves the page.</p>
     <table>
       <tr><td>Job titles</td><td>Right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before tuning</td></tr>
       <tr><td>Accessibility</td><td>No WCAG 2.2 AA problem found by axe, desktop and phone, light and dark, on every build</td></tr>
-      <tr><td>Engineering</td><td>CI on Python 3.10–3.13 and macOS, CodeQL, ruff, mypy; each source adapter tested on captured payloads</td></tr>
+      <tr><td>Engineering</td><td>CI on Python 3.10–3.14 and macOS, CodeQL, ruff, mypy; each source adapter tested on captured payloads</td></tr>
     </table>
 
     <h2>Not solved yet</h2>
     <ul>
-      <li>Pay is stated on 6% of postings (31% in Italy, 3% in Germany). Nothing is estimated to fill the gap.</li>
-      <li>Italy has 681 postings against Germany’s 4,638: more Italian employers come before the launch.</li>
+      <li>Pay is stated on 4% of postings (14% in Italy, 2% in Germany). Nothing is estimated to fill the gap.</li>
+      <li>Four postings in five are still read without their text, so they are scored on title and place alone.</li>
       <li>No email alerts yet: the web app marks the jobs new since the last visit, on the device.</li>
     </ul>
   </div>
@@ -113,6 +113,6 @@ nothing installed, and the CV never leaves the page.</p>
 
 <footer>
   <span>The scoring rules are an HR advisor’s screening written down so they can be tested: language and seniority gates, inflated titles, talent pools that are not vacancies.</span>
-  <span>Feed of 14 Dec 2026 · MIT licence</span>
+  <span>Feed of 22 Dec 2026 · MIT licence</span>
 </footer>
 </div></body></html>

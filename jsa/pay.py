@@ -173,7 +173,7 @@ _PAY_WORDS = re.compile(
     re.I,
 )
 _NOT_PAY_AFTER = re.compile(
-    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz)\b)(?:[\w-]+\s){0,2}(?:bonus|budget|allowance|voucher|reimburs|relocation|equity|stock|"
+    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz)\b)(?:[\w-]+\s){0,3}(?:bonus|budget|allowance|voucher|reimburs|relocation|equity|stock|"
     r"options|revenue|funding|raised|turnover|umsatz|fatturato|chiffre|valuation|arr\b|investment|"
     r"customers|users|employees|million|billion|bn\b|mln|mld|mio\b|mrd|m\b|b\b)",
     re.I,
@@ -184,6 +184,22 @@ _YEAR = re.compile(r"(?:19|20)\d\d")
 _NOT_PAY_BEFORE = re.compile(
     r"(?:bonus|budget|allowance|revenue|funding|raised|turnover|umsatz|fatturato|valuation|"
     r"investment|series [a-e]|grant|stipend for|reimburse\w*|equity|rsus?|stock|shares|refresh)\W{0,12}$",
+    re.I,
+)
+# A perk or a target named in the same breath, a few words before the figure: "Bruto bonus van max €500",
+# "Relocation support: up to €2,500", "Rewards (£250, £500, £750", "buoni pasto €8", "quotas of $600K". A
+# comma, a stop or a word for pay in between ends the breath ("bonus, base salary €40,000").
+_PERK_BEFORE = re.compile(
+    r"(?:\w*bonus\w*|budgets?|quotas?|rewards?|vouchers?|\bhra\b|buoni pasto|ticket restaurant|maaltijdcheques?|"
+    r"essensgutschein\w*|premio|premie|regres|božičnic\w*|relocation|umzug\w*|reubicación|ricollocazione|trasferimento)"
+    r"(?:[ \-:(]{1,3}(?!(?:salar|pay\b|base|gross|brutto|gehalt|lohn|ral\b|retribu|stipend|salair|sueldo|wynagr|loon\b|lön|løn))[^\W\d_]+){0,5}"
+    r"[ :(]{0,3}(?:[€£$]\s?\d+(?:[.,]\d+)*(?:\s?k)?[ ,/]+)*$",
+    re.I,
+)
+# "38,75 uur per week", "40 hours a week": the hours of the job, not the period of its pay.
+_WORKING_HOURS = re.compile(
+    r"\d+(?:[.,]\d+)?\s?(?:-\s?\d+(?:[.,]\d+)?\s?)?(?:h|hrs?|hours?|uur|uren|std\.?|stunden|ore|heures|horas|godzin|timmar|timer)\b"
+    r"\.?\s?(?:/|per|pro|a|à|par|por|alla|in der|i|na|w)?\s?(?:week|wk|woche|settiman\w+|semaine|semana|tydzień|tygodniowo|vecka|uge)\b",
     re.I,
 )
 # Where the words about a figure stop: a period after "plus" or a new bullet belongs to something else
@@ -198,7 +214,7 @@ _PERIODS = [
              r"al año|anual|por ano|rocznie|w skali roku|per jaar|jaarlijks|årlig|om året|ročně|évi"),
     ("month", r"per\s+month|monthly|/\s?(?:month|mo|monat|mese|mois|mes|mies|maand|månad|mån|md|mesiac|měsíc|lună|luna|hó)\b|"
               r"monatlich|"
-              r"im monat|pro monat|monatsgehalt|mensil|al mese|par mois|mensuel|al mes|mensual|"
+              r"im monat|pro monat|monatsgehalt|mensil(?!it)|al mese|par mois|mensuel|al mes|mensual|"
               r"miesięcznie|miesiecznie|mies\.|per maand|maandelijks|i månaden|månadslön|månedlig|měsíčně|havi|"
               r"mensal|mensais|por mês"),
     ("week", r"per\s+week|weekly|/\s?(?:week|wk|woche)\b|wöchentlich|a settimana|par semaine"),
@@ -293,11 +309,15 @@ def _candidates(text: str, country: str) -> list[Pay]:
     for m in _RANGE.finditer(text):
         a1, a2 = m.group("a1"), m.group("a2")
         tokens = [m.group(k) for k in ("c1", "c2", "c3", "c4")]
-        currency = next((c for c in (_currency(t, country) for t in tokens) if c), "")
+        # A code beats a sign: "$43,500 - $45,000 PLN" is in zloty.
+        named = sorted((t for t in tokens if t), key=lambda t: not t.strip().isalpha())
+        currency = next((c for c in (_currency(t, country) for t in named) if c), "")
         before, after = text[max(0, m.start() - 90): m.start()], text[m.end(): m.end() + 70]
+        if m.start() > 90:      # half a word is another word: "gene|ral ledger" is not a RAL
+            before = re.sub(r"^\w+", "", before)
         context = before[-90:] + " " + after[:50]
         said_pay = bool(_PAY_WORDS.search(context))
-        period = _period_near(after[:40], before[-70:])
+        period = _period_near(_WORKING_HOURS.sub(" ", after)[:40], _WORKING_HOURS.sub(" ", before)[-70:])
         bare = not currency
         if bare:
             # A bare number is pay only when the posting says so in so many words, in the country's money,
@@ -309,7 +329,8 @@ def _candidates(text: str, country: str) -> list[Pay]:
             currency = local
         if not (said_pay or period):
             continue
-        if _NOT_PAY_AFTER.search(after) or _NOT_PAY_BEFORE.search(before) or _SPEND_AFTER.search(after[:25]):
+        if (_NOT_PAY_AFTER.search(after) or _NOT_PAY_BEFORE.search(before) or _PERK_BEFORE.search(before)
+                or _SPEND_AFTER.search(after[:25])):
             continue
         v1 = parse_amount(a1)
         v2 = parse_amount(a2) if a2 else None
@@ -329,8 +350,8 @@ def _candidates(text: str, country: str) -> list[Pay]:
                 low = high = v1
         else:
             low, high = sorted((v1, v2))
-        if v2 is None and re.search(r"\bral\b", context, re.I) and v1 < 1000:
-            # "RAL 35" in an Italian posting means thousands
+        if v2 is None and re.search(r"\bral\b", context, re.I) and 12 <= v1 < 1000:
+            # "RAL 35" in an Italian posting means thousands; "€8" next to it is a meal voucher
             low, high = (low * 1000 if low else None), (high * 1000 if high else None)
         inferred = not period
         period = period or _inferred_period(low or high or 0, currency)

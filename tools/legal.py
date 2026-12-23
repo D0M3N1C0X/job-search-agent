@@ -122,7 +122,9 @@ def privacy(lang: str) -> dict:
                 ("Il CV e le scelte nell’app", [
                     "Quando carichi un CV nell’app, il file viene letto nella pagina da Python eseguito nel browser. "
                     "La pagina scarica dal sito solo ciò che le serve (il programma, la classificazione ESCO, le "
-                    "offerte della notte) e non invia nulla: nessun server riceve il CV né quello che ne ricavi.",
+                    "offerte della notte) e non invia nulla: nessun server riceve il CV né quello che ne ricavi. "
+                    "Quali file di offerte scarica dipende dai paesi e dai mestieri che cerchi: chi ospita il sito "
+                    "vede gli indirizzi dei file richiesti, come per qualsiasi sito.",
                     f"Non è solo una promessa: a ogni modifica del codice {a(E2E, 'una prova automatica')} apre "
                     "l’app in Chromium, carica un CV con parole di controllo e fallisce se una richiesta esce dal "
                     "sito, se usa altro che una semplice lettura o se porta con sé una di quelle parole.",
@@ -205,7 +207,9 @@ def privacy(lang: str) -> dict:
             ("Your CV and your choices in the app", [
                 "When you drop a CV into the app, the file is read inside the page by Python running in the browser. "
                 "The page downloads from the site only what it needs (the program, the ESCO classification, the "
-                "night's postings) and sends nothing: no server receives the CV or anything taken from it.",
+                "night's postings) and sends nothing: no server receives the CV or anything taken from it. "
+                "Which files of postings it downloads depends on the countries and occupations you search: whoever "
+                "hosts the site sees the addresses of the files requested, as with any site.",
                 f"That is checked, not promised: on every change to the code {a(E2E, 'an automated test')} opens the "
                 "app in Chromium, drops a CV with marker words in it, and fails if any request leaves the site, does "
                 "anything but read, or carries one of those words.",

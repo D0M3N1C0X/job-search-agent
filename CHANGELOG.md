@@ -41,15 +41,6 @@ you set up by hand (profile, tracks, database) needs attention.
   country files (`texts/<n>.json.gz`, similar jobs together), so the web app can
   load only those of the jobs whose title fits.
 
-### Fixed
-
-- American towns no longer land in Europe: "Mobile, AL" was filed under Albania,
-  "Long Island, New York" under Iceland.
-- **Lever postings show when they were published.** Lever counts milliseconds,
-  and the date came out as a meaningless number.
-- **Abandoned boards are out of the catalogue.** A board whose newest posting is
-  over a year old is refused, and the 16 already in are gone.
-
 ### Changed
 
 - **Made for leaving Italy.** A CV from Italy, or a job title typed on the Italian
@@ -63,6 +54,16 @@ you set up by hand (profile, tracks, database) needs attention.
   are read first, so the list is nearly complete within seconds; one that cannot
   reach the list whatever its last lines say is set aside unread, and scored in full
   if you ask to see the set-aside ones. `score_all(..., floor=45)` does it.
+- **The texts of the jobs that fit, and of no others.** All the postings' texts
+  together weigh some 70 MB. When the feed keeps them in small files of similar
+  jobs (`text_in` in a posting), the web app fetches those of the postings whose
+  title names your occupation, 0.3 to 2.5 MB for all of Europe on the twelve
+  occupations tried, and the text of any other when you open it. A text it cannot fetch is said, not passed over.
+  The privacy notice says that the host sees which files are asked for.
+- **The same answers in half the scoring time** when every posting has a text.
+  Keywords are looked up by the word their list shares least, a posting is set
+  aside by its words before any search, and its language is told word by word.
+  Twelve occupations on 58,699 postings each give the same scores, reasons included.
 - **The job screen starts with what decides.** Title, score, place, yearly pay, how
   it is worked and since when on one strip; under it, in plain words, what speaks
   for the job and what stands in the way. The posting's text has its headings and
@@ -74,9 +75,23 @@ you set up by hand (profile, tracks, database) needs attention.
 ### Fixed
 
 - **A posting in German is no longer taken for one in English.** The language of a
-  text is told among thirteen, not five; what it could not tell it called English.
+  text is told among fifteen, not five; what it could not tell it called English.
 - A skill named both by you and by ESCO ("IFRS", "ifrs") counts once in the score and
   is written once in the reasons.
+- American towns no longer land in Europe: "Mobile, AL" was filed under Albania,
+  "Long Island, New York" under Iceland.
+- **Lever postings show when they were published.** Lever counts milliseconds,
+  and the date came out as a meaningless number.
+- **Abandoned boards are out of the catalogue.** A board whose newest posting is
+  over a year old is refused, and the 16 already in are gone.
+- **A meal voucher is not a salary.** Bonuses, relocation help, sales quotas and
+  vouchers named a few words before a figure are no longer read as the pay, nor is
+  "IFRS 15"; "14 mensilità" and "40 uur per week" no longer make a yearly or monthly
+  figure monthly or weekly. On the feed of 22 December this corrects or drops 55
+  salaries and finds 5 that were missed.
+- **A release published by hand on GitHub** gets its packages from the release
+  workflow, which used to stop because the release was already there; and the notes
+  read as paragraphs, not as lines cut at eighty columns.
 
 ## [1.4.0] — 2026-12-22
 

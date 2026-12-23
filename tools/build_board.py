@@ -116,6 +116,15 @@ def mix(boards: dict[str, list[dict[str, Any]]], order: list[str]) -> list[str]:
     return [r["id"] for r in out]
 
 
+def with_texts(postings: list[dict[str, Any]], archive: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The postings, each with the text the feed keeps apart (`feed/texts/`) when its employer's list left it out."""
+    out = []
+    for p in postings:
+        apart = archive.get(str(p.get("id"))) if not p.get("description") else None
+        out.append({**p, "description": str(apart.get("text", "")), "description_cut": bool(apart.get("cut"))} if apart else p)
+    return out
+
+
 def write_board(feed: Path, index: dict[str, Any]) -> dict[str, Any]:
     """Write the board's files beside the feed's in `feed`; the board, empty when nothing can stand on it."""
     codes = [c for c in index.get("countries", {}) if c != "remote"]
@@ -124,9 +133,12 @@ def write_board(feed: Path, index: dict[str, Any]) -> dict[str, Any]:
     boards: dict[str, list[dict[str, Any]]] = {}
     if esco is not None:
         (feed / "board").mkdir(parents=True, exist_ok=True)
+        archive: dict[str, dict[str, Any]] = {}
+        for path in sorted((feed / "texts").glob("*.json.gz")):
+            archive.update((read_json_gz(path) or {}).get("texts") or {})
         for code in codes:
             data = read_json_gz(feed / f"jobs-{code}.json.gz")
-            chosen = choose(data["jobs"], esco) if isinstance(data, dict) else []
+            chosen = choose(with_texts(data["jobs"], archive), esco) if isinstance(data, dict) else []
             if not chosen:
                 continue
             boards[code] = [row(p, occupation, esco) for p, occupation in chosen]

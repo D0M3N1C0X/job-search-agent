@@ -125,6 +125,11 @@ def copy_feed(source: Path | None, target: Path) -> dict:
     for name in ("index.json", "sources.json"):
         if (source / name).is_file():
             shutil.copyfile(source / name, target / name)
+    # The texts kept apart from the postings, forty to a numbered file: the page fetches the few it needs.
+    for path in sorted((source / "texts").glob("*.json.gz")):
+        if re.fullmatch(r"\d+\.json\.gz", path.name):
+            (target / "texts").mkdir(exist_ok=True)
+            shutil.copyfile(path, target / "texts" / path.name)
     return index
 
 

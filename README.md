@@ -1,6 +1,6 @@
 # Abroadway · job-search-agent
 
-<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 307 European employers, and what each salary is really worth." width="100%"></a>
+<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 659 European employers, and what each salary is really worth." width="100%"></a>
 
 [![Open the app](https://img.shields.io/badge/%E2%96%B6%20Open%20the%20app-D7261E?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/app/)
 [![The dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/demo/)
@@ -8,7 +8,7 @@
 [![CI](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml)
 
 **Drop a CV, get the open roles across Europe that fit it, each with the reason for its score.**
-Abroadway reads twenty thousand live postings a night straight from employers' own job boards,
+Abroadway reads sixty thousand live postings a night straight from employers' own job boards,
 scores them against the CV with rules anyone can read, and does it inside the browser: no
 account, nothing installed, and the CV never leaves the page. Behind it is `jsa`, the same engine
 as a desktop tool that runs a whole search, from the shortlist to the tailored CV and the
@@ -35,26 +35,26 @@ classification of occupations.
 
 | | |
 |---|---|
-| **Supply** | 20,177 open roles from the boards of 307 employers in 39 European countries, rebuilt every night (feed of 14 Dec 2026: 298 boards answered, 4 empty, 5 in error, all reported) |
-| **Speed** | First results 8–12 s after dropping a CV, and all of Europe read in about half a minute: 47,196 postings, the feed of 22 Dec 2026, in Chromium on a desktop-class machine |
+| **Supply** | 62,214 open roles from the boards of 659 employers in 42 European countries, rebuilt every night (feed of 22 Dec 2026: 646 boards answered, 8 empty, 5 in error, all reported) |
+| **Speed** | First results about 8 s after dropping a CV, and all of Europe but Italy read in about half a minute: 58,699 postings, the feed of 22 Dec 2026, in Chromium on a desktop-class machine |
 | **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before the matcher was tuned; a title it cannot place gets no answer rather than a wrong one |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 676 offline tests in about two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 706 offline tests in about two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
-  <img alt="The web app on a phone in three steps: a board of real jobs before any CV, where in Europe the jobs that fit are (31 of 19,913 read) on a map that filters them, and one that scored 76 out of 100, with what speaks for it and where the application stands." src="docs/img/app-flow-light.webp">
+  <img alt="The web app on a phone in three steps: a board of real jobs before any CV, where in Europe the jobs that fit are (83 of 62,214 read) on a map that filters them, and one that scored 76 out of 100, with what speaks for it and where the application stands." src="docs/img/app-flow-light.webp">
 </picture>
 
-<sub>A synthetic CV for an HR business partner in Milan, against the real feed of 21 December 2026.</sub>
+<sub>A synthetic CV for an HR business partner in Milan, against the real feed of 22 December 2026.</sub>
 
 ### How it works
 
 ```mermaid
 flowchart LR
-  boards["307 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
+  boards["659 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
   esco["ESCO<br/>3,039 occupations, 28 languages"] --> app
   feed --> app["Web app<br/>the Python engine in the browser (Pyodide)"]
   cv(["CV, read in the page"]) --> app
@@ -70,15 +70,18 @@ flowchart LR
 |---|---|---|
 | Read employers' applicant tracking systems | Scraping job portals | Portals defend themselves and a scraper fails silently; the ATS JSON is what the employer's own careers page reads, so it stays stable |
 | Score with rules and show the breakdown | Asking a language model per posting | Same posting, same CV, same number, so it can be tested; a cover letter is drafted by rule too, and a model is only ever the person's own |
-| Run the engine in the browser | A server that receives CVs | Nothing to host, nothing to leak, nothing to consent to; the cost is a heavier first visit (about 7.5 MB, cached afterwards) |
+| Run the engine in the browser | A server that receives CVs | Nothing to host, nothing to leak, nothing to consent to; the cost is a heavier first visit (about 7.5 MB, cached afterwards, and up to 12 MB of postings for all of Europe) |
 | ESCO for occupations and titles | A hand-written list for one profession | Works for any CV in any EU language, not only for HR |
 | Hold out a test set, publish what it gets wrong | Quoting accuracy on the data it was tuned on | Round 4 showed that adding phrases had stopped generalising, which is the finding that decides the next step |
 | Prepare the application, never send it | Auto-apply | A form is a signature; the packet is ready, the person presses send |
 
 ### What it does not do yet
 
-- **Pay is stated on few postings**: 1,307 of 20,177 (6%), more in Italy (31%) than in Germany (3%). Nothing is estimated to fill the gap.
-- **Coverage is uneven**: 4,638 postings in Germany, 681 in Italy, the first market for the launch.
+- **Four postings in five are still read without their text**: the lists of SmartRecruiters and Workday leave it out, so
+  those are scored on title and place alone and never called a good match. The nightly feed now reads the missing texts
+  a share at a time, and the app fetches those of the jobs whose title fits.
+- **Pay is stated on few postings**: 2,240 of 62,214 (4%), more in Italy (14%) than in Germany (2%). Nothing is estimated to fill the gap.
+- **Coverage is uneven**: 11,431 postings in Germany, 2,941 in Poland, 2,069 in Switzerland.
 - **German apprenticeship titles** (Ausbildungsberufe) are not in ESCO, so the matcher names 0 of 6.
 - **No email alerts yet**: the web app marks the jobs that are new since your last visit, from a date kept on your device. An email needs the project's own address first, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
 
@@ -581,7 +584,7 @@ tested offline against captured payloads.
 python3 -m unittest discover -s tests -t .
 ```
 
-No network, no fixtures on disk, runs in under two seconds. CI runs the suite on
+No network, no fixtures on disk, runs in about two seconds. CI runs the suite on
 Linux (Python 3.10 through 3.14) and, on every pull request, on macOS, alongside
 ruff, mypy and CodeQL; the web app is tested in Chromium before each publication.
 What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
