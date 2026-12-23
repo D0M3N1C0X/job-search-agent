@@ -15,6 +15,7 @@ as a desktop tool that runs a whole search, from the shortlist to the tailored C
 funnel of replies. Free, open source, standard library only.
 
 **[Find jobs for your CV →](https://d0m3n1c0x.github.io/job-search-agent/app/)** ·
+**[See where your job pays to go →](https://d0m3n1c0x.github.io/job-search-agent/where/)** ·
 **[Try the dashboard on synthetic data →](https://d0m3n1c0x.github.io/job-search-agent/demo/)** ·
 **[Read the one-page brief (PDF) →](deliverables/brief.pdf)**
 
@@ -41,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 737 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 754 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -49,6 +50,12 @@ classification of occupations.
 </picture>
 
 <sub>A synthetic CV for an HR business partner in Milan, against the real feed of 22 December 2026.</sub>
+
+**No CV, one question: where does my job pay to go?** [A page of its own](https://d0m3n1c0x.github.io/job-search-agent/where/)
+answers for 119 jobs in 30 countries, from what the pay buys there (Eurostat), tonight's openings and the language they are
+written in. The rule is on the page, the result is an image to share, and one tap opens those jobs in the app.
+
+<a href="https://d0m3n1c0x.github.io/job-search-agent/where/"><img src="docs/img/where-en.png" alt="Where it pays to go: for a cook, the pay buys 61% more than in Italy in Switzerland, 37% in the Netherlands, 22% in Ireland, 18% in Austria and in Germany." width="720"></a>
 
 ### How it works
 
@@ -579,6 +586,7 @@ jsa/
     ├── linkedin.py  Guest search, best effort
     └── mailbox.py   Job-alert email parsing
 
+docs/dove/         "Where it pays to go": the page's script and its Italian page; docs/where/ is the English one
 docs/app/          The web app's page, its worker, its words and its map; tools/build_web.py puts the site together
 ```
 

@@ -122,18 +122,19 @@ def _marks_language(word: str) -> tuple[str, ...]:
 
 
 @lru_cache(maxsize=64)
-def detect_language(text: str) -> str:
-    """Best-guess language of a posting, used to choose the cover-letter language."""
+def detect_language(text: str, unsure: str = "en") -> str:
+    """Best-guess language of a posting, used to choose the cover-letter language; `unsure` when no language's words
+    are there three times."""
     sample = canonical((text or "")[:4000])
     if not sample:
-        return "en"
+        return unsure
     # Word by word: the same few hundred words come back in every posting, and fifteen patterns read each one once.
     hits = dict.fromkeys(LANG_MARKERS, 0)
     for word, times in Counter(re.findall(r"\w+", sample)).items():
         for lang in _marks_language(word):
             hits[lang] += times
     best = max(hits, key=lambda k: hits[k])
-    return best if hits[best] >= 3 else "en"
+    return best if hits[best] >= 3 else unsure
 
 
 # "Reporting to the Head of HR", "you will report to the Director of People":

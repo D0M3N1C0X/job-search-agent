@@ -156,6 +156,8 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .dep-more,.map-toggle{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--board-field);background:transparent;color:var(--flap-ink);
  font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .dep-more:hover,.map-toggle:hover{background:var(--board-2)}
+.to-where{margin:20px 0 0}
+.to-where a{color:var(--link);font-weight:600}
 .private{margin:16px 0 0;padding:12px 16px;border-radius:10px;background:var(--ok-bg);color:var(--ok);font-weight:600}
 .how{margin-top:10px}
 .how summary{cursor:pointer;font-weight:600;color:var(--link);min-height:32px;display:inline-flex;align-items:center}

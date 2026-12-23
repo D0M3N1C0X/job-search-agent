@@ -681,6 +681,16 @@ def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[
             "others": [t for t in others if t not in strong and t not in good]}
 
 
+def told(named: list[Match]) -> int | None:
+    """The occupation a title says for sure, of those `Esco.classify` read in it.
+
+    One word of a longer title is no job (a "Principal Engineer" is not a headteacher), nor is a name that says too
+    little: neither is enough to call a posting this job's or another's."""
+    if named and named[0].words >= min(2, named[0].title_words) and named[0].label not in _NO_NAME:
+        return named[0].occupation
+    return None
+
+
 class Nearness:
     """How near the job a title names is to the occupations searched. Many postings share a title: each is read once."""
 
@@ -693,10 +703,7 @@ class Nearness:
         if title not in self._read:
             named = self.esco.classify(title)
             near = max((self._near[m.occupation] for m in named), default=0.0)
-            # One word of a longer title is no job (a "Principal Engineer" is not a headteacher), nor is a name that says
-            # too little: neither is enough to call the posting another job's.
-            told = named and named[0].words >= min(2, named[0].title_words) and named[0].label not in _NO_NAME
-            self._read[title] = near, named[0].occupation if told else None
+            self._read[title] = near, told(named)
         return self._read[title]
 
     def of(self, title: str) -> float:

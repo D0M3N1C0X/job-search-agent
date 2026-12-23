@@ -108,6 +108,14 @@ nav.links{display:flex;gap:4px;align-items:center}
 .note{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--muted);max-width:60em}
 
 /* Italian, on the board's graphite. */
+.yours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px 48px;align-items:center;padding-top:56px;padding-bottom:72px}
+.yours h2{font-size:clamp(30px,3.4vw,44px);text-wrap:balance}
+.yours p{margin:12px 0 0;color:var(--muted);font-size:18px;max-width:34em}
+.yours .jobs{display:flex;flex-wrap:wrap;gap:10px}
+.yours a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1px solid var(--field);border-radius:10px;
+ color:var(--ink);font-weight:600;text-decoration:none}
+.yours a:hover{background:var(--card-2)}
+.yours a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .band{background:var(--night);color:#fff}
 .italian{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:40px;align-items:end;padding-top:88px;padding-bottom:88px}
 .huge{display:flex;gap:4px}

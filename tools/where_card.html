@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- Source for docs/img/where-it.png and docs/img/where-en.png, the card shown when a link to "Dove ti conviene andare"
+     is shared. Open it at 1200x630 with ?lang=it or ?lang=en in any headless Chromium, for example Playwright:
+       page.setViewportSize({width: 1200, height: 630}); page.goto('file://…/tools/where_card.html?lang=it');
+       page.screenshot({path: 'docs/img/where-it.png'})
+     The figures are relocation/pay_levels.json's for a cook (group 5, 2022); tests/test_where.py keeps them the same. -->
+<html lang="en"><head><meta charset="utf-8"><style>
+  @font-face { font-family: Archivo; font-weight: 100 900; font-stretch: 62% 125%;
+               src: url(../docs/fonts/archivo-latin.woff2) format("woff2"); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #1C2026; color: #F4F4F1;
+         font: 400 25px/1.4 Archivo, sans-serif; -webkit-font-smoothing: antialiased; padding: 50px 60px 46px;
+         display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 750; font-stretch: 78%; font-size: 34px; }
+  .brand svg { width: 48px; height: 48px; border-radius: 9px; box-shadow: 0 0 0 1.5px #4A525D; }
+  main { display: grid; grid-template-columns: 1fr 470px; gap: 56px; align-items: center; }
+  h1 { font-size: 98px; line-height: .92; font-weight: 800; font-stretch: 72%; letter-spacing: -.01em; }
+  p { margin-top: 22px; color: #C3C9D0; text-wrap: balance; }
+  h2 { font-size: 21px; font-weight: 600; color: #C3C9D0; padding-bottom: 12px; border-bottom: 1px solid #3A414B; }
+  .row { display: flex; justify-content: space-between; margin-top: 13px; }
+  .fl { display: flex; gap: 3px; }
+  .fl i { width: 27px; height: 47px; display: grid; place-items: center; font-style: normal; font-weight: 650; font-stretch: 72%;
+          font-size: 32px; border-radius: 4px;
+          background: linear-gradient(#2F353E 0 calc(50% - .5px), #111418 calc(50% - .5px) calc(50% + .5px), #282D35 calc(50% + .5px)); }
+  .row.on .fl i { color: #121519;
+          background: linear-gradient(#F4F4F1 0 calc(50% - .5px), #C4C9CF calc(50% - .5px) calc(50% + .5px), #E9E9E5 calc(50% + .5px)); }
+  .row .fl i:empty { background: linear-gradient(#22272E 0 calc(50% - .5px), #14171B calc(50% - .5px) calc(50% + .5px), #20242B calc(50% + .5px)); }
+  footer { font-size: 20px; color: #9DA6B0; }
+</style></head><body>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg> Abroadway</div>
+<main>
+  <div><h1></h1><p></p></div>
+  <section><h2></h2><div id="rows"></div></section>
+</main>
+<footer></footer>
+<script>
+  const PAY = {CH: 61, NL: 37, IE: 22, AT: 18, DE: 18};
+  const COPY = {
+    it: {h1: 'Dove ti conviene andare', p: 'Scrivi il tuo lavoro: stipendio, offerte di oggi e lingua, Paese per Paese.',
+      h2: 'Cuoco: quanto compri in più che in Italia', foot: 'Stipendi: Eurostat 2022, netti e a parità di prezzi.'},
+    en: {h1: 'Where it pays to go', p: 'Type your job: pay, today’s openings and language, country by country.',
+      h2: 'Cook: how much more you buy than in Italy', foot: 'Pay: Eurostat 2022, after tax and at equal prices.'},
+  };
+  const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'it';
+  const c = COPY[lang];
+  document.documentElement.lang = lang;
+  for (const [sel, key] of [['h1', 'h1'], ['main p', 'p'], ['h2', 'h2'], ['footer', 'foot']]) document.querySelector(sel).textContent = c[key];
+  const flaps = (text, width, end) => {
+    const box = document.createElement('span');
+    box.className = 'fl';
+    for (const ch of end ? text.padStart(width) : text.padEnd(width)) box.append(Object.assign(document.createElement('i'), {textContent: ch.trim()}));
+    return box;
+  };
+  const names = new Intl.DisplayNames([lang], {type: 'region'});
+  Object.entries(PAY).forEach(([code, vs], n) => {
+    const row = Object.assign(document.createElement('div'), {className: n ? 'row' : 'row on'});
+    row.append(flaps(names.of(code).toUpperCase(), 11), flaps(`+${vs}%`, 4, true));
+    document.querySelector('#rows').append(row);
+  });
+</script>
+</body></html>

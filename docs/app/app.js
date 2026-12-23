@@ -397,6 +397,33 @@ async function searchLike(p) {
   await fromTitle(trade, p.title, trade);
 }
 
+// A link from "Dove ti conviene andare" (docs/dove/) names a job and a country, #job=...&to=DE: the search was asked for
+// there, so it runs, and "Change the search" leads to the review. The address forgets them: a reload does not ask again.
+const linked = () => new URLSearchParams(location.hash.slice(1));
+
+async function fromLink(facts) {
+  const asked = linked();
+  const job = asked.get('job').trim().slice(0, 120);
+  const to = asked.get('to') || '';
+  history.replaceState(null, '', location.pathname + location.search);
+  startEngine();
+  await facts;
+  if (S.feed && S.feed.countries && Object.hasOwn(S.feed.countries, to)) {
+    Object.assign(S.settings, {countries: [to], abroad: false});
+    S.countriesAll = false;
+    S.rows = [];
+    S.scoring = true;
+    $('#progress-box').hidden = false;
+    $('#progress-label').textContent = T('loading_jobs');
+    $('#progress').removeAttribute('value');
+    show('results');
+    renderResults();
+    await fromTitle(job, job, job, true);
+  } else {
+    await fromTitle(job, job, job);
+  }
+}
+
 /* --------------------------------------------------------------- start */
 async function readFile(file) {
   clearAlert();
@@ -433,7 +460,7 @@ async function readFile(file) {
   }
 }
 
-async function fromTitle(title, shown = title, only = '') {
+async function fromTitle(title, shown = title, only = '', go = false) {
   clearAlert();
   say(T('reading'));
   try {
@@ -447,8 +474,17 @@ async function fromTitle(title, shown = title, only = '') {
     offer(out.suggestions, only);
     say('');
     renderReview();
+    if (go && occupationsChosen().length) {
+      $('#review-form').requestSubmit();
+      return;
+    }
+    S.scoring = false;
+    $('#progress-box').hidden = true;
     show('review');
   } catch (e) {
+    S.scoring = false;
+    $('#progress-box').hidden = true;
+    if (go) show('start');
     fail(T('error', {msg: e.message}));
   }
 }
@@ -1900,10 +1936,12 @@ wire();
 applyLang();
 show('start');
 loadBoard();
-loadFacts();
+const facts = loadFacts();
 const back = restore();
 renderNav();
-if (back) {
+if ((linked().get('job') || '').trim()) {
+  fromLink(facts);
+} else if (back) {
   S.autostart = true;
   startEngine();
   say(T('welcome_back'));

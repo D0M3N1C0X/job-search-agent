@@ -113,6 +113,14 @@ nav.links{display:flex;gap:4px;align-items:center}
 .note{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--muted);max-width:60em}
 
 /* Italian, on the board's graphite. */
+.yours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px 48px;align-items:center;padding-top:56px;padding-bottom:72px}
+.yours h2{font-size:clamp(30px,3.4vw,44px);text-wrap:balance}
+.yours p{margin:12px 0 0;color:var(--muted);font-size:18px;max-width:34em}
+.yours .jobs{display:flex;flex-wrap:wrap;gap:10px}
+.yours a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1px solid var(--field);border-radius:10px;
+ color:var(--ink);font-weight:600;text-decoration:none}
+.yours a:hover{background:var(--card-2)}
+.yours a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .band{background:var(--night);color:#fff}
 .italian{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:40px;align-items:end;padding-top:88px;padding-bottom:88px}
 .huge{display:flex;gap:4px}
@@ -247,6 +255,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 <header class="top"><div class="wrap bar">
   <a class="brand" href="#top"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg><span>Abroadway</span></a>
   <nav class="links" aria-label="Sezioni">
+    <a class="lnk" href="dove/">Dove ti conviene</a>
     <a class="lnk" href="#paesi">Paesi</a>
     <a class="lnk" href="#italiano">Con l’italiano</a>
     <a class="lnk" href="https://github.com/D0M3N1C0X/job-search-agent">Codice</a>
@@ -263,7 +272,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
     <p class="lede">Offerte vere da 802 aziende europee, ordinate per quanto somigliano al tuo CV. Per ogni città, quanto vale davvero lo stipendio.</p>
     <div class="ctas">
       <a class="btn btn-accent" href="app/">Trova offerte per il tuo CV</a>
-      <a class="btn btn-line" href="demo/">Apri la demo</a>
+      <a class="btn btn-line" href="dove/">Dove ti conviene andare</a>
     </div>
   </div>
 </section>
@@ -279,6 +288,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
     </div>
   </div>
   <p class="note">Vale: quanto compri in più o in meno con lo stipendio netto medio del paese rispetto all’Italia, già tolti i prezzi. Lavoratore single con retribuzione media, Eurostat 2023. Lo stipendio non è tutto: Cechia ha la disoccupazione più bassa, il 2,8%.</p>
+</section>
+
+<section class="wrap yours" aria-labelledby="yours-h">
+  <div><h2 id="yours-h">E con il tuo lavoro, dove ti conviene?</h2><p>Lo stipendio cambia da un lavoro all’altro, e le offerte anche. Scegli il tuo tra 119.</p></div>
+  <div class="jobs"><a href="dove/#infermiere">Infermiere</a><a href="dove/#cuoco">Cuoco</a><a href="dove/#sviluppatore-software">Sviluppatore software</a><a href="dove/#commesso">Commesso</a><a href="dove/#ingegnere-meccanico">Ingegnere meccanico</a><a href="dove/#magazziniere">Magazziniere</a><a href="dove/#contabile">Contabile</a><a class="all" href="dove/">Scrivi il tuo lavoro</a></div>
 </section>
 
 <section class="band" id="italiano">

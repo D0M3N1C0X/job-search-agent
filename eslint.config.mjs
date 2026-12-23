@@ -42,6 +42,11 @@ export default [
     rules,
   },
   {
+    files: ["docs/dove/where.js"],
+    languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: { ...app, Image: "readonly", File: "readonly", addEventListener: "readonly" } },
+    rules,
+  },
+  {
     files: ["docs/app/worker.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: worker },
     rules,
