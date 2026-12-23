@@ -676,6 +676,7 @@ async function run(behind = false) {
       const choice = S.choices.find((c) => c.code === t.code);
       if (choice) choice.name = t.label;
     }
+    if (out.unread) fail(T('texts_unread'));
     if (out.missing && out.missing.length) fail(T('feed_missing', {list: out.missing.map((c) => (c === 'remote' ? T('remote') : country(c))).join(', ')}));
     persist();
     $('#progress-box').hidden = true;
@@ -1068,6 +1069,12 @@ async function openDetail(id, opener) {
   S.openerId = id;
   const d = await ask('detail', {id});
   if (!d) return;
+  // Opening a job may bring the text its employer's list left out, and with it another score: the list says the same.
+  const at = S.rows.findIndex((r) => r.id === id);
+  if (at >= 0 && S.rows[at].score !== d.row.score) {
+    S.rows[at] = d.row;
+    renderResults();
+  }
   $('#d-body').replaceChildren(...detailView(id, d));
   openDialog();
 }

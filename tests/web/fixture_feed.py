@@ -21,6 +21,7 @@ from jsa.feed import write_json_gz  # noqa: E402
 from jsa.sources.ats import guess_country  # noqa: E402
 
 COUNTRIES = ["IT", "DE", "NL", "PL", "ES", "FR"]
+TEXTS_PER_FILE = 8
 MODES = ["onsite", "hybrid", "remote", "unknown"]
 # The first screen's board shows other trades than HR (tools/build_board.py): one posting each, in every country.
 TRADES = [("Software developer", "Gatto Nero Software"), ("Accountant", "Contabile & Daughters"), ("Graphic designer", "Studio Lampone"),
@@ -78,6 +79,15 @@ def build(out: Path, copies: int = 3) -> dict:
                 "fresh": {"age_days": 7, "label": "recent", "reopened": 0, "flags": []},
             })
     out.mkdir(parents=True, exist_ok=True)
+    # Every other posting has its text apart, as most of the real feed does: similar titles together, a few to a file.
+    apart = sorted((p for items in shards.values() for p in items if int(p["id"][-1:], 36) % 2), key=lambda p: (p["title"], p["id"]))
+    (out / "texts").mkdir(exist_ok=True)
+    for file, start in enumerate(range(0, len(apart), TEXTS_PER_FILE)):
+        block = apart[start:start + TEXTS_PER_FILE]
+        write_json_gz(out / "texts" / f"{file}.json.gz", {"version": 1, "generated": "2026-12-08", "texts": {
+            p["id"]: {"text": p["description"], "cut": False} for p in block}})
+        for p in block:
+            p.update(description="", text_in=file)
     countries = {}
     for shard, items in sorted(shards.items()):
         name = f"jobs-{shard}.json.gz"

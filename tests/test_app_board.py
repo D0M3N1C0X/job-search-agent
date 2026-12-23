@@ -116,6 +116,18 @@ class Files(unittest.TestCase):
             self.assertNotIn(TEXT[:40], json.dumps(board))
             self.assertEqual(json.loads((feed / "board" / "IT.json").read_text(encoding="utf-8")), {"p1": {"text": TEXT, "cut": False}})
 
+    def test_a_text_kept_apart_counts_as_the_posting_s(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            feed = Path(tmp)
+            (feed / "texts").mkdir()
+            write_json_gz(feed / "jobs-PL.json.gz", {"version": 1, "jobs": [
+                posting(1, "Accountant", country="PL", location="Kraków, Polska", description="", text_in=0),
+                posting(2, "Civil engineer", country="PL", location="Kraków, Polska", description="", text_in=1)]})
+            write_json_gz(feed / "texts" / "0.json.gz", {"texts": {"p1": {"text": TEXT, "cut": True}}})
+            board = build_board.write_board(feed, {"countries": {"PL": {"jobs": 2}}})
+            self.assertEqual(board["mix"], ["p1"])          # the other's file is not there: a posting without a text
+            self.assertEqual(json.loads((feed / "board" / "PL.json").read_text(encoding="utf-8")), {"p1": {"text": TEXT, "cut": True}})
+
     def test_a_feed_with_nothing_in_it_gives_an_empty_board(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(build_board.write_board(Path(tmp), {})["mix"], [])

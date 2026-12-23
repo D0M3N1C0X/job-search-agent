@@ -12,6 +12,7 @@ narrowed and explained.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
@@ -51,7 +52,7 @@ LANG_MARKERS = {
     "it": r"\b(e|di|il|la|per|con|del|della|dei|nostro|azienda|ricerca|candidat[oi]|requisiti|offriamo)\b",
     "pl": r"\b(i|w|na|do|oraz|firma|praca|wymagania|oferujemy|stanowisko|umowa|zespo)\b",
     "es": r"\b(y|de|la|el|para|con|empresa|puesto|requisitos|ofrecemos)\b",
-    "fr": r"\b(et|de|le|la|pour|avec|entreprise|poste|exigences|nous offrons)\b",
+    "fr": r"\b(et|de|le|la|pour|avec|entreprise|poste|exigences|offrons)\b",
     "en": r"\b(and|the|for|with|you|we|role|team|experience|requirements|responsibilities)\b",
     "de": r"\b(und|der|die|das|mit|fur|wir|sie|ist|eine?[nmrs]?|deine?|ihre?|zum|zur|bei|auf|von)\b",
     "nl": r"\b(de|het|een|en|van|voor|met|je|jij|jouw|wij|onze|bij|aan|naar|wordt)\b",
@@ -91,13 +92,23 @@ YEARS_REJECT_AT = 5
 INTERN_UNTIL_YEARS = 2
 
 
+@lru_cache(maxsize=20000)
+def _marks_language(word: str) -> tuple[str, ...]:
+    """The languages this word is a marker of."""
+    return tuple(lang for lang, pat in LANG_MARKERS.items() if re.fullmatch(pat, word))
+
+
 @lru_cache(maxsize=64)
 def detect_language(text: str) -> str:
     """Best-guess language of a posting, used to choose the cover-letter language."""
     sample = canonical((text or "")[:4000])
     if not sample:
         return "en"
-    hits = {lang: len(re.findall(pat, sample)) for lang, pat in LANG_MARKERS.items()}
+    # Word by word: the same few hundred words come back in every posting, and fifteen patterns read each one once.
+    hits = dict.fromkeys(LANG_MARKERS, 0)
+    for word, times in Counter(re.findall(r"\w+", sample)).items():
+        for lang in _marks_language(word):
+            hits[lang] += times
     best = max(hits, key=lambda k: hits[k])
     return best if hits[best] >= 3 else "en"
 
@@ -153,14 +164,16 @@ def required_years(text: str) -> int:
 # hundreds of scans of every description; this is one.
 #
 # The alternation is the definition; `_matches` gets the same answer faster.
-# A term can only be where the posting has its first word, so each list is
-# indexed by first word: the terms whose first word is nowhere in the posting
-# are never looked for, and most postings share no word with most lists. What
-# is found is then read in the order, and with the precedence, the alternation
-# would use. The regex itself runs only for the rare list with a term that
-# does not start with a letter or digit.
+# A term can only be where the posting has every word of it, so each list is
+# indexed by one word per term, the one the list's other terms share least
+# ("magazzino", not "gestione"): the terms whose word is nowhere in the posting
+# are never looked for, and most postings share no such word with most lists.
+# What is found is then read in the order, and with the precedence, the
+# alternation would use. The regex itself runs only for the rare list with a
+# term that has no letter or digit at all.
+_Entry = tuple[int, int, str, frozenset[str]]
 _MATCHERS: dict[tuple[str, ...], tuple[re.Pattern[str] | None, dict[str, str],
-                                        dict[str, list[tuple[int, int, str]]], bool]] = {}
+                                        dict[str, list[_Entry]], bool]] = {}
 
 
 # A keyword of four letters or more also matches its plain plural: "dashboard"
@@ -171,7 +184,7 @@ _RUN = re.compile(r"\w+")
 
 
 def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str],
-                                        dict[str, list[tuple[int, int, str]]], bool]:
+                                        dict[str, list[_Entry]], bool]:
     key = tuple(terms)
     if key not in _MATCHERS:
         mapping: dict[str, str] = {}
@@ -197,20 +210,23 @@ def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str],
             re.compile(r"(?<!\w)(?:" + "|".join(parts) + r")(?!\w)")
             if parts else None
         )
-        # (group, -length, needle) by first word, which for a term of one word may be its plural: the alternation
-        # tries the plural group, then the fixed one, each longest first; two needles of one length cannot both
-        # start at the same place.
-        index: dict[str, list[tuple[int, int, str]]] = {}
+        # (group, -length, needle, its other words) by that word, which at the end of a term may be its plural: the
+        # alternation tries the plural group, then the fixed one, each longest first; two needles of one length cannot
+        # both start at the same place.
+        index: dict[str, list[_Entry]] = {}
+        shared = Counter(word for needle in mapping for word in set(_RUN.findall(needle)))
         regex_only = False
         for group, needles in ((0, plural), (1, fixed)):
             for needle in needles:
-                first = _RUN.match(needle)
-                if first is None:
+                words = _RUN.findall(needle)
+                if not words:
                     regex_only = True
                     continue
-                word = first.group(0)
-                for start in ((word, word + "s", word + "es") if group == 0 and word == needle else (word,)):
-                    index.setdefault(start, []).append((group, -len(needle), needle))
+                word = min(words, key=lambda w: (len(w) < _PLURAL_FROM, shared[w], -len(w)))
+                ends = group == 0 and word == words[-1] and needle.endswith(word)
+                rest = frozenset(words[:-1] if group == 0 else words) - {word}
+                for form in ((word, word + "s", word + "es") if ends else (word,)):
+                    index.setdefault(form, []).append((group, -len(needle), needle, rest))
         _MATCHERS[key] = (pattern, mapping, index, regex_only)
     return _MATCHERS[key]
 
@@ -237,8 +253,11 @@ def _matches(terms: list[str], haystack: str) -> list[str]:
             hits.add(mapping[next(g for g in match.groups() if g)])
         return [term for term in terms if term in hits]
     found: list[tuple[int, int, int, str, int]] = []
-    for word in index.keys() & _words(haystack):
-        for group, length, needle in index[word]:
+    words = _words(haystack)
+    for word in index.keys() & words:
+        for group, length, needle, rest in index[word]:
+            if not rest <= words:
+                continue
             at = haystack.find(needle)
             while at >= 0:
                 end = at + len(needle)
@@ -343,6 +362,9 @@ _SOFT = re.compile(
 _SOFT_BEFORE = re.compile(r"\b(preferably|ideally|nice to have|bonus|plus|optional\w*|desirable)\W*$", re.I)
 _CLAUSE_END = re.compile(r"[.;!?\n]")
 _OWN: dict[str, re.Pattern[str]] = {code: re.compile(own) for code, (_n, own) in LANGUAGES.items() if own}
+# What each of those patterns has in every one of its forms: looked for first, being much the cheaper of the two.
+_STEMS = {"de": ("deutsch",), "fr": ("francais",), "nl": ("nederlands",), "pl": ("polski",), "es": ("espanol", "castellan"),
+          "it": ("italian",), "pt": ("portugues",)}
 
 
 # A CEFR level stated in the same clause as a language, in any of the languages postings are written in: "Deutsch und
@@ -405,7 +427,7 @@ def language_requirements(job: Job, levels: dict[str, str]) -> list[tuple[str, s
         if code not in need or CEFR.index(level) > CEFR.index(need[code]):
             need[code] = level
 
-    if any(name.lower() in lowered for name in _NAMES):
+    if any(name.lower() in lowered for name in _NAMES) and _NAME_LANGUAGE.search(text):
         for match in _REQUIREMENT.finditer(text):
             start = max((m.end() for m in _CLAUSE_END.finditer(text, 0, match.start())), default=0)
             stop = _CLAUSE_END.search(text, match.end())
@@ -433,7 +455,7 @@ def language_requirements(job: Job, levels: dict[str, str]) -> list[tuple[str, s
         for code in codes:
             ask(code, level)
     for code, own in _OWN.items():
-        if code not in need and own.search(lowered):
+        if code not in need and any(stem in lowered for stem in _STEMS[code]) and own.search(lowered):
             ask(code, "C1")
     for match in _TITLE_LANGUAGE.finditer(_folded(job.title)):
         name = next(g for g in match.groups() if g)
@@ -742,10 +764,70 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     )
 
 
-def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], prefs: dict[str, Any], extra: float) -> bool:
+_Shares = dict[str, list[tuple[frozenset[str], float]]]
+
+
+class Sift:
+    """The most a posting can score on a track by the words it has, looked up and not searched for.
+
+    A term can only be where all its words are, so the terms with every word in the posting are at least as many as the
+    terms found in it. Nearly every posting is another job and stops here, at a tenth of the cost."""
+
+    _TITLES = (("strong", 1.0), ("good", 0.7), ("weak", 0.4))
+    _TERMS = (("must_have_any", "must_have_target", 3, 0.7 * WEIGHTS["skills"]),
+              ("nice_to_have", "nice_to_have_target", 5, 0.3 * WEIGHTS["skills"]),
+              ("domain", "domain_target", 3, float(WEIGHTS["domain"])))
+
+    def __init__(self, tracks: list[dict[str, Any]]):
+        self.tracks = [self._read(t) for t in tracks]
+
+    @classmethod
+    def _read(cls, track: dict[str, Any]) -> tuple[_Shares, list[tuple[_Shares, float]], bool]:
+        """What each term is worth, by its word in the index: the titles', then each list's with the most it can give."""
+        whole = True                       # every term has a letter or a digit in it: the words tell all
+
+        def shares(terms: list[str], worth: float, into: _Shares) -> _Shares:
+            nonlocal whole
+            _, mapping, index, regex_only = _matcher(terms)
+            whole = whole and not regex_only
+            times = Counter(terms)         # a term listed twice counts twice, here as in the rules
+            for word, entries in index.items():
+                into.setdefault(word, []).extend((rest, worth * times[mapping[needle]]) for _, _, needle, rest in entries)
+            return into
+
+        titles: _Shares = {}
+        for how, share in cls._TITLES:
+            shares(track.get("titles", {}).get(how, []), share * WEIGHTS["title"], titles)
+        lists = [(shares(track.get(key, []), most / max(1, track.get(target, usual)), {}), most)
+                 for key, target, usual, most in cls._TERMS]
+        return titles, lists, whole
+
+    def may_name(self, title_c: str) -> bool:
+        """Whether a title could have a title of one of the tracks in it: when not, `names_the_job` says no too."""
+        words = frozenset(_RUN.findall(title_c))
+        return any(not whole or any(rest <= words for word in words & titles.keys() for rest, _ in titles[word])
+                   for titles, _, whole in self.tracks)
+
+    def most(self, number: int, title_c: str, text: str) -> float:
+        """The title's, the skills' and the domain's points on track `number`: never less than the rules give."""
+        titles, lists, whole = self.tracks[number]
+        if not whole:
+            return float(WEIGHTS["title"] + WEIGHTS["skills"] + WEIGHTS["domain"])
+        words = _words(text)
+        in_title = frozenset(_RUN.findall(title_c))
+        points = max((worth for word in in_title & titles.keys() for rest, worth in titles[word] if rest <= in_title),
+                     default=0.0)
+        if not points and not words.isdisjoint(titles):
+            points = 0.2 * WEIGHTS["title"]           # not in the title, but perhaps in the body
+        for terms, most in lists:
+            points += min(most, sum(worth for word in words & terms.keys() for rest, worth in terms[word] if rest <= words))
+        return points + 1e-6
+
+
+def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], start: float) -> bool:
     """Whether the posting can score `floor` on this track, with full marks for what has not been read yet: the level
-    and the years. Cheapest first: most postings are another job, and the title and the skills already say so."""
-    best = WEIGHTS["seniority"] + extra + location_rule(job, prefs)[0]
+    and the years are in `start`. Cheapest first: the title and the skills already say that most are another job."""
+    best = start
     title, detail = title_rule(normalize_title(job.title), text, track)
     if detail["avoid"] and not (detail["strong"] or detail["good"]):
         return False                                       # another job by name: rejected whatever it scores
@@ -757,16 +839,19 @@ def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], prefs: dict
 
 
 def score_all(job: Job, profile: dict[str, Any], tracks: list[dict[str, Any]],
-              feedback: Feedback | None = None, floor: int = 0) -> list[Score]:
+              feedback: Feedback | None = None, floor: int = 0, sift: Sift | None = None) -> list[Score]:
     """Score a job against every track. The best track is the one to apply on.
 
     With a `floor`, a posting that cannot reach it on any track is not read to the end and gets no score at all:
-    an empty list. Every other posting scores as it would without."""
+    an empty list. Every other posting scores as it would without. `sift`, made from the same tracks, is only faster."""
     text = canonical(job.text())
     if floor:
         prefs = profile.get("preferences", {})
         extra = max(0.0, feedback.adjust(job)[0]) if feedback is not None else 0.0
-        if not any(_reaches(floor, job, text, t, prefs, extra) for t in tracks):
+        start = WEIGHTS["seniority"] + extra + location_rule(job, prefs)[0]
+        title_c = normalize_title(job.title)
+        if not any((sift is None or round(start + sift.most(i, title_c, text)) >= floor)
+                   and _reaches(floor, job, text, t, start) for i, t in enumerate(tracks)):
             return []
     # Gates and the person's marks depend on the posting and the profile, never on the track: read once.
     gates = check_gates(job, profile, text)

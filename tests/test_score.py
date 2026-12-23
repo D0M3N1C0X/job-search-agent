@@ -5,7 +5,8 @@ from pathlib import Path
 
 from jsa.models import Job, canonical
 from jsa.score import (
-    _matcher, _matches, detect_language, detect_seniority, explain, required_years, score_all, score_job, check_gates,
+    Sift, _matcher, _matches, check_gates, detect_language, detect_seniority, domain_rule, explain, names_the_job,
+    required_years, score_all, score_job, skills_rule, title_rule,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -214,6 +215,7 @@ class TestFloor(unittest.TestCase):
             full = score_all(posting, PROFILE, TRACKS)
             for floor in (1, 45, 70, 101):
                 quick = score_all(posting, PROFILE, TRACKS, floor=floor)
+                self.assertEqual(quick, score_all(posting, PROFILE, TRACKS, floor=floor, sift=Sift(TRACKS)))
                 if quick:
                     kept += 1
                     self.assertEqual([(s.track, s.score, s.verdict, s.breakdown) for s in quick],
@@ -225,7 +227,7 @@ class TestFloor(unittest.TestCase):
 
 
 class TestKeywordShortcut(unittest.TestCase):
-    """`_matches` looks only where a term's first word is; it must find what the alternation finds."""
+    """`_matches` looks only for the terms whose words are all there; it must find what the alternation finds."""
 
     POOL = ["hr", "hrs", "policy", "policies", "data", "dashboard", "dashboards", "analyst", "people", "class",
             "classes", "box", "boxes", "sap", "c", "net", "node", "js", "ux", "a", "employee", "relations", "law",
@@ -248,6 +250,25 @@ class TestKeywordShortcut(unittest.TestCase):
                 haystack = "".join(rng.choice(self.POOL) + rng.choice(self.SEPARATORS)
                                    for _ in range(rng.randint(0, 30)))
                 self.assertEqual(_matches(terms, haystack), self.alternation(terms, haystack), (terms, haystack))
+
+    def test_the_sift_never_says_less_than_the_rules_give(self):
+        rng = random.Random(20261223)
+
+        def words(n):
+            return " ".join(rng.choice(self.POOL) for _ in range(rng.randint(1, n)))
+
+        for _ in range(60):
+            track = {"titles": {how: [words(3) for _ in range(rng.randint(0, 3))] for how in ("strong", "good", "weak")},
+                     **{key: [words(2) for _ in range(rng.randint(0, 8))] for key in ("must_have_any", "nice_to_have", "domain")},
+                     "must_have_target": rng.randint(1, 4)}
+            sift = Sift([track])
+            for _ in range(10):
+                title = canonical(words(4))
+                text = f"{title} {canonical(words(25))}"
+                given = title_rule(title, text, track)[0] + skills_rule(text, track)[0] + domain_rule(text, track)[0]
+                self.assertGreaterEqual(sift.most(0, title, text), given, (track, title, text))
+                if names_the_job(title, [track]):
+                    self.assertTrue(sift.may_name(title), (track, title))
 
     def test_plurals_and_boundaries(self):
         self.assertEqual(_matches(["hr policy", "dashboard", "hr"], "hr policies and dashboards for hrs"),

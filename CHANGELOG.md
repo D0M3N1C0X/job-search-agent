@@ -50,6 +50,16 @@ you set up by hand (profile, tracks, database) needs attention.
   are read first, so the list is nearly complete within seconds; one that cannot
   reach the list whatever its last lines say is set aside unread, and scored in full
   if you ask to see the set-aside ones. `score_all(..., floor=45)` does it.
+- **The texts of the jobs that fit, and of no others.** All the postings' texts
+  together weigh some 70 MB. When the feed keeps them in small files of similar
+  jobs (`text_in` in a posting), the web app fetches those of the postings whose
+  title names your occupation, 0.3 to 2.5 MB for all of Europe on the twelve
+  occupations tried, and the text of any other when you open it. A text it cannot fetch is said, not passed over.
+  The privacy notice says that the host sees which files are asked for.
+- **The same answers in half the scoring time** when every posting has a text.
+  Keywords are looked up by the word their list shares least, a posting is set
+  aside by its words before any search, and its language is told word by word.
+  Twelve occupations on 58,699 postings each give the same scores, reasons included.
 - **The job screen starts with what decides.** Title, score, place, yearly pay, how
   it is worked and since when on one strip; under it, in plain words, what speaks
   for the job and what stands in the way. The posting's text has its headings and

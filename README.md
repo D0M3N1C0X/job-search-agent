@@ -36,12 +36,12 @@ classification of occupations.
 | | |
 |---|---|
 | **Supply** | 62,214 open roles from the boards of 659 employers in 42 European countries, rebuilt every night (feed of 22 Dec 2026: 646 boards answered, 8 empty, 5 in error, all reported) |
-| **Speed** | First results 8–12 s after dropping a CV, and all of Europe but Italy read in about 40 seconds: 58,699 postings, the feed of 22 Dec 2026, in Chromium on a desktop-class machine |
+| **Speed** | First results about 8 s after dropping a CV, and all of Europe but Italy read in about half a minute: 58,699 postings, the feed of 22 Dec 2026, in Chromium on a desktop-class machine |
 | **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before the matcher was tuned; a title it cannot place gets no answer rather than a wrong one |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 697 offline tests in about two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 706 offline tests in about two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -79,7 +79,7 @@ flowchart LR
 
 - **Four postings in five are still read without their text**: the lists of SmartRecruiters and Workday leave it out, so
   those are scored on title and place alone and never called a good match. The nightly feed now reads the missing texts
-  a share at a time.
+  a share at a time, and the app fetches those of the jobs whose title fits.
 - **Pay is stated on few postings**: 2,240 of 62,214 (4%), more in Italy (14%) than in Germany (2%). Nothing is estimated to fill the gap.
 - **Coverage is uneven**: 11,431 postings in Germany, 2,941 in Poland, 2,069 in Switzerland.
 - **German apprenticeship titles** (Ausbildungsberufe) are not in ESCO, so the matcher names 0 of 6.

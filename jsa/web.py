@@ -37,7 +37,7 @@ from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .letters import letter_docx, outline
 from .models import Job, canonical
-from .score import CEFR, REVIEW_AT, SCORER_VERSION, names_the_job, score_all
+from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, names_the_job, score_all
 
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
@@ -142,6 +142,8 @@ class Engine:
         self.marks: dict[str, dict[str, str]] = {}
         self.postings: dict[str, dict[str, Any]] = {}
         self.order: list[str] = []
+        self.named: set[str] = set()      # the postings whose title names an occupation searched
+        self.sift = Sift([])
         self.scores: dict[str, Any] = {}
         self.low: list[str] = []            # read as far as it takes to know that they do not fit
         self.position = 0
@@ -337,11 +339,43 @@ class Engine:
         self.restart()
         return {"ok": not missing, "postings": len(self.postings), "missing": missing, "generated": generated}
 
+    def texts_wanted(self, job_ids: list[str] | None = None) -> list[int]:
+        """The numbered text files to fetch. Most boards' lists come without the postings' texts, which together are too
+        heavy to send: the feed keeps them apart, forty to a file, and a posting says in which (`text_in`). Wanted are
+        those of the postings whose title names an occupation searched, or of the postings asked for."""
+        chosen = [self.postings[i] for i in (self.named if job_ids is None else job_ids) if i in self.postings]
+        return sorted({p["text_in"] for p in chosen
+                       if type(p.get("text_in")) is int and p["text_in"] >= 0 and not p.get("description")})
+
+    def load_texts(self, files: list[int]) -> dict[str, Any]:
+        """Give the postings loaded the texts of these files, which the worker wrote into `feed_dir`/texts. One already
+        scored is scored again, now that there is something to read. A file that cannot be read is reported."""
+        missing: list[int] = []
+        read = 0
+        for number in files:
+            data = read_json_gz(self.feed_dir / "texts" / f"{int(number)}.json.gz")
+            texts = data.get("texts") if isinstance(data, dict) else None
+            if not isinstance(texts, dict):
+                missing.append(number)
+                continue
+            for job_id, row in texts.items():
+                posting = self.postings.get(job_id)
+                if posting is None or posting.get("description") or not isinstance(row, dict) or not row.get("text"):
+                    continue
+                posting["description"], posting["description_cut"] = str(row["text"]), bool(row.get("cut"))
+                read += 1
+                if job_id in self.scores:
+                    self.scores[job_id] = score_all(_job(posting), self.profile, self.tracks, self._marks)
+        return {"ok": not missing, "read": read, "missing": missing}
+
     def restart(self) -> None:
         """Back to the first posting. The ones whose title names the occupation come first, the newest before: they are
         nearly all of what the list will show, and the person sees them while the rest is read."""
+        self.sift = Sift(self.tracks)
+        titles = ((i, str(p.get("title", ""))) for i, p in self.postings.items())
+        self.named = {i for i, title in titles if self.sift.may_name(canonical(title)) and names_the_job(title, self.tracks)}
         newest = sorted(self.postings, key=lambda i: (str(self.postings[i].get("verified", "")), i), reverse=True)
-        self.order = sorted(newest, key=lambda i: not names_the_job(str(self.postings[i].get("title", "")), self.tracks))
+        self.order = sorted(newest, key=lambda i: i not in self.named)
         self.scores = {}
         self.low = []
         self.position = 0
@@ -367,7 +401,7 @@ class Engine:
         end = min(len(self.order), self.position + max(1, batch))
         for job_id in self.order[self.position:end]:
             job = _job(self.postings[job_id])
-            ranked = score_all(job, self.profile, self.tracks, self._marks, floor=REVIEW_AT)
+            ranked = score_all(job, self.profile, self.tracks, self._marks, REVIEW_AT, self.sift)
             if ranked:
                 self.scores[job_id] = ranked
             else:
@@ -385,46 +419,45 @@ class Engine:
     def results(self, everything: bool = False) -> list[dict[str, Any]]:
         """One compact row per posting that fits or is worth a look, best first: what the list and its filters need.
         With `everything`, the rejected ones that have a score are in it too."""
-        labels = {t["id"]: i for i, t in enumerate(self.tracks)}
-        mine = set(self.profile.get("skills", []))
-        rows = []
-        for job_id, ranked in self.scores.items():
-            best = ranked[0]
-            if best.verdict == "reject" and not everything:
-                continue
-            p = self.postings[job_id]
-            pay = p.get("pay") or None
-            fresh = p.get("fresh") or {}
-            skills = best.breakdown.get("skills") or {}
-            hits = list(dict.fromkeys([*skills.get("must_have", []), *skills.get("nice_to_have", [])]))
-            own = [s for s in hits if s in mine]
-            rows.append({
-                "id": job_id,
-                "title": p.get("title", ""),
-                "company": p.get("company", ""),
-                "location": p.get("location", ""),
-                "country": p.get("country", ""),
-                "remote": p.get("remote", "unknown"),
-                "url": p.get("url", ""),
-                "posted": p.get("posted_at", ""),
-                "verified": p.get("verified", ""),
-                "first_seen": p.get("first_seen", ""),
-                "pay": {k: pay.get(k) for k in ("currency", "low", "high", "period", "annual_low_eur",
-                                                "annual_high_eur", "basis")} if pay else None,
-                "age": fresh.get("age_days"),
-                "flags": fresh.get("flags", []),
-                "score": best.score,
-                "verdict": best.verdict,
-                "track": labels.get(best.track, 0),
-                "gates": sorted({g["gate"] for g in best.breakdown.get("gates", [])}),
-                # Why it fits and what stands in the way, as the card says it: the person's skills the posting names
-                # (or, when it names none, the occupation's), and the first gate the posting puts up.
-                "skills": (own or hits)[:4],
-                "gate": next(iter(best.breakdown.get("gates", [])), None),
-                "mark": self.marks.get(job_id, {}).get("value", ""),
-            })
+        rows = [self._row(job_id, ranked[0]) for job_id, ranked in self.scores.items()
+                if everything or ranked[0].verdict != "reject"]
         rows.sort(key=lambda r: (-r["score"], r["company"].lower(), r["id"]))
         return rows
+
+    def _row(self, job_id: str, best: Any) -> dict[str, Any]:
+        p = self.postings[job_id]
+        pay = p.get("pay") or None
+        fresh = p.get("fresh") or {}
+        skills = best.breakdown.get("skills") or {}
+        hits = list(dict.fromkeys([*skills.get("must_have", []), *skills.get("nice_to_have", [])]))
+        mine = set(self.profile.get("skills", []))
+        own = [s for s in hits if s in mine]
+        gates = best.breakdown.get("gates", [])
+        return {
+            "id": job_id,
+            "title": p.get("title", ""),
+            "company": p.get("company", ""),
+            "location": p.get("location", ""),
+            "country": p.get("country", ""),
+            "remote": p.get("remote", "unknown"),
+            "url": p.get("url", ""),
+            "posted": p.get("posted_at", ""),
+            "verified": p.get("verified", ""),
+            "first_seen": p.get("first_seen", ""),
+            "pay": {k: pay.get(k) for k in ("currency", "low", "high", "period", "annual_low_eur",
+                                            "annual_high_eur", "basis")} if pay else None,
+            "age": fresh.get("age_days"),
+            "flags": fresh.get("flags", []),
+            "score": best.score,
+            "verdict": best.verdict,
+            "track": next((i for i, t in enumerate(self.tracks) if t["id"] == best.track), 0),
+            "gates": sorted({g["gate"] for g in gates}),
+            # Why it fits and what stands in the way, as the card says it: the person's skills the posting names
+            # (or, when it names none, the occupation's), and the first gate the posting puts up.
+            "skills": (own or hits)[:4],
+            "gate": next(iter(gates), None),
+            "mark": self.marks.get(job_id, {}).get("value", ""),
+        }
 
     def holds(self, job_ids: list[str]) -> list[str]:
         """Which of these postings the search has read: the page can open them, in the list or not."""
@@ -446,6 +479,7 @@ class Engine:
         best = ranked[0]
         return {
             "posting": posting,
+            "row": self._row(job_id, best),
             "score": best.score,
             "verdict": best.verdict,
             "track": labels.get(best.track, best.track),
@@ -478,8 +512,8 @@ class Engine:
 
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
-                   "configure", "shards", "load_feed", "score", "score_low", "results", "holds", "detail", "letter",
-                   "letter_file", "export"})
+                   "configure", "shards", "load_feed", "texts_wanted", "load_texts", "score", "score_low",
+                   "results", "holds", "detail", "letter", "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
