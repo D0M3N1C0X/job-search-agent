@@ -22,7 +22,7 @@ from typing import Any, Callable
 
 from ..models import Job
 from ..pay import from_ashby, from_lever
-from ..util import FetchError, html_to_text, http_json, http_get, log
+from ..util import FetchError, decode_entities, html_to_text, http_json, http_get, log
 
 PROVIDERS: dict[str, Callable[..., list[Job]]] = {}
 
@@ -71,7 +71,8 @@ _add("IE", "ireland", "eire", "éire", "dublin", "cork", "galway", "limerick", "
 _add("IT", "italy", "italia", "rome", "roma", "milan", "milano", "turin", "torino", "naples",
      "napoli", "bologna", "florence", "firenze", "venice", "venezia", "verona", "genoa", "genova",
      "palermo", "bari", "catania", "padova", "padua", "trieste", "brescia", "modena", "parma",
-     "perugia", "gorizia", "bergamo", "vicenza")
+     "perugia", "gorizia", "bergamo", "vicenza", "cagliari", "como", "varese", "arezzo", "messina",
+     "matera", "alessandria", "rieti")
 _add("LV", "latvia", "latvija", "riga", "rīga", "daugavpils")
 _add("LT", "lithuania", "lietuva", "vilnius", "kaunas", "klaipeda")
 _add("LU", "luxembourg", "luxemburg", "letzebuerg")
@@ -232,9 +233,47 @@ _SOME_ISLAND = re.compile(r"(?i)(?<=\w )island\b")
 _STATE_FIRST = {"AL", "MD", "ME", "MT"}
 
 
+# Italian towns are often written with their province, and some provinces share a
+# state's letters: "Milano, MI" is not Michigan.
+_ITALIAN_PROVINCE = {
+    "milano": "MI", "milan": "MI", "palermo": "PA", "catania": "CT", "cagliari": "CA", "como": "CO",
+    "varese": "VA", "arezzo": "AR", "messina": "ME", "matera": "MT", "alessandria": "AL", "rieti": "RI",
+}
+# How a single place says it is not in Europe, whatever its town is called: "Cambridge, MA, USA",
+# "Porto Alegre, Brazil", "Lake Zurich, Illinois". Not Georgia, which is a state and a country,
+# nor Singapore, which is also an office in a list of offices.
+_OUTSIDE_ENDINGS = {
+    "united states": "US", "united states of america": "US", "usa": "US", "canada": "CA", "brazil": "BR", "brasil": "BR",
+    "mexico": "MX", "argentina": "AR", "australia": "AU", "new zealand": "NZ", "india": "IN", "south africa": "ZA",
+    "ontario": "CA", "british columbia": "CA", "alberta": "CA", "nova scotia": "CA", "new south wales": "AU",
+    **dict.fromkeys("""alabama|arizona|arkansas|california|colorado|connecticut|delaware|florida|idaho|illinois|indiana|
+iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|
+nevada|new hampshire|new jersey|new mexico|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|
+south carolina|south dakota|tennessee|texas|utah|vermont|virginia|west virginia|wisconsin|wyoming""".replace("\n", "")
+                    .split("|"), "US"),
+}
+# "Cambridge, MA - Hybrid", "Dublin, OH (Virtual)": the state, then how the job is done.
+_STATE_THEN_NOTE = re.compile(r",\s*([A-Z]{2})\s*(?:-\s|\().*$")
+
+
+def _outside_ending(location: str) -> str:
+    """The country outside Europe a single place ends with; "" for a list of places or any other ending."""
+    if ";" in location or "," not in location:
+        return ""
+    parts = [_fold(part) for part in location.split(",")]
+    code = _OUTSIDE_ENDINGS.get(parts[-1], "")
+    # "Paris, London, Canada" names two offices before the last: a list, not an address.
+    elsewhere = [part for part in parts[:-1] if part != "georgia" and _FOLDED_HINTS.get(part, code) != code]
+    return code if len(elsewhere) < 2 else ""
+
+
 def guess_country(location: str) -> str:
     """Best-effort ISO country code for a free-text location."""
     location = _SOME_ISLAND.sub("", location or "")
+    outside = _outside_ending(location)
+    if outside:
+        return outside
+    location = _STATE_THEN_NOTE.sub(lambda m: f", {m[1]}" if m[1] in _US_STATES else m[0], location)
     match = _HINT_RE.search(_fold(location))
     suffix = _ISO_SUFFIX.search(location)
     state = suffix.group(1) if suffix and suffix.group(1).isupper() else ""
@@ -242,7 +281,8 @@ def guess_country(location: str) -> str:
         country = _FOLDED_HINTS[match.group(1)]
         # "Birmingham, AL" and "Paris, TX": a European city name followed by
         # a different US state is the American town of the same name.
-        if state in _US_STATES and state != country and country != "US":
+        own_province = state and _ITALIAN_PROVINCE.get(match.group(1)) == state
+        if state in _US_STATES and state != country and country != "US" and not own_province:
             return "US"
         return country
     if state in _STATE_FIRST:
@@ -274,6 +314,7 @@ def _mk(source: str, company: str, **kw: Any) -> Job:
         source=source,
         company=company,
         location=location,
+        title=decode_entities(kw.pop("title", "") or ""),
         country=kw.pop("country", "") or guess_country(location),
         remote=kw.pop("remote", "") or guess_remote(location, kw.get("title"), kw.get("description")),
         **kw,

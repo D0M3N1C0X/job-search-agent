@@ -74,6 +74,12 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **Jobs outside Europe listed in it.** "Lake Zurich, Illinois" was shown in
+  Switzerland, "Porto Alegre, Brazil" in Portugal and "Cambridge, MA - Hybrid" in
+  Britain. How an address ends now counts more than a town's name.
+- Italian towns written with their province ("Milano, MI") are no longer read as
+  American, and Cagliari, Varese, Como, Messina and other towns are recognised.
+- Titles a board escapes twice no longer show "&amp;".
 - **A posting in German is no longer taken for one in English.** The language of a
   text is told among fifteen, not five; what it could not tell it called English.
 - A skill named both by you and by ESCO ("IFRS", "ifrs") counts once in the score and
