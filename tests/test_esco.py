@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 from jsa import cli, config
-from jsa.esco import Esco, _said_of_a_woman, search_languages, split_label, suggest, title_key, track_for
+from jsa.esco import Esco, Nearness, _said_of_a_woman, search_languages, split_label, suggest, title_key, track_for
 from jsa.models import Job
 from jsa.score import names_the_job, score_job
 from tests.esco_fixture import packed
@@ -298,6 +298,36 @@ class CommittedData(unittest.TestCase):
         self.assertLess(e.alike(marketing)[bid], 0.1)              # filed together, another job
         self.assertAlmostEqual(e.alike(cook)[cook], 1.0)
         self.assertAlmostEqual(e.alike(cook)[chef], e.alike(chef)[cook])
+
+    def test_a_title_says_how_near_its_job_is(self):
+        e = Esco.load(["en", "fr"])
+        analyst, accountant = (Nearness(e, [e.find(code)]) for code in ("2511.3", "2411.1"))
+        self.assertGreater(analyst.of("Senior Data Engineer"), analyst.of("Software Engineer"))
+        self.assertEqual(e.name(analyst.another("Senior Software Engineer (Python)")), "software developer")
+        self.assertEqual(e.name(analyst.another("Développeur Java H/F")), "software developer")
+        self.assertIsNone(analyst.another("Data Analyst"))
+        self.assertIsNone(accountant.another("Financial Analyst"))                 # another job, with work in common
+        for vague in ("Principal Engineer", "Engineering Manager - Python", "Cloud Field Engineer", "Growth Wizard"):
+            self.assertIsNone(analyst.another(vague), vague)                       # not a headteacher, nor a soldier
+        both = Nearness(e, [e.find("2511.3"), e.find("2512.4")])
+        self.assertIsNone(both.another("Senior Software Engineer (Python)"))
+
+    def test_titles_esco_does_not_know_or_takes_for_another_job(self):
+        e = Esco.load(["en", "fr", "sv"])
+        for title, isco in {"Solutions Architect": "2511", "Software Development Engineer III": "2512",
+                            "Développeur Java confirmé H/F": "2512", "Développeur commercial": "2431",
+                            "Senior Application Security Engineer": "2529", "QA Automation Engineer": "2519",
+                            "Lab Technician": "3141", "Mekanikkonstruktör": "2144", "MLOps Engineer": "2512"}.items():
+            self.assertEqual(e.occupations[e.classify(title)[0].occupation].isco, isco, title)
+
+    def test_an_ordinary_word_is_no_skill(self):
+        # ESCO lists "data" and "scale" among the further names of skills. Any posting has them.
+        e = Esco.load(["en"])
+        for code, skill, words in (("2511.3", "business intelligence", {"data"}), ("2142.1", "autocad", {"scale", "design"})):
+            track = track_for(e, [e.find(code)], ["en"])
+            listed = {*track["must_have_any"], *track["nice_to_have"], *track["domain"]}
+            self.assertFalse(listed & words, code)
+            self.assertGreater(len(listed), 50, (code, skill))
 
 
 class Benchmark(unittest.TestCase):

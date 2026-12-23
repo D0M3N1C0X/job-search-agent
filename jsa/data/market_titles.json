@@ -1,5 +1,5 @@
 {
-  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; and on 21 December 2026 the digital designers ('product designer', 'ux designer'), 'frontend developer' and 'solutions engineer', after English CVs dropped on the web app got an industrial designer or nothing; and on 23 December 2026 the Italian titles, first those of 85 tried on the web app, then the misses of evaluation/occupations-italian.json, after that set had been measured; see evaluation/README.md. Italian titles are written of a man where the two differ: the feminine is made from them.",
+  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; and on 21 December 2026 the digital designers ('product designer', 'ux designer'), 'frontend developer' and 'solutions engineer', after English CVs dropped on the web app got an industrial designer or nothing; and on 23 December 2026 the Italian titles, first those of 85 tried on the web app, then the misses of evaluation/occupations-italian.json, after that set had been measured; and the same day the software, security, laboratory, tax and programme titles ESCO does not know or reads as another job (a 'solutions architect' as a building's, a French 'développeur' as an e-learning developer), found by listing the jobs the web app let in by their text alone or set aside; see evaluation/README.md. Italian titles are written of a man where the two differ: the feminine is made from them.",
   "titles": {
     "2423.3": {
       "en": ["hr advisor", "hr adviser", "hr generalist", "hr specialist", "hr officer", "hr consultant", "hr business partner", "hrbp", "business partner hr", "people business partner", "people partner", "people advisor", "people operations specialist", "employee relations advisor"],
@@ -48,20 +48,23 @@
       "pl": ["asystent hr", "asystentka hr"]
     },
     "2512.4": {
-      "en": ["software engineer", "backend developer", "back end developer", "back-end developer", "backend engineer", "full stack developer", "full-stack developer", "fullstack developer", "full stack engineer", "java developer", "python developer", "c# developer", ".net developer", "golang developer", "ruby developer", "node.js developer", "programmer"],
+      "en": ["software engineer", "software development engineer", "backend developer", "back end developer", "back-end developer", "backend engineer", "full stack developer", "full-stack developer", "fullstack developer", "full stack engineer", "java developer", "python developer", "c# developer", ".net developer", "golang developer", "ruby developer", "node.js developer", "programmer", "java engineer", "python engineer", "golang engineer", ".net engineer", "c++ engineer", "c++ developer", "fullstack engineer", "sw engineer"],
       "de": ["softwareentwickler", "softwareentwicklerin", "software entwickler", "software entwicklerin", "software engineer", "backend entwickler", "java entwickler", "python entwickler", "full stack entwickler"],
-      "fr": ["développeur full stack", "développeuse full stack", "développeur backend", "développeuse backend", "développeur back end", "ingénieur logiciel", "ingénieure logiciel", "développeur python", "développeur php"],
+      "fr": ["développeur full stack", "développeuse full stack", "développeur backend", "développeuse backend", "développeur back end", "ingénieur logiciel", "ingénieure logiciel", "développeur python", "développeur php", "développeur", "développeuse", "développeur java", "développeur logiciel", "développeur c++", "développeur .net", "développeur fullstack"],
       "it": ["sviluppatore java", "sviluppatrice java", "sviluppatore backend", "sviluppatore full stack", "software engineer", "programmatore", "programmatrice", "sviluppatore", "sviluppatore python", "sviluppatore c#", "sviluppatore .net", "sviluppatore back end", "ingegnere informatico", "ingegnere del software", "analista programmatore"],
-      "es": ["desarrollador de software", "desarrolladora de software", "desarrollador backend", "desarrollador full stack", "programador", "programadora"],
+      "es": ["desarrollador de software", "desarrolladora de software", "desarrollador backend", "desarrollador full stack", "programador", "programadora", "desarrollador java", "desarrolladora java"],
       "nl": ["softwareontwikkelaar", "software ontwikkelaar", "backend developer", "java developer"],
       "pl": ["programistka", "programista java", "programista python", "inżynier oprogramowania", "backend developer"],
-      "pt": ["desenvolvedor de software", "programador", "engenheiro de software"]
+      "pt": ["desenvolvedor de software", "programador", "engenheiro de software"],
+      "sv": ["mjukvaruutvecklare"]
     },
     "2513.5": {
       "en": ["wordpress developer", "shopify developer"]
     },
     "2512.7": {
-      "en": ["site reliability engineer", "platform engineer"]
+      "en": ["site reliability engineer", "platform engineer", "mlops engineer", "cloudops engineer", "devsecops engineer"],
+      "fr": ["ingénieur devops", "ingénieure devops", "ingénieur mlops", "ingénieur devsecops"],
+      "es": ["ingeniero devops", "ingeniera devops"]
     },
     "2511.4": {
       "en": ["data scientist", "machine learning scientist"],
@@ -73,7 +76,8 @@
       "pl": ["data scientist"]
     },
     "2511.11": {
-      "en": ["machine learning engineer", "ml engineer", "ai engineer"]
+      "en": ["machine learning engineer", "ml engineer", "ai engineer", "genai engineer", "ai developer"],
+      "fr": ["développeur ia", "développeuse ia", "ingénieur ia", "ingénieure ia"]
     },
     "2511.3": {
       "en": ["data analyst", "bi analyst", "reporting analyst", "insights analyst"],
@@ -84,7 +88,8 @@
       "nl": ["data analist", "data analyst"]
     },
     "2511.20": {
-      "en": ["data engineer", "analytics engineer", "etl developer", "big data engineer"]
+      "en": ["data engineer", "analytics engineer", "etl developer", "big data engineer", "databricks engineer"],
+      "fr": ["ingénieur data", "ingénieure data", "data engineer"]
     },
     "2522.1": {
       "en": ["system administrator", "systems administrator", "sysadmin"],
@@ -95,13 +100,13 @@
       "nl": ["systeembeheerder"]
     },
     "3512.1": {
-      "en": ["service desk agent", "helpdesk agent", "help desk analyst", "service desk analyst"],
+      "en": ["service desk agent", "helpdesk agent", "help desk analyst", "service desk analyst", "it support engineer", "it support specialist"],
       "fr": ["technicien helpdesk", "technicienne helpdesk"],
       "nl": ["servicedesk medewerker", "helpdesk medewerker"],
       "it": ["help desk", "addetto help desk", "tecnico help desk", "it support"]
     },
     "2519.7": {
-      "en": ["software tester", "qa tester", "manual tester", "test automation engineer"],
+      "en": ["software tester", "qa tester", "manual tester", "test automation engineer", "qa automation engineer", "quality assurance automation engineer", "software qa engineer", "software development engineer in test"],
       "it": ["tester", "collaudatore software"]
     },
     "1330.7": {
@@ -119,7 +124,8 @@
     },
     "2512.5": {
       "en": ["frontend developer", "frontend engineer", "front end developer", "front end engineer", "front-end engineer", "frontend software engineer"],
-      "it": ["sviluppatore frontend", "sviluppatore front end"]
+      "it": ["sviluppatore frontend", "sviluppatore front end"],
+      "fr": ["développeur front end", "développeuse front end", "développeur frontend"]
     },
     "2434.3": {
       "en": ["solutions engineer", "solution engineer", "presales engineer", "presales consultant", "pre-sales consultant"]
@@ -210,7 +216,7 @@
       "es": ["controller financiero", "controller financiera"]
     },
     "2411.1.12": {
-      "en": ["tax advisor", "tax adviser", "tax consultant"],
+      "en": ["tax advisor", "tax adviser", "tax consultant", "tax associate", "tax senior associate"],
       "de": ["steuerberater", "steuerberaterin"],
       "fr": ["conseiller fiscal", "conseillère fiscale", "fiscaliste"],
       "it": ["consulente fiscale"],
@@ -237,7 +243,8 @@
       "pl": ["specjalista ds. sprzedaży"]
     },
     "2431.5": {
-      "en": ["business developer", "new business manager", "business development manager"]
+      "en": ["business developer", "new business manager", "business development manager"],
+      "fr": ["développeur commercial", "développeuse commerciale"]
     },
     "4222.1": {
       "en": ["customer service agent", "customer support agent", "customer support specialist", "customer care agent", "customer service advisor", "customer service specialist"],
@@ -431,7 +438,8 @@
       "it": ["addetto controllo qualità", "operatore controllo qualità"]
     },
     "2166.9": {
-      "it": ["grafico", "grafico pubblicitario", "visual designer"]
+      "it": ["grafico", "grafico pubblicitario", "visual designer"],
+      "en": ["brand designer", "visual designer"]
     },
     "8322.2": {
       "it": ["autista", "addetto alle consegne", "autista consegne", "fattorino", "driver", "corriere", "corriere espresso", "rider"]
@@ -545,7 +553,9 @@
       "it": ["maestro d'asilo", "insegnante scuola dell'infanzia"]
     },
     "2144.1": {
-      "it": ["progettista meccanico", "ingegnere progettista"]
+      "it": ["progettista meccanico", "ingegnere progettista"],
+      "en": ["mechanical design engineer"],
+      "sv": ["mekanikkonstruktör", "mekanikingenjör", "maskiningenjör"]
     },
     "3321.1": {
       "it": ["agente assicurativo", "agente di assicurazioni", "consulente assicurativo", "assicuratore"]
@@ -663,6 +673,18 @@
       "de": ["facility manager", "facilitymanager"],
       "fr": ["facility manager", "responsable services généraux"],
       "it": ["facility manager"]
+    },
+    "2511.14": {
+      "en": ["solutions architect", "cloud solutions architect", "it architect"]
+    },
+    "3141.2": {
+      "en": ["lab technician", "laboratory technician"]
+    },
+    "1213.4": {
+      "en": ["program manager", "technical program manager"]
+    },
+    "2529.6": {
+      "en": ["security engineer", "application security engineer", "product security engineer", "information security engineer", "it security engineer", "cyber security engineer", "cybersecurity engineer", "cloud security engineer", "network security engineer"]
     }
   }
 }

@@ -70,6 +70,11 @@ is among the first three occupations suggested.
   "Frontend Developer (React)" is in this set, so the script prints one more right answer again. The
   measurement is still 33.
 
+  A third, on 23 December 2026: listing the jobs the web app let in by their text alone showed titles read as
+  another job ("Solutions Architect" as a building's architect, "Développeur Java" as an e-learning developer) or
+  as none ("Security Engineer", "Laborant"). Those titles, 73 of them, joined the market list, and a few are in this set
+  too: the script now prints 40 of 61. The measurement is still 33.
+
 - **`occupations-italian.json`**: 94 titles as Italians write them, 75 in Italian and 19 in English, none in
   the other two sets, and 6 CVs in Italian. The web app is for Italians who want to work abroad, and trying it
   with 85 other titles had shown "Sviluppatore software" read as a cloud engineer, "Medico" as an army

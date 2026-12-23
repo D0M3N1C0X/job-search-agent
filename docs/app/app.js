@@ -1291,6 +1291,7 @@ function gateText(g) {
   if (g.gate === 'location') return T('gate_location');
   if (g.gate === 'seniority') return T('gate_seniority');
   if (g.gate === 'terms') return T('gate_terms');
+  if (g.gate === 'another_job') return T('gate_another_job', {job: g.job});
   return T('gate_other', {reason});
 }
 
