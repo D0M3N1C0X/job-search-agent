@@ -1,6 +1,7 @@
 import json
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -79,6 +80,13 @@ class TestCatalogueTool(unittest.TestCase):
         self.assertTrue(catalogue.same_employer("Lvmh", "LVMH Parfums & Kosmetik GmbH"))
         self.assertTrue(catalogue.same_employer("Jobandtalent", "Job&Talent"))
         self.assertIsNone(catalogue.same_employer("Fever", "Jobs at"))
+
+    def test_a_board_with_nothing_new_for_a_year_is_abandoned(self):
+        today = date(2026, 12, 23)
+        self.assertTrue(catalogue.abandoned(["2018-10-22", "2025-12-01T08:00:00"], today))
+        self.assertFalse(catalogue.abandoned(["2018-10-22", "2026-01-10"], today))
+        self.assertFalse(catalogue.abandoned(["2018-10-22", ""], today), "a date we lack proves nothing")
+        self.assertFalse(catalogue.abandoned([], today))
 
     def test_italian_is_recognised_in_the_languages_postings_use(self):
         for text in ("Customer Advisor with Italian", "Italienischkenntnisse",
