@@ -39,7 +39,7 @@ classification of occupations.
 | **Speed** | First results about 8 s after dropping a CV, and all of Europe but Italy read in about half a minute: 58,699 postings, the feed of 22 Dec 2026, in Chromium on a desktop-class machine |
 | **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
-| **Any job title** | Names the right ESCO occupation 33 times in 36, on 61 titles in 13 languages written before the matcher was tuned; a title it cannot place gets no answer rather than a wrong one |
+| **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
 | **Engineering** | 706 offline tests in about two seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
@@ -327,12 +327,14 @@ scorer; the rest of its occupational group as near titles; its skills as
 keywords. `jsa occupations "Buchhalter"` names the occupation of any title.
 
 ESCO names occupations ("human resources officer"), postings use job titles
-("HR Advisor", "Chargée RH"), so a list of about 680 titles in eight
+("HR Advisor", "Chargée RH"), so a list of about 1,000 titles in eight
 languages that ESCO lacks maps each to its occupation
 (`jsa/data/market_titles.json`). Measured on 61 titles in thirteen languages
 written before the matcher was tuned (`evaluation/occupations-holdout.json`):
 when it names an occupation it is right 33 times in 36, and it names one for
-36 of the 61; a title it cannot name gets none rather than a wrong one.
+36 of the 61. On 94 titles as Italians write them, kept aside the same way,
+it named 79 and was right 63 times; their misses have joined the list since
+([how it was measured](evaluation/README.md#occupations)).
 
 Then the person teaches it. **More like this** and **Not for me**, in the
 dashboard or with `jsa feedback`, move similar postings up or down by up to ten

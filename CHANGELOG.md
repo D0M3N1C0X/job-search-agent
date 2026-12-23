@@ -74,6 +74,12 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **The job you type is the job it searches.** "Sviluppatore software" was read as a
+  cloud engineer, "Medico" as an army captain, "OSS" as nothing. Titles are compared
+  without the words that only join the others, Italian ones in the feminine too; a guess
+  is the occupation with the name most like yours; and some 300 Italian titles ESCO lacks
+  are listed. On 94 titles kept aside, the first suggestion went from 63 right to 68, and
+  to 88 once those misses were listed as well.
 - **A posting in German is no longer taken for one in English.** The language of a
   text is told among fifteen, not five; what it could not tell it called English.
 - A skill named both by you and by ESCO ("IFRS", "ifrs") counts once in the score and
