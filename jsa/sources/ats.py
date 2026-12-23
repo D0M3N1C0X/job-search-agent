@@ -16,7 +16,7 @@ import threading
 import time
 import unicodedata
 import xml.etree.ElementTree as ET
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Callable
 
@@ -315,6 +315,14 @@ def lever(handle: str, company: str = "", **opts: Any) -> list[Job]:
     return parse_lever(data, company or handle)
 
 
+def _day_of(stamp: Any) -> str:
+    """The day of a Lever timestamp, which counts milliseconds since 1970."""
+    try:
+        return datetime.fromtimestamp(stamp / 1000, tz=timezone.utc).date().isoformat()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
+
+
 def parse_lever(data: Any, company: str) -> list[Job]:
     jobs = []
     for j in data if isinstance(data, list) else []:
@@ -330,7 +338,7 @@ def parse_lever(data: Any, company: str) -> list[Job]:
             url=j.get("hostedUrl", "") or j.get("applyUrl", ""),
             location=cats.get("location", ""),
             description=(body + "\n" + extra).strip(),
-            posted_at=str(j.get("createdAt", ""))[:10],
+            posted_at=_day_of(j.get("createdAt")),
             raw={"team": cats.get("team"), "commitment": cats.get("commitment"),
                  **_pay(from_lever(j.get("salaryRange")))},
         ))

@@ -31,6 +31,9 @@ you set up by hand (profile, tracks, database) needs attention.
   site has (`"provider": "teamtailor"`, the handle being the part before
   `.teamtailor.com`), and so does the nightly feed. Lever boards on Lever's
   European host work too, as `handle@eu`.
+- **The countries Italians move to most.** 159 more employers with jobs in the
+  United Kingdom, Ireland, Spain, the Netherlands, Belgium, France and Germany,
+  each board read live before it went in. The catalogue now has 802.
 - **The posting's text for every employer.** SmartRecruiters and Workday, most
   of the feed, list postings without their text, so the web app could judge them
   only by title and place. The nightly feed now reads those texts a share at a
@@ -42,6 +45,10 @@ you set up by hand (profile, tracks, database) needs attention.
 
 - American towns no longer land in Europe: "Mobile, AL" was filed under Albania,
   "Long Island, New York" under Iceland.
+- **Lever postings show when they were published.** Lever counts milliseconds,
+  and the date came out as a meaningless number.
+- **Abandoned boards are out of the catalogue.** A board whose newest posting is
+  over a year old is refused, and the 16 already in are gone.
 
 ### Changed
 

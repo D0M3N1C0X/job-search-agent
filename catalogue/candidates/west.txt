@@ -1,0 +1,351 @@
+# The countries Italians move to most: the United Kingdom, Ireland, Spain, the
+# Netherlands, Belgium, France and Germany. December 2026. Handles were read from
+# public job-board URLs, or are the employer's own name on its board; the probe
+# decides which still answer and belong to the employer. Left out: staffing
+# agencies, boards that repost other employers' jobs, and boards whose newest
+# posting is over a year old, which the probe refuses.
+## GB
+AECOM | smartrecruiters:AECOM2
+AJ Bell | smartrecruiters:AJBell1
+Reach plc | smartrecruiters:ReachPlc
+NBCUniversal | smartrecruiters:NBCUniversal3
+Frasers Group | smartrecruiters:FrasersGroup
+Visa | smartrecruiters:Visa
+LinkedIn | smartrecruiters:LinkedIn3
+Wabtec | smartrecruiters:Wabtec
+Man Group | greenhouse:mangroup
+IFRS Foundation | greenhouse:ifrsfoundation
+Triple Point | greenhouse:triplepointllp
+The Economist Group | greenhouse:theeconomistgroup
+NexGen Cloud | greenhouse:nexgencloud
+Hive | greenhouse:hive
+Thirdfort | lever:thirdfort@eu
+Finom | lever:pnlfin@eu
+Nivoda | ashby:Nivoda
+Dandy | ashby:dandy
+Candex | ashby:candex
+Hudl | greenhouse:hudl
+NICE | greenhouse:nice
+The Knot Worldwide | greenhouse:theknotworldwide
+GoCardless | greenhouse:gocardless
+Checkout.com | greenhouse:checkoutcom ashby:checkout.com
+Graphcore | greenhouse:graphcore
+Starling Bank | workable:starling-bank
+ClearBank | greenhouse:clearbank ashby:clearbank
+Marshmallow | ashby:marshmallow greenhouse:marshmallow
+Synthesia | ashby:synthesia
+ElevenLabs | ashby:elevenlabs
+OpenAI | ashby:openai
+Anthropic | greenhouse:anthropic
+Cohere | ashby:cohere
+Perplexity | ashby:perplexity
+DeepMind | greenhouse:deepmind
+Wayve | greenhouse:wayve
+Isomorphic Labs | greenhouse:isomorphiclabs
+Octopus Energy | lever:octoenergy
+Skyscanner | greenhouse:skyscanner
+Depop | greenhouse:depop
+Cleo | greenhouse:cleoai
+Zopa | lever:zopa ashby:zopa
+Trainline | greenhouse:trainline
+Moonpig | greenhouse:moonpig
+Gousto | greenhouse:gousto
+Faculty | ashby:faculty
+Thought Machine | greenhouse:thoughtmachine
+Quantexa | greenhouse:quantexa
+Snyk | greenhouse:snyk ashby:snyk
+Cloudflare | greenhouse:cloudflare
+Reddit | greenhouse:reddit
+Pinterest | greenhouse:pinterest
+Coinbase | greenhouse:coinbase
+Robinhood | greenhouse:robinhood
+Lyst | greenhouse:lyst
+Bumble | greenhouse:bumbleinc greenhouse:bumble
+Jane Street | greenhouse:janestreet
+Point72 | greenhouse:point72
+IMC Trading | greenhouse:imc
+Optiver | greenhouse:optiverus greenhouse:optiver
+Flow Traders | greenhouse:flowtraders
+DRW | greenhouse:drweng
+Jump Trading | greenhouse:jumptrading
+Wintermute | greenhouse:wintermutetrading
+Ocado Technology | greenhouse:ocadotechnology
+Bloom & Wild | greenhouse:bloomandwild
+Zilch | greenhouse:zilch
+iwoca | greenhouse:iwoca
+Lendable | ashby:lendable
+Multiverse | ashby:multiverse greenhouse:multiverse
+Tractable | greenhouse:tractable
+BenevolentAI | greenhouse:benevolentai
+Improbable | greenhouse:improbable
+Rockstar Games | greenhouse:rockstargames
+Epic Games | greenhouse:epicgames
+Riot Games | greenhouse:riotgames
+Unity | greenhouse:unity3d
+SIG | greenhouse:sig
+Sumsub | lever:sumsub ashby:sumsub
+Binance | lever:binance
+Veeva Systems | lever:veeva
+## IE
+Poppulo | greenhouse:poppulo
+Unispace | greenhouse:unispace
+Tines | greenhouse:tines
+Workhuman | greenhouse:workhuman
+HubSpot | greenhouse:hubspotjobs
+Kaseya | greenhouse:kaseya
+Zendesk | greenhouse:zendesk
+Dropbox | greenhouse:dropbox
+Udemy | greenhouse:udemy
+Wayflyer | greenhouse:wayflyer ashby:wayflyer
+Flipdish | greenhouse:flipdish
+Rippling | greenhouse:rippling ashby:rippling
+Zscaler | greenhouse:zscaler
+Qualtrics | greenhouse:qualtrics
+Yelp | greenhouse:yelp
+Docusign | smartrecruiters:DocuSign
+Smartsheet | greenhouse:smartsheet
+Squarespace | greenhouse:squarespace
+Fenergo | greenhouse:fenergo
+## ES
+Radisson Hotel Group | smartrecruiters:RHG
+Accor Hotels | smartrecruiters:AccorHotel
+lm group | smartrecruiters:lmgroup
+The Fork | greenhouse:thefork
+Glovo | greenhouse:glovo
+Typeform | greenhouse:typeform ashby:typeform
+Factorial | greenhouse:factorial ashby:factorial
+Paack | greenhouse:paack
+Civitatis | greenhouse:civitatis
+Freepik | lever:freepik ashby:freepik
+SEAT Code | lever:seatcode
+Stuart | greenhouse:stuart
+King | smartrecruiters:King
+Playtika | greenhouse:playtika
+Social Point | greenhouse:socialpoint
+Clarity AI | greenhouse:clarityai lever:clarity-ai
+Bending Spoons | greenhouse:bendingspoons lever:bendingspoons
+## NL
+Heimstaden | smartrecruiters:Heimstaden
+De Rijke Group | smartrecruiters:DeRijkeGroup
+De Brauw Blackstone Westbroek | smartrecruiters:DeBrauwBlackstoneWestbroek1
+Weleda Benelux | smartrecruiters:WeledaBeneluxSE
+B&S Group | smartrecruiters:BSGroup
+Assent | smartrecruiters:Assent
+nLighten | greenhouse:nlighten
+WeTransfer | greenhouse:wetransfer
+Picnic | greenhouse:picnic
+Backbase | greenhouse:backbase
+Sendcloud | greenhouse:sendcloud ashby:sendcloud
+Mews | greenhouse:mews ashby:mews
+MessageBird | greenhouse:messagebird ashby:bird
+Lightyear | greenhouse:lightyear lever:lightyear
+Framer | ashby:framer greenhouse:framer
+Remote | greenhouse:remotecom
+Bitvavo | greenhouse:bitvavo ashby:bitvavo
+Swapfiets | greenhouse:swapfiets
+VanMoof | greenhouse:vanmoof
+Tesla Energy Trading | greenhouse:teslaenergy
+Elsevier | smartrecruiters:Elsevier
+## BE
+BESIX | smartrecruiters:BESIX
+Veolia Belgium | smartrecruiters:VeoliaEnvironnementSA
+Tessenderlo Group | smartrecruiters:TessenderloGroup
+Jacobs Douwe Egberts | smartrecruiters:JACOBSDOUWEEGBERTS
+Odoo | greenhouse:odoo
+Aikido Security | ashby:aikido greenhouse:aikido
+## FR
+Hana Group | smartrecruiters:HanaGroup
+Septeo | smartrecruiters:Septeo
+Egis | smartrecruiters:EgisGroup
+Alterea | smartrecruiters:ALTEREA
+Spie batignolles | smartrecruiters:Spie-batignolles
+Scalian | smartrecruiters:Scalian
+Ingérop | smartrecruiters:Ingrop
+Nexity | smartrecruiters:Nexity
+General Mills Europe | smartrecruiters:GeneralMillsEuropeAustralasia
+Inetum | smartrecruiters:Inetum2
+Lapeyre | smartrecruiters:LAPEYRE
+Magellan Partners | smartrecruiters:MagellanPartners
+Groupe Hospitalier Paris Saint Joseph | smartrecruiters:GroupeHospitalierParisSaintJoseph
+Domaine des Etangs | smartrecruiters:DomaineDesEtangs
+Somfy | smartrecruiters:somfygroup
+EcoVadis | smartrecruiters:ecovadis
+BlaBlaCar | lever:blablacar greenhouse:blablacar
+Voodoo | lever:voodoo ashby:voodoo
+Aircall | lever:aircall greenhouse:aircall
+ManoMano | lever:manomano
+Payfit | lever:payfit ashby:payfit
+Spendesk | lever:spendesk ashby:spendesk
+Lydia | lever:lydia
+Sorare | ashby:sorare
+Hugging Face | workable:huggingface
+Photoroom | ashby:photoroom
+Criteo | greenhouse:criteo lever:criteo
+Ivalua | lever:ivalua greenhouse:ivalua
+Believe | lever:believe
+Sezane | smartrecruiters:Sezane lever:sezane
+## DE
+Publicis Groupe | smartrecruiters:PublicisGroupe
+Drees & Sommer | smartrecruiters:DreesSommerSE
+Implement Consulting Group | smartrecruiters:ImplementConsultingGroup
+Contilia | smartrecruiters:Contilia1
+Artemed | smartrecruiters:ArtemedSE
+BEW Berliner Energie und Wärme | smartrecruiters:bew
+Deutsche Glasfaser | smartrecruiters:DeutscheGlasfaser
+Jack Link's | smartrecruiters:JackLinksProteinSnacks
+ATP architekten ingenieure | smartrecruiters:ATParchitekteningenieure
+Gerresheimer | smartrecruiters:Gerresheimer
+MVI Group | smartrecruiters:MVIGroupGmbH
+Scalable Capital | smartrecruiters:scalablegmbh
+Xometry Europe | greenhouse:xometryeurope
+Sonar | lever:sonarsource
+Kayzen | greenhouse:kayzen
+Trade Republic | greenhouse:traderepublicbank greenhouse:traderepublic
+DeepL | ashby:deepl greenhouse:deepl
+Personio | greenhouse:personio ashby:personio
+Zalando | greenhouse:zalando
+Contentful | greenhouse:contentful
+Babbel | greenhouse:babbel
+Tier Mobility | greenhouse:tiermobility
+Gorillas | greenhouse:gorillas
+Aleph Alpha | greenhouse:alephalpha ashby:alephalpha
+Black Forest Labs | greenhouse:blackforestlabs ashby:blackforestlabs
+Lilium | greenhouse:lilium
+Quantum Systems | greenhouse:quantumsystems ashby:quantum-systems
+Taxfix | greenhouse:taxfix
+Omio | greenhouse:omio
+Blinkist | greenhouse:blinkist
+SoundCloud | greenhouse:soundcloud71 greenhouse:soundcloud
+Ada Health | greenhouse:adahealth
+Solaris | greenhouse:solarisbank
+Mambu | greenhouse:mambu
+Grover | greenhouse:grover
+1Komma5 | greenhouse:1komma5 ashby:1komma5
+## GB
+Marie Curie | smartrecruiters:MarieCurie1
+Salomon | smartrecruiters:Salomon
+PA Consulting | smartrecruiters:PAConsulting
+Clifford Chance | smartrecruiters:CliffordChance
+Informa | smartrecruiters:InformaGroupPlc
+National Trust | smartrecruiters:NationalTrust
+University of the West of England | smartrecruiters:UniversityOfTheWestOfEngland
+WSH Group | smartrecruiters:WSHGroup
+Expeditors | smartrecruiters:Expeditors
+Skechers | smartrecruiters:Skechers1
+Bupa | smartrecruiters:Bupa
+Serco | smartrecruiters:Serco
+McDonald's | smartrecruiters:McDonaldsCorporation
+Experian | smartrecruiters:Experian
+Colliers | smartrecruiters:Colliers
+Equiniti | smartrecruiters:Equiniti
+Turner & Townsend | smartrecruiters:TurnerTownsend
+Western Digital | smartrecruiters:WesternDigital
+NielsenIQ | smartrecruiters:NielsenIQ
+Arm | smartrecruiters:Arm greenhouse:arm
+Deel | ashby:Deel
+Sierra | ashby:sierra
+Sintra | ashby:sintra
+Fidamy | ashby:fidamy
+## IE
+Aramark | smartrecruiters:Aramark
+## ES
+Labhouse | ashby:labhouse
+Atexis | smartrecruiters:atexis
+Agbar | smartrecruiters:Agbar
+Kave Home | smartrecruiters:KaveHome
+Desigual | smartrecruiters:Desigual
+Tendam | smartrecruiters:Tendam
+Almirall | smartrecruiters:Almirall
+Grifols | smartrecruiters:Grifols
+NH Hotel Group | smartrecruiters:NHHotelGroup
+Parques Reunidos | smartrecruiters:ParquesReunidos
+## NL
+Axelera AI | ashby:axelera
+Nebius | greenhouse:nebius
+Domino's Pizza Netherlands | smartrecruiters:DominosPizzaNetherlands
+Doornbos Equipment | smartrecruiters:DoornbosEquipmentBV
+## BE
+Payflip | ashby:payflip
+## FR
+Colisée France | smartrecruiters:ColiseeFrance
+Ecovis France | smartrecruiters:EcovisFrance
+Rydge | smartrecruiters:Rydge
+Vetoquinol | smartrecruiters:Vetoquinol
+Advens | smartrecruiters:ADVENS
+OCP Répartition | smartrecruiters:OCP
+Boccard | smartrecruiters:BOCCARD
+Groupement Les Mousquetaires | smartrecruiters:GroupementLesMousquetaires
+Alten | smartrecruiters:ALTEN
+CS Group | smartrecruiters:CSGROUP
+Spherea | smartrecruiters:SPHEREA
+ArianeGroup | smartrecruiters:ASL
+Segula Technologies | smartrecruiters:SegulaTechnologies
+Ipsos | smartrecruiters:Ipsos
+Devoteam | smartrecruiters:Devoteam
+Fnac Darty | smartrecruiters:FnacDarty
+Leroy Merlin | smartrecruiters:LeroyMerlin
+Decathlon | smartrecruiters:Decathlon
+Edenred | smartrecruiters:Edenred
+Technip Energies | smartrecruiters:TechnipEnergies
+Assystem | smartrecruiters:Assystem
+Artelia | smartrecruiters:Artelia
+Setec | smartrecruiters:setec
+Onet | smartrecruiters:Onet
+Elior Group | smartrecruiters:EliorGroup
+Korian | smartrecruiters:Korian
+Emeis | smartrecruiters:emeis
+Ramsay Santé | smartrecruiters:RamsaySante
+## DE
+DO & CO | smartrecruiters:DOCO1
+Brainlab | smartrecruiters:Brainlab
+Lingoda | smartrecruiters:Lingoda
+Krombacher | smartrecruiters:Krombacher1
+Ströer | smartrecruiters:StrerSECoKGaAStrerGruppe
+BayWa | smartrecruiters:BayWaAG
+Wiegel | smartrecruiters:Wiegel
+Umdasch Group | smartrecruiters:UmdaschGroup
+Robert Bosch Krankenhaus | smartrecruiters:RobertBoschKrankenhausGmbH
+Gesellschaft für Gesundheit und Pädagogik | smartrecruiters:GesellschaftFrGesundheitUndPdagogikMbH
+Flink | smartrecruiters:Flink3
+Leoni | smartrecruiters:LEONI1
+Jagdhaus Eiden | smartrecruiters:JagdhausEiden
+Hochtief Infrastructure | smartrecruiters:HOCHTIEFInfrastructureGmbHNederland
+Inficon | smartrecruiters:INFICON2
+Knauf | smartrecruiters:Knauf
+KWS | smartrecruiters:KWS
+Hugo Boss | smartrecruiters:HUGOBOSS
+Vorwerk | smartrecruiters:Vorwerk
+Deichmann | smartrecruiters:Deichmann
+Schwarz Dienstleistungen | smartrecruiters:Schwarz
+Freenet | smartrecruiters:freenet
+Vonovia | smartrecruiters:Vonovia
+Evotec | smartrecruiters:Evotec
+Dermalogica | smartrecruiters:Dermalogica
+STARK | greenhouse:skdse
+think-cell | greenhouse:think-cell
+constellr | greenhouse:constellrgmbh
+CarOnSale | greenhouse:caronsale
+Agile Robots | greenhouse:agilerobotsse
+voize | ashby:voize
+## FR
+Theodo | lever:theodo
+Pretto | lever:Pretto
+DiliTrust | lever:dilitrust
+Fairmat | lever:Fairmat
+Bigblue | lever:bigblue
+H Company | ashby:hcompany
+## NL
+TomTom | lever:tomtom@eu
+Airwallex | ashby:airwallex
+Lightspeed | ashby:lightspeedhq
+## GB
+Numan | lever:numan@eu
+Opencast | lever:opencast@eu
+Creatio | lever:creatio@eu
+Prima | lever:prima@eu
+Efficio | lever:efficioconsulting@eu
+Aave Labs | lever:aavelabs@eu
+Siteimprove | lever:siteimprove@eu
+## ES
+dLocal | lever:dlocal
+Univeris | lever:univeris.com

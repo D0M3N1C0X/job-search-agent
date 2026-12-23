@@ -32,7 +32,7 @@ import sys
 import unicodedata
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -139,6 +139,11 @@ def same_employer(candidate: str, declared: str) -> bool | None:
             or any(len(w) >= 4 and w in theirs for w in ours))
 
 
+def abandoned(posted: list[str], today: date) -> bool:
+    """A board whose newest posting is over a year old: left online, no longer used."""
+    return all(posted) and max(posted, default="9")[:10] < (today - timedelta(days=365)).isoformat()
+
+
 def examine(provider: str, handle: str, company: str) -> dict | None:
     """Fetch a board and decide whether it belongs in the catalogue."""
     try:
@@ -146,6 +151,8 @@ def examine(provider: str, handle: str, company: str) -> dict | None:
     except Exception:  # noqa: BLE001 - a board that does not answer is simply absent
         return None
     if len(jobs) < MIN_ROLES:
+        return None
+    if abandoned([j.posted_at for j in jobs], date.today()):
         return None
     countries = Counter(j.country for j in jobs if j.country in EUROPE)
     if not countries:

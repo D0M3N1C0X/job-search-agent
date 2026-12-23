@@ -93,6 +93,11 @@ class TestAtsParsers(unittest.TestCase):
         self.assertEqual(asked, ["https://api.lever.co/v0/postings/acme?mode=json",
                                  "https://api.eu.lever.co/v0/postings/seb?mode=json"])
 
+    def test_lever_dates_are_days_and_a_broken_one_is_left_out(self):
+        self.assertEqual(ats.parse_lever(LEVER, "Acme")[0].posted_at, "2025-08-29")
+        for stamp in (None, "soon", 10**30):
+            self.assertEqual(ats.parse_lever([{**LEVER[0], "createdAt": stamp}], "Acme")[0].posted_at, "")
+
     def test_lever_merges_requirement_lists(self):
         job = ats.parse_lever(LEVER, "Acme")[0]
         self.assertEqual(job.country, "IT")
