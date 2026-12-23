@@ -3,7 +3,7 @@
 import unittest
 
 from jsa.models import Job
-from jsa.score import (PASS_AT, REVIEW_AT, WEIGHTS, domain_rule, location_rule, penalty_rule,
+from jsa.score import (PASS_AT, REVIEW_AT, WEIGHTS, domain_rule, job_title, location_rule, names_the_job, penalty_rule,
                        seniority_rule, skills_rule, title_rule, verdict_for)
 
 TRACK = {
@@ -38,6 +38,26 @@ class TitleRule(unittest.TestCase):
         self.assertEqual(points, 0.0)
         self.assertEqual(detail["avoid"], ["payroll"])
         self.assertEqual(title_rule("hr advisor payroll", "", TRACK)[0], WEIGHTS["title"])
+
+
+    def test_a_piece_of_another_jobs_longer_name_is_not_the_job(self):
+        track = {"id": "cook", "titles": {"strong": ["cook", "chef de partie"], "good": ["chef"],
+                                          "others": ["chef de", "chef de projet", "data steward"]}}
+        self.assertEqual(title_rule("chef de projet it", "", track)[0], 0.0)
+        self.assertEqual(title_rule("chef de produit", "", track)[0], 0.0)
+        self.assertEqual(title_rule("chef de partie patisserie", "", track)[0], WEIGHTS["title"])     # its own longer name
+        self.assertAlmostEqual(title_rule("chef restaurant", "", track)[0], WEIGHTS["title"] * 0.7)
+        self.assertAlmostEqual(title_rule("chef chef de projet", "", track)[0], WEIGHTS["title"] * 0.7)    # both are there
+        self.assertTrue(names_the_job("Chef(fe) de partie", [track]))
+        self.assertFalse(names_the_job("Chef·fe de projet", [track]))
+
+    def test_a_title_written_for_both_genders(self):
+        for written, read in {"Chargé(e) de recrutement H/F": "charge de recrutement", "Infirmier·ère": "infirmier",
+                              "Techniker:in Service": "techniker service", "Lehrer/-in": "lehrer",
+                              "Impiegato/a amministrativo/a": "impiegato amministrativo", "Cuisinier-ère": "cuisinier",
+                              "Programador PL/1": "programador pl/1", "UI/UX Designer": "ui/ux designer",
+                              "Node.js Developer": "node js developer", "SAP R/3 Consultant": "sap r/3 consultant"}.items():
+            self.assertTrue(job_title(written).startswith(read), (written, job_title(written)))
 
 
 class ContentRules(unittest.TestCase):

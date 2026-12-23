@@ -35,7 +35,7 @@ the next figures are published. A held-out set that has been tuned on is just mo
 
 # Occupations
 
-Two hand-labelled sets for the occupation matcher (`jsa occupations`, `jsa/esco.py`). Each title is labelled
+Three hand-labelled sets for the occupation matcher (`jsa occupations`, `jsa/esco.py`). Each title is labelled
 with the ISCO-08 unit groups a person who knows the job would accept ("Buchhalter" is 2411, 3313 or 4311);
 right means the occupation named for the title is in one. Each CV is synthetic; right means an accepted group
 is among the first three occupations suggested.
@@ -70,5 +70,27 @@ is among the first three occupations suggested.
   "Frontend Developer (React)" is in this set, so the script prints one more right answer again. The
   measurement is still 33.
 
-`python3 tools/bench_occupations.py [--set holdout] [--languages all]` prints the figures, per language, and
-every miss.
+- **`occupations-italian.json`**: 94 titles as Italians write them, 75 in Italian and 19 in English, none in
+  the other two sets, and 6 CVs in Italian. The web app is for Italians who want to work abroad, and trying it
+  with 85 other titles had shown "Sviluppatore software" read as a cloud engineer, "Medico" as an army
+  captain and "Impiegato amministrativo" as a social security administrator. The set was written on
+  23 December 2026 before any fix, and only its totals were read until the fixes for those 85 were done. The
+  first suggestion is what the web app ticks for the person, so it is counted too:
+
+  | | titles right | titles named | first suggestion right | CVs |
+  |---|---|---|---|---|
+  | before the fixes | 56 of 94 | 71 | 63 of 94 | 5 of 6 |
+  | after | 63 of 94 | 79 | **68 of 94** | 6 of 6 |
+
+  The fixes: names are compared without the words that only join the others ("sviluppatore di software"); an
+  Italian name counts in its feminine form too; a guess is the occupation with the name most like the title,
+  not the one whose names hold its words between them; an occupation's own name counts more than a further
+  name of another; and some 170 Italian titles joined the market list. Five of the 16 titles named wrong got
+  the occupation a person would pick, which ESCO files under another group than the label (a dental hygienist
+  under 2261, not 3251); the labels stay as they were written.
+
+  Then the misses were read and their titles added to the market list, with those of 150 more common Italian
+  titles, so this set is development data too: the script now prints 88 of 94, and the measurement is 63.
+
+`python3 tools/bench_occupations.py [--set holdout|italian] [--languages all]` prints the figures, per
+language, and every miss.

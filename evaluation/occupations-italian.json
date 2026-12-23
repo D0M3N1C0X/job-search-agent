@@ -1,0 +1,448 @@
+{"_comment": "Second held-out benchmark for the occupation matcher: job titles as Italians write them, in Italian and in English, and six CVs in Italian. Written on 23 December 2026 BEFORE the fixes of that day (names compared without their prepositions, better guesses, more Italian market titles), which were fitted to 85 other Italian titles; none of these titles is in the other two sets, and none was added to the market list before the measurement in evaluation/README.md. Labelled by hand: the ISCO-08 unit groups a person who knows the job would accept. Synthetic profiles; none is a real person. `python3 tools/bench_occupations.py --set italian` scores it.",
+  "titles": [
+    {"title": "Addetto alle pulizie", "lang": "it", "isco": ["9112", "9111", "9129"]},
+    {"title": "Cameriera ai piani", "lang": "it", "isco": ["9112"]},
+    {"title": "Aiuto cuoco", "lang": "it", "isco": ["9412", "5120"]},
+    {"title": "Capo cantiere", "lang": "it", "isco": ["3123"]},
+    {"title": "Manutentore meccanico", "lang": "it", "isco": ["7233"]},
+    {"title": "Tornitore", "lang": "it", "isco": ["7223"]},
+    {"title": "Operatore CNC", "lang": "it", "isco": ["7223", "3139"]},
+    {"title": "Carpentiere", "lang": "it", "isco": ["7115", "7214"]},
+    {"title": "Imbianchino", "lang": "it", "isco": ["7131"]},
+    {"title": "Gommista", "lang": "it", "isco": ["7231"]},
+    {"title": "Carrozziere", "lang": "it", "isco": ["7213"]},
+    {"title": "Autista di autobus", "lang": "it", "isco": ["8331"]},
+    {"title": "Corriere", "lang": "it", "isco": ["8321", "8322", "9621"]},
+    {"title": "Portiere di notte", "lang": "it", "isco": ["4224"]},
+    {"title": "Addetto alla sicurezza", "lang": "it", "isco": ["5414"]},
+    {"title": "Guardia giurata", "lang": "it", "isco": ["5414"]},
+    {"title": "Vigile del fuoco", "lang": "it", "isco": ["5411"]},
+    {"title": "Cassiera", "lang": "it", "isco": ["5230"]},
+    {"title": "Responsabile di negozio", "lang": "it", "isco": ["1420", "5222"]},
+    {"title": "Macellaio", "lang": "it", "isco": ["7511"]},
+    {"title": "Panettiere", "lang": "it", "isco": ["7512"]},
+    {"title": "Pasticcere", "lang": "it", "isco": ["7512", "5120"]},
+    {"title": "Sarta", "lang": "it", "isco": ["7531", "7533"]},
+    {"title": "Giardiniere", "lang": "it", "isco": ["9214", "6113"]},
+    {"title": "Bracciante agricolo", "lang": "it", "isco": ["9211", "9213"]},
+    {"title": "Tecnico di laboratorio", "lang": "it", "isco": ["3111", "3212", "3116", "3141"]},
+    {"title": "Tecnico radiologo", "lang": "it", "isco": ["3211"]},
+    {"title": "Igienista dentale", "lang": "it", "isco": ["3251"]},
+    {"title": "Pediatra", "lang": "it", "isco": ["2212"]},
+    {"title": "Educatrice asilo nido", "lang": "it", "isco": ["2342", "5311"]},
+    {"title": "Maestra d'asilo", "lang": "it", "isco": ["2342", "5311"]},
+    {"title": "Professore di matematica", "lang": "it", "isco": ["2330", "2310"]},
+    {"title": "Insegnante di italiano", "lang": "it", "isco": ["2330", "2353", "2341"]},
+    {"title": "Professore universitario", "lang": "it", "isco": ["2310"]},
+    {"title": "Ingegnere edile", "lang": "it", "isco": ["2142"]},
+    {"title": "Ingegnere informatico", "lang": "it", "isco": ["2152", "2511", "2512"]},
+    {"title": "Ingegnere aerospaziale", "lang": "it", "isco": ["2144"]},
+    {"title": "Progettista meccanico", "lang": "it", "isco": ["2144", "3115", "3118"]},
+    {"title": "Disegnatore CAD", "lang": "it", "isco": ["3118"]},
+    {"title": "Agente assicurativo", "lang": "it", "isco": ["3321"]},
+    {"title": "Consulente finanziario", "lang": "it", "isco": ["2412", "3311"]},
+    {"title": "Impiegato di banca", "lang": "it", "isco": ["4211", "4312", "3312"]},
+    {"title": "Responsabile amministrativo", "lang": "it", "isco": ["1211", "1219", "3341", "3343"]},
+    {"title": "Assistente di direzione", "lang": "it", "isco": ["3343", "4120"]},
+    {"title": "Segretaria di studio medico", "lang": "it", "isco": ["3344", "4226"]},
+    {"title": "Addetto import export", "lang": "it", "isco": ["3331", "1324"]},
+    {"title": "Responsabile di produzione", "lang": "it", "isco": ["1321", "3122"]},
+    {"title": "Addetto alla logistica", "lang": "it", "isco": ["4321", "4323", "9333", "3331"]},
+    {"title": "Mulettista", "lang": "it", "isco": ["8344"]},
+    {"title": "Analista finanziario", "lang": "it", "isco": ["2413"]},
+    {"title": "Revisore contabile", "lang": "it", "isco": ["2411"]},
+    {"title": "Notaio", "lang": "it", "isco": ["2611", "2619"]},
+    {"title": "Consulente del lavoro", "lang": "it", "isco": ["2411", "2423", "2611", "2619"]},
+    {"title": "Fotografo", "lang": "it", "isco": ["3431"]},
+    {"title": "Videomaker", "lang": "it", "isco": ["2654", "3521"]},
+    {"title": "Interprete", "lang": "it", "isco": ["2643"]},
+    {"title": "Bibliotecario", "lang": "it", "isco": ["2622"]},
+    {"title": "Archeologo", "lang": "it", "isco": ["2632"]},
+    {"title": "Agronomo", "lang": "it", "isco": ["2132"]},
+    {"title": "Chef de rang", "lang": "it", "isco": ["5131"]},
+    {"title": "Bagnino", "lang": "it", "isco": ["5419"]},
+    {"title": "Assistente di volo", "lang": "it", "isco": ["5111"]},
+    {"title": "Addetto check-in", "lang": "it", "isco": ["4221"]},
+    {"title": "Tecnico audio", "lang": "it", "isco": ["3521"]},
+    {"title": "Sviluppatore mobile", "lang": "it", "isco": ["2512", "2513", "2514"]},
+    {"title": "Programmatore PLC", "lang": "it", "isco": ["2151", "2152", "2512", "2514", "3119", "3139"]},
+    {"title": "Tester software", "lang": "it", "isco": ["2519"]},
+    {"title": "Responsabile IT", "lang": "it", "isco": ["1330"]},
+    {"title": "Amministratore di rete", "lang": "it", "isco": ["2522", "2523", "3513"]},
+    {"title": "Esperto di sicurezza informatica", "lang": "it", "isco": ["2529"]},
+    {"title": "Saldatrice", "lang": "it", "isco": ["7212"]},
+    {"title": "Elettrauto", "lang": "it", "isco": ["7231", "7412"]},
+    {"title": "Installatore di impianti fotovoltaici", "lang": "it", "isco": ["7411", "7412"]},
+    {"title": "Tecnico frigorista", "lang": "it", "isco": ["7127"]},
+    {"title": "Impiegata commerciale", "lang": "it", "isco": ["3322", "3343", "4110", "4222"]},
+    {"title": "Warehouse Worker", "lang": "en", "isco": ["4321", "9333"]},
+    {"title": "Hotel Receptionist", "lang": "en", "isco": ["4224"]},
+    {"title": "Care Assistant", "lang": "en", "isco": ["5321", "5322"]},
+    {"title": "Staff Nurse", "lang": "en", "isco": ["2221"]},
+    {"title": "Sales Executive", "lang": "en", "isco": ["2433", "3322"]},
+    {"title": "Key Account Manager", "lang": "en", "isco": ["1221", "1420", "2431", "2433", "3322"]},
+    {"title": "Operations Manager", "lang": "en", "isco": ["1120", "1219", "1321", "1324", "1349"]},
+    {"title": "Business Development Manager", "lang": "en", "isco": ["1221", "1223", "2421", "2431"]},
+    {"title": "Financial Analyst", "lang": "en", "isco": ["2413"]},
+    {"title": "Internal Auditor", "lang": "en", "isco": ["2411", "2422"]},
+    {"title": "Content Creator", "lang": "en", "isco": ["2431", "2513", "2641", "2642", "2656"]},
+    {"title": "Scrum Master", "lang": "en", "isco": ["1219", "1330", "2421", "2511", "2512"]},
+    {"title": "Cloud Architect", "lang": "en", "isco": ["2511", "2512", "2522"]},
+    {"title": "Machine Learning Engineer", "lang": "en", "isco": ["2511", "2512", "2514"]},
+    {"title": "Quality Manager", "lang": "en", "isco": ["1219", "1321", "2141"]},
+    {"title": "HSE Manager", "lang": "en", "isco": ["1321", "1349", "2133", "2263"]},
+    {"title": "Site Manager", "lang": "en", "isco": ["1323", "3123"]},
+    {"title": "Process Engineer", "lang": "en", "isco": ["2141", "2145"]},
+    {"title": "Supply Chain Manager", "lang": "en", "isco": ["1324"]}
+  ],
+  "profiles": [
+   {
+    "id": "warehouse-it",
+    "isco": [
+     "4321",
+     "9333",
+     "8344"
+    ],
+    "profile": {
+     "identity": {
+      "headline": ""
+     },
+     "languages": [
+      {
+       "code": "it",
+       "level": "native"
+      },
+      {
+       "code": "en",
+       "level": "B1"
+      }
+     ],
+     "preferences": {
+      "countries_allowed": [
+       "DE",
+       "CH",
+       "NL"
+      ]
+     },
+     "skill_groups": {
+      "core": {
+       "items": [
+        "Patentino del muletto",
+        "Gestione scorte",
+        "Picking",
+        "Imballaggio"
+       ]
+      }
+     },
+     "experience": [
+      {
+       "title": "Addetto al magazzino",
+       "bullets": [
+        {
+         "text": "Carico e scarico merci, preparazione ordini con lettore di codici a barre."
+        }
+       ]
+      },
+      {
+       "title": "Operaio generico",
+       "bullets": [
+        {
+         "text": "Imballaggio e controllo qualità a fine linea."
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "nurse-it",
+    "isco": [
+     "2221",
+     "3221"
+    ],
+    "profile": {
+     "identity": {
+      "headline": "Infermiera di pronto soccorso"
+     },
+     "languages": [
+      {
+       "code": "it",
+       "level": "native"
+      },
+      {
+       "code": "en",
+       "level": "B1"
+      }
+     ],
+     "preferences": {
+      "countries_allowed": [
+       "DE",
+       "CH",
+       "NL"
+      ]
+     },
+     "skill_groups": {
+      "core": {
+       "items": [
+        "Triage",
+        "Terapia endovenosa",
+        "Assistenza al paziente"
+       ]
+      }
+     },
+     "experience": [
+      {
+       "title": "Infermiera di pronto soccorso",
+       "bullets": [
+        {
+         "text": "Triage di 60 pazienti per turno, somministrazione di terapie."
+        }
+       ]
+      },
+      {
+       "title": "Infermiera di reparto",
+       "bullets": [
+        {
+         "text": "Assistenza infermieristica in medicina interna."
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "developer-it",
+    "isco": [
+     "2512",
+     "2513",
+     "2514"
+    ],
+    "profile": {
+     "identity": {
+      "headline": "Sviluppatore software senior"
+     },
+     "languages": [
+      {
+       "code": "it",
+       "level": "native"
+      },
+      {
+       "code": "en",
+       "level": "B1"
+      }
+     ],
+     "preferences": {
+      "countries_allowed": [
+       "DE",
+       "CH",
+       "NL"
+      ]
+     },
+     "skill_groups": {
+      "core": {
+       "items": [
+        "Java",
+        "Python",
+        "SQL",
+        "Docker",
+        "Git"
+       ]
+      }
+     },
+     "experience": [
+      {
+       "title": "Sviluppatore software senior",
+       "bullets": [
+        {
+         "text": "Progettazione di servizi REST in Java e Python."
+        }
+       ]
+      },
+      {
+       "title": "Analista programmatore",
+       "bullets": [
+        {
+         "text": "Manutenzione di applicazioni gestionali, SQL."
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "office-it",
+    "isco": [
+     "3343",
+     "3341",
+     "4110",
+     "4120",
+     "4311"
+    ],
+    "profile": {
+     "identity": {
+      "headline": ""
+     },
+     "languages": [
+      {
+       "code": "it",
+       "level": "native"
+      },
+      {
+       "code": "en",
+       "level": "B1"
+      }
+     ],
+     "preferences": {
+      "countries_allowed": [
+       "DE",
+       "CH",
+       "NL"
+      ]
+     },
+     "skill_groups": {
+      "core": {
+       "items": [
+        "Excel",
+        "Fatturazione",
+        "Archivio",
+        "Centralino"
+       ]
+      }
+     },
+     "experience": [
+      {
+       "title": "Impiegata d'ufficio",
+       "bullets": [
+        {
+         "text": "Fatturazione attiva, gestione della corrispondenza e dell'archivio."
+        }
+       ]
+      },
+      {
+       "title": "Segretaria amministrativa",
+       "bullets": [
+        {
+         "text": "Agenda, centralino, prenotazione viaggi."
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "bricklayer-it",
+    "isco": [
+     "7112",
+     "7111",
+     "7114",
+     "9313"
+    ],
+    "profile": {
+     "identity": {
+      "headline": "Muratore"
+     },
+     "languages": [
+      {
+       "code": "it",
+       "level": "native"
+      },
+      {
+       "code": "en",
+       "level": "B1"
+      }
+     ],
+     "preferences": {
+      "countries_allowed": [
+       "DE",
+       "CH",
+       "NL"
+      ]
+     },
+     "skill_groups": {
+      "core": {
+       "items": [
+        "Posa di mattoni",
+        "Intonaco",
+        "Lettura del disegno edile"
+       ]
+      }
+     },
+     "experience": [
+      {
+       "title": "Muratore specializzato",
+       "bullets": [
+        {
+         "text": "Costruzione di murature e tramezzi in cantieri residenziali."
+        }
+       ]
+      },
+      {
+       "title": "Manovale edile",
+       "bullets": [
+        {
+         "text": "Preparazione della malta, trasporto dei materiali."
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "id": "hotel-it",
+    "isco": [
+     "4224",
+     "4226",
+     "1411"
+    ],
+    "profile": {
+     "identity": {
+      "headline": "Receptionist d'albergo"
+     },
+     "languages": [
+      {
+       "code": "it",
+       "level": "native"
+      },
+      {
+       "code": "en",
+       "level": "B1"
+      }
+     ],
+     "preferences": {
+      "countries_allowed": [
+       "DE",
+       "CH",
+       "NL"
+      ]
+     },
+     "skill_groups": {
+      "core": {
+       "items": [
+        "Opera PMS",
+        "Booking.com",
+        "Accoglienza clienti"
+       ]
+      }
+     },
+     "experience": [
+      {
+       "title": "Receptionist d'albergo",
+       "bullets": [
+        {
+         "text": "Check-in e check-out per 120 camere."
+        }
+       ]
+      },
+      {
+       "title": "Addetta alla prenotazione",
+       "bullets": [
+        {
+         "text": "Prenotazioni telefoniche e via email."
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+}

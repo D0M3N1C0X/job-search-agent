@@ -47,7 +47,7 @@ OCCUPATIONS = {
                     "de": ["Personalreferent/Personalreferentin", "Personalsachbearbeiter/Personalsachbearbeiterin"],
                     "it": ["addetto alle risorse umane/addetta alle risorse umane"],
                     "pl": ["specjalista do spraw kadr/specjalistka do spraw kadr"]},
-                   ["labour-law", "hr-policy", "grievances", "teamwork"], ["payroll", "hris"]),
+                   ["labour-law", "hr-policy", "grievances", "teamwork"], ["payroll", "hris", "recruitment"]),
     "hr-case-officer": ("2423.3.1", OCC + "hr-officer", {"en": ["employee relations officer"]},
                         ["labour-law", "grievances"], []),
     "recruiter": ("2423.6", ISCO + "2423", {"en": ["recruitment consultant", "recruiter", "talent acquisition specialist"],
