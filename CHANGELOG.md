@@ -65,9 +65,9 @@ you set up by hand (profile, tracks, database) needs attention.
   together weigh some 70 MB. When the feed keeps them in small files of similar
   jobs (`text_in` in a posting), the web app fetches those of the postings whose
   title names your occupation, then, with the first results already on the page,
-  those of the jobs next to it, the nearest first and 120 files at most: 0.8 to
-  9.4 MB for all of Europe on the feed of 23 December, and the text of any other
-  when you open it. A text it cannot fetch is said, not passed over.
+  those of the jobs next to it, the nearest first, 120 files or a twelfth of them
+  all at most: 0.8 to 9.4 MB for all of Europe on the feed of 23 December, and the
+  text of any other when you open it. A text it cannot fetch is said, not passed over.
   The privacy notice says that the host sees which files are asked for.
 - **The same answers in half the scoring time** when every posting has a text.
   Keywords are looked up by the word their list shares least, a posting is set
@@ -112,6 +112,10 @@ you set up by hand (profile, tracks, database) needs attention.
   yours is set aside with that job's name on the card. On the feed of 23 December,
   outside Italy, a civil engineer's list goes from 1,171 jobs to 453, a data
   analyst's from 2,144 to 810, an accountant's from 1,191 to 872.
+- **Ten years of experience no longer empty the list.** From ten years on, the web
+  app read a title that names no level, as most do, as one below yours. On the feed
+  of 23 December, outside Italy, a cook with ten years saw 217 jobs where one with
+  nine saw 893, a nurse 57 and 427; now they see the same.
 - **Modern titles are read as the job they are.** "Développeur Java" was an
   e-learning developer, "Solutions Architect" a building's architect, "Security
   Engineer" nothing. With 73 more titles ESCO lacks, a developer finds 2,677 jobs

@@ -42,7 +42,8 @@ from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, job_title, names_the_j
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
 MAX_OCCUPATIONS = 4         # occupations searched at once: each is a track the scorer reads every posting with
-NEAR_FILES = 120            # text files fetched for the jobs next to the ones searched: about 5 MB
+NEAR_FILES = 120            # text files fetched for the jobs next to the ones searched, about 5 MB, or one in
+NEAR_SHARE = 12             # NEAR_SHARE of all the files when that is more: the feed gains texts every night
 UI_LANGUAGES = ("it", "en", "de", "fr", "es", "pl")
 
 
@@ -74,14 +75,15 @@ def base_profile() -> dict[str, Any]:
 
 
 def seniority_for(years: int) -> list[str]:
-    """The levels a person with these years of experience is read against."""
+    """The levels a person with these years of experience is read against. "mid" stays in them for good: it is also what
+    a title that names no level is read as, and a cook's or a nurse's never does."""
     if years < 2:
         return ["intern", "junior"]
     if years < 5:
         return ["junior", "mid"]
     if years < 10:
         return ["mid", "senior"]
-    return ["senior", "head"]
+    return ["mid", "senior", "head"]
 
 
 def _city(location: str) -> str:
@@ -356,7 +358,7 @@ class Engine:
 
     def texts_near(self) -> list[int]:
         """The files to fetch next, once the jobs whose title names the occupation are on the page: those with the jobs
-        next to it, which only their text can bring into the list. The nearest first, and `NEAR_FILES` at most."""
+        next to it, which only their text can bring into the list. The nearest first, `NEAR_FILES` or one in `NEAR_SHARE` at most."""
         near: dict[int, float] = {}
         if self.nearness is not None:
             for posting in self.postings.values():
@@ -364,7 +366,8 @@ class Engine:
                     how = self.nearness.of(job_title(str(posting.get("title", ""))))
                     if how >= FOREIGN:
                         near[posting["text_in"]] = max(how, near.get(posting["text_in"], 0.0))
-        return sorted(sorted(near, key=lambda n: (-near[n], n))[:NEAR_FILES])
+        files = 1 + max((p["text_in"] for p in self.postings.values() if type(p.get("text_in")) is int), default=-1)
+        return sorted(sorted(near, key=lambda n: (-near[n], n))[:max(NEAR_FILES, files // NEAR_SHARE)])
 
     def load_texts(self, files: list[int]) -> dict[str, Any]:
         """Give the postings loaded the texts of these files, which the worker wrote into `feed_dir`/texts. One already
