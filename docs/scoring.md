@@ -14,7 +14,7 @@ else scores:
 |---|---|
 | `language` | The posting demands a language above the profile's level. Sixteen languages are recognised without any setup, asked for in English (*"fluent Dutch"*, *"Dutch is a must"*, *"Dutch (fluent)"*, *"French mother tongue"*, *"German-speaking"*) or in the language itself (*"vloeiend Nederlands"*, *"biegła znajomość języka polskiego"*). A language merely named is not a requirement: *"Dutch is a plus"*, *"free Dutch lessons"* and *"our Dutch entities"* ask for nothing, and *"fluent German or English"* is met by English. `language_gates` in the profile adds patterns for anything else |
 | `location` | The role is in a country outside the target list and is not remote |
-| `seniority` | The title reads as a level the profile is not applying to (`head`, `director`, `VP`, `chief`), or the role is an internship and the profile has two years of experience or more. The body can make a role senior or junior, never a head of function: *"reporting to the Head of HR"* names the manager |
+| `seniority` | The title reads as a level the profile is not applying to (`head`, `director`, `VP`, `chief`), or the posting is for someone still learning the job (an internship, an apprenticeship, a working student, in the language of the place: *Praktikum*, *Ausbildung*, *alternance*, *staż*) and the profile has two years of experience or more. The body can make a role senior or junior, never a head of function: *"reporting to the Head of HR"* names the manager |
 | `experience` | The posting asks five or more years beyond the profile's. Only years asked of the candidate count: *"trading for 25 years"* and *"in the past 3 years our headcount tripled"* do not; a range counts from its lower end |
 | `keyword` | A hard-reject term appears (unpaid internship, commission-only, …) |
 | `terms` | The posting describes unpaid or commission-only work |
@@ -30,7 +30,7 @@ not worth preparing on autopilot.
 
 | Dimension | Points | How it is earned |
 |---|---:|---|
-| Title | 30 | A `strong` title keyword takes all 30; `good` 70%; `weak` 40%; a keyword found only in the body, 20% |
+| Title | 30 | A `strong` title keyword takes all 30; `good` 70%; `weak` 40%; a keyword found only in the body, 20%. A keyword that is only a piece of one of the track's `others`, the longer names of other jobs, does not count: "chef" in *Chef de projet* |
 | Skills | 30 | 70% from `must_have_any` coverage, 30% from `nice_to_have`, each capped at its target count |
 | Domain | 15 | Domain vocabulary present in the posting, capped at its target |
 | Location | 15 | Full for remote or a preferred city; 80% for a target country when relocation is on; 50% when unknown; 20% outside the targets |

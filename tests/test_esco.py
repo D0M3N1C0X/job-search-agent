@@ -12,7 +12,7 @@ from unittest import mock
 from jsa import cli, config
 from jsa.esco import Esco, _said_of_a_woman, search_languages, split_label, suggest, title_key, track_for
 from jsa.models import Job
-from jsa.score import score_job
+from jsa.score import names_the_job, score_job
 from tests.esco_fixture import packed
 from tests.test_cli import CliCase
 
@@ -267,6 +267,35 @@ class CommittedData(unittest.TestCase):
                             "Meccanico": "7231", "Responsabile qualità": "1321", "Saldatrice": "7212"}.items():
             found = suggest(e, {"identity": {"headline": title}})
             self.assertEqual(e.occupations[found[0].occupation].isco, isco, title)
+
+    def test_postings_a_search_must_and_must_not_take_for_the_job(self):
+        # Titles from the feed of 22 December 2026, each found by one of ESCO's further names or by its tree.
+        e = Esco.load(["en", "de", "es", "fr", "it"])
+        right = {"5120.1": ["Koch (m/w/d)", "Chef(fe) de partie - Saison 2027", "Commis de cuisine H/F", "Cocinero/a"],
+                 "5131.2": ["Chef(fe) de Rang", "Serveur H/F", "Waiter / Waitress"],
+                 "1221.3.2": ["Trade Marketing Manager", "Social Media Manager", "Head of Marketing"],
+                 "2411.1": ["Senior Accountant", "Assistant(e) comptable", "Financial Controller"],
+                 "2221.2": ["Infirmier(ère) H/F", "Gesundheits- und Krankenpfleger (m/w/d)"],
+                 "9333.8": ["Mozo/a de almacén", "Magasinier H/F"]}
+        wrong = {"5120.1": ["Chef de projet IT", "Chef(fe) d'équipe", "Réceptionniste tournant", "Project Controls Apprentice"],
+                 "5131.2": ["Data Steward", "Mozo de almacén", "Maître Chocolatier"],
+                 "1221.3.2": ["Area Sales Manager", "Sales Executive", "Senior Bid Manager"],
+                 "2411.1": ["Night Auditor", "QA Auditor", "Quantity Surveyor"],
+                 "2221.2": ["BDR Team Manager", "Automation Service Manager", "Management Berater - Operations"],
+                 "2511.3": ["Embedded Software Engineer", "Enterprise Architect", "UX Designer"]}
+        for expected, cases in ((True, right), (False, wrong)):
+            for code, titles in cases.items():
+                track = track_for(e, [e.find(code)], ["de", "es", "fr", "it"])
+                for title in titles:
+                    self.assertEqual(names_the_job(title, [track]), expected, (e.name(e.find(code)), title))
+
+    def test_a_job_near_is_one_that_shares_the_work(self):
+        e = Esco.load(["en"])
+        cook, chef, bid, marketing = (e.find(code) for code in ("5120.1", "3434.1", "1221.7", "1221.3.2"))
+        self.assertGreater(e.alike(cook)[chef], 0.5)               # filed far apart, nearly the same work
+        self.assertLess(e.alike(marketing)[bid], 0.1)              # filed together, another job
+        self.assertAlmostEqual(e.alike(cook)[cook], 1.0)
+        self.assertAlmostEqual(e.alike(cook)[chef], e.alike(chef)[cook])
 
 
 class Benchmark(unittest.TestCase):

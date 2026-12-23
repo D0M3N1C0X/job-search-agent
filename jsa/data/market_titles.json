@@ -307,10 +307,10 @@
       "it": ["chef", "capo cuoco", "executive chef", "sous chef"]
     },
     "5120.1": {
-      "en": ["prep cook"],
-      "de": ["koch", "köchin"],
-      "fr": ["cuisinier", "cuisinière"],
-      "es": ["cocinero", "cocinera"],
+      "en": ["prep cook", "chef de partie", "commis chef", "line cook", "sous chef"],
+      "de": ["koch", "köchin", "jungkoch", "beikoch", "commis de cuisine", "chef de partie"],
+      "fr": ["cuisinier", "cuisinière", "chef de partie", "commis de cuisine", "second de cuisine", "demi-chef de partie", "sous-chef"],
+      "es": ["cocinero", "cocinera", "ayudante de cocina", "jefe de partida"],
       "nl": ["kok"],
       "pl": ["kucharz", "kucharka"],
       "it": ["capo partita", "commis di cucina", "demi chef"]

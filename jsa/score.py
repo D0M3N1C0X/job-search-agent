@@ -23,7 +23,7 @@ from .sources.ats import EUROPE, outside_europe_region
 if TYPE_CHECKING:
     from .feedback import Feedback
 
-SCORER_VERSION = "1.3.0"
+SCORER_VERSION = "1.4.0"
 
 # Points available per dimension. They sum to 100.
 WEIGHTS: dict[str, float] = {
@@ -38,13 +38,36 @@ PASS_AT = 70
 REVIEW_AT = 45
 
 SENIORITY_PATTERNS = [
-    ("intern", r"\b(intern|internship|stagiaire|stage|praktyk|traineeship|working student|werkstudent)\b"),
-    ("junior", r"\b(junior|jr\.?|entry[- ]level|graduate|apprentice|associate i\b)\b"),
+    ("junior", r"\b(junior|jr\.?|entry[- ]level|graduate|trainees?|associate i\b)\b"),
     ("mid", r"\b(mid[- ]level|specialist|analyst|advisor|consultant|associate|officer|coordinator|partner)\b"),
     ("senior", r"\b(senior|sr\.?|lead\b|principal|expert|manager)\b"),
     ("head", r"\b(head of|director|vp\b|vice president|chief|cxo|c-level|partner \(equity\))\b"),
 ]
 SENIORITY_ORDER = ["intern", "junior", "mid", "senior", "head"]
+
+# A posting for someone still learning the job: an internship, an apprenticeship, a student's job, a thesis. The title
+# says so in the language of the place, and it says so whatever else is in it: "Stage - Assistant Manager" is no
+# manager. Not the person who runs them ("Internship Coordinator"), nor the other stages ("Stage Manager").
+_TRAINING = re.compile(
+    r"\b(?:interns?|internships?|traineeships?|apprentices?|apprenticeships?|working student|werkstudent\w*"
+    r"|student(?:in)? (?:assistant|job|marketeer|worker)|(?:master|bachelor|diploma|degree) thesis|thesis (?:intern|student)\w*"
+    r"|(?<!early )(?<!late )(?<!later )(?<!next )(?<!final )(?<!growth )(?<!multi )(?<!upper )stages?"
+    r"(?! (?:hands?|technicians?|crew|design\w*|director|engineer|separation|gate))"                      # fr, it, nl
+    r"|stagiaires?|alternan\w+|apprentie?s?|apprentissage|contrat pro\w*"                                # French
+    r"|stagist\w+|tirocini\w*|tirocinant\w+|apprendist\w+"                                             # Italian
+    r"|becari\w+|becas?|practicas|aprendiz\w*|estagi\w+"                                                # Spanish, Portuguese
+    r"|(?<!leiter )(?<!leiterin )(?<!leitung )(?<!referent )(?<!referentin )ausbildung(?:splatz)?|auszubildend\w*|azubis?"
+    r"|lehrstellen?|lehrlinge?|lernende[nr]?|(?<=^ )lehre|dual\w* stud\w+|studentische\w* \w+"           # German
+    r"|praktik(?:ant\w*|um\w*|a)|schulerpraktik\w+|(?:master|bachelor|abschluss|diplom)arbeit\w*"
+    r"|stagiairs?|leerling\w*|bbl|leerwerk\w*|werk leerplek"                                            # Dutch
+    r"|praktyk[ia]|praktykan\w+|staz\w{0,2}|stazys\w+"                                                  # Polish, Czech
+    r"|praktik(?:plats)?|larling\w*|laerling\w*|elev|examensarbete\w*|harjoittelij\w+"                 # Nordic
+    r"|gyakornok\w*|stagiar\w*|πρακτικη ασκηση)\b"                                                     # Hungarian, Romanian, Greek
+    r"(?! (?:program(?:me)? )?(?:managers?|coordinators?|leads?|leaders?|officers?|advis[eo]rs?|recruiters?|supervisors?|partners?)\b)")
+# In the body the same words are mostly about something else ("at every stage", "our apprentices").
+_TRAINING_BODY = re.compile(
+    r"\bthis (?:internship|traineeship|apprenticeship)\b|\bdieses? praktikums?\b|\b(?:ce|deze|questo) stage\b"
+    r"|\bstage (?:extra)?curriculare\b")
 
 # Rough language identification, enough to pick the cover letter's language and the first screen's jobs: the words
 # a text in each language cannot do without, accents folded as `canonical` writes them.
@@ -122,13 +145,18 @@ _REPORTING_LINE = re.compile(
 
 @lru_cache(maxsize=64)
 def detect_seniority(title: str, description: str = "") -> str:
-    """The level of the role: from the title, or failing that from the posting's opening.
+    """The level of the role: from the title, or failing that from the posting's opening. Training is not a level of
+    the job it trains for, so it comes before all others.
 
     The body can say the role is senior or junior, never that it is a head of
     function: such a job says so in its title, and a body that names a director
     is usually naming the person the role reports to.
     """
     blob = f" {canonical(title)} "
+    if _TRAINING.search(blob):
+        return "intern"
+    if re.search(r"\btrainees?\b", blob):                # "Store Manager Trainee"
+        return "junior"
     for level, pattern in reversed(SENIORITY_PATTERNS):  # most senior wins
         if re.search(pattern, blob):
             return level
@@ -136,7 +164,7 @@ def detect_seniority(title: str, description: str = "") -> str:
     for level, pattern in reversed(SENIORITY_PATTERNS[:-1]):
         if re.search(pattern, body):
             return level
-    return "mid"
+    return "intern" if _TRAINING_BODY.search(body) else "mid"
 
 
 _DECADE = re.compile(r"\b(?:a|one) decade\b([^.;\n]{0,70})", re.I)
@@ -555,8 +583,8 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
         failures.append(Gate("seniority", f"role reads as '{seniority}'"))
     elif (seniority == "intern" and "intern" not in prefs.get("seniority_target", ["junior", "mid"])
           and years_have >= INTERN_UNTIL_YEARS):
-        # An internship is for students; nobody with years of work behind them is its audience.
-        failures.append(Gate("seniority", f"an internship (profile: {years_have} years of experience)"))
+        # Training is for who starts; nobody with years of work behind them is its audience.
+        failures.append(Gate("seniority", f"an internship or an apprenticeship (profile: {years_have} years of experience)"))
 
     stretch = required_years(job.description) - years_have
     if stretch >= YEARS_REJECT_AT:
@@ -589,14 +617,41 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
 # tested, and read, on its own.
 
 
+# How a posting adds the other gender to a word: "Chargé(e)", "Infirmier·ère", "Techniker:in", "Impiegato/a". Taken
+# away, the title has the words the occupation's name has.
+_BOTH_GENDERS = re.compile(
+    r"(?<=[^\W\d_]{2})(?:\(-?(?:{e})\)|(?:[·•∙.:*_]|/-?)(?:{e})(?![^\W\d_])(?:[·•∙.]s\b)?|-(?:{long})(?![^\W\d_]))"
+    .replace("{long}", "ère|ière|trice|euse|innen")
+    .replace("{e}", "e|ne|se|le|te|ve|fe|ffe|ère|ere|ière|iere|trice|rice|euse|in|innen|r|n|a|o|as|os|ora|ă|ka"), re.I)
+
+
+@lru_cache(maxsize=256)
+def job_title(title: str) -> str:
+    """A posting's title as the title rule reads it."""
+    return normalize_title(_BOTH_GENDERS.sub("", title or ""))
+
+
+def _still_there(hits: list[str], title_c: str, others: list[str]) -> list[str]:
+    """The names found in a title that are not only a piece of another job's longer name: "chef" is found in "Chef de
+    projet" and "steward" in "Data Steward", and neither posting is for one."""
+    longer = [canonical(o) for o in _matches(others, title_c)] if hits and others else []
+    if not longer:
+        return hits
+    rest = title_c
+    for name in sorted(longer, key=len, reverse=True):
+        rest = re.sub(rf"(?<!\w){re.escape(name)}(?:s|es)?(?!\w)", "|", rest)
+    return [h for h in hits if _matches([h], rest) or not any(f" {canonical(h)} " in f" {name} " for name in longer)]
+
+
 def title_rule(title_c: str, text: str, track: dict[str, Any]) -> tuple[float, dict[str, Any]]:
     """How well the title names the job. A title that names another job ("Payroll & HR Administrator",
     "Customer Success Manager, HR Tech") is that job, whatever HR vocabulary follows."""
     titles = track.get("titles", {})
+    others = titles.get("others", [])
     avoid = _matches(titles.get("avoid", []), title_c)
-    strong = _matches(titles.get("strong", []), title_c)
-    good = _matches(titles.get("good", []), title_c)
-    weak = _matches(titles.get("weak", []), title_c)
+    strong = _still_there(_matches(titles.get("strong", []), title_c), title_c, others)
+    good = _still_there(_matches(titles.get("good", []), title_c), title_c, others)
+    weak = _still_there(_matches(titles.get("weak", []), title_c), title_c, others)
     if strong:
         points = WEIGHTS["title"]
     elif good:
@@ -615,8 +670,9 @@ def title_rule(title_c: str, text: str, track: dict[str, Any]) -> tuple[float, d
 
 def names_the_job(title: str, tracks: list[dict[str, Any]]) -> bool:
     """Whether a posting's title has a title of one of the tracks in it."""
-    title_c = canonical(title)
-    return any(_matches(t.get("titles", {}).get(how, []), title_c) for t in tracks for how in ("strong", "good", "weak"))
+    title_c = job_title(title)
+    return any(_still_there(_matches(titles.get(how, []), title_c), title_c, titles.get("others", []))
+               for titles in (t.get("titles", {}) for t in tracks) for how in ("strong", "good", "weak"))
 
 
 def skills_rule(text: str, track: dict[str, Any]) -> tuple[float, dict[str, Any]]:
@@ -721,7 +777,7 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     minutes.
     """
     text = canonical(job.text()) if text is None else text
-    title_c = normalize_title(job.title)
+    title_c = job_title(job.title)
     prefs = profile.get("preferences", {})
     breakdown: dict[str, Any] = {}
 
@@ -828,7 +884,7 @@ def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], start: floa
     """Whether the posting can score `floor` on this track, with full marks for what has not been read yet: the level
     and the years are in `start`. Cheapest first: the title and the skills already say that most are another job."""
     best = start
-    title, detail = title_rule(normalize_title(job.title), text, track)
+    title, detail = title_rule(job_title(job.title), text, track)
     if detail["avoid"] and not (detail["strong"] or detail["good"]):
         return False                                       # another job by name: rejected whatever it scores
     best += title
@@ -849,7 +905,7 @@ def score_all(job: Job, profile: dict[str, Any], tracks: list[dict[str, Any]],
         prefs = profile.get("preferences", {})
         extra = max(0.0, feedback.adjust(job)[0]) if feedback is not None else 0.0
         start = WEIGHTS["seniority"] + extra + location_rule(job, prefs)[0]
-        title_c = normalize_title(job.title)
+        title_c = job_title(job.title)
         if not any((sift is None or round(start + sift.most(i, title_c, text)) >= floor)
                    and _reaches(floor, job, text, t, start) for i, t in enumerate(tracks)):
             return []

@@ -323,8 +323,9 @@ the job titles and skills that earned it. `jsa occupations --add 2423.3` turns
 one into a track: its names in English, in the profile's languages and in the
 languages of the countries it searches, so "Personalreferentin (m/w/d)",
 "Addetta alle risorse umane" and "HR Officer" are all the same title to the
-scorer; the rest of its occupational group as near titles; its skills as
-keywords. `jsa occupations "Buchhalter"` names the occupation of any title.
+scorer; the occupations that share its work as near titles; its skills as
+keywords. A name that belongs to another job counts for that one: "chef de
+projet" is no cook, "Data Steward" no waiter. `jsa occupations "Buchhalter"` names the occupation of any title.
 
 ESCO names occupations ("human resources officer"), postings use job titles
 ("HR Advisor", "Chargée RH"), so a list of about 1,000 titles in eight

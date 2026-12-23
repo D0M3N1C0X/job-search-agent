@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -218,6 +219,7 @@ class Esco:
         self._jobs: dict[str, set[str]] = {}        # of each name, the word that is the job
         self._opens: dict[str, bool] = {}           # whether a name's language puts the job first
         self._skills: dict[str, set[int]] | None = None
+        self._skill_worth: dict[int, float] | None = None
         self._by_uuid = {o.uuid: o.index for o in self.occupations}
         self._by_isco: dict[str, list[int]] = {}
         for occ in self.occupations:
@@ -441,6 +443,25 @@ class Esco:
     def children(self, occupation: int) -> list[int]:
         return [o.index for o in self.occupations if o.parent == occupation]
 
+    def alike(self, occupation: int) -> list[float]:
+        """How much of its work every occupation shares with this one, 0 to 1: the cosine of their skills, an optional
+        one counting half and a skill few occupations have counting more. ESCO's tree does not say it: the bid manager
+        is filed beside the marketing manager with nothing in common, the chef in another major group than the cook."""
+        if self._skill_worth is None:
+            uses = Counter(s for o in self.occupations for s in {*o.essential, *o.optional})
+            self._skill_worth = {s: math.log(len(self.occupations) / n) ** 2 for s, n in uses.items()}
+        worth = self._skill_worth
+        this = self.occupations[occupation]
+        mine = {**dict.fromkeys(this.optional, 0.5), **dict.fromkeys(this.essential, 1.0)}
+        size = math.sqrt(sum(share * share * worth[s] for s, share in mine.items()))
+        out = []
+        for other in self.occupations:
+            theirs = {**dict.fromkeys(other.optional, 0.5), **dict.fromkeys(other.essential, 1.0)}
+            common = sum(share * mine[s] * worth[s] for s, share in theirs.items() if s in mine)
+            out.append(common / size / math.sqrt(sum(share * share * worth[s] for s, share in theirs.items()))
+                       if common else 0.0)
+        return out
+
     def skills_named(self, text: str) -> dict[int, str]:
         """The skills a canonical text names, generic ones left out, each with the words that named it."""
         if self._skills is None:
@@ -550,12 +571,94 @@ def search_languages(profile: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(lang for lang in langs if re.fullmatch(r"[a-z]{2}", lang)))
 
 
+# How much work two occupations share (`Esco.alike`) for one to be, to who does the other: the same job by another
+# name or a kind of it; a job next to it, when ISCO files the two together and when it does not; another job.
+KIND_OF, NEAR_IN_GROUP, NEAR, ANOTHER = 0.3, 0.1, 0.5, 0.1
+
+# Two families ESCO makes one: it files the sales manager under the marketing manager and gives them the same skills.
+# Who looks for one job is not looking for the other. The category manager stays near both.
+_APART = (frozenset(("1221.4", "1221.3.2.1", "1221.3.2.1.4")),                          # commerce, sales, sales online
+          frozenset(("1221.3", "1221.3.2", "1221.3.3", "1221.5", "2432.5")))            # marketing, promotion, communities
+
+# Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs.
+_NO_NAME = frozenset(("apprentice", "ayudante", "mozo", "obsluha", "service manager", "team manager", "tournant"))
+
+# How other jobs go on after a word that is a job by itself. ESCO knows "chef de projet" but not every other one.
+_GOES_ON = {"chef": ("chef de", "chef d", "chef du", "chef des", "chef cheffe de", "chef cheffe d", "chef ou cheffe de",
+                     "chef ou cheffe d", "chef barman", "chef for", "chef inom", "chef till"),
+            "maitre": ("maitre chocolatier", "maitre d oeuvre", "maitre d ouvrage", "maitre de conference")}
+
+
+def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[str, list[str]]:
+    """The titles a track looks for, and those that hide them.
+
+    strong: the names of the occupations and of their kinds. good: those of the jobs near them, by the work they share.
+    A name that belongs to another occupation (its preferred or its market name) counts for that one: "chef de partie"
+    is a further name of the cook, but it is the chef's. others: the longer names of other jobs with one of these words
+    in them, which `title_rule` reads as that job.
+    """
+    alike = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
+    codes = {esco.occupations[o].code for o in occupations}
+    for one, other in (_APART, _APART[::-1]):
+        if codes & one and not codes & other:
+            alike = [0.0 if esco.occupations[o].code in other else share for o, share in enumerate(alike)]
+    below = {c for o in occupations for c in esco.children(o) if alike[c] >= KIND_OF}
+    own = list(dict.fromkeys([*occupations, *sorted(below)]))
+    group = {s for o in occupations for s in [*esco.siblings(o), *esco.children(o)]}
+    near = [o for o in range(len(alike)) if o not in own and alike[o] >= (NEAR_IN_GROUP if o in group else NEAR)]
+    rank = {**dict.fromkeys(near, 1), **dict.fromkeys(own, 0)}
+
+    names = {o: list(dict.fromkeys([*esco.labels(o, langs), *esco.market_labels(o, langs)])) for o in rank}
+    wanted = {t for listed in names.values() for t in listed}
+    # Who else has each name: as its own, or among the further ones.
+    owners: dict[str, set[int]] = {}
+    sharers: dict[str, set[int]] = {}
+    alone = {t for t in wanted if " " not in t}
+    others: dict[str, None] = {}
+    for lang in langs:
+        for occ, (preferred, further) in enumerate(esco.names.get(lang, {}).get("titles", [])):
+            for key in preferred:
+                if key in wanted:
+                    owners.setdefault(key, set()).add(occ)
+            for key in further:
+                if key in wanted:
+                    sharers.setdefault(key, set()).add(occ)
+            if occ not in rank and alike[occ] < ANOTHER:
+                others.update((key, None) for key in (*preferred, *further)
+                              if " " in key and key not in wanted and not alone.isdisjoint(key.split()))
+    for occ_code, by_language in esco.market.items():
+        owner = esco.find(occ_code)
+        if owner is not None:
+            for key in wanted.intersection(title_key(t) for lang in langs for t in by_language.get(lang, [])):
+                owners.setdefault(key, set()).add(owner)
+
+    strong: dict[str, None] = {}
+    good: dict[str, None] = {}
+    for occ in [*own, *near]:
+        for key in names[occ]:
+            words = key.split()
+            if key in _NO_NAME or (len(words) > 1 and words[0] in _JOINING):      # "in operations"
+                continue
+            if rank[occ] and len(key) < 4:                                        # "sef", "sen": a word of something else
+                continue
+            whose = owners.get(key, set())
+            best = min((rank[o] for o in whose if o in rank), default=2)
+            if rank[occ] == 0 and (best == 0 or not whose):
+                strong[key] = None
+            elif best < 2 or (rank[occ] == 1 and not whose and sharers.get(key, set()) <= rank.keys()):
+                good[key] = None
+    for word, phrases in _GOES_ON.items():
+        if word in strong or word in good:
+            others.update(dict.fromkeys(phrases))
+    return {"strong": list(strong), "good": [t for t in good if t not in strong], "weak": [], "avoid": [],
+            "others": [t for t in others if t not in strong and t not in good]}
+
+
 def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],
               base: dict[str, Any] | None = None) -> dict[str, Any]:
     """A positioning track for these occupations, in the shape of tracks.json.
 
-    Titles: the occupations' names and their narrower occupations' (strong),
-    the rest of their ISCO unit group (good). Keywords: short names of their
+    Titles: see `_track_titles`. Keywords: short names of their
     essential skills (must-have) and optional skills (nice-to-have); the
     knowledge their unit group shares is the domain. `base` lends the parts
     that are about the CV, not the occupation (sections, skill groups).
@@ -564,10 +667,6 @@ def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],
     main = occupations[0]
     own = list(dict.fromkeys(o for occ in occupations for o in [occ, *esco.children(occ)]))
     near = [o for occ in occupations for o in esco.siblings(occ) if o not in own]
-    # The titles postings write ("HR Business Partner", "Personalreferentin") count with ESCO's own names.
-    strong = list(dict.fromkeys(t for o in own for t in [*esco.labels(o, langs), *esco.market_labels(o, langs)]))
-    good = [t for t in dict.fromkeys(x for o in near for x in [*esco.labels(o, langs), *esco.market_labels(o, langs)])
-            if t not in strong]
     essential = [s for o in occupations for s in esco.occupations[o].essential]
     optional = [s for o in occupations for s in esco.occupations[o].optional]
     group_knowledge = [s for o in [*own, *near] for s in esco.occupations[o].essential
@@ -585,7 +684,7 @@ def track_for(esco: Esco, occupations: list[int], languages: Iterable[str],
                                           "additional", "languages"]),
         "skill_groups": base.get("skill_groups", []),
         "cover_angle": base.get("cover_angle", ""),
-        "titles": {"strong": strong, "good": good, "weak": [], "avoid": []},
+        "titles": _track_titles(esco, occupations, langs),
         "must_have_any": must,
         "must_have_target": 3,
         "nice_to_have": nice,
