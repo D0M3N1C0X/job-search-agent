@@ -77,6 +77,12 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **Jobs outside Europe listed in it.** "Lake Zurich, Illinois" was shown in
+  Switzerland, "Porto Alegre, Brazil" in Portugal and "Cambridge, MA - Hybrid" in
+  Britain. How an address ends now counts more than a town's name.
+- Italian towns written with their province ("Milano, MI") are no longer read as
+  American, and Cagliari, Varese, Como, Messina and other towns are recognised.
+- Titles a board escapes twice no longer show "&amp;".
 - **The job you type is the job it searches.** "Sviluppatore software" was read as a
   cloud engineer, "Medico" as an army captain, "OSS" as nothing. Titles are compared
   without the words that only join the others, Italian ones in the feminine too; a guess
