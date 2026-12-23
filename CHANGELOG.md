@@ -65,9 +65,9 @@ you set up by hand (profile, tracks, database) needs attention.
   together weigh some 70 MB. When the feed keeps them in small files of similar
   jobs (`text_in` in a posting), the web app fetches those of the postings whose
   title names your occupation, then, with the first results already on the page,
-  those of the jobs next to it, the nearest first and 120 files at most: 0.8 to
-  9.4 MB for all of Europe on the feed of 23 December, and the text of any other
-  when you open it. A text it cannot fetch is said, not passed over.
+  those of the jobs next to it, the nearest first, 120 files or a twelfth of them
+  all at most: 0.8 to 9.4 MB for all of Europe on the feed of 23 December, and the
+  text of any other when you open it. A text it cannot fetch is said, not passed over.
   The privacy notice says that the host sees which files are asked for.
 - **The same answers in half the scoring time** when every posting has a text.
   Keywords are looked up by the word their list shares least, a posting is set

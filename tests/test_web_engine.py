@@ -352,8 +352,10 @@ class TextsApart(EngineCase):
         self.assertEqual(self.engine.texts_wanted(), [7])
         self.engine.load_texts([7])
         self.assertEqual(self.engine.texts_near(), [25, 26], "a nurse's text could not bring her job into the list")
-        with mock.patch.object(web, "NEAR_FILES", 1):
+        with mock.patch.object(web, "NEAR_FILES", 1), mock.patch.object(web, "NEAR_SHARE", 100):
             self.assertEqual(self.engine.texts_near(), [26], "a manager of HR is nearer to it than an accountant")
+            with mock.patch.object(web, "NEAR_SHARE", 13):
+                self.assertEqual(self.engine.texts_near(), [25, 26], "a feed with more files fetches more of them")
 
     def test_the_jobs_named_are_all_scored_before_any_other(self):
         # Their texts come after: a posting scored without its own could have been set aside for good.
