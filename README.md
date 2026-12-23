@@ -1,6 +1,6 @@
 # Abroadway · job-search-agent
 
-<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 659 European employers, and what each salary is really worth." width="100%"></a>
+<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 802 European employers, and what each salary is really worth." width="100%"></a>
 
 [![Open the app](https://img.shields.io/badge/%E2%96%B6%20Open%20the%20app-D7261E?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/app/)
 [![The dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/demo/)
@@ -35,13 +35,13 @@ classification of occupations.
 
 | | |
 |---|---|
-| **Supply** | 62,214 open roles from the boards of 659 employers in 42 European countries, rebuilt every night (feed of 22 Dec 2026: 646 boards answered, 8 empty, 5 in error, all reported) |
-| **Speed** | First results about 8 s after dropping a CV, and all of Europe but Italy read in about half a minute: 58,699 postings, the feed of 22 Dec 2026, in Chromium on a desktop-class machine |
+| **Supply** | 85,312 open roles from the boards of 802 employers in 42 European countries, rebuilt every night (feed of 23 Dec 2026: 789 boards answered, 8 empty, 5 in error, all reported) |
+| **Speed** | First results 6 to 9 s after starting a search, and all of Europe but Italy read in 30 to 50 s: 81,496 postings, the feed of 23 Dec 2026, in Chromium on a desktop-class machine |
 | **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 718 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 733 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -54,7 +54,7 @@ classification of occupations.
 
 ```mermaid
 flowchart LR
-  boards["659 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
+  boards["802 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
   esco["ESCO<br/>3,039 occupations, 28 languages"] --> app
   feed --> app["Web app<br/>the Python engine in the browser (Pyodide)"]
   cv(["CV, read in the page"]) --> app
@@ -70,18 +70,18 @@ flowchart LR
 |---|---|---|
 | Read employers' applicant tracking systems | Scraping job portals | Portals defend themselves and a scraper fails silently; the ATS JSON is what the employer's own careers page reads, so it stays stable |
 | Score with rules and show the breakdown | Asking a language model per posting | Same posting, same CV, same number, so it can be tested; a cover letter is drafted by rule too, and a model is only ever the person's own |
-| Run the engine in the browser | A server that receives CVs | Nothing to host, nothing to leak, nothing to consent to; the cost is a heavier first visit (about 7.5 MB, cached afterwards, and up to 12 MB of postings for all of Europe) |
+| Run the engine in the browser | A server that receives CVs | Nothing to host, nothing to leak, nothing to consent to; the cost is a heavier first visit (about 7.5 MB, cached afterwards, and 5 to 14 MB of postings for all of Europe) |
 | ESCO for occupations and titles | A hand-written list for one profession | Works for any CV in any EU language, not only for HR |
 | Hold out a test set, publish what it gets wrong | Quoting accuracy on the data it was tuned on | Round 4 showed that adding phrases had stopped generalising, which is the finding that decides the next step |
 | Prepare the application, never send it | Auto-apply | A form is a signature; the packet is ready, the person presses send |
 
 ### What it does not do yet
 
-- **Four postings in five are still read without their text**: the lists of SmartRecruiters and Workday leave it out, so
-  those are scored on title and place alone and never called a good match. The nightly feed now reads the missing texts
-  a share at a time, and the app fetches those of the jobs whose title fits.
-- **Pay is stated on few postings**: 2,240 of 62,214 (4%), more in Italy (14%) than in Germany (2%). Nothing is estimated to fill the gap.
-- **Coverage is uneven**: 11,431 postings in Germany, 2,941 in Poland, 2,069 in Switzerland.
+- **Half the postings are still read without their text** (44,502 of 85,312): the lists of SmartRecruiters and Workday
+  leave it out, so those are scored on title and place alone and never called a good match. The nightly feed reads the
+  missing texts a share at a time, and the app fetches those of the jobs whose title fits or comes near.
+- **Pay is stated on few postings**: 6,981 of 85,312 (8%), more in Italy (28%) than in Germany (5%). Nothing is estimated to fill the gap.
+- **Coverage is uneven**: 16,172 postings in Germany, 3,303 in Poland, 2,273 in Switzerland.
 - **German apprenticeship titles** (Ausbildungsberufe) are not in ESCO, so the matcher names 0 of 6.
 - **No email alerts yet**: the web app marks the jobs that are new since your last visit, from a date kept on your device. An email needs the project's own address first, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
 
@@ -325,10 +325,12 @@ languages of the countries it searches, so "Personalreferentin (m/w/d)",
 "Addetta alle risorse umane" and "HR Officer" are all the same title to the
 scorer; the occupations that share its work as near titles; its skills as
 keywords. A name that belongs to another job counts for that one: "chef de
-projet" is no cook, "Data Steward" no waiter. `jsa occupations "Buchhalter"` names the occupation of any title.
+projet" is no cook, "Data Steward" no waiter. In the web app, a posting that shares your words
+but whose title names a job with nothing in common with yours is set aside, and the card
+says which job it is. `jsa occupations "Buchhalter"` names the occupation of any title.
 
 ESCO names occupations ("human resources officer"), postings use job titles
-("HR Advisor", "Chargée RH"), so a list of about 1,000 titles in eight
+("HR Advisor", "Chargée RH"), so a list of about 1,100 titles in nine
 languages that ESCO lacks maps each to its occupation
 (`jsa/data/market_titles.json`). Measured on 61 titles in thirteen languages
 written before the matcher was tuned (`evaluation/occupations-holdout.json`):
