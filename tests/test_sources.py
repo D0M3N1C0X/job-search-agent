@@ -187,6 +187,30 @@ class TestAtsParsers(unittest.TestCase):
         self.assertEqual(ats.guess_country("Vlorë, al"), "AL")
         self.assertEqual(ats.guess_country("Sliema, MT"), "MT")
 
+    def test_a_european_town_name_in_an_address_outside_europe(self):
+        # Dozens of postings of one feed were shown in Britain, Switzerland or Portugal for these.
+        for location, code in [
+                ("Lake Zurich, Illinois, United States", "US"), ("Cambridge, MA, USA", "US"),
+                ("Flex - Cambridge, Massachusetts", "US"), ("Cambridge, MA - Hybrid", "US"),
+                ("PC Circle, Dublin, OH (Virtual)", "US"), ("Athens, Georgia, United States of America", "US"),
+                ("Porto Alegre,Rio Grande do Sul,Brazil", "BR"), ("North Ryde, New South Wales, Australia", "AU"),
+                ("Virtual - London, Ontario", "CA"),
+                # A list of offices, or an address in Europe, stays where it was.
+                ("Cambridge, MA; London", "GB"), ("London; New York, United States", "GB"),
+                ("London, Singapore", "GB"), ("Cardiff, Wales", "GB"), ("Paris, London, Canada", "FR"),
+                ("Pero, 20016, MI, Italy", "IT")]:
+            self.assertEqual(ats.guess_country(location), code, location)
+
+    def test_an_italian_province_is_not_a_state(self):
+        for town in ("Milano, MI", "Palermo, PA", "Catania, CT", "Messina, ME", "Cagliari, CA", "Como, CO",
+                     "Milano, MI (Hybrid)"):
+            self.assertEqual(ats.guess_country(town), "IT", town)
+        self.assertEqual(ats.guess_country("Venice, CA"), "US")
+        self.assertEqual(ats.guess_country("Verona, WI"), "US")
+
+    def test_a_title_escaped_twice_is_read(self):
+        self.assertEqual(ats._mk("greenhouse", "acme", title="Tax &amp; Legal", url="u").title, "Tax & Legal")
+
     def test_an_island_is_not_iceland(self):
         self.assertEqual(ats.guess_country("Long Island, New York, United States"), "US")
         self.assertEqual(ats.guess_country("Little Island, Cork, Ireland"), "IE")
