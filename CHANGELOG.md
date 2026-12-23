@@ -112,6 +112,10 @@ you set up by hand (profile, tracks, database) needs attention.
   yours is set aside with that job's name on the card. On the feed of 23 December,
   outside Italy, a civil engineer's list goes from 1,171 jobs to 453, a data
   analyst's from 2,144 to 810, an accountant's from 1,191 to 872.
+- **Ten years of experience no longer empty the list.** From ten years on, the web
+  app read a title that names no level, as most do, as one below yours. On the feed
+  of 23 December, outside Italy, a cook with ten years saw 217 jobs where one with
+  nine saw 893, a nurse 57 and 427; now they see the same.
 - **Modern titles are read as the job they are.** "Développeur Java" was an
   e-learning developer, "Solutions Architect" a building's architect, "Security
   Engineer" nothing. With 73 more titles ESCO lacks, a developer finds 2,677 jobs

@@ -15,6 +15,8 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 from jsa import feedback, web
+from jsa.models import Job
+from jsa.score import seniority_rule
 from jsa.web import Engine, dispatch, seniority_for
 from tests import esco_fixture
 
@@ -401,7 +403,15 @@ class Settings(unittest.TestCase):
         self.assertEqual(seniority_for(0), ["intern", "junior"])
         self.assertEqual(seniority_for(2), ["junior", "mid"])
         self.assertEqual(seniority_for(5), ["mid", "senior"])
-        self.assertEqual(seniority_for(10), ["senior", "head"])
+        self.assertEqual(seniority_for(10), ["mid", "senior", "head"])
+
+    def test_more_years_never_cost_a_title_that_names_no_level(self):
+        # "Cuoco", "Infirmier": most titles say no level and are read as "mid". From ten years on they lost eight points
+        # of ten, and a cook's list went from 893 jobs to 217.
+        job = Job(source="", company="Example", title="Cuoco", url="", description="")
+        points = [seniority_rule(job, {"years_experience": y, "preferences": {"seniority_target": seniority_for(y)}})[0]
+                  for y in range(2, 41)]
+        self.assertEqual(set(points), {10.0})
 
     def test_settings_are_cleaned_before_scoring(self):
         profile = Engine("x", "y")._scoring_profile({

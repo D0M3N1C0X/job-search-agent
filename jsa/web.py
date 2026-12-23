@@ -75,14 +75,15 @@ def base_profile() -> dict[str, Any]:
 
 
 def seniority_for(years: int) -> list[str]:
-    """The levels a person with these years of experience is read against."""
+    """The levels a person with these years of experience is read against. "mid" stays in them for good: it is also what
+    a title that names no level is read as, and a cook's or a nurse's never does."""
     if years < 2:
         return ["intern", "junior"]
     if years < 5:
         return ["junior", "mid"]
     if years < 10:
         return ["mid", "senior"]
-    return ["senior", "head"]
+    return ["mid", "senior", "head"]
 
 
 def _city(location: str) -> str:
