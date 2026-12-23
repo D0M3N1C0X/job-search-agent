@@ -12,14 +12,15 @@
 //   - the worker lets a script send anything out (it must refuse other addresses, POST and bodies);
 //   - what the page keeps on the device holds anything of the CV;
 //   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone, in the light or the dark theme: in the
-//     app, on the home page and on a country guide;
+//     app, on the home page, on a country guide and where it pays to go;
 //   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus;
 //   - a cover letter is not what the person chose and wrote, or any word of it is kept on the device or sent;
 //   - the first screen has no real jobs on it before a CV, or one of them does not open, or does not lead to a search;
 //   - the map and the countries beside it do not count, or do not filter, what the list shows;
 //   - a search fetches the texts of jobs that do not fit, or a job opened stays without the text the feed has;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
-//   - the summary of the results or the action bar under them does not do what it says.
+//   - the summary of the results or the action bar under them does not do what it says;
+//   - "where it pays to go" does not find a job by keyboard, share it, or lead to its search in the app.
 import { createServer } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -667,6 +668,79 @@ for (const colorScheme of ['light', 'dark']) {
     }
     await context.close();
   }
+}
+
+// ------------------------------------------------------------------ where it pays to go: a job, a country, the app
+{
+  const context = await newContext({locale: 'it-IT', viewport: {width: 1280, height: 900}, permissions: ['clipboard-read', 'clipboard-write']});
+  const page = await context.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  const sent = watch(context);
+  const settled = () => page.waitForFunction(() => [...document.querySelectorAll('#board i[data-c]')].every((i) => i.textContent === i.dataset.c), null, {timeout: 5000});
+  await page.goto(`${ORIGIN}/dove/`);
+  await page.waitForSelector('#rows li');
+  // By keyboard alone: two words of the job, one arrow, Enter.
+  await page.focus('#job');
+  await page.keyboard.type('data an');
+  await page.waitForSelector('#jobs [role="option"]');
+  check(await page.getAttribute('#job', 'aria-activedescendant') === 'job-0', 'the first job found is not the one Enter takes');
+  await page.keyboard.press('Enter');
+  await settled();
+  const said = await page.textContent('#say');
+  check(said === 'Data analyst: ti conviene andare nei Paesi Bassi', `the page says "${said}"`);
+  check(page.url().endsWith('/dove/#data-analyst'), `the address to share is ${page.url()}`);
+  check(await page.$$eval('#rows .w-row:not(.w-base)', (r) => r.length) === 5, 'the board does not hold the five countries with enough offers');
+  await page.click('#order [data-order="offers"]');
+  const counts = await page.$$eval('#rows .w-row:not(.w-base) .c-n', (r) => r.map((x) => Number(x.textContent.replace(/\D/g, ''))));
+  check(counts.every((n, i) => !i || n <= counts[i - 1]), `sorted by offers, the board reads ${counts.join(', ')}`);
+  await page.click('#rows [data-code="DE"]');
+  check(/€/.test(await page.textContent('#more-DE')), 'a country opened says nothing of its pay');
+  await axe(page, 'where it pays, desktop');
+  // The image and the link to share.
+  await page.click('#answer .btn-ghost');
+  await page.waitForSelector('#share[open]');
+  await axe(page, 'where it pays, the image to share');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#share-save')]);
+  check(/data-analyst.*\.png$/.test(file.suggestedFilename()), `the image is called ${file.suggestedFilename()}`);
+  check((await stat(await file.path())).size > 20000, 'the image to share is empty');
+  await page.click('#share-copy');
+  check(await page.evaluate(() => window.navigator.clipboard.readText()) === `${ORIGIN}/dove/#data-analyst`, 'the copied link is not the page\'s');
+  await page.keyboard.press('Escape');
+  // A job the page does not know goes to the app, and nothing typed is sent anywhere.
+  await page.fill('#job', 'soffiatore zibibbo');
+  await page.keyboard.press('Enter');
+  check((await page.getAttribute('#msg a', 'href')).startsWith('../app/?lang=it#job=soffiatore'), 'an unknown job has no way on');
+  check(!sent.some((r) => /soffiatore|zibibbo|data(%20|\+| )an/i.test(r.url + r.body)), 'what was typed left the page');
+  check(sent.every((r) => r.url.startsWith(ORIGIN) || r.url.startsWith('blob:') || r.url.includes('goatcounter')), 'the page asked another site for something');
+  // Shared, the link opens on the same job, in the other language too.
+  await page.goto(`${ORIGIN}/dove/#data-analyst`);
+  await page.waitForSelector('#rows li');
+  await page.click('#other');
+  await page.waitForSelector('#rows li');
+  await settled();
+  check((await page.textContent('#say')) === 'Data analyst: it pays to go to the Netherlands', `in English the page says "${await page.textContent('#say')}"`);
+  // And the search it leads to is that job in that country, already running.
+  await page.click('#answer .btn-accent');
+  await page.waitForFunction(() => document.querySelector('#progress-box').hidden && document.querySelectorAll('#jobs > li').length > 0, null, {timeout: 60000});
+  check(!/job=|to=/.test(page.url()), `the app's address keeps the job: ${page.url()}`);
+  const kept = await page.evaluate(() => [...document.querySelectorAll('#jobs > li')].filter((li) => !/Netherlands|Remote/.test(li.textContent)).length);
+  check(kept === 0, `${kept} of the jobs found are not in the country asked for`);
+  check(errors.length === 0, `errors where it pays: ${errors.slice(0, 3).join(' | ')}`);
+  await context.close();
+}
+for (const colorScheme of ['light', 'dark']) {
+  const context = await newContext({...devices['iPhone 13'], colorScheme, reducedMotion: 'reduce'});
+  const page = await context.newPage();
+  for (const path of ['/dove/#data-analyst', '/where/#nurse']) {
+    await page.goto(`${ORIGIN}${path}`);
+    await page.waitForSelector('#rows li');
+    await axe(page, `${path}, phone, ${colorScheme}`);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(wide <= 1, `${path} scrolls sideways on a phone (${colorScheme}): ${wide}px`);
+  }
+  await context.close();
 }
 
 await browser.close();

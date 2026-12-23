@@ -9,6 +9,30 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **Where it pays to go.** A new page, in Italian and in English
+  (`docs/dove/`, `docs/where/`): type your job, out of 119, and see which country
+  to go to, with what the pay buys there compared with Italy, how many openings
+  there are today and how many are written in English or Italian. The rule is on
+  the page: up to 100 points, half for the pay, three tenths for the openings, two
+  for the language; a country needs 8 openings to be ranked, and none is suggested
+  where the pay is worth less than in Italy. The pay is net, by kind of job, in 30
+  countries, from three Eurostat datasets of the same year
+  (`relocation/PAY_LEVELS.md` has every query and every gap). An image to share,
+  drawn in the page, and a link that opens on the same job. What you type is looked
+  up on your device and sent nowhere. `tools/build_where.py` counts the openings
+  each night.
+- **A link that starts a search.** `app/#job=Cook&to=NL` opens the web app on the
+  jobs for that title in that country; the page above uses it. The job stands after
+  the `#`, which a browser keeps to itself, so the host never learns it.
+
+## [1.4.0] — 2026-12-23
+
+The web app opens on real jobs, shows them on a map of Europe, writes cover
+letters, keeps track of your applications and says at a glance why a job fits.
+Nothing you set up by hand needs attention.
+
+### Added
+
 - **Real jobs before any CV.** The web app opens on a board of tonight's
   postings, chosen by rule: recent, with a text, one per employer and per kind of
   work, those in a language the page speaks first and then those that state their
@@ -40,6 +64,22 @@ you set up by hand (profile, tracks, database) needs attention.
   time, newest postings first, and keeps them in small files apart from the
   country files (`texts/<n>.json.gz`, similar jobs together), so the web app can
   load only those of the jobs whose title fits.
+- **Cover letters in the web app.** "Write the letter" on any posting opens a
+  sheet built from what is true: the lines of your CV closest to the posting, as
+  sentences to choose and change; the posting's skills you have; what it asks for
+  that you lack, if you want to say it first. Why this employer is yours to
+  write, with what the posting says of them beside it. English or Italian, a Word
+  file or text to paste. "Copy for your AI" hands the draft, your CV lines and
+  the posting to an assistant you already use, without your name or contacts and
+  with the instruction to make nothing up. No server and no language model: the
+  letter stays in the page, is never kept, and the browser test checks it.
+- **New since your last visit.** Coming back to the web app, the board
+  counts the fitting jobs first seen since the last list you looked at
+  ("3 new since 18 Dec 2026"), each card says "New", and the chip or a
+  filter shows those alone. The device keeps two feed dates for it, never
+  a list of jobs, and only with "Remember my choices" ticked; the privacy
+  notice says so. It stands in for email alerts until the project has an
+  address of its own.
 
 ### Changed
 
@@ -80,6 +120,10 @@ you set up by hand (profile, tracks, database) needs attention.
   on a phone.
 - A search picked up from your last visit no longer takes you away from your
   applications while you are reading them.
+- **Job cards read at a glance.** Under the score and the title, the skills the
+  posting shares with you and what stands in the way; below a rule, the country
+  by name with the place and how the job is worked there, and the yearly pay as
+  one range, or that the posting does not state it.
 
 ### Fixed
 
@@ -145,40 +189,6 @@ you set up by hand (profile, tracks, database) needs attention.
 - **A release published by hand on GitHub** gets its packages from the release
   workflow, which used to stop because the release was already there; and the notes
   read as paragraphs, not as lines cut at eighty columns.
-
-## [1.4.0] — 2026-12-22
-
-The web app writes cover letters, shows what is new since your last visit, and
-says at a glance why a job fits. Nothing you set up by hand needs attention.
-
-### Added
-
-- **Cover letters in the web app.** "Write the letter" on any posting opens a
-  sheet built from what is true: the lines of your CV closest to the posting, as
-  sentences to choose and change; the posting's skills you have; what it asks for
-  that you lack, if you want to say it first. Why this employer is yours to
-  write, with what the posting says of them beside it. English or Italian, a Word
-  file or text to paste. "Copy for your AI" hands the draft, your CV lines and
-  the posting to an assistant you already use, without your name or contacts and
-  with the instruction to make nothing up. No server and no language model: the
-  letter stays in the page, is never kept, and the browser test checks it.
-- **New since your last visit.** Coming back to the web app, the board
-  counts the fitting jobs first seen since the last list you looked at
-  ("3 new since 18 Dec 2026"), each card says "New", and the chip or a
-  filter shows those alone. The device keeps two feed dates for it, never
-  a list of jobs, and only with "Remember my choices" ticked; the privacy
-  notice says so. It stands in for email alerts until the project has an
-  address of its own.
-
-### Changed
-
-- **Job cards read at a glance.** Under the score and the title, the skills the
-  posting shares with you and what stands in the way; below a rule, the country
-  by name with the place and how the job is worked there, and the yearly pay as
-  one range, or that the posting does not state it.
-
-### Fixed
-
 - **Pasted text no longer breaks a Word file.** Control characters and halves of
   an emoji, which XML cannot hold, are left out of the CVs and letters the tool
   writes; Word refused to open such a file.

@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 from build_board import write_board  # noqa: E402
+from build_where import write_where  # noqa: E402
 
 from jsa.public_site import SITE, page_path  # noqa: E402
 from jsa.score import SCORER_VERSION  # noqa: E402
@@ -236,6 +237,7 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
         copy_pyodide(pyodide, app / "pyodide")
     index = copy_feed(feed, app / "feed")
     write_board(app / "feed", index)
+    write_where(app / "feed", index)
     esco = json.loads((ESCO / "index.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(engine)
     for name in ("app.js", "worker.js", "i18n.js", "map.js", "app.css", "index.html"):

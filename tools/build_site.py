@@ -23,11 +23,14 @@ sys.path.insert(0, str(ROOT))
 
 from jsa.dashboard import build_dashboard  # noqa: E402
 from jsa.demo import build  # noqa: E402
+from jsa.esco import Esco  # noqa: E402
 from jsa.public_site import SITE  # noqa: E402
 from jsa.store import Store  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_where  # noqa: E402  (tools/build_where.py: the jobs of "Dove ti conviene andare")
 import legal  # noqa: E402  (tools/legal.py: the privacy notice and the terms)
+import where_page  # noqa: E402  (tools/where_page.py: docs/dove/ and docs/where/)
 
 DOCS = ROOT / "docs"
 REPO = "https://github.com/D0M3N1C0X/job-search-agent"
@@ -64,12 +67,15 @@ COPY = {
         "title": "Lavoro all'estero, con i conti fatti",
         "description": "Offerte di lavoro da {companies} aziende europee e, per ogni paese, quanto vale "
                        "davvero lo stipendio rispetto all'Italia. Gratis e open source.",
-        "nav": "Sezioni", "nav_countries": "Paesi", "nav_italian": "Con l'italiano", "nav_code": "Codice",
+        "nav": "Sezioni", "nav_where": "Dove ti conviene", "nav_countries": "Paesi", "nav_italian": "Con l'italiano", "nav_code": "Codice",
         "nav_app": "Apri l’app",
         "h1": "Prima i numeri. Poi la valigia.",
         "lede": "Offerte vere da {companies} aziende europee, ordinate per quanto somigliano al tuo CV. "
                 "Per ogni città, quanto vale davvero lo stipendio.",
-        "cta": "Trova offerte per il tuo CV", "cta_demo": "Apri la demo",
+        "cta": "Trova offerte per il tuo CV", "cta_demo": "Apri la demo", "cta_where": "Dove ti conviene andare",
+        "where_h": "E con il tuo lavoro, dove ti conviene?",
+        "where_p": "Lo stipendio cambia da un lavoro all’altro, e le offerte anche. Scegli il tuo tra 119.",
+        "where_all": "Scrivi il tuo lavoro",
         "board_h": "Partenze da Italia", "board_src": "Stipendio netto medio e prezzi, Eurostat {year}",
         "cols": ("Destinazione", "Paese", "Vale", "Netto medio", "Prezzi"),
         "row_label": "{city}, {country}: {vs}, netto medio {net}, prezzi {prices}",
@@ -134,12 +140,15 @@ COPY = {
         "title": "Work abroad, with the numbers done",
         "description": "Job postings from {companies} European employers and, for every country, what "
                        "a salary is really worth compared with Italy. Free and open source.",
-        "nav": "Sections", "nav_countries": "Countries", "nav_italian": "Italian-speaking", "nav_code": "Code",
+        "nav": "Sections", "nav_where": "Where it pays", "nav_countries": "Countries", "nav_italian": "Italian-speaking", "nav_code": "Code",
         "nav_app": "Open the app",
         "h1": "Numbers first. Then the suitcase.",
         "lede": "Real postings from {companies} European employers, ranked by how closely they match your CV. "
                 "For every city, what the salary is really worth.",
-        "cta": "Find jobs for your CV", "cta_demo": "Open the demo",
+        "cta": "Find jobs for your CV", "cta_demo": "Open the demo", "cta_where": "Where it pays to go",
+        "where_h": "And in your job, where does it pay to go?",
+        "where_p": "Pay differs from one job to the next, and so do the openings. Pick yours out of 119.",
+        "where_all": "Type your job",
         "board_h": "Departures from Italy", "board_src": "Average net salary and prices, Eurostat {year}",
         "cols": ("Destination", "Country", "Worth", "Average net", "Prices"),
         "row_label": "{city}, {country}: {vs}, average net {net}, prices {prices}",
@@ -352,6 +361,14 @@ nav.links{display:flex;gap:4px;align-items:center}
 .note{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--muted);max-width:60em}
 
 /* Italian, on the board's graphite. */
+.yours{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:24px 48px;align-items:center;padding-top:56px;padding-bottom:72px}
+.yours h2{font-size:clamp(30px,3.4vw,44px);text-wrap:balance}
+.yours p{margin:12px 0 0;color:var(--muted);font-size:18px;max-width:34em}
+.yours .jobs{display:flex;flex-wrap:wrap;gap:10px}
+.yours a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1px solid var(--field);border-radius:10px;
+ color:var(--ink);font-weight:600;text-decoration:none}
+.yours a:hover{background:var(--card-2)}
+.yours a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .band{background:var(--night);color:#fff}
 .italian{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:40px;align-items:end;padding-top:88px;padding-bottom:88px}
 .huge{display:flex;gap:4px}
@@ -838,6 +855,13 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     italian = flaps(str(n_italian), len(str(n_italian)))
     note = c["board_note"].format(year=year, low=lowest["name"], low_rate=plain_pct(lowest["unemployment"], lang))
 
+    # "Dove ti conviene andare": the page of tools/where_page.py, opened on a job.
+    where = where_page.COPY[lang]
+    where_url = f"{where['folder']}/"
+    named = json.loads((ROOT / "relocation" / "where_jobs.json").read_text(encoding="utf-8"))["jobs"]
+    names_of_jobs = {build_where.slug(job["it"]): job[lang] for job in named}
+    where_jobs = "".join(f'<a href="{where_url}#{build_where.slug(names_of_jobs[key])}">{escape(names_of_jobs[key])}</a>'
+                         for key in where_page.TRY)
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -860,6 +884,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
 <header class="top"><div class="wrap bar">
   <a class="brand" href="#top">{MARK}<span>{NAME}</span></a>
   <nav class="links" aria-label="{escape(c['nav'])}">
+    <a class="lnk" href="{where_url}">{c['nav_where']}</a>
     <a class="lnk" href="#paesi">{c['nav_countries']}</a>
     <a class="lnk" href="#italiano">{c['nav_italian']}</a>
     <a class="lnk" href="{REPO}">{c['nav_code']}</a>
@@ -875,7 +900,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     <p class="lede">{escape(c['lede'].format(**fmt))}</p>
     <div class="ctas">
       <a class="btn btn-accent" href="app/">{c['cta']}</a>
-      <a class="btn btn-line" href="demo/">{c['cta_demo']}</a>
+      <a class="btn btn-line" href="{where_url}">{c['cta_where']}</a>
     </div>
   </div>
 </section>
@@ -891,6 +916,11 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     </div>
   </div>
   <p class="note">{escape(note)}</p>
+</section>
+
+<section class="wrap yours" aria-labelledby="yours-h">
+  <div><h2 id="yours-h">{escape(c['where_h'])}</h2><p>{escape(c['where_p'])}</p></div>
+  <div class="jobs">{where_jobs}<a class="all" href="{where_url}">{escape(c['where_all'])}</a></div>
 </section>
 
 <section class="band" id="italiano">
@@ -1219,6 +1249,14 @@ def main() -> int:
         (DOCS / "paesi" / f"{guide['slug']}.html").write_text(
             guide_page(guide, common, guides, catalogue, countries), encoding="utf-8")
     (GUIDES / "REGISTER.md").write_text(register(common, guides), encoding="utf-8")
+
+    esco = Esco.load(["en", "it"])
+    for lang, copy in where_page.COPY.items():
+        folder = DOCS / copy["folder"]
+        folder.mkdir(exist_ok=True)
+        (folder / "index.html").write_text(where_page.where_page(
+            lang, css=CSS, mark=MARK, name=NAME, repo=REPO, guides={g["country"]: g["slug"] for g in guides},
+            groups={g: typo(esco.group_name(g, lang)) for g in "123456789"}), encoding="utf-8")
 
     demo = DOCS / "demo"
     demo.mkdir(exist_ok=True)
