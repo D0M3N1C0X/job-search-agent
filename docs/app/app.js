@@ -184,17 +184,29 @@ function restore() {
 }
 
 /* -------------------------------------------------------------- worker */
-const worker = new Worker('worker.js', {type: 'module'});
+// The engine weighs some seven megabytes. It is fetched at the first sign that someone will use it (wire(): the title
+// field, the CV button, a file dragged over the page) or for a search picked up from the last visit, never for who only
+// looks at the board. ask() starts it in any case.
+let worker = null;
 let seq = 0;
 const pending = new Map();
 function ask(cmd, args = {}, transfer = []) {
   return new Promise((resolve, reject) => {
     const id = ++seq;
     pending.set(id, {resolve, reject});
-    worker.postMessage({id, cmd, args}, transfer);
+    startEngine().postMessage({id, cmd, args}, transfer);
   });
 }
-worker.onmessage = (event) => {
+
+function startEngine() {
+  if (worker) return worker;
+  worker = new Worker('worker.js', {type: 'module'});
+  worker.onmessage = onEngine;
+  worker.onerror = (event) => fail(T('engine_failed', {msg: event.message || 'worker'}));
+  return worker;
+}
+
+function onEngine(event) {
   const m = event.data;
   if (m.type === 'result') {
     const p = pending.get(m.id);
@@ -209,8 +221,7 @@ worker.onmessage = (event) => {
     S.analysed = m.scored;
     renderResults(true);
   }
-};
-worker.onerror = (event) => fail(T('engine_failed', {msg: event.message || 'worker'}));
+}
 
 function onStatus(m) {
   if (m.stage === 'ready') {
@@ -1750,6 +1761,19 @@ async function forget() {
 }
 
 /* -------------------------------------------------------------- footer */
+// What the feed and the engine are, read by the page itself: the engine says it again once it is there.
+async function loadFacts() {
+  const read = async (path) => {
+    const response = await fetch(path, {cache: 'no-cache'});
+    return response.ok ? response.json() : null;
+  };
+  const [build, feed] = await Promise.all(['build.json', 'feed/index.json'].map((path) => read(path).catch(() => null)));
+  if (S.ready) return;
+  S.build = build || S.build;
+  S.feed = feed || S.feed;
+  renderFoot();
+}
+
 function renderFoot() {
   const f = S.feed;
   $('#feed-line').textContent = f && f.postings
@@ -1773,6 +1797,11 @@ function wire() {
   // A file dropped anywhere else must not make the browser open it and leave the page.
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
+  // Choosing a file or typing a title takes a few seconds: enough for most of the engine to arrive meanwhile.
+  drop.addEventListener('click', startEngine);
+  $('#cv').addEventListener('focus', startEngine);
+  $('#title-form').addEventListener('focusin', startEngine);
+  window.addEventListener('dragenter', startEngine);
   $('#title-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = $('#title-input').value.trim();
@@ -1870,10 +1899,12 @@ wire();
 applyLang();
 show('start');
 loadBoard();
+loadFacts();
 const back = restore();
 renderNav();
 if (back) {
   S.autostart = true;
+  startEngine();
   say(T('welcome_back'));
 }
 })();

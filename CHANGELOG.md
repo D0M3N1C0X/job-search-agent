@@ -57,6 +57,10 @@ you set up by hand (profile, tracks, database) needs attention.
   are read first, so the list is nearly complete within seconds; one that cannot
   reach the list whatever its last lines say is set aside unread, and scored in full
   if you ask to see the set-aside ones. `score_all(..., floor=45)` does it.
+- **Looking costs next to nothing.** Opening the web app downloads 0.2 MB, down from 7:
+  the engine is fetched when you touch the title field or the CV button, drag a file
+  over the page, or come back to a search you had made. The page shows the feed's date
+  without waiting for it.
 - **The texts of the jobs that fit, and of no others.** All the postings' texts
   together weigh some 70 MB. When the feed keeps them in small files of similar
   jobs (`text_in` in a posting), the web app fetches those of the postings whose
