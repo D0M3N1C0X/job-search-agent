@@ -36,7 +36,8 @@ from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .gaps import Gaps, Requirements
-from .letters import letter_docx, outline
+from .letter_words import town
+from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
 from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, job_title, names_the_job, score_all
 
@@ -563,7 +564,27 @@ class Engine:
         posting = self.postings.get(job_id)
         if not ranked or posting is None:
             return None
-        return outline(self.cv, self.sender, posting, ranked[0].breakdown, settings, date.today().isoformat(), language)
+        return outline(self.cv, self.sender, posting, ranked[0].breakdown, settings, date.today().isoformat(), language,
+                       self.esco, self._is_town)
+
+    def letter_line(self, line: str, title: str, company: str, language: str) -> dict[str, str]:
+        """A line of the CV that has been translated, as the sentences it makes in the letter."""
+        return sentences(line, title, company, language)
+
+    def letter_opening(self, title: str, language: str) -> dict[str, Any] | None:
+        """The sentence that opens the letter, with a title that has been translated."""
+        return opening(self.cv, language, date.today().isoformat(), self.esco, title)
+
+    def _is_town(self, name: str, country: str) -> bool:
+        """Whether two employers of a country have postings at a place of this name: one alone may name a building."""
+        said, employers = name.casefold(), set()
+        for posting in self.postings.values():
+            where = str(posting.get("location", ""))
+            if posting.get("country") == country and said in where.casefold() and town(where).casefold() == said:
+                employers.add(posting.get("company"))
+                if len(employers) > 1:
+                    return True
+        return False
 
     def letter_file(self, letter: dict[str, Any]) -> str:
         """The finished letter as a Word file, base64: what `dispatch` answers is JSON."""
@@ -580,7 +601,8 @@ class Engine:
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
                    "configure", "shards", "load_feed", "texts_wanted", "texts_near", "load_texts", "score",
-                   "score_low", "results", "gaps", "holds", "detail", "letter", "letter_file", "export"})
+                   "score_low", "results", "gaps", "holds", "detail", "letter", "letter_line", "letter_opening",
+                   "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:

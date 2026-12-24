@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 877 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 899 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -156,7 +156,7 @@ python3 -m jsa install    # from here on `jsa` works from any directory
 Then point it at your own search (the installer starts the first two for you):
 
 ```bash
-jsa import ~/cv.pdf       # start from the CV you already have (.docx, .pdf, .txt)
+jsa import ~/cv.pdf       # start from the CV you already have (.pdf, .docx, .doc, .odt, .rtf, .txt)
 jsa setup                 # or answer questions instead — no JSON either way
 jsa run                   # fetch, enrich, score, shortlist, dashboard — the whole loop
 jsa serve                 # the dashboard, editable: statuses and notes save to the database
@@ -235,7 +235,7 @@ the page and offers to reload when it finishes.
 
 | Stage | Command | What happens |
 |---|---|---|
-| **Set up** | `jsa import` | Reads the CV you already have — .docx, .pdf or text — and fills the profile in |
+| **Set up** | `jsa import` | Reads the CV you already have — PDF, Word, LibreOffice, .rtf or text — and fills the profile in |
 | | `jsa setup` | Or builds it from questions, picking positioning tracks from a library of eight |
 | **Discover** | `jsa fetch` | Pulls from ATS boards, job-alert emails and LinkedIn guest search; deduplicates across all of them |
 | **Enrich** | `jsa enrich` | Fetches full descriptions only for postings whose title already looks plausible |
@@ -609,6 +609,7 @@ jsa/
 ├── feedback.py    "More like this" / "not for me", read back into the score with its reason
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx
+├── cvfiles.py     The words of an .odt, an .rtf or an old .doc, told apart by what is inside, not by the name
 ├── packet.py      Per-application submission folder
 ├── dashboard.py   Funnel analytics and the page payload
 ├── webapp.py      The dashboard page; its CSS and JS live in assets/, no framework

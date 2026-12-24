@@ -12,6 +12,8 @@ const MAP = window.JSA_MAP;
 const LOCALES = {it: 'it-IT', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', pl: 'pl-PL'};
 const STORE = 'jsa-web';
 const MAX_BYTES = 10 * 1024 * 1024;
+const CV_FILES = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md'];         // READABLE in jsa/cvimport.py
+const PHOTOS = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'webp', 'gif', 'tif', 'tiff', 'bmp'];
 const MAX_OCCUPATIONS = 4;
 const PAGE = 40;
 const BOARD_ROWS = 6;           // postings the first screen's board shows at a time
@@ -29,8 +31,8 @@ const LANGUAGE_CODES = ['en', 'it', 'de', 'fr', 'es', 'pt', 'nl', 'pl', 'ro', 'c
   'fi', 'no', 'bg', 'hr', 'sl', 'lt', 'lv', 'et', 'ga', 'mt', 'uk', 'ru', 'tr', 'ar', 'zh', 'ja', 'ko', 'hi'];
 // The names the scorer writes in its reasons ("requires German at ~C1"), to show them in the page's language.
 // Why the engine refused a CV (REASONS in jsa/cvimport.py), as a whole sentence in the page's language.
-const CV_REFUSED = {missing: 'cv_missing', too_large: 'cv_too_big', docx_broken: 'cv_docx', pdf_unreadable: 'cv_pdf',
-  unsupported: 'cv_type', too_short: 'cv_short', unreadable: 'cv_failed'};
+const CV_REFUSED = {missing: 'cv_missing', too_large: 'cv_too_big', broken: 'cv_broken', protected: 'cv_password',
+  pdf_unreadable: 'cv_pdf', unsupported: 'cv_type', too_short: 'cv_short', unreadable: 'cv_failed'};
 // The platforms the employers' jobs pages run on (jsa/sources/ats.py), written as their makers write them.
 const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', smartrecruiters: 'SmartRecruiters',
   recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday',
@@ -438,17 +440,28 @@ async function fromLink(facts) {
 }
 
 /* --------------------------------------------------------------- start */
+// What a file's name and size are enough to refuse, before the engine is asked: "" when there is nothing against it.
+function refusedAtSight(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (PHOTOS.includes(ext) || file.type.startsWith('image/')) return T('cv_photo');
+  if (ext === 'pages') return T('cv_pages');
+  if (!CV_FILES.includes(ext)) return T('cv_type');
+  return file.size > MAX_BYTES ? T('cv_too_big') : '';
+}
+
+// On the first screen the job can be typed instead; a letter has no such field.
+const orTitle = (said) => `${said} ${T('cv_or_title')}`;
+
 async function readFile(file) {
   clearAlert();
   if (!file) return;
-  const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (!['pdf', 'docx', 'txt', 'md'].includes(ext)) { fail(T('cv_type')); return; }
-  if (file.size > MAX_BYTES) { fail(T('cv_too_big')); return; }
+  const no = refusedAtSight(file);
+  if (no) { fail(orTitle(no)); return; }
   say(T('reading'));
   const data = new Uint8Array(await file.arrayBuffer());
   try {
     const out = await ask('readCv', {name: file.name, data, settings: {ui: S.lang}}, [data.buffer]);
-    if (!out.ok) { fail(T(CV_REFUSED[out.reason] || 'cv_failed')); say(''); return; }
+    if (!out.ok) { fail(orTitle(T(CV_REFUSED[out.reason] || 'cv_failed'))); say(''); return; }
     S.read = out.read;
     const keep = S.settings.marks;
     S.settings = {skills: [], ...out.settings, occupations: [], marks: keep || {}};
@@ -1652,6 +1665,7 @@ function newDraft(id, p, parts, before = null) {
   return {id, p, parts, touched: Boolean(before && before.touched), kept: false,
     why: before ? before.why : '', own: before ? before.own : '',
     name: S.signature.name ?? name, contact: S.signature.contact ?? contact,
+    opens: parts.opening ? {...parts.opening, on: true, said: null} : null,
     asks: {on: Boolean(parts.asks), said: null},
     lines: parts.evidence.map((e) => ({...e, on: e.chosen, said: null})),
     gaps: parts.gaps.map((g) => ({...g, on: false, said: null})),
@@ -1690,21 +1704,30 @@ function showLetter(draft) {
 }
 
 // What each chosen CV line says in the letter: the person's words, or ours; the second line of one job in a row
-// does not name that job again.
+// does not name that job again, nor does the first after an opening that has.
 function lineTexts(draft) {
   let last = null;
   return draft.lines.map((line) => {
     if (!line.on) return line.said ?? line.text;
-    const text = line.said ?? (last === line.role ? line.again : line.text);
+    const opened = last === null && draft.opens && draft.opens.on && draft.opens.role === line.role;
+    const text = line.said ?? (last === line.role ? line.again : opened ? line.after : line.text);
     last = line.role;
     return text;
   });
 }
 
+// Whether a sentence still has words of the CV's language: ours until translated, the person's while they keep them.
+function untranslated(item) {
+  const has = (words) => item.said == null || item.said.toLowerCase().includes(words.toLowerCase());
+  return Boolean((item.foreign && has(item.line)) || (item.title_foreign && has(item.title)));
+}
+
+const toTranslate = (draft) => [draft.opens, ...draft.lines].filter((x) => x && x.on && untranslated(x));
+
 function letterParagraphs(draft) {
   const texts = lineTexts(draft);
   const chosen = (items) => items.filter((i) => i.on).map((i) => i.said ?? i.text);
-  const skills = [draft.asks.on ? draft.asks.said ?? draft.parts.asks : '', ...draft.lines.map((l, i) => (l.on ? texts[i] : ''))];
+  const skills = [draft.opens && draft.opens.on ? draft.opens.said ?? draft.opens.text : '', draft.asks.on ? draft.asks.said ?? draft.parts.asks : '', ...draft.lines.map((l, i) => (l.on ? texts[i] : ''))];
   const join = (list) => list.map((t) => t.trim()).filter(Boolean).join(' ');
   return [draft.why, join(skills), draft.own, join(chosen(draft.gaps)), join(chosen(draft.ends))]
     .flatMap((t) => t.split(/\n+/)).map((t) => t.trim()).filter(Boolean);
@@ -1737,12 +1760,18 @@ function letterView(draft) {
   const section = (key, help, ...content) => el('section', {class: 'part', 'aria-labelledby': `l-h-${key}`},
     el('h3', {id: `l-h-${key}`, text: T(`letter_${key}_h`)}), help ? el('p', {class: 'small', text: help}) : null, content);
 
+  // What to check about a sentence, shown while it is so (drawLetter): the job said in the letter's language, which
+  // is right for most and for the person to confirm, and the words still in the CV's.
+  const under = (x, key, text) => el('div', {class: 'small'}, text ? el('span', {text}) : null,
+    x.said_title && x.said_title.toLowerCase() !== x.title.toLowerCase() ? el('span', {id: `l-${key}-job`, text: T('letter_title_said', {said: x.said_title})}) : null,
+    x.from ? el('span', {id: `l-${key}-tongue`, class: 'l-tongue', text: T('letter_still_in', {lang: language(x.from)})}) : null);
   const lines = [];
+  if (draft.opens) lines.push(choice(draft.opens, 'opens', T('letter_opens'), under(draft.opens, 'opens', '')));
   if (parts.asks) lines.push(choice(Object.assign(draft.asks, {text: parts.asks}), 'asks', T('letter_asks')));
   draft.lines.forEach((line, i) => lines.push(choice(line, `line-${i}`, line.line,
-    el('p', {class: 'small'}, [line.title, line.company].filter(Boolean).join(', ')))));
+    under(line, `line-${i}`, [line.title, line.company].filter(Boolean).join(', ')))));
   const cv = parts.has_cv ? null : el('div', {class: 'l-cv'}, el('p', {text: T('letter_cv_none')}),
-    el('input', {type: 'file', id: 'l-cv', class: 'file', accept: '.pdf,.docx,.txt,.md', onchange: (e) => letterCv(draft, e.target)}),
+    el('input', {type: 'file', id: 'l-cv', class: 'file', accept: CV_FILES.map((ext) => `.${ext}`).join(), onchange: (e) => letterCv(draft, e.target)}),
     el('label', {class: 'btn btn-light', for: 'l-cv', text: T('letter_cv_btn')}),
     el('p', {id: 'l-cv-error', class: 'field-error', role: 'alert'}));
 
@@ -1762,7 +1791,8 @@ function letterView(draft) {
           parts.quotes.length ? [el('p', {class: 'l-label', text: T('letter_quotes')}),
             el('ul', {class: 'l-quotes'}, parts.quotes.map((q) => el('li', {text: q})))] : null),
         section('lines', parts.evidence.length ? T('letter_lines_help') : null,
-          parts.translate ? el('p', {class: 'note', text: T('letter_translate')}) : null,
+          [draft.opens, ...draft.lines].some((x) => x && untranslated(x)) ? translateNote(draft) : null,
+          draft.translated ? el('p', {id: 'l-translated', class: 'note', tabindex: '-1', text: T('letter_translated')}) : null,
           cv,
           parts.has_cv && !parts.evidence.length ? el('p', {class: 'small', text: T('letter_no_lines')}) : null,
           lines.length ? el('ul', {class: 'choices'}, lines) : null,
@@ -1778,6 +1808,7 @@ function letterView(draft) {
       el('div', {class: 'l-side'},
         el('section', {class: 'sheet', tabindex: '0', 'aria-labelledby': 'l-h-sheet'}, el('h3', {id: 'l-h-sheet', class: 'visually-hidden', text: T('letter_preview')}),
           el('div', {id: 'l-sheet', lang: parts.language})),
+        el('p', {id: 'l-left', class: 'quiet', role: 'status'}),
         el('p', {id: 'l-count', class: 'small'}),
         el('p', {id: 'l-empty', class: 'small', role: 'status'}),
         el('div', {class: 'l-actions'},
@@ -1789,12 +1820,84 @@ function letterView(draft) {
   ];
 }
 
+// Some browsers translate on the device, with no service in between (the Translator API: Chrome and Edge on a computer).
+// Where that is not to be had, the note alone says what to do.
+function translateNote(draft) {
+  const {parts} = draft;
+  const from = [...new Set([draft.opens, ...draft.lines].filter((x) => x && untranslated(x)).map((x) => x.from))];
+  const button = el('button', {type: 'button', id: 'l-translate', class: 'btn btn-light small-btn', hidden: true, onclick: () => translateLines(draft)}, T('letter_translate_btn'));
+  const said = el('p', {id: 'l-translate-said', class: 'small', role: 'status'});
+  if ('Translator' in window) {
+    Promise.all(from.map((code) => window.Translator.availability({sourceLanguage: code, targetLanguage: parts.language})))
+      .then((states) => { button.hidden = states.includes('unavailable'); if (!button.hidden) said.textContent = T('letter_translate_how'); })
+      .catch(() => { /* a browser that says it can and cannot: the note is enough */ });
+  }
+  return el('div', {class: 'note l-translate'}, el('p', {text: T('letter_translate', {lang: from.map(language).join(', ')})}), button, said);
+}
+
+async function translateLines(draft) {
+  const {language} = draft.parts;
+  const button = $('#l-translate');
+  const note = (text) => { const box = $('#l-translate-said'); if (box) box.textContent = text; };
+  button.disabled = true;
+  note(T('letter_translating'));
+  try {
+    const left = [draft.opens, ...draft.lines].filter((x) => x && untranslated(x) && x.said == null);
+    for (const code of new Set(left.map((x) => x.from))) {
+      const translator = await window.Translator.create({sourceLanguage: code, targetLanguage: language, monitor: (m) => {
+        m.addEventListener('downloadprogress', (e) => note(T('letter_translate_load', {n: num(Math.round(e.loaded * 100))})));
+      }});
+      for (const x of left.filter((y) => y.from === code)) {
+        const title = x.title_foreign ? lowerFirst(await translator.translate(x.title)) : x.said_title;
+        if (x === draft.opens) Object.assign(x, await ask('letterOpening', {title, language}));
+        else Object.assign(x, await ask('letterLine', {line: x.foreign ? await translator.translate(x.line) : x.line, title, company: x.company, language}), {said_title: title, foreign: false});
+        x.title_foreign = false;
+      }
+      if (translator.destroy) translator.destroy();
+    }
+    draft.touched = true;
+    draft.kept = false;
+    if (S.letters[`${language} ${draft.id}`] !== draft || !$('#l-sheet')) return;      // the person has gone elsewhere
+    draft.translated = true;
+    showLetter(draft);
+    $('#l-translated').focus();
+  } catch {
+    button.disabled = false;
+    note(T('letter_translate_failed'));
+  }
+}
+
+// 'Private client manager' stands inside a sentence as 'private client manager'; 'HR manager' stays.
+const lowerFirst = (text) => (/^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text);
+
+// A paragraph of the sheet, with what is still in another language marked in it.
+function withMarks(text, foreign) {
+  let rest = text;
+  const out = [];
+  for (const words of foreign) {
+    const at = rest.indexOf(words);
+    if (at < 0) continue;
+    out.push(rest.slice(0, at), el('mark', {text: words}));
+    rest = rest.slice(at + words.length);
+  }
+  return el('p', {}, out, rest);
+}
+
 // The sheet, and what depends on every word: how long it is, and the phrases that say nothing.
 function drawLetter(draft) {
   const {parts} = draft;
   const texts = lineTexts(draft);
   draft.lines.forEach((line, i) => { const box = $(`#l-line-${i}-t`); if (box && line.said == null && box.value !== texts[i]) box.value = texts[i]; });
+  const check = (x, key, text) => {
+    const [job, tongue] = ['job', 'tongue'].map((what) => $(`#l-${key}-${what}`));
+    if (job) job.hidden = !x.on || !text.includes(x.said_title);
+    if (tongue) tongue.hidden = !untranslated(x);
+  };
+  if (draft.opens) check(draft.opens, 'opens', draft.opens.said ?? draft.opens.text);
+  draft.lines.forEach((line, i) => check(line, `line-${i}`, texts[i]));
   const paragraphs = letterParagraphs(draft);
+  const left = toTranslate(draft);
+  const foreign = left.map((x) => (x === draft.opens ? x.said ?? x.text : texts[draft.lines.indexOf(x)]).trim());
   $('#l-sheet').replaceChildren(...[
     draft.name ? el('p', {class: 'l-name', text: draft.name}) : null,
     draft.contact ? el('p', {class: 'l-contact', text: draft.contact}) : null,
@@ -1802,9 +1905,11 @@ function drawLetter(draft) {
     el('p', {}, el('strong', {text: parts.subject})),
     el('p', {text: parts.greeting}),
     draft.why.trim() ? null : el('p', {class: 'l-todo', lang: S.lang, text: T('letter_todo')}),
-    ...paragraphs.map((text) => el('p', {text})),
+    ...paragraphs.map((text) => withMarks(text, foreign)),
     el('p', {}, parts.sign_off, draft.name ? [el('br'), draft.name] : null)].filter(Boolean));
   $('#l-count').textContent = T('letter_count', {n: num(paragraphs.join(' ').split(/\s+/).filter(Boolean).length)});
+  const wait = left.length ? T(left.length === 1 ? 'letter_left_one' : 'letter_left', {n: num(left.length)}) : '';
+  if ($('#l-left').textContent !== wait) $('#l-left').textContent = wait;
   const plain = (text) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
   const said = plain(paragraphs.join(' '));
   const empty = parts.empty_phrases.find((w) => said.includes(plain(w)));
@@ -1817,8 +1922,8 @@ async function letterCv(draft, input) {
   const file = input.files[0];
   const error = $('#l-cv-error');
   if (!file) return;
-  error.textContent = '';
-  if (file.size > MAX_BYTES) { error.textContent = T('cv_too_big'); return; }
+  error.textContent = refusedAtSight(file);
+  if (error.textContent) return;
   try {
     const data = new Uint8Array(await file.arrayBuffer());
     const out = await ask('letterCv', {name: file.name, data, id: draft.id, settings: letterSettings(), language: draft.parts.language}, [data.buffer]);

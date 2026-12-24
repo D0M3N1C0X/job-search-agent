@@ -128,7 +128,7 @@ class ReadingACV(EngineCase):
         # The page says it in its own language from this one word, not from the English message.
         self.assertEqual(read["reason"], "unsupported")
         self.assertEqual(self.engine.read_cv(b"Alex Rivera", "cv.txt")["reason"], "too_short")
-        self.assertEqual(self.engine.read_cv(b"\xd0\xcf\x11\xe0" + b"\0" * 600, "cv.docx")["reason"], "docx_broken")
+        self.assertEqual(self.engine.read_cv(b"\xd0\xcf\x11\xe0" + b"\0" * 600, "cv.docx")["reason"], "broken")
 
     def test_forgetting_the_cv_leaves_nothing_to_suggest_from(self):
         self.engine.load_esco(["en"])

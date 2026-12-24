@@ -14,9 +14,14 @@ from __future__ import annotations
 
 import io
 import re
+from collections.abc import Callable
+from datetime import date
 from typing import Any
 
+from .cvimport import role_span, years_of_experience
 from .docx import Document
+from .esco import Esco
+from .letter_words import destination, employer, in_a_sentence, level_apart, said_in, written_in
 from .models import canonical
 from .score import detect_language
 
@@ -53,24 +58,63 @@ LANGUAGE_NAMES = {
 }
 _LANGUAGE_GATE = re.compile(r"requires (.+?) at ~(\w+) \(profile: (.+?)\)")
 
-# How a CV line starts decides how it becomes a sentence. English: a past verb follows "I". Italian: a participle
-# follows "ho". Anything else ("Payroll for 200 people", "Gestione delle paghe") is quoted as the work it names.
+# How a CV line starts decides how it becomes a sentence. English: a past verb follows "I", and so does a present one
+# ("Run a Kubernetes platform") when it cannot be a noun too, or an article follows it. Italian: a participle follows
+# "ho", or "sono" for what one became. Anything else ("Payroll for 200 people", "Gestione delle paghe") is quoted as
+# the work it names.
 _PAST = frozenset("""led built ran wrote grew cut set won made drove taught sold brought took kept oversaw began
     spoke held found gave bought hired""".split())
 _PARTICIPLE = re.compile(r"^(?!mercato|stato|risultato|candidato|contratto|supporto)\w{3,}(?:ato|ito|uto)$")
 _PARTICIPLES = frozenset("""ridotto scritto svolto gestito diretto condotto prodotto introdotto aperto chiuso vinto
     raggiunto assunto redatto tradotto""".split())
+_BECAME = re.compile(r"^(?:diventat|entrat|cresciut|passat|arrivat)[oa]$")
 _NOT_ED = frozenset("need seed speed feed".split())
+_PRESENT = frozenset("""manage run build develop coordinate maintain write prepare analyse analyze create deliver handle
+    oversee provide teach supervise assist ensure organise organize conduct perform implement""".split())
+_PRESENT_OR_NOUN = re.compile(r"^(?:lead|design|support|plan|test|review|audit|report|control|sell|cook|own|train|drive|help|"
+                              r"answer|clean|sort|pack|load|work with|work in|work on)\s+(?:an?|the|all|our|new|up to|\d+)\b", re.I)
+_PRESENTE = frozenset("""gestisco coordino seguo curo preparo realizzo elaboro redigo assisto organizzo dirigo conduco
+    svolgo fornisco garantisco insegno mi sono""".split())
 
+# A posting speaking of its employer, in the languages of the feed.
 _EMPLOYER = {
-    "en": re.compile(r"\b(we|our|us|founded|mission|customers)\b", re.I),
-    "it": re.compile(r"\b(siamo|nostr[aeio]|fondat[ao]|azienda|clienti|missione)\b", re.I),
+    "en": re.compile(r"\b(we|our|us|founded|mission|customers|company|group)\b", re.I),
+    "it": re.compile(r"\b(siamo|nostr[aeio]|fondat[ao]|azienda|gruppo|clienti|missione)\b", re.I),
+    "de": re.compile(r"\b(wir|unsere?[mnrs]?|gegründet|unternehmen|gruppe|kunden)\b", re.I),
+    "fr": re.compile(r"\b(nous|notre|nos|fondée?|entreprise|groupe|société|clients)\b", re.I),
+    "es": re.compile(r"\b(somos|nuestr[ao]s?|fundada|empresa|grupo|clientes)\b", re.I),
+    "pt": re.compile(r"\b(somos|noss[ao]s?|fundada|empresa|grupo|clientes)\b", re.I),
+    "nl": re.compile(r"\b(wij|we|onze|ons|opgericht|bedrijf|organisatie|klanten)\b", re.I),
+    "sv": re.compile(r"\b(vi|vår[at]?|grundades|företag|koncern|kunder)\b", re.I),
+    "da": re.compile(r"\b(vi|vores|grundlagt|virksomhed|koncern|kunder)\b", re.I),
+    "no": re.compile(r"\b(vi|vår[et]?|grunnlagt|selskap|konsern|kunder)\b", re.I),
+    "pl": re.compile(r"\b(jesteśmy|nasz[aeiy]?|naszych|firma|grupa|klientów)\b", re.I),
 }
-# Said by every posting, so nothing to answer: equal opportunity, how to apply, what the offer includes.
+# Said by every posting, so nothing to answer: equal opportunity, who they look for, how to apply, what the offer includes.
 _BOILERPLATE = re.compile(
     r"equal opportunit|regardless of|discriminat|disabilit|cookie|privacy|gdpr|apply|appl(?:y|ication)|cv\b|"
     r"résumé|resume|benefit|salary|bonus|holiday|pension|insurance|recruit|agenc|pari opportunit|candidatur|"
-    r"retribuzion|ferie|selezione|entrambi i sessi|d\.?\s?lgs|https?:|@", re.I)
+    r"retribuzion|ferie|selezione|entrambi i sessi|d\.?\s?lgs|https?:|@|"
+    r"looking for|seeking|hiring|join (?:us|our)|accommodat|sponsor|\bvisas?\b|divers|inclusi|inclusion|well-?being|we offer|"
+    r"interview|vacanc|click|\broles?\b|responsib|onboarding|polic(?:y|ies)|please|training|cerchiamo|ricerchiamo|stiamo cercando|offriamo|"
+    r"suchen|sucht\b|gesucht|bieten|bewerb|weiterbildung|verantwort|rabatt|vielfalt|behinderung|gehalt|urlaub|geschlecht|"
+    r"recherch|recrut|postule|tarif|avantage|remise|offrons|handicap|salaire|rémunération|"
+    r"buscamos|beneficios|oportunidad|ofrecemos|solicitud|salario|vacaciones|procuramos|oferecemos|"
+    r"zoeken|bieden|gelijke kansen|sollicit|salaris|diversiteit|"
+    r"søger|tilbyder|ansøg|söker|erbjuder|ansök|tilbyr|søknad|szukamy|poszukujemy|oferujemy|aplik", re.I)
+# What makes a sentence about an employer worth answering: since when, how many, what they make or for whom.
+_TELLS = re.compile(r"\b(?:founded|since|established|family[- ]owned|fondat[ao]|dal \d{4}|famigli\w+|gegründet|seit|familien\w+|"
+                    r"fondée?|depuis|fundada|desde|opgericht|sinds|grundades|grundlagt|grunnlagt)\b", re.I)
+_MAKES = re.compile(r"\b(?:makes?|builds?|produces?|develops?|designs?|manufactur\w+|provid\w+|helps?|serv(?:es?|ing)|operat\w+|"
+                    r"mission|leader|leading|produc\w+|realizz\w+|svilupp\w+|aiut\w+|entwickel\w+|herstell\w+|produzier\w+|"
+                    r"führend\w*|développ\w+|fabriqu\w+|accompagn\w+|desarroll\w+|ontwikkel\w+|maakt|maken)\b", re.I)
+_TO_YOU = re.compile(r"\b(?:you|your|ti|tuo|tua|du|dich|dir|deine?\w*|sie|ihnen|ihre?\w*|vous|votre|vos|tu|tus|je|jij|jouw|"
+                     r"dig|din|dit|deg|ditt|twoj\w*|ciebie)\b", re.I)
+# A line that opens so says what the job does or who should apply, not who the employer is.
+_DUTY = re.compile(r"(?:as an?|to|when|if|whether|have|either|ability|potential|experience|knowledge|manage|ensure|evolve|support|"
+                   r"build|order|complete|provide|deliver|develop|maintain|lead|work|assist|help|create|drive|define|design|own|"
+                   r"collaborate|coordinate|identify|monitor|prepare|perform|participate|act|take|make|report|\w+ing|"
+                   r"als|sie|du|en tant que \w+ (?:h/f|f/h)|garantir|assurer)\b", re.I)
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
@@ -118,36 +162,114 @@ def _lower_first(text: str) -> str:
     return text if word[1:] != word[1:].lower() else text[:1].lower() + text[1:]
 
 
-def as_sentence(line: str, title: str, company: str, language: str, *, again: bool = False) -> str:
+def as_sentence(line: str, title: str, company: str, language: str, *, again: bool = False, after: bool = False) -> str:
     """One CV line as a sentence of the letter, saying what the line says and nothing else.
 
-    `again` is how it reads right after another line of the same job, which has already been named.
+    `again` is how it reads right after another line of the same job, which has already been named; `after`, right
+    after the sentence that opens with that job.
     """
     said = re.sub(r"\s+", " ", line).strip().rstrip(".;,")
     first = re.sub(r"\W", "", said.split(" ", 1)[0]).lower()
+    named_already = again or after
     if language == "it":
         where = ", ".join(x for x in (f"In {company}" if company else "", f"come {title}" if title else "") if x)
-        where = "Nello stesso lavoro" if again else where[:1].upper() + where[1:]
-        lead = "" if not where else f"{where} " if again else f"{where}, "
-        if first == "ho":
+        where = "Nello stesso lavoro" if again else "In questo lavoro" if after else where[:1].upper() + where[1:]
+        lead = "" if not where else f"{where} " if named_already else f"{where}, "
+        if first == "ho" or first in _PRESENTE:
             text = f"{lead}{_lower_first(said)}"
+        elif _BECAME.match(first):
+            text = f"{lead}sono {_lower_first(said)}"
         elif first in _PARTICIPLES or _PARTICIPLE.match(first):
             text = f"{lead}ho {'anche ' if again else ''}{_lower_first(said)}"
         else:
             text = f"{where}: {_lower_first(said)}" if where else said
     else:
         named = " at ".join(x for x in (title, company) if x)
-        where = "In the same job" if again else "" if not named else f"As {named}" if title else f"At {company}"
-        lead = "" if not where else f"{where} " if again else f"{where}, "
-        if first in _PAST or (first.endswith("ed") and first not in _NOT_ED):
+        where = ("In the same job" if again else "In this job" if after else "" if not named else f"As {named}" if title
+                 else f"At {company}")
+        lead = "" if not where else f"{where} " if named_already else f"{where}, "
+        if first in _PAST or (first.endswith("ed") and first not in _NOT_ED) or first in _PRESENT or _PRESENT_OR_NOUN.match(said):
             text = f"{lead}I {'also ' if again else ''}{_lower_first(said)}"
         else:
             text = f"{where}: {_lower_first(said)}" if where else said
     return f"{text[:1].upper()}{text[1:]}."
 
 
-def evidence(cv: dict[str, Any], posting: dict[str, Any], own: list[str], language: str) -> list[dict[str, Any]]:
-    """The CV's lines that answer this posting, best first: the skills they share with it, then its other words."""
+def sentences(line: str, title: str, company: str, language: str) -> dict[str, str]:
+    """The three ways a line can read in a letter: by itself, after another line of the job, after the opening."""
+    return {"text": as_sentence(line, title, company, language),
+            "again": as_sentence(line, title, company, language, again=True),
+            "after": as_sentence(line, title, company, language, after=True)}
+
+
+def cv_language(cv: dict[str, Any]) -> str:
+    """The language most of a CV's roles are written in; "" when they are too few words to tell."""
+    roles = cv.get("experience", [])
+    written = "\n".join(str(b.get("text", "")) for r in roles for b in r.get("bullets", []))
+    return detect_language(written, "") or written_in("\n".join([written, *(str(r.get("title", "")) for r in roles)]))
+
+
+def _a(name: str) -> str:
+    """'an electrician', 'a nurse', 'an HR manager', 'a UX designer'."""
+    first = name.split(" ", 1)[0]
+    if first[1:] != first[1:].lower():                      # said letter by letter: "HR" opens with a vowel, "UX" does not
+        return f"{'an' if first[0] in 'AEFHILMNORSX' else 'a'} {name}"
+    return f"{'an' if re.match(r'(?i)[aeio]|un(?!i)|u[^ns]', name) else 'a'} {name}"
+
+
+def opening(cv: dict[str, Any], language: str, today: str, esco: Esco | None = None,
+            translated: str = "") -> dict[str, Any] | None:
+    """The sentence that says who writes: "I have 7 years of experience as a care assistant, now at RSA Villa Serena."
+
+    The job is the last one of the CV. The years are those of all its roles in the same occupation, said without the
+    level when the levels differ: seven years, two of them senior, are not seven years as a senior accountant. None for
+    a CV with no job, or whose last one has no title. `translated` is that title when someone else has translated it.
+    """
+    day = date.fromisoformat(today[:10])
+    roles = [(i, r, role_span(r, day)) for i, r in enumerate(cv.get("experience", [])) if str(r.get("title", "")).strip()]
+    if not roles:
+        return None
+    index, role, span = max(roles, key=lambda x: ((x[2][1], x[2][0]) if x[2] else (0, 0), -x[0]))
+    title, company = str(role["title"]).strip(), employer(str(role.get("company", "")))
+
+    def job(name: str) -> object:
+        plain = level_apart(name, language)[0]
+        found = esco.classify(plain) if esco else []
+        return found[0].occupation if found and found[0].words >= found[0].title_words else canonical(plain)
+
+    same = [r for _, r, _ in roles if job(str(r["title"])) == job(title)]
+    if len({canonical(str(r["title"])) for r in same}) > 1:
+        title = level_apart(title, language)[0]
+    usual = cv_language(cv)
+    name = translated or (in_a_sentence(title) if usual == language else said_in(esco, title, language))
+    tongue = written_in(title, usual) or language
+    foreign = not name and tongue != language
+    name, years = name or title, years_of_experience(same, day)
+    now = bool(span and span[1] > day.year * 12 + day.month - 1)
+    if language == "it":
+        at = f" {'oggi' if now else 'da ultimo'} presso {company}" if company else ""
+        if years:
+            text = f"Ho {'un anno' if years == 1 else f'{years} anni'} di esperienza come {name}{',' if at else ''}{at}."
+        else:
+            text = f"{'Lavoro' if now else 'Ho lavorato'} come {name}{f' presso {company}' if company else ''}."
+    else:
+        at = f" {'now' if now else 'most recently'} at {company}" if company else ""
+        if years:
+            text = f"I have {'a year' if years == 1 else f'{years} years'} of experience as {_a(name)}{',' if at else ''}{at}."
+        else:
+            text = f"I {'work' if now else 'have worked'} as {_a(name)}{f' at {company}' if company else ''}."
+    return {"text": text, "role": index, "title": title, "said_title": name, "title_foreign": foreign,
+            "from": tongue if foreign else ""}
+
+
+def evidence(cv: dict[str, Any], posting: dict[str, Any], own: list[str], language: str,
+             esco: Esco | None = None) -> list[dict[str, Any]]:
+    """The CV's lines that answer this posting, best first: the skills they share with it, then its other words.
+
+    A line that is not in the letter's language comes with the one it is in (`from`), so that the page can mark it and
+    offer to translate it; its job is said in the letter's language where ESCO knows it, and `title` stays the CV's.
+    """
+    usual = cv_language(cv)
     text = canonical(f"{posting.get('title', '')} {posting.get('description', '')}")
     words = {w for w in text.split() if len(w) > 4}
     skills = shared_skills(own, posting)
@@ -162,27 +284,43 @@ def evidence(cv: dict[str, Any], posting: dict[str, Any], own: list[str], langua
             common = len(words & set(folded.split()))
             # A recent job says more than an old one, and a line with a figure says more than one without.
             points = 3 * len(hits) + min(common, 4) + (1 if re.search(r"\d", line) else 0) - min(r, 3) * 0.5
-            title, company, said = str(role.get("title", "")), str(role.get("company", "")), line[:400]
             found.append((-points, r, b, {
-                "line": said, "title": title, "company": company, "role": r, "skills": hits,
-                "text": as_sentence(said, title, company, language),
-                "again": as_sentence(said, title, company, language, again=True),
+                "line": line[:400], "title": str(role.get("title", "")), "company": employer(str(role.get("company", ""))),
+                "role": r, "skills": hits,
             }))
     best = [item for *_, item in sorted(found, key=lambda f: f[:3])][:EVIDENCE]
-    return [{**item, "id": i, "chosen": i < CHOSEN} for i, item in enumerate(best)]
+    out = []
+    for i, item in enumerate(best):
+        line, job = str(item["line"]), str(item["title"])
+        # An Italian CV that says "Store Manager" says it in Italian too: titles change only with the language.
+        title = in_a_sentence(job) if usual == language else said_in(esco, job, language)
+        tongue = written_in(line, usual) or language
+        unsaid = (written_in(job, usual) or language) if job and not title else language
+        out.append({**item, "id": i, "chosen": i < CHOSEN, "said_title": title or job, "title_foreign": unsaid != language,
+                    "from": tongue if tongue != language else unsaid if unsaid != language else "",
+                    "foreign": tongue != language, **sentences(line, title or job, str(item["company"]), language)})
+    return out
 
 
 def quotes(posting: dict[str, Any]) -> list[str]:
     """What the posting says of the employer, for the person to answer in their own words. Shown, never written in."""
-    language = letter_language(posting)
-    out: list[str] = []
-    for sentence in _SENTENCE.split(str(posting.get("description", ""))):
-        said = re.sub(r"\s+", " ", sentence).strip(" •-–*")
-        if 50 <= len(said) <= 240 and _EMPLOYER[language].search(said) and not _BOILERPLATE.search(said) and said not in out:
-            out.append(said)
-        if len(out) == QUOTES:
-            break
-    return out
+    text = str(posting.get("description", ""))
+    speaks = _EMPLOYER.get(detect_language(f"{posting.get('title', '')}\n{text}"))
+    names = [w for w in canonical(str(posting.get("company", ""))).split() if len(w) > 2][:1]
+    found: dict[str, tuple[int, int]] = {}
+    for at, sentence in enumerate(_SENTENCE.split(text)):
+        said = re.sub(r"^\W+", "", re.sub(r"\s+", " ", sentence)).strip()
+        if not 50 <= len(said) <= 240 or said[-1] not in ".!" or said in found or _BOILERPLATE.search(said) or _DUTY.match(said):
+            continue
+        named = bool(names) and _has(names[0], canonical(said))
+        if not named and not (speaks and speaks.search(said)):
+            continue
+        points = (2 * named + 2 * bool(_TELLS.search(said)) + bool(re.search(r"\d", said)) + bool(_MAKES.search(said))
+                  - 3 * bool(_TO_YOU.search(said)))
+        if points >= 1:
+            found[said] = (-points, at)
+    best = sorted(found, key=lambda s: found[s])[:QUOTES]
+    return sorted(best, key=lambda s: found[s][1])
 
 
 def gaps(breakdown: dict[str, Any], language: str) -> list[dict[str, str]]:
@@ -222,27 +360,31 @@ def asks(shared: list[str], language: str) -> str:
     return f"You ask for {names}: {'skills' if len(shared) > 1 else 'a skill'} I have."
 
 
-def closings(posting: dict[str, Any], city: str, language: str) -> list[dict[str, Any]]:
+def closings(posting: dict[str, Any], city: str, language: str,
+             is_town: Callable[[str, str], bool] = lambda town, country: True) -> list[dict[str, Any]]:
     """Ways to end. The last line is always fine; moving is the person's to say, so it starts unticked."""
-    place = str(posting.get("location", "")).split(",")[0].strip()
     out = []
-    if place and posting.get("remote") != "remote" and canonical(place) != canonical(city) and not re.search(r"\bremote\b", place, re.I):
-        base = {"en": f"I live in {city} and" if city else "I", "it": f"Vivo a {city} e" if city else ""}[language]
-        text = f"{base} can move to {place}." if language == "en" else f"{base} posso trasferirmi a {place}.".strip()
-        out.append({"id": "move", "text": text[:1].upper() + text[1:], "chosen": False})
+    if to := destination(posting, city, language, is_town):
+        if language == "en":
+            text = f"I live in {city} and can move {to}." if city else f"I can move {to}."
+        else:
+            text = f"Vivo a{'d' if city[0] in 'Aa' else ''} {city} e posso trasferirmi {to}." if city else f"Posso trasferirmi {to}."
+        out.append({"id": "move", "text": text, "chosen": False})
     out.append({"id": "talk", "chosen": True,
                 "text": "I would be glad to talk it through." if language == "en" else "Mi farebbe piacere parlarne con voi."})
     return out
 
 
 def outline(cv: dict[str, Any], sender: dict[str, str], posting: dict[str, Any], breakdown: dict[str, Any],
-            settings: dict[str, Any], today: str, language: str | None = None) -> dict[str, Any]:
-    """The parts of a letter for this posting, for the person to choose from, change and complete."""
+            settings: dict[str, Any], today: str, language: str | None = None, esco: Esco | None = None,
+            is_town: Callable[[str, str], bool] = lambda town, country: True) -> dict[str, Any]:
+    """The parts of a letter for this posting, for the person to choose from, change and complete.
+
+    `esco` says a job title in the letter's language; `is_town(name, country)` tells a town from the rest of what a
+    posting calls its location. Without them titles stay as the CV writes them and any name is a town."""
     lang = language if language in LANGUAGES else letter_language(posting)
     own = list(settings.get("skills") or []) + [s for g in (cv.get("skill_groups") or {}).values() for s in g.get("items", [])]
-    lines = evidence(cv, posting, own, lang)
-    written = " ".join(str(b.get("text", "")) for r in cv.get("experience", []) for b in r.get("bullets", []))
-    cv_language = detect_language(written) if written else ""
+    lines = evidence(cv, posting, own, lang, esco)
     return {
         "language": lang,
         "company": str(posting.get("company", "")),
@@ -253,13 +395,14 @@ def outline(cv: dict[str, Any], sender: dict[str, str], posting: dict[str, Any],
         "sign_off": SIGN_OFF[lang],
         "sender": {k: sender.get(k, "") for k in ("name", "email", "phone", "location")},
         "has_cv": bool(cv.get("experience")),
-        # A CV in one language and a letter in another: its lines are offered as they are, and the page says so.
-        "translate": bool(lines) and cv_language != lang,
+        # A CV in one language and a letter in another: its lines are offered as they are, and the page marks them.
+        "translate": any(line["foreign"] or line["title_foreign"] for line in lines),
+        "opening": opening(cv, lang, today, esco),
         "quotes": quotes(posting),
         "asks": asks([as_posted(s, posting) for s in shared_skills(own, posting)], lang),
         "evidence": lines,
         "gaps": gaps(breakdown, lang),
-        "closings": closings(posting, str(settings.get("city") or ""), lang),
+        "closings": closings(posting, str(settings.get("city") or "").strip(), lang, is_town),
         "empty_phrases": list(EMPTY_PHRASES[lang]),
     }
 

@@ -7,9 +7,12 @@ import io
 import json
 import unittest
 import zipfile
+from pathlib import Path
 from xml.etree import ElementTree
 
 from jsa.docx import extract_text, xml_text
+from jsa.esco import COUNTRY_LANGUAGES, Esco
+from jsa.letter_words import COUNTRY, destination, employer, said_in, written_in
 from jsa.letters import (
     EMPTY_PHRASES,
     LANGUAGES,
@@ -22,6 +25,7 @@ from jsa.letters import (
     letter_language,
     listed,
     long_date,
+    opening,
     outline,
     quotes,
 )
@@ -94,6 +98,21 @@ class Sentences(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertEqual(as_sentence(line, "Analyst", "Acme", lang, again=True), said)
 
+    def test_after_the_opening_the_job_is_this_one(self):
+        self.assertEqual(as_sentence("Trained 12 colleagues", "Analyst", "Acme", "en", after=True), "In this job I trained 12 colleagues.")
+        self.assertEqual(as_sentence("Gestione delle paghe", "Analista", "Acme", "it", after=True), "In questo lavoro: gestione delle paghe.")
+
+    def test_a_present_verb_is_told_from_a_noun(self):
+        for lang, line, said in (
+            ("en", "Run a platform for 60 services", "As Analyst at Acme, I run a platform for 60 services."),
+            ("en", "Lead a team of 5", "As Analyst at Acme, I lead a team of 5."),
+            ("en", "Lead generation for 3 markets", "As Analyst at Acme: lead generation for 3 markets."),
+            ("it", "Gestisco 200 cedolini", "In Acme, come Analyst, gestisco 200 cedolini."),
+            ("it", "Diventata responsabile di turno", "In Acme, come Analyst, sono diventata responsabile di turno."),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(as_sentence(line, "Analyst", "Acme", lang), said)
+
     def test_a_name_keeps_its_capital(self):
         self.assertEqual(as_sentence("SAP rollout", "", "Acme", "en"), "At Acme: SAP rollout.")
 
@@ -126,11 +145,102 @@ class Evidence(unittest.TestCase):
         self.assertEqual(evidence({}, POSTING, ["Python"], "en"), [])
 
 
+NURSE = {"experience": [
+    {"title": "Infermiera", "company": "Clinica Esempio", "start": "03/2022", "end": "oggi", "bullets": [
+        {"text": "Assistenza a 14 pazienti per turno"}, {"text": "Formazione di due colleghi neoassunti"}]},
+    {"title": "Infermiera", "company": "RSA Prova", "start": "01/2019", "end": "02/2022", "bullets": [
+        {"text": "Somministrazione delle terapie e medicazioni"}]},
+    {"title": "Gestore clienti privati", "company": "Banca Prova", "start": "2012", "end": "2014", "bullets": [
+        {"text": "Consulenza su mutui e prestiti"}]},
+]}
+
+
+class AcrossLanguages(unittest.TestCase):
+    """An Italian CV and a letter in English: what is known is said in English, what is not is marked."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.esco = Esco.load(["en", "it"])
+
+    def test_the_language_of_a_short_line(self):
+        for line, otherwise, said in (
+            ("report in Power BI, query SQL, pulizia dei dati in Python", "it", "it"),
+            ("taglio, piega, colore, consulenza alle clienti", "", "it"),
+            ("Run a Kubernetes platform; cut deploy time from 40 to 6 minutes", "it", "en"),
+            ("Gestion des réclamations clients", "fr", "fr"),
+            ("Betreuung der Kunden im Außendienst", "de", "de"),
+            ("Excel, SAP", "it", "it"),
+        ):
+            with self.subTest(line=line):
+                self.assertEqual(written_in(line, otherwise), said)
+
+    def test_a_title_is_translated_whole_or_not_at_all(self):
+        for title, language, said in (
+            ("Infermiera", "en", "nurse"), ("Contabile senior", "en", "senior accountant"), ("Tornitore CNC", "en", "CNC operator"),
+            ("Impiegata contabile", "en", "accounts clerk"), ("Tirocinante data analyst", "en", "trainee data analyst"),
+            ("Senior Data Analyst", "en", "Senior Data Analyst"), ("Nurse", "it", "infermiere"),
+            ("Cameriera ai piani", "it", "cameriera ai piani"),
+            ("Medico in formazione specialistica", "en", ""), ("Gestore clienti privati", "en", ""), ("", "en", ""),
+        ):
+            with self.subTest(title=title, language=language):
+                self.assertEqual(said_in(self.esco, title, language), said)
+        self.assertEqual(said_in(None, "Infermiera", "en"), "")
+
+    def test_lines_come_marked_with_their_language(self):
+        lines = {line["line"]: line for line in evidence(NURSE, POSTING, [], "en", self.esco)}
+        nurse, bank = lines["Assistenza a 14 pazienti per turno"], lines["Consulenza su mutui e prestiti"]
+        self.assertEqual(nurse["text"], "As nurse at Clinica Esempio: assistenza a 14 pazienti per turno.")
+        self.assertEqual((nurse["foreign"], nurse["title_foreign"], nurse["from"]), (True, False, "it"))
+        self.assertTrue(bank["title_foreign"])
+        for line in evidence(NURSE, POSTING, [], "it", self.esco):
+            self.assertEqual((line["foreign"], line["title_foreign"], line["from"], line["said_title"].lower()), (False, False, "", line["title"].lower()))
+
+    def test_the_opening_counts_the_years_of_that_job(self):
+        self.assertEqual(opening(NURSE, "en", "2026-12-24", self.esco)["text"], "I have 8 years of experience as a nurse, now at Clinica Esempio.")
+        self.assertEqual(opening(NURSE, "it", "2026-12-24", self.esco)["text"],
+                         "Ho 8 anni di esperienza come infermiera, oggi presso Clinica Esempio.")
+
+    def test_the_opening_does_not_give_every_year_the_last_level(self):
+        cv = {"experience": [{"title": "Contabile senior", "company": "Alfa, remote", "start": "2024", "end": "2025"},
+                             {"title": "Contabile", "company": "Beta", "start": "2018", "end": "2023"}]}
+        self.assertEqual(opening(cv, "en", "2026-12-24", self.esco)["text"], "I have 8 years of experience as an accountant, most recently at Alfa.")
+
+    def test_an_opening_without_dates_or_with_a_title_no_one_can_say(self):
+        cv = {"experience": [{"title": "Gestore clienti privati", "company": "Banca Prova", "bullets": [{"text": "Consulenza su mutui e prestiti"}]}]}
+        said = opening(cv, "en", "2026-12-24", self.esco)
+        self.assertEqual((said["title_foreign"], said["from"]), (True, "it"))
+        self.assertEqual(opening(cv, "en", "2026-12-24", self.esco, "account manager")["text"], "I have worked as an account manager at Banca Prova.")
+        self.assertIsNone(opening({"experience": [{"title": "", "company": "Alfa"}]}, "en", "2026-12-24", self.esco))
+        self.assertIsNone(opening({}, "en", "2026-12-24"))
+
+    def test_an_employer_without_how_the_work_was_done(self):
+        self.assertEqual([employer(n) for n in ("CloudSoft, remote", "Studio Neri (smart working)", "Freelance", "Remote Srl")],
+                         ["CloudSoft", "Studio Neri", "", "Remote Srl"])
+
+    def test_the_jobs_are_named_as_on_the_page_that_compares_countries(self):
+        root = Path(__file__).resolve().parent.parent
+        names = json.loads((root / "jsa/data/job_names.json").read_text(encoding="utf-8"))["names"]
+        jobs = json.loads((root / "relocation/where_jobs.json").read_text(encoding="utf-8"))["jobs"]
+        self.assertEqual(set(names), {job["codes"][0] for job in jobs})
+        differ = [job["en"] for job in jobs if names[job["codes"][0]][0].lower() != job["en"].lower()]
+        self.assertLessEqual(len(differ), 6, differ)
+
+
 class Posting(unittest.TestCase):
     def test_what_it_says_of_itself_without_the_boilerplate(self):
         found = quotes(POSTING)
         self.assertEqual(found[0], "Acme GmbH was founded in 2010 and helps farmers across Europe sell what they grow.")
         self.assertFalse([q for q in found if "equal opportunity" in q or "application" in q])
+
+    def test_in_the_posting_s_language_and_not_what_the_job_does(self):
+        posting = {"title": "Koch (m/w/d)", "company": "Beispiel Hotels", "description": (
+            "Beispiel Hotels ist seit 1950 ein Familienunternehmen mit 400 Mitarbeitenden in den Alpen.\n"
+            "Du kochst mit uns für bis zu 200 Gäste und bist für die kalte Küche verantwortlich.\n"
+            "Wir bieten dir eine Wohnung, die wir für die ganze Saison bezahlen, und viel mehr.")}
+        self.assertEqual(quotes(posting), ["Beispiel Hotels ist seit 1950 ein Familienunternehmen mit 400 Mitarbeitenden in den Alpen."])
+        self.assertEqual(quotes({"title": "Cook", "company": "Acme", "description": (
+            "Prepare breakfast for our 200 guests and keep the kitchen of our hotel clean at all times.\n"
+            "Acme is committed to an inclusive workplace, and we make reasonable accommodations for all.")}), [])
 
     def test_the_letter_s_language(self):
         self.assertEqual(letter_language(POSTING), "en")
@@ -166,6 +276,23 @@ class Closings(unittest.TestCase):
         self.assertFalse(move["chosen"])
         self.assertEqual(next(c for c in closings(POSTING, "", "it") if c["id"] == "move")["text"], "Posso trasferirmi a Berlin.")
 
+    def test_a_place_no_one_would_name_becomes_its_country(self):
+        towns = {"Visp": 0, "Vienna": 1, "Aix en Provence": 1}
+        for location, country, english, italian in (
+            ("CH - Visp", "CH", "to Switzerland", "in Svizzera"), ("Vienna, Austria", "AT", "to Vienna", "a Vienna"),
+            ("aix en Provence, fr", "FR", "to Aix en Provence", "ad Aix en Provence"),
+            ("HQ Paris 4094|107 Avenue", "FR", "to France", "in Francia"), ("Community Based, gb", "GB", "to the United Kingdom", "nel Regno Unito"),
+            ("België, be", "BE", "to Belgium", "in Belgio"), ("Amsterdam", "NL", "to the Netherlands", "nei Paesi Bassi"),
+        ):
+            with self.subTest(location=location):
+                posting = {"location": location, "country": country, "remote": "unknown"}
+                for language, said in (("en", english), ("it", italian)):
+                    self.assertEqual(destination(posting, "Turin", language, lambda name, code: bool(towns.get(name))), said)
+        self.assertEqual(destination({"location": "3 Hardman Square", "country": ""}, "", "en", lambda *_: True), "")
+
+    def test_every_country_of_the_feed_can_be_named(self):
+        self.assertFalse([code for code in COUNTRY_LANGUAGES if code not in COUNTRY and code != "UA"])
+
     def test_no_moving_for_a_remote_job_or_the_same_city(self):
         for posting, city in (({**POSTING, "remote": "remote"}, "Turin"), (POSTING, "berlin"), ({**POSTING, "location": ""}, "")):
             self.assertEqual([c["id"] for c in closings(posting, city, "en")], ["talk"])
@@ -190,6 +317,12 @@ class Outline(unittest.TestCase):
 
     def test_a_language_it_cannot_write_falls_back(self):
         self.assertEqual(self.outline(language="de")["language"], "en")
+
+    def test_the_first_line_of_the_opening_s_job_has_a_way_to_follow_it(self):
+        parts = self.outline()
+        self.assertEqual(parts["opening"]["text"], "I have worked as a Data Analyst at Example Retail.")
+        line = next(line for line in parts["evidence"] if line["role"] == parts["opening"]["role"])
+        self.assertTrue(line["after"].startswith("In this job I built "))
 
     def test_without_a_cv_the_page_still_has_a_letter(self):
         parts = outline({}, {}, POSTING, {}, {}, "2026-12-22")
