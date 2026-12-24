@@ -124,6 +124,9 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **A busy moment no longer costs a search its texts.** A search asks the site for some
+  150 files; one that is refused for a moment is asked again, twice, before the app
+  says that some postings could not be read in full.
 - **Net pay called gross.** The few postings that state what is left after tax now
   say "net" on their card.
 - **Benefits counted as pay.** "Where it pays to go" took Eurostat's net earnings as

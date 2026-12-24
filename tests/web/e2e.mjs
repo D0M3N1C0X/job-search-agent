@@ -670,6 +670,14 @@ await desktop.close();
     more.forEach((code, i) => { feed.countries[code] = {...feed.countries.DE, jobs: 9000 + i}; });
     await route.fulfill({response, json: feed});
   });
+  // A busy host refuses every file of the engine and of the feed the first time: each is asked again, unseen.
+  const refused = new Set();
+  await context.route(/\/app\/(?:build\.json|engine\.zip|esco\/|feed\/(?!index))/, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (refused.has(path)) return route.continue();
+    refused.add(path);
+    return route.fulfill({status: 503, body: 'busy'});
+  });
   const many = await context.newPage();
   await many.goto(`${ORIGIN}/app/`);
   await many.fill('#title-input', 'Recruiter');
@@ -683,6 +691,12 @@ await desktop.close();
   await many.click('#country-more');
   check((await codes()).length === 7 && await many.isChecked('#country-list input[value="ES"]'), 'folding the countries hid the one just chosen');
   check(await many.evaluate(() => document.activeElement.id) === 'country-more', 'folding the countries lost the focus');
+  await many.click('#country-more');
+  await many.check('#country-list input[value="IT"]');
+  await many.click('#review-form button[type=submit]');
+  await many.waitForSelector('#jobs[aria-busy="false"] li', {timeout: 90000});
+  check([...refused].some((p) => p.includes('/feed/jobs-')) && refused.size > 4, `the busy host was asked for ${[...refused]} only`);
+  check(!await many.isVisible('#alert'), `a file refused once was not asked again: ${await many.textContent('#alert')}`);
   await context.close();
 }
 

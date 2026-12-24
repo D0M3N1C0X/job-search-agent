@@ -21,9 +21,19 @@ self.fetch = (input, init = {}) => {
   if (!allowed(url, method) || init.body != null) {
     return Promise.reject(new TypeError(`blocked by the app: ${method} ${url}`));
   }
-  return realFetch(new URL(url, BASE), {method: 'GET', credentials: 'same-origin', redirect: 'error',
+  return patient(new URL(url, BASE), {method: 'GET', credentials: 'same-origin', redirect: 'error',
     cache: init.cache || 'default'});
 };
+// A search asks for some 150 files: a line that drops or a host that is busy (429, 5xx) is asked again, twice,
+// a little later each time. What is not there (404) is not.
+async function patient(url, options) {
+  for (const wait of [400, 1600]) {
+    const response = await realFetch(url, options).catch(() => null);
+    if (response && response.status !== 429 && response.status < 500) return response;
+    await new Promise((resolve) => { setTimeout(resolve, wait * (1 + Math.random())); });
+  }
+  return realFetch(url, options);
+}
 if (self.XMLHttpRequest) {
   const open = self.XMLHttpRequest.prototype.open;
   self.XMLHttpRequest.prototype.open = function (method, url, ...rest) {
