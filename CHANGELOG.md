@@ -46,6 +46,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Changed
 
+- **A search finds more of its own job and less of the others'.** The 119 jobs of
+  "Where it pays to go", each searched on the 85,452 postings of 24 December: the
+  postings of the job itself that the app shows go from 20,943 to 25,050, those of
+  other jobs from 26,900 to 19,870. The matcher knows 1,157 more titles, in sixteen
+  languages; it takes the longest name a title holds, so "Data Protection Officer"
+  is no guard; a word that says a job only when it stands alone ("Driver") counts
+  only then; and the employer's own name in a title is not read as a job.
+  `evaluation/README.md` has the figures, what was fitted to these postings and what
+  is still wrong.
 - **More of the postings are counted for the job they are.** Titles longer than
   the job's name ("Infirmier en neurologie", "Elektriker im Sondermaschinenbau")
   count in "Where it pays to go" by the word that says the job: electricians go
@@ -56,6 +65,19 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **A CV is read as Italians write it.** Europass in its versions, dates before or
+  after the job, "da marzo 2019 a oggi", two columns, headings with no colon, a city
+  with its province: on 12 CVs the reader had never seen it now finds the name 12
+  times (10 before), the job titles 9 (3), the employers 9 (0), the years of
+  experience 12 (6) and the languages 10 (3). All 40 CVs of `evaluation/cvs.json`,
+  all of invented people, are read right, and the same from Word and PDF.
+- **Pay that was not read, or was read wrong.** On the texts of 61,816 postings, 659
+  more have a pay (7,749, from 7,139), 420 have another figure and 49 that were no
+  pay are gone (a premium for a referral, a contract's value, "40/h per vecka"). It reads pay in Finnish, the
+  Baltic languages, Czech and Slovak, "2500EUR", "CHF93,800", "35-50.000 €", "£26, 523", fourteen
+  payments a year and pay every four weeks; an hourly pay becomes a year's with the
+  hours of a full week in that country; and where a posting gives the pay of several
+  countries, it takes that of its own. The feed carries them from its next night.
 - **The home page told Italians it was in Italian.** A stray character in its
   script showed every visitor the way to the English page; now only a browser
   that reads no Italian sees it.

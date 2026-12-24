@@ -291,6 +291,30 @@ class CommittedData(unittest.TestCase):
                 for title in titles:
                     self.assertEqual(names_the_job(title, [track]), expected, (e.name(e.find(code)), title))
 
+    def test_a_word_that_says_little_and_a_licence(self):
+        # Titles from the feed of 24 December 2026.
+        langs = ["de", "es", "fr", "it", "nl", "ro"]
+        e = Esco.load(["en", *langs])
+        right = {"2161.1": ["Architekt (m/w/d)", "Senior Architekt für Wohnungsbau", "Architetto/a - Milano", "Project Architect"],
+                 "2310.1.41": ["Research Associate", "Lab Technician / Research Associate", "Postdoctoral Researcher"],
+                 "5321.1": ["Pflegehelfer (m/w/d)", "Aide-soignant H/F", "Healthcare Assistant"],
+                 "2221.2": ["Infirmier (IDE) H/F"], "8322.2": ["Van Driver", "Driver"],
+                 "7231.10": ["Mécanicien Poids Lourds H/F", "Mechaniker (m/w/d)"],
+                 "5414.1": ["Security Officer", "Mobiel surveillant", "Agent de securitate (Bucuresti)"],
+                 "2141.4.2": ["Ingénieur Méthodes (H/F)", "Industrial Engineer"]}
+        wrong = {"2161.1": ["Solution Architect", "Azure Cloud Architect", "Enterprise Architekt"],
+                 "2310.1.41": ["Clinical Research Associate II"],
+                 "5321.1": ["Infirmier (IDE) H/F", "Gesundheits- und Krankenpfleger (m/w/d)"],    # the nurse's, with a licence
+                 "2221.2": ["Pflegehelfer (m/w/d)"], "8322.2": ["Device Driver Developer"],
+                 "5414.1": ["Data Protection Officer", "Information Security Officer", "Surveillant de piscine (H/F/X)"],
+                 "1211.1": ["Ingénieur chargé d'affaires CFO-CFA", "Konsulter till CFO Services"],
+                 "2522.1": ["HR Admin & Benefits Specialist"]}
+        for expected, cases in ((True, right), (False, wrong)):
+            for code, titles in cases.items():
+                track = track_for(e, [e.find(code)], ["en", *langs])
+                for title in titles:
+                    self.assertEqual(names_the_job(title, [track]), expected, (e.name(e.find(code)), title))
+
     def test_a_job_near_is_one_that_shares_the_work(self):
         e = Esco.load(["en"])
         cook, chef, bid, marketing = (e.find(code) for code in ("5120.1", "3434.1", "1221.7", "1221.3.2"))

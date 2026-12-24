@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
@@ -188,22 +189,12 @@ def required_years(text: str) -> int:
     return asked
 
 
-# Keyword lists are reused across thousands of postings, so each list is
-# compiled once into a single alternation. Searching term by term meant
-# hundreds of scans of every description; this is one.
-#
-# The alternation is the definition; `_matches` gets the same answer faster.
-# A term can only be where the posting has every word of it, so each list is
-# indexed by one word per term, the one the list's other terms share least
-# ("magazzino", not "gestione"): the terms whose word is nowhere in the posting
-# are never looked for, and most postings share no such word with most lists.
-# What is found is then read in the order, and with the precedence, the
-# alternation would use. The regex itself runs only for the rare list with a
-# term that has no letter or digit at all.
-_Entry = tuple[int, int, str, frozenset[str]]
-_MATCHERS: dict[tuple[str, ...], tuple[re.Pattern[str] | None, dict[str, str],
-                                        dict[str, list[_Entry]], bool]] = {}
-
+# Keyword lists are reused across thousands of postings, and searching term by term meant hundreds of scans of every
+# description. `_alternation` says what is found in one scan, the longest term first: "mécanicien poids lourds" before
+# "mécanicien". `_matches` gets the same answer faster: a term can only be where the posting has every word of it, so each
+# list is indexed by one word per term, the one the list's other terms share least ("magazzino", not "gestione"), and the
+# terms whose word is nowhere in the posting are never looked for; most postings share no such word with most lists. The
+# regex itself runs only for the rare list with a term that has no letter or digit at all.
 
 # A keyword of four letters or more also matches its plain plural: "dashboard"
 # finds "dashboards" and "hr policy" finds "hr policies". Shorter ones do not,
@@ -211,52 +202,58 @@ _MATCHERS: dict[tuple[str, ...], tuple[re.Pattern[str] | None, dict[str, str],
 _PLURAL_FROM = 4
 _RUN = re.compile(r"\w+")
 
+# A term as it is looked for: how long, whether its plural counts, how it is written, its other words.
+_Entry = tuple[int, bool, str, frozenset[str]]
+_MATCHERS: dict[tuple[str, ...], tuple[dict[str, str], dict[str, list[_Entry]], bool]] = {}
 
-def _matcher(terms: list[str]) -> tuple[re.Pattern[str] | None, dict[str, str],
-                                        dict[str, list[_Entry]], bool]:
+
+def _needles(terms: Iterable[str]) -> dict[str, str]:
+    """The terms as they are written in a canonicalised text, each with the term it stands for."""
+    needles: dict[str, str] = {}
+    for term in terms:
+        needle = canonical(term)
+        if needle:
+            needles.setdefault(needle, term)
+            last = needle.rsplit(" ", 1)[-1]
+            if len(last) >= _PLURAL_FROM and last.endswith("y") and last[-2] not in "aeiou":
+                needles.setdefault(needle[:-1] + "ies", term)
+    return needles
+
+
+def _has_plural(needle: str) -> bool:
+    return len(needle.rsplit(" ", 1)[-1]) >= _PLURAL_FROM and not needle.endswith("s")
+
+
+def _alternation(terms: Iterable[str], haystack: str) -> set[str]:
+    """Which of `terms` appear in `haystack`, by a regular expression."""
+    needles = _needles(terms)
+    if not needles:
+        return set()
+    longest = sorted(needles, key=len, reverse=True)
+    pattern = "|".join(re.escape(n) + ("(?:s|es)?" if _has_plural(n) else "") for n in longest)
+    found = {m.group() for m in re.finditer(rf"(?<!\w)(?:{pattern})(?!\w)", haystack)}
+    return {needles[next(n for n in longest if text == n or _has_plural(n) and text in (n + "s", n + "es"))] for text in found}
+
+
+def _matcher(terms: list[str]) -> tuple[dict[str, str], dict[str, list[_Entry]], bool]:
     key = tuple(terms)
     if key not in _MATCHERS:
-        mapping: dict[str, str] = {}
-        for term in terms:
-            needle = canonical(term)
-            if needle:
-                mapping.setdefault(needle, term)
-                last = needle.rsplit(" ", 1)[-1]
-                if len(last) >= _PLURAL_FROM and last.endswith("y") and last[-2] not in "aeiou":
-                    mapping.setdefault(needle[:-1] + "ies", term)
-        plural = sorted((n for n in mapping
-                         if len(n.rsplit(" ", 1)[-1]) >= _PLURAL_FROM and not n.endswith("s")),
-                        key=len, reverse=True)
-        fixed = sorted((n for n in mapping
-                        if len(n.rsplit(" ", 1)[-1]) < _PLURAL_FROM or n.endswith("s")),
-                       key=len, reverse=True)
-        parts = []
-        if plural:
-            parts.append("(" + "|".join(map(re.escape, plural)) + ")(?:s|es)?")
-        if fixed:
-            parts.append("(" + "|".join(map(re.escape, fixed)) + ")")
-        pattern = (
-            re.compile(r"(?<!\w)(?:" + "|".join(parts) + r")(?!\w)")
-            if parts else None
-        )
-        # (group, -length, needle, its other words) by that word, which at the end of a term may be its plural: the
-        # alternation tries the plural group, then the fixed one, each longest first; two needles of one length cannot
-        # both start at the same place.
+        needles = _needles(terms)
         index: dict[str, list[_Entry]] = {}
-        shared = Counter(word for needle in mapping for word in set(_RUN.findall(needle)))
+        shared = Counter(word for needle in needles for word in set(_RUN.findall(needle)))
         regex_only = False
-        for group, needles in ((0, plural), (1, fixed)):
-            for needle in needles:
-                words = _RUN.findall(needle)
-                if not words:
-                    regex_only = True
-                    continue
-                word = min(words, key=lambda w: (len(w) < _PLURAL_FROM, shared[w], -len(w)))
-                ends = group == 0 and word == words[-1] and needle.endswith(word)
-                rest = frozenset(words[:-1] if group == 0 else words) - {word}
-                for form in ((word, word + "s", word + "es") if ends else (word,)):
-                    index.setdefault(form, []).append((group, -len(needle), needle, rest))
-        _MATCHERS[key] = (pattern, mapping, index, regex_only)
+        for needle in needles:
+            words = _RUN.findall(needle)
+            if not words:
+                regex_only = True
+                continue
+            word = min(words, key=lambda w: (len(w) < _PLURAL_FROM, shared[w], -len(w)))
+            plural = _has_plural(needle)
+            ends = plural and word == words[-1] and needle.endswith(word)    # the word may be there as its plural
+            rest = frozenset(words[:-1] if plural else words) - {word}
+            for form in ((word, word + "s", word + "es") if ends else (word,)):
+                index.setdefault(form, []).append((len(needle), plural, needle, rest))
+        _MATCHERS[key] = (needles, index, regex_only)
     return _MATCHERS[key]
 
 
@@ -273,34 +270,33 @@ def _boundary(text: str, at: int) -> bool:
 
 def _matches(terms: list[str], haystack: str) -> list[str]:
     """Which of `terms` appear in `haystack` (already canonicalised)."""
-    pattern, mapping, index, regex_only = _matcher(terms)
-    if pattern is None:
+    needles, index, regex_only = _matcher(terms)
+    if not needles:
         return []
-    hits = set()
     if regex_only:
-        for match in pattern.finditer(haystack):
-            hits.add(mapping[next(g for g in match.groups() if g)])
+        hits = _alternation(terms, haystack)
         return [term for term in terms if term in hits]
-    found: list[tuple[int, int, int, str, int]] = []
+    hits = set()
+    found: list[tuple[int, int, str, int]] = []
     words = _words(haystack)
     for word in index.keys() & words:
-        for group, length, needle, rest in index[word]:
+        for length, plural, needle, rest in index[word]:
             if not rest <= words:
                 continue
             at = haystack.find(needle)
             while at >= 0:
-                end = at + len(needle)
-                if group == 0 and haystack.startswith("s", end) and _boundary(haystack, end + 1):
+                end = at + length
+                if plural and haystack.startswith("s", end) and _boundary(haystack, end + 1):
                     end += 1
-                elif group == 0 and haystack.startswith("es", end) and _boundary(haystack, end + 2):
+                elif plural and haystack.startswith("es", end) and _boundary(haystack, end + 2):
                     end += 2
                 if (at == 0 or _boundary(haystack, at - 1)) and _boundary(haystack, end):
-                    found.append((at, group, length, needle, end))
+                    found.append((at, -length, needle, end))
                 at = haystack.find(needle, at + 1)
     reached = 0
-    for at, _, _, needle, end in sorted(found):
+    for at, _, needle, end in sorted(found):
         if at >= reached:
-            hits.add(mapping[needle])
+            hits.add(needles[needle])
             reached = end
     return [term for term in terms if term in hits]
 
@@ -632,6 +628,40 @@ def job_title(title: str) -> str:
     return normalize_title(_BOTH_GENDERS.sub("", title or ""))
 
 
+# What stands between the parts of a title, and the words that add nothing to a job's name: the level, the contract, the
+# gender. No comma: "Architect, Database Systems" is one name, turned round.
+_TITLE_PARTS = re.compile(r"[()\[\]{}|/;:•·*]+|\s[-–—‒]+|[-–—‒]+\s")
+_PREFIX = re.compile(r"\((\w+)\)(?=\w)")                       # "(Ober)Bauleiter"
+_WHERE = re.compile(r"\b(?:at|for|with|fur|bei|im|chez|pour|para|per|presso|hos|till|voor|bij|dla)\b")
+_ADDS_NOTHING = frozenset("""
+    senior junior sr jr snr jnr medior mid experienced erfahrener erfahrene confirme confirmee experimente experimentee
+    debutant debutante mlodszy mlodsza starszy starsza i ii iii iv 1 2 3 4 5
+    m f w d x h v k e gn div mf fm mw wm hf fh mfd fmd mwd wmd all genders gender
+    cdi cdd interim stage stagiaire alternance tirocinio full part time fulltime parttime vollzeit teilzeit
+    remote hybrid onsite freelance permanent temporary contract tempo indeterminato determinato new job
+""".split())
+
+
+@lru_cache(maxsize=256)
+def title_parts(title: str, company: str = "") -> frozenset[str]:
+    """The parts of a posting's title that could be a job's name by themselves, without level, contract and gender:
+    "Senior Architekt (m/w/d) für Wohnungsbau" has "architekt" in it, "Solution Architect" only "solution architect".
+    Nor the employer's name: "Business Development Executive - Gartner" is no gardener's."""
+    parts = set()
+    for part in _TITLE_PARTS.split(_PREFIX.sub(r"\1", _BOTH_GENDERS.sub("", title or ""))):
+        name = _WHERE.split(canonical(part), maxsplit=1)[0]
+        parts.add(" ".join(w for w in name.split() if w not in _ADDS_NOTHING and not w.isdigit()))
+    return frozenset(parts - {"", canonical(company)})
+
+
+def _named(terms: list[str], title_c: str, titles: dict[str, Any], parts: frozenset[str]) -> list[str]:
+    """The names of a job found in a title. Not those that are a piece of another job's longer name, nor the words that
+    are in too many jobs' names to say one ("alone": architect, assistant) unless a part of the title is just that."""
+    hits = _still_there(_matches(terms, title_c), title_c, titles.get("others", []))
+    alone = titles.get("alone")
+    return [h for h in hits if h not in alone or h in parts or f"{h}s" in parts] if hits and alone else hits
+
+
 def _still_there(hits: list[str], title_c: str, others: list[str]) -> list[str]:
     """The names found in a title that are not only a piece of another job's longer name: "chef" is found in "Chef de
     projet" and "steward" in "Data Steward", and neither posting is for one."""
@@ -644,15 +674,14 @@ def _still_there(hits: list[str], title_c: str, others: list[str]) -> list[str]:
     return [h for h in hits if _matches([h], rest) or not any(f" {canonical(h)} " in f" {name} " for name in longer)]
 
 
-def title_rule(title_c: str, text: str, track: dict[str, Any]) -> tuple[float, dict[str, Any]]:
+def title_rule(title_c: str, text: str, track: dict[str, Any],
+               parts: frozenset[str] = frozenset()) -> tuple[float, dict[str, Any]]:
     """How well the title names the job. A title that names another job ("Payroll & HR Administrator",
-    "Customer Success Manager, HR Tech") is that job, whatever HR vocabulary follows."""
+    "Customer Success Manager, HR Tech") is that job, whatever HR vocabulary follows. `parts`: see `title_parts`."""
     titles = track.get("titles", {})
-    others = titles.get("others", [])
+    parts = parts or frozenset((title_c,))
     avoid = _matches(titles.get("avoid", []), title_c)
-    strong = _still_there(_matches(titles.get("strong", []), title_c), title_c, others)
-    good = _still_there(_matches(titles.get("good", []), title_c), title_c, others)
-    weak = _still_there(_matches(titles.get("weak", []), title_c), title_c, others)
+    strong, good, weak = (_named(titles.get(how, []), title_c, titles, parts) for how in ("strong", "good", "weak"))
     if strong:
         points = WEIGHTS["title"]
     elif good:
@@ -661,7 +690,7 @@ def title_rule(title_c: str, text: str, track: dict[str, Any]) -> tuple[float, d
         points = WEIGHTS["title"] * 0.4
     else:
         # Nothing in the title, but the body may still describe the job.
-        body_hits = _matches(titles.get("strong", []) + titles.get("good", []), text)
+        body_hits = set(_matches(titles.get("strong", []) + titles.get("good", []), text)).difference(titles.get("alone", []))
         points = WEIGHTS["title"] * 0.2 if body_hits else 0.0
     if avoid and not strong:
         points = 0.0
@@ -675,8 +704,8 @@ def _title_hits(title: dict[str, Any]) -> bool:
 
 def names_the_job(title: str, tracks: list[dict[str, Any]]) -> bool:
     """Whether a posting's title has a title of one of the tracks in it."""
-    title_c = job_title(title)
-    return any(_still_there(_matches(titles.get(how, []), title_c), title_c, titles.get("others", []))
+    title_c, parts = job_title(title), title_parts(title)
+    return any(_named(titles.get(how, []), title_c, titles, parts)
                for titles in (t.get("titles", {}) for t in tracks) for how in ("strong", "good", "weak"))
 
 
@@ -786,7 +815,7 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     prefs = profile.get("preferences", {})
     breakdown: dict[str, Any] = {}
 
-    title_points, breakdown["title"] = title_rule(title_c, text, track)
+    title_points, breakdown["title"] = title_rule(title_c, text, track, title_parts(job.title, job.company))
     skill_points, breakdown["skills"] = skills_rule(text, track)
     domain_points, breakdown["domain"] = domain_rule(text, track)
     if track.get("esco") and domain_points and not breakdown["skills"]["must_have"] and not _title_hits(breakdown["title"]):
@@ -855,11 +884,11 @@ class Sift:
 
         def shares(terms: list[str], worth: float, into: _Shares) -> _Shares:
             nonlocal whole
-            _, mapping, index, regex_only = _matcher(terms)
+            needles, index, regex_only = _matcher(terms)
             whole = whole and not regex_only
             times = Counter(terms)         # a term listed twice counts twice, here as in the rules
             for word, entries in index.items():
-                into.setdefault(word, []).extend((rest, worth * times[mapping[needle]]) for _, _, needle, rest in entries)
+                into.setdefault(word, []).extend((rest, worth * times[needles[needle]]) for _, _, needle, rest in entries)
             return into
 
         titles: _Shares = {}
@@ -895,7 +924,7 @@ def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], start: floa
     """Whether the posting can score `floor` on this track, with full marks for what has not been read yet: the level
     and the years are in `start`. Cheapest first: the title and the skills already say that most are another job."""
     best = start
-    title, detail = title_rule(job_title(job.title), text, track)
+    title, detail = title_rule(job_title(job.title), text, track, title_parts(job.title, job.company))
     if detail["avoid"] and not (detail["strong"] or detail["good"]):
         return False                                       # another job by name: rejected whatever it scores
     best += title

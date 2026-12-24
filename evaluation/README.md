@@ -35,7 +35,7 @@ the next figures are published. A held-out set that has been tuned on is just mo
 
 # Occupations
 
-Three hand-labelled sets for the occupation matcher (`jsa occupations`, `jsa/esco.py`). Each title is labelled
+Four hand-labelled sets for the occupation matcher (`jsa occupations`, `jsa/esco.py`). Each title is labelled
 with the ISCO-08 unit groups a person who knows the job would accept ("Buchhalter" is 2411, 3313 or 4311);
 right means the occupation named for the title is in one. Each CV is synthetic; right means an accepted group
 is among the first three occupations suggested.
@@ -73,11 +73,15 @@ is among the first three occupations suggested.
   A third, on 23 December 2026: listing the jobs the web app let in by their text alone showed titles read as
   another job ("Solutions Architect" as a building's architect, "Développeur Java" as an e-learning developer) or
   as none ("Security Engineer", "Laborant"). Those titles, 73 of them, joined the market list, and a few are in this set
-  too: the script now prints 40 of 61. The measurement is still 33.
+  too: the script then printed 40 of 61. The measurement is still 33.
 
   A fourth, on 24 December 2026: an assistant searching the feed asked for "Pflegefachkraft", a title German
   postings for nurses use every day, and was told nobody knows it. It joined the market list with the assistants'
-  titles, and it is in this set: the script now prints 41 of 61. The measurement is still 33.
+  titles, and it is in this set: the script then printed 41 of 61. The measurement is still 33.
+
+  The same day the titles the live feed showed missing (next section) took it to 51 of 61, and its last misses were
+  read and fixed, so it prints 61 of 61 and **measures nothing any more**. "Sjuksköterska", "Enfermeiro" and "Kaufmann
+  für Büromanagement" are too common to leave out of a tool people use so that a test stays hard.
 
 - **`occupations-italian.json`**: 94 titles as Italians write them, 75 in Italian and 19 in English, none in
   the other two sets, and 6 CVs in Italian. The web app is for Italians who want to work abroad, and trying it
@@ -101,8 +105,47 @@ is among the first three occupations suggested.
   Then the misses were read and their titles added to the market list, with those of 150 more common Italian
   titles, so this set is development data too: the script now prints 88 of 94, and the measurement is 63.
 
-`python3 tools/bench_occupations.py [--set holdout|italian] [--languages all]` prints the figures, per
+- **`occupations-postings.json`**: 95 titles drawn at random from the live feed of 24 December 2026, one per
+  employer in 27 countries, after the last change to the matcher and labelled before it had seen them. They are as
+  employers write them ("Ship/Rec/Stores Clerk II", "Client Portfolio Manager / FX Dealer"), so they are the hardest
+  set and the nearest to what the matcher meets. Its one measurement:
+
+  | | titles right | titles named | right when named |
+  |---|---|---|---|
+  | matcher of 1.4.0 and the work since, before 24 December's changes | 37 of 95 | 49 | 76% |
+  | after | **40 of 95** | 52 | 77% |
+
+  About half of the titles of real postings name no occupation the matcher knows, and it says so rather than guess.
+  The web app does not depend on this figure alone: it starts from the job the person searches and scores every
+  posting against it, by its title, its text and the jobs near it. The next section measures that.
+
+`python3 tools/bench_occupations.py [--set holdout|italian|postings] [--languages all]` prints the figures, per
 language, and every miss.
+
+## The same matcher, searched for 119 jobs
+
+The 119 jobs of [`relocation/where_jobs.json`](../relocation/where_jobs.json) were each typed in Italian into the web
+app's engine, as a person of five years' experience would, on the 85,452 postings of 24 December 2026. A posting counts
+as right when its title names the job, by the list that counts openings for "Where it pays to go". That list was written
+for another purpose and is short of synonyms, so "other jobs" holds many near ones ("Platform Engineer" for a software
+developer): the direction means more than the level.
+
+| | shown | of these, the job itself | other jobs | the job itself, missed | missed because unknown |
+|---|---|---|---|---|---|
+| before | 47,843 | 20,943 | 26,900 | 10,125 | 4,925 |
+| after | 44,920 | **25,050** | 19,870 | 6,982 | 673 |
+
+Most of what is still missed is left out on purpose: the posting asks for a language, an experience or a level the
+searcher did not declare. What changed, and what a reader should know was fitted to these postings:
+
+- some 1,157 titles joined the market list, in up to 14 languages, each under its ESCO occupation;
+- a word that names a job only when it stands alone ("Driver", "Nurse", "Admin", "Gärtner" as opposed to the company
+  Gartner) counts only as a whole title or a whole part of one; the list is `alone` in `jsa/data/market_titles.json`;
+- a word most of whose uses in ESCO are other jobs' ("officer", "consultant") names none by itself;
+- a longer name of a far job hides the shorter one inside it: "Data Protection Officer" is no "protection officer";
+- the title of a licensed job is not used for a job without that licence: "infirmier" is a care worker in Romanian and
+  a nurse in French, and goes to the nurse, so a Romanian care worker's posting written with that word is missed;
+- the employer's own name in a title is not part of the job.
 
 # CVs
 

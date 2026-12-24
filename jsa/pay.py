@@ -19,6 +19,7 @@ the posting gave no period, and the rates are reference rates, not today's.
 from __future__ import annotations
 
 import re
+import unicodedata
 import xml.etree.ElementTree as ET  # noqa: S405 - parses the ECB's own feed, fetched over https
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -39,7 +40,9 @@ RATES_NOTE = "approximate ECB reference rates, mid-2025"
 
 # Months paid in a year where a monthly figure usually means more than twelve.
 _PAYMENTS_PER_YEAR = {"AT": 14, "PT": 14, "GR": 14, "IT": 13}
-HOURS_PER_YEAR = 2080   # 40 hours x 52 weeks
+# An hour's pay becomes the pay of a full week for 52 weeks: 40 hours, or fewer where the law or the usual collective
+# agreement makes the week shorter: 35 hours in France, 38 in Belgium, 37 in Denmark, 37.5 in Norway and Finland.
+_HOURS_PER_WEEK = {"FR": 35, "BE": 38, "DK": 37, "NO": 37.5, "FI": 37.5}
 DAYS_PER_YEAR = 220
 
 # A gross year below or above these, in euros, is not a salary read correctly.
@@ -155,29 +158,31 @@ def from_adzuna(item: Any, currency: str) -> dict[str, Any] | None:
 
 # ------------------------------------------------------------------ text
 
-_CUR = (r"€|£|\$|\beur(?:os?)?\b|\bgbp\b|\busd\b|\bpln\b|zł|\bzl\b|\bzłotych\b|\bchf\b|\bfr\.|"
-        r"\bsek\b|\bnok\b|\bdkk\b|\bkr\b\.?|\bczk\b|kč|\bhuf\b|\bft\b|\bron\b|\blei\b|\bisk\b")
-_AMT = (r"\d{1,3}(?:[ .,'  ]\d{3})+(?:[.,]\d{1,2})?(?:\s?[kK]\b)?"
+# A code may touch its figure, "2500EUR", "CHF152,700", never another word.
+_CUR = (r"€|£|\$|zł|kč|\bfr\.|(?<![^\W\d_])(?:eur(?:os?|oa)?|gbp|usd|pln|zl|złotych|chf|sek|nok|dkk|kr|czk|huf|ft(?!\d)|ron|lei|isk)(?![^\W\d_])(?:(?<=kr)\.)?")
+_AMT = (r"\d{1,3}(?:[ .,'  ]\d{3})+(?!\d)(?:[.,]\d{1,2})?(?:\s?[kK]\b)?"
         r"|\d+(?:[.,]\d+)?(?:\s?[kK]\b)?")
-_TO = r"\s*(?:-|–|—|to|bis|und|a|à|et|do|tot|en|till|until|och|og|e|and|y|až)\s*"
+# "tussen € 3.000,- en € 6.000,-": the dash after a round figure is its cents, not a range.
+_CENTS = r"(?:[.,][-–—]{1,2})?"
+_TO = (r"\s*(?:-|–|—|to|up to|bis|und|a un massimo di|a|à|et|do|tot|en|till|until|och|og|e|and|y|až|és|ir|līdz|iki|ja|la)\s*")
 _RANGE = re.compile(
-    rf"(?P<c1>{_CUR})?\s?(?P<a1>{_AMT})\s?(?P<c2>{_CUR})?"
-    rf"(?:{_TO}(?P<c3>{_CUR})?\s?(?P<a2>{_AMT})\s?(?P<c4>{_CUR})?)?",
+    rf"(?P<c1>{_CUR})?\s?(?P<a1>{_AMT}){_CENTS}\s?(?P<c2>{_CUR})?"
+    rf"(?:{_TO}(?P<c3>{_CUR})?\s?(?P<a2>{_AMT}){_CENTS}\s?(?P<c4>{_CUR})?)?",
     re.I,
 )
 
 _PAY_WORDS = re.compile(
     r"salar|\bpay\b|\bpaid\b|compensation|remuneration|\bwage|\bbase\b|\bote\b|gross|"
-    r"brutto|gehalt|vergütung|verguetung|\blohn|entgelt|\bral\b|retribuzion|stipendio|compenso|lordo|"
+    r"brutto|gehalt|vergütung|verguetung|lohn|entgelt|\bral\b|retribuzion|stipendio|compenso|lordo|"
     r"salaire|rémunération|remuneration|\bbrut\b|salario|sueldo|retribuci|\bbruto|"
-    r"wynagrodzeni|pensj|widełki|\bnetto\b|\bb2b\b|\buop\b|salaris|\bloon\b|\blön|\bløn|\bmzda|\bplat\b|"
-    r"fizetés|bérezés|salariu|salário|remuneraç|vencimento",
+    r"wynagrodzeni|pensj|widełki|\bnetto\b|\bb2b\b|\buop\b|salaris|loon\b|\blön|\bløn|\bmzd|\bplat\b|"
+    r"palk(?:k?a|an|kaa|kaus)|\balgas?\b|atalgojum|atlygin|užmokest|\bplać|\bplač|fizetés|bérezés|salariu|salário|remuneraç|vencimento",
     re.I,
 )
 _NOT_PAY_AFTER = re.compile(
-    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz)\b)(?:[\w-]+\s){0,3}(?:bonus|\w*prämie|budget|allowance|voucher|reimburs|relocation|equity|stock|"
-    r"options|revenue|funding|raised|turnover|umsatz|fatturato|chiffre|valuation|arr\b|investment|"
-    r"customers|users|employees|million|billion|bn\b|mln|mld|mio\b|mrd|m\b|b\b)",
+    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz|incl\w*|compr\w*)\b)(?:\w[\w-]*\s){0,3}(?:\w*bonus|\w*prämie|budget|allowance|voucher|reimburs|relocation|equity|stock|share options|cafeteria|"
+    r"revenue|funding|raised|turnover|umsatz|fatturato|chiffre|valuation|arr\b|investment|"
+    r"customers|users|employees|in annual contract|em volume|million|billion|bn\b|mln|mld|mio\b|mrd|m\b|b\b)",
     re.I,
 )
 # Words just after a figure that make it money to spend, not pay: "€20,000 per year to spend on tools".
@@ -185,7 +190,8 @@ _SPEND_AFTER = re.compile(r"to spend|spending|budget|allowance|stipend|reimburs|
 _YEAR = re.compile(r"(?:19|20)\d\d")
 _NOT_PAY_BEFORE = re.compile(
     r"(?:bonus|budget|allowance|revenue|funding|raised|turnover|umsatz|fatturato|valuation|"
-    r"investment|series [a-e]|grant|stipend for|reimburse\w*|equity|rsus?|stock|shares|refresh)\W{0,12}$",
+    r"investment|series [a-e]|grant|stipend for|reimburse\w*|equity|rsus?|stock|shares|refresh|"
+    r"(?:worth|value|waarde|valore|valeur|insured sum)(?: (?:of|van|di|de|at least))*(?!\W*[\n•]))\W{0,12}$",
     re.I,
 )
 # A perk or a target named in the same breath, a few words before the figure: "Bruto bonus van max €500",
@@ -201,33 +207,42 @@ _PERK_BEFORE = re.compile(
 # Paid once, or now and then: "Prime d'intéressement : 1000€", "Startprämie in Höhe von 1.000 EUR", "referral scheme
 # (£1,000)". Only against a lone figure the size of a month's pay: "13,5 mois et des primes diverses (entre 26 et 30K€)"
 # is the year's.
-_ONE_OFF = re.compile(r"(?:\w*prämien?|\bprimes?|\breferral|\bpolecenia|panier repas)(?:[ \-–:('’]{1,3}[^\W\d_]+){0,5}[ \-–:(]{0,3}$", re.I)
-# "38,75 uur per week", "40 hours a week": the hours of the job, not the period of its pay.
+_ONE_OFF = re.compile(r"(?:\w*prämien?|\bprimes?|\breferral|\bpolecenia|panier repas|\bcooptation|\beinmalig)(?:[ &'’]{1,3}apport d['’]affaires)?(?:[ \-–:('’]{1,3}[^\W\d_]+){0,5}[ \-–:(]{0,3}$", re.I)
+# "38,75 uur per week", "40 hours a week", "5 Tage/Woche": the time of the job, not the period of its pay.
 _WORKING_HOURS = re.compile(
-    r"\d+(?:[.,]\d+)?\s?(?:-\s?\d+(?:[.,]\d+)?\s?)?(?:h|hrs?|hours?|uur|uren|std\.?|stunden|ore|heures|horas|godzin|timmar|timer)\b"
+    r"\d+(?:[.,]\d+)?\s?(?:-\s?\d+(?:[.,]\d+)?\s?)?/?(?:h|days?|tagen?|dagen|jours|giorni|días|dni|dní|hrs?|hours?|uur|uren|std\.?|stunden|ore|heures|horas|godzin|timmar|timer)\b"
     r"\.?\s?(?:/|per|pro|a|à|par|por|alla|in der|i|na|w)?\s?(?:week|wk|woche|settiman\w+|semaine|semana|tydzień|tygodniowo|vecka|uge)\b",
     re.I,
 )
 # Where the words about a figure stop: a period after "plus" or a new bullet belongs to something else
 # ("ab 44000 €* - plus attraktiven monatlichen Benefits" is a yearly figure).
-_CLAUSE_END = re.compile(r"\s(?:plus|zzgl\.?|zuzüglich|oltre a|en plus|in addition)\b|\+|•|;|\.\s|\n", re.I)
+_CLAUSE_END = re.compile(r"\s(?:plus|zzgl\.?|zuzüglich|oltre a|en plus|in addition)\b|\+|•|;|\||\.\s|\n", re.I)
 _SENTENCE_START = re.compile(r"•|;|\.\s|\n")
-# "5 .800,00 €": a stray space inside a figure.
-_STRAY_SPACE = re.compile(r"(?<=\d) \.(?=\d{3}\b)")
+# "5 .800,00 €", "£26, 523", "17, 094€": a stray space inside a figure.
+_STRAY_SPACE = re.compile(r"(?<=\d) (?=\.\d{3}\b)|(?<=[€£]\d\d,) (?=\d{3}\b)|(?<=[€£] \d\d,) (?=\d{3}\b)|(?<=\s\d\d,) (?=\d{3}\s?[€£])")
+# "€ 2.451,- (14 mal jährlich)": how often a month's pay comes, not a year's pay.
+_TIMES_A_YEAR = re.compile(r"\b(1[2-5])\s?(?:x|×|-?mal|times|volte|veces|vezes)\s?(?:jährlich|im jahr|pro jahr|p\. ?a\.|a year|per year|all'anno|al año|por ano)", re.I)
+# A bare number that is a time or a count: "13h-20h selon les jours", "8:30am-5:30pm - 8 working hours", "40/h per vecka".
+_CLOCK_AFTER = re.compile(r"^\s?(?::\d\d|h\d|/?h\b|am\b|pm\b|%|(?:working )?(?:hours|days|uur|stunden|tage|jours|ore|giorni|horas|días)\b)", re.I)
+_CLOCK_BEFORE = re.compile(r"\d[:h.]$")
+_SPACES = re.compile(r"[\u00a0\u2007\u2009\u202f]")
 _PERIODS = [
     ("year", r"per\s+(?:annum|year)|\bp\.?\s?a\.?(?=\W|$)|annual|yearly|/\s?(?:year|yr|jahr|anno|an|año|rok|jaar|år)\b|"
              r"jährlich|jaehrlich|im jahr|pro jahr|jahresgehalt|\bral\b|annu[oa]|all'anno|l'anno|par an\b|annuel|"
-             r"al año|anual|por ano|rocznie|w skali roku|per jaar|jaarlijks|årlig|om året|ročně|évi"),
-    ("month", r"per\s+month|monthly|/\s?(?:month|mo|monat|mese|mois|mes|mies|maand|månad|mån|md|mesiac|měsíc|lună|luna|hó)\b|"
+             r"al año|anual|por ano|rocznie|w skali roku|per jaar|jaarlijks|jaarsalaris|årlig|om året|(?:per|pr\.?) år\b|årslön|årsløn|ročně|évi|"
+             r"vuodessa|vuosipalk|aastas\b|gadā\b|per metus|\bb/a\b"),
+    ("month", r"per\s+month|monthly|/\s?(?:month|mo|monat|mese|mois|mes|mies|maand|månad|mån|måned|mdr?|mesiac|měsíc|lună|luna|hó|kk|mėn)\b|"
               r"monatlich|"
               r"im monat|pro monat|monatsgehalt|mensil(?!it)|al mese|par mois|mensuel|al mes|mensual|"
               r"miesięcznie|miesiecznie|mies\.|per maand|maandelijks|i månaden|månadslön|månedlig|měsíčně|havi|"
-              r"mensal|mensais|por mês"),
+              r"mensal|mensais|por mês|maandsalaris|maandloon|(?:per|pr\.?) måned|per månad|om måneden|kuukaudessa|kuukausipalk|"
+              r"\bkuus\b|mēnesī|(?:per|į) mėn|mesačne|mjesečno|mesečno|pe lună"),
     ("week", r"per\s+week|weekly|/\s?(?:week|wk|woche)\b|wöchentlich|a settimana|par semaine"),
     ("day", r"per\s+day|daily rate|day rate|/\s?(?:day|tag|giorno|jour|día|dzień)\b|tagessatz|al giorno|par jour|"
             r"por día|dziennie"),
-    ("hour", r"per\s+hour|hourly|/\s?(?:h|hr|hour|std|stunde|ora|heure|hora|godz)\b|stündlich|pro stunde|"
-             r"all'ora|de l'heure|por hora|na godzinę|za godzinę"),
+    ("hour", r"per\s+hour|hourly|/\s?(?:h|hr|hour|std|stunde|ora|heure|hora|godz|uur|hod|tunti|t|tim|val)\b|\bp/?h\b|stündlich|pro stunde|"
+             r"stundenlohn|all'ora|de l'heure|(?:par|de l') ?heure|taux horaire|por hora|na godzinę|za godzinę|per (?:gewerkt )?uur|uurloon|"
+             r"uur ?salaris|tuntipalk|tunnissa|tunnis\b|stundā|per val\b|per timme|timlön|i timen|timeløn|hodinov"),
 ]
 _NET = re.compile(r"\bnet(?:to|o)?\b|na rękę|na reke", re.I)
 _GROSS = re.compile(r"\bgross\b|brutto|bruttó|\bbrut\b|\bbruto|lordo", re.I)
@@ -237,11 +252,25 @@ _LOW_ONLY = re.compile(
     re.I,
 )
 _HIGH_ONLY = re.compile(r"(?:up to|max\.?|maximum|bis zu|fino a|jusqu'à|hasta|\bdo\b|tot)\W{0,12}$", re.I)
+_FOUR_WEEKS = re.compile(r"\b(?:per|every|elke) (?:4|vier|four) w(?:eken|eeks)\b", re.I)      # as Dutch employers pay
 _PAYMENTS = re.compile(r"\b(1[2-5])\s*(?:mensilit|pagas|gehälter|monatsgehälter|salaries|monthly)", re.I)
 
 _SYMBOLS = {"€": "EUR", "£": "GBP", "$": "USD", "zł": "PLN", "zl": "PLN", "złotych": "PLN", "fr.": "CHF",
             "kč": "CZK", "ft": "HUF", "lei": "RON", "euro": "EUR", "euros": "EUR"}
 
+
+# Where a pay is, as the postings that list several countries write it, and where the dollar's is.
+_PLACES = {
+    "austria": "AT", "belgium": "BE", "bulgaria": "BG", "croatia": "HR", "cyprus": "CY", "czechia": "CZ", "czech republic": "CZ",
+    "denmark": "DK", "estonia": "EE", "finland": "FI", "france": "FR", "germany": "DE", "greece": "GR", "hungary": "HU",
+    "iceland": "IS", "ireland": "IE", "italy": "IT", "latvia": "LV", "lithuania": "LT", "luxembourg": "LU", "malta": "MT",
+    "netherlands": "NL", "norway": "NO", "poland": "PL", "portugal": "PT", "romania": "RO", "slovakia": "SK", "slovenia": "SI",
+    "spain": "ES", "sweden": "SE", "switzerland": "CH", "united kingdom": "GB", "uk": "GB",
+    **dict.fromkeys(("united states", "usa", "u.s.", "new york", "new york city", "nyc", "new jersey", "california",
+                     "san francisco", "bay area", "boston", "massachusetts", "seattle", "washington", "colorado", "chicago",
+                     "texas"), "US"),
+}
+_PLACE = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, sorted(_PLACES, key=len, reverse=True))) + r")(?!\w)", re.I)
 
 _KRONA = {"SE": "SEK", "NO": "NOK", "DK": "DKK", "IS": "ISK"}
 
@@ -268,10 +297,10 @@ def parse_amount(token: str) -> float | None:
         text = text[:-1].strip()
     text = text.replace(" ", " ").replace(" ", " ")
     decimals = ""
-    match = re.search(r"[.,](\d{1,2})$", text)
-    if match and not re.search(r"[ .,']\d{3}$", text):
+    match = re.search(r"[.,](\d{1,2}|\d{4,})$", text) or re.search(r"^0[.,](\d+)$", text)
+    if match and (text[0] == "0" or not re.search(r"[ .,']\d{3}$", text)):
         decimals = match.group(1)
-        text = text[: match.start()]
+        text = text[: match.start(1) - 1]
     digits = re.sub(r"[ .,']", "", text)
     if not digits.isdigit():
         return None
@@ -308,10 +337,20 @@ def _inferred_period(value: float, currency: str) -> str:
     return "hour"
 
 
-def _candidates(text: str, country: str) -> list[Pay]:
-    found: list[Pay] = []
+def _elsewhere(before: str, country: str) -> int:
+    """Whose pay it is when a posting lists several, "Estonia: €3,800–4,500 Latvia: €3,900–4,700": 0 when the name just
+    before the figure is this country's, 1 when its sentence has none, 2 when it is another's or in the United States."""
+    named = list(_PLACE.finditer(before[-60:]))
+    if not named or re.search(r"\d|\.\s", before[-60:][named[-1].end():]):
+        return 1
+    return 0 if _PLACES.get(named[-1].group().casefold()) == country else 2
+
+
+def _candidates(text: str, country: str) -> list[tuple[int, Pay]]:
+    """The figures of a text that are pay, each with `_elsewhere`."""
+    found: list[tuple[int, Pay]] = []
     local = LOCAL_CURRENCY.get(country.upper(), "")
-    text = _STRAY_SPACE.sub(".", text)
+    text = _STRAY_SPACE.sub("", _SPACES.sub(" ", unicodedata.normalize("NFC", text)))
     for m in _RANGE.finditer(text):
         a1, a2 = m.group("a1"), m.group("a2")
         tokens = [m.group(k) for k in ("c1", "c2", "c3", "c4")]
@@ -323,7 +362,7 @@ def _candidates(text: str, country: str) -> list[Pay]:
             before = re.sub(r"^\w+", "", before)
         context = before[-90:] + " " + after[:50]
         said_pay = bool(_PAY_WORDS.search(context))
-        period = _period_near(_WORKING_HOURS.sub(" ", after)[:40], _WORKING_HOURS.sub(" ", before)[-70:])
+        period = _period_near(_TIMES_A_YEAR.sub(" ", _WORKING_HOURS.sub(" ", after))[:40], _WORKING_HOURS.sub(" ", before)[-70:])
         bare = not currency
         if bare:
             # A bare number is pay only when the posting says so in so many words, in the country's money,
@@ -332,11 +371,16 @@ def _candidates(text: str, country: str) -> list[Pay]:
                 continue
             if _YEAR.fullmatch(a1.strip()) and (not m.group("a2") or _YEAR.fullmatch(m.group("a2").strip())):
                 continue
+            # "180,-/h" is money by its dash, "40/h per vecka" is a time.
+            if (_CLOCK_AFTER.search(after) and not re.search(r"[.,][-–—]{1,2}$", m.group().rstrip())) or _CLOCK_BEFORE.search(before):
+                continue
             currency = local
-        if not (said_pay or period):
+        where = _elsewhere(before, country)
+        if not (said_pay or period or (where == 0 and a2 and not bare)):    # "Czechia 1 008 000 Kč — 1 320 000 Kč"
             continue
-        if (_NOT_PAY_AFTER.search(after) or _NOT_PAY_BEFORE.search(before) or _PERK_BEFORE.search(before)
-                or _SPEND_AFTER.search(after[:25])):
+        about = _CLAUSE_END.split(after)[0]     # "£68,959 + shift allowance" is pay, "£500 allowance" is not
+        if (_NOT_PAY_AFTER.search(about) or _NOT_PAY_BEFORE.search(before) or _PERK_BEFORE.search(before)
+                or _SPEND_AFTER.search(about[:25])):
             continue
         v1 = parse_amount(a1)
         v2 = parse_amount(a2) if a2 else None
@@ -344,6 +388,9 @@ def _candidates(text: str, country: str) -> list[Pay]:
             continue
         # "30-35k": the k on the second figure belongs to both.
         if v2 is not None and a2 and a2.strip()[-1:] in "kK" and a1.strip()[-1:] not in "kK" and v1 < 1000:
+            v1 *= 1000
+        # "entre 35-50.000 €": so do the thousands.
+        if v2 is not None and v2 >= 10_000 and re.fullmatch(r"\d\d", a1.strip()) and v1 * 1000 <= v2:
             v1 *= 1000
         low: float | None
         high: float | None
@@ -368,16 +415,19 @@ def _candidates(text: str, country: str) -> list[Pay]:
             continue    # an hourly or daily figure is stated as one; a small bare number is a placeholder
         window = before[-60:] + " " + after[:60]
         basis = "net" if _NET.search(window) and not _GROSS.search(window) else ("gross" if _GROSS.search(window) else "")
-        found.append(Pay(currency=currency, low=low, high=high, period=period, source="text" if not bare else "text-bare",
-                         period_inferred=inferred, basis=basis,
-                         snippet=re.sub(r"\s+", " ", text[max(0, m.start() - 40): m.end() + 30]).strip()))
+        found.append((where, Pay(
+            currency=currency, low=low, high=high, period=period, source="text" if not bare else "text-bare",
+            period_inferred=inferred, basis=basis,
+            snippet=re.sub(r"\s+", " ", text[max(0, m.start() - 40): m.end() + 30]).strip())))
     return found
 
 
 # --------------------------------------------------------------- footing
 
-def payments_per_year(country: str, text: str = "") -> int:
-    stated = _PAYMENTS.search(text or "")
+def payments_per_year(country: str, text: str = "", near: str = "") -> int:
+    if _FOUR_WEEKS.search(near):
+        return 13
+    stated = _PAYMENTS.search(text or "") or _TIMES_A_YEAR.search(text or "")
     if stated:
         return int(stated.group(1))
     return _PAYMENTS_PER_YEAR.get(country.upper(), 12)
@@ -390,8 +440,8 @@ def annualise(pay: Pay, country: str, text: str = "", rates: dict[str, float] | 
         return None
     if pay.period == "month" and YEAR_CALLED_MONTH_EUR[0] <= (pay.low or pay.high or 0) / rate <= YEAR_CALLED_MONTH_EUR[1]:
         pay.period, pay.period_inferred = "year", True
-    factor = {"year": 1, "month": payments_per_year(country, text), "week": 52,
-              "day": DAYS_PER_YEAR, "hour": HOURS_PER_YEAR}[pay.period]
+    factor = {"year": 1, "month": payments_per_year(country, text, pay.snippet), "week": 52,
+              "day": DAYS_PER_YEAR, "hour": _HOURS_PER_WEEK.get(country.upper(), 40) * 52}[pay.period]
     lows = pay.low * factor / rate if pay.low else None
     highs = pay.high * factor / rate if pay.high else None
     for value in (lows, highs):
@@ -419,9 +469,12 @@ def extract_pay(job: Any, rates: dict[str, float] | None = None) -> Pay | None:
         result = annualise(pay, country, text, rates)
         if result:
             return result
-    # A figure with its currency beside it beats one that only borrows the country's.
-    candidates = sorted(_candidates(text, country), key=lambda p: p.source == "text-bare")
-    for pay in candidates:
+    # A figure with its currency beside it beats one that only borrows the country's, and this country's pay another's.
+    local = LOCAL_CURRENCY.get(country, "")
+    candidates = sorted(_candidates(text, country), key=lambda c: (c[1].source == "text-bare", c[0], c[1].currency != local))
+    for where, pay in candidates:
+        if where == 2 and local and pay.currency != local:
+            continue        # "in New York, the base salary range is $120,000 - $150,000", in a posting for London
         result = annualise(pay, country, text, rates)
         if result:
             result.source = "text"

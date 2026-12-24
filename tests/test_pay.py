@@ -23,7 +23,8 @@ class Amounts(unittest.TestCase):
     def test_separators_decimals_and_thousands(self):
         for token, value in [("50,000", 50000), ("50.000", 50000), ("50 000", 50000), ("100'000", 100000),
                              ("4.500,00", 4500), ("3,200.50", 3200.5), ("55k", 55000), ("50.5k", 50500),
-                             ("3.5", 3.5), ("1.234.567", 1234567), ("12 000", 12000)]:
+                             ("3.5", 3.5), ("1.234.567", 1234567), ("12 000", 12000),
+                             ("15,2022", 15.2022), ("0.991", 0.991)]:
             with self.subTest(token=token):
                 self.assertEqual(parse_amount(token), value)
 
@@ -167,6 +168,90 @@ class StatedInText(unittest.TestCase):
     def test_a_bare_number_needs_the_word_and_the_country(self):
         self.assertIsNone(read("Salary 50,000 depending on experience", "US"))     # no currency, no local one
         self.assertEqual(read("Stipendio: RAL 35.000", "IT"), ("EUR", 35000, 35000, "year"))
+
+    def test_a_dash_for_the_cents_is_not_a_range(self):
+        self.assertEqual(read("Salaris tussen € 3.000,- en € 6.000,- bruto per maand", "NL"), ("EUR", 3000, 6000, "month"))
+        self.assertEqual(read("Mzda: 37 000,- Kč brutto", "CZ"), ("CZK", 37000, 37000, "month"))
+
+    def test_four_weeks_are_paid_thirteen_times(self):
+        pay = extract_pay(job("Een salaris van € 3.000 bruto per 4 weken", "NL"))
+        self.assertEqual((pay.period, pay.annual_low_eur), ("month", 39000))
+
+    def test_how_often_a_month_is_paid_is_not_its_period(self):
+        pay = extract_pay(job("Vollzeitgehalt beträgt ab € 2.451,- (14 mal jährlich).", "AT"))
+        self.assertEqual((pay.period, pay.annual_low_eur), ("month", 34314))
+
+    def test_an_hour_a_month_and_a_year_in_more_languages(self):
+        for country, text, want in [
+            ("NL", "Salaris tussen de € 17,96 en € 21,40 bruto per uur", ("EUR", 17.96, 21.4, "hour")),
+            ("NL", "Een uurloon van minimaal € 16,46* en goede voorwaarden", ("EUR", 16.46, 16.46, "hour")),
+            ("DE", "mit einem attraktiven Stundenlohn von 19,88 € und Bonussystem", ("EUR", 19.88, 19.88, "hour")),
+            ("FR", "Rémunération de : 15,18 € brut par heure", ("EUR", 15.18, 15.18, "hour")),
+            ("GB", "Salary: £15.45ph Application Closing Date: 24th December", ("GBP", 15.45, 15.45, "hour")),
+            ("FI", "Palkka: 11,16–14,93 €/t kokemusvuosien mukaan", ("EUR", 11.16, 14.93, "hour")),
+            ("FI", "palkka on kokemuksesta riippuen 2900 - 3500€/kk", ("EUR", 2900, 3500, "month")),
+            ("FI", "vuosipalkka on välillä 48,477 – 50,997 EUR vuodessa", ("EUR", 48477, 50997, "year")),
+            ("LT", "Atlyginimas: nuo 2300 iki 2800 Eur/mėn (bruto)", ("EUR", 2300, 2800, "month")),
+            ("NL", "Bruto maandsalaris tussen de 2500EUR en 2800EUR obv 37 uur", ("EUR", 2500, 2800, "month")),
+            ("ES", "Salario entre 35-50.000 € Bruto/año + 10% variable", ("EUR", 35000, 50000, "year")),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(read(text, country), want)
+
+    def test_an_hour_is_paid_for_the_week_of_the_country(self):
+        for country, year in (("DE", 31200), ("FR", 27300), ("DK", 28860)):
+            pay = annualise(Pay(currency="EUR", low=15, high=15, period="hour", source="text"), country)
+            self.assertEqual(pay.annual_low_eur, year, country)
+
+    def test_a_space_inside_a_figure(self):
+        self.assertEqual(read("Salary: £26, 523 per annum", "GB"), ("GBP", 26523, 26523, "year"))
+        self.assertEqual(read("Salario anual base 17, 094€", "ES"), ("EUR", 17094, 17094, "year"))
+
+    def test_what_comes_after_the_pay_does_not_cancel_it(self):
+        for country, text, want in [
+            ("GB", "Salary up to £68,959 + shift allowance, bonus up to 10%", ("GBP", None, 68959, "year")),
+            ("IT", "Annual Salary Range: €30,000 – €50,000 - Equity Package", ("EUR", 30000, 50000, "year")),
+            ("IT", "Retribuzione globale da 30.000€ a 36.000€ comprensivo di bonus", ("EUR", 30000, 36000, "year")),
+            ("IT", "RAL €35.000-40.000 | buoni pasto €8/giorno", ("EUR", 35000, 40000, "year")),
+            ("IT", "Gross Annual Salary range : 35.000,00 € - 40.000,00 € Remote working options", ("EUR", 35000, 40000, "year")),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(read(text, country), want)
+
+    def test_more_money_that_is_not_pay(self):
+        for country, text in [
+            ("NL", "Tot einde jaar: € 1.000 bruto tekenbonus!"),
+            ("FR", "Prime de cooptation : 1 000 €"),
+            ("FR", "Salaire selon profil, Prime d\u2019intéressement\u00a0: 1000 €"),
+            ("DE", "Zuschuss einmalig in Höhe von 1200,00 € brutto"),
+            ("GB", "rs to close first orders worth at least $100,000 in annual contract value"),
+            ("BE", "dossiers met een jaarlijkse waarde van €500.000 tot meer"),
+            ("GB", "Hours: 40 hours per week, 8:30am-5:30pm - 8 working hours per day, paid"),
+            ("SE", "heltidstjänst på 40/h per vecka, lön enligt avtal"),
+            ("BE", "netto kledijvergoeding van €0.9916 per dag"),
+        ]:
+            with self.subTest(text=text):
+                self.assertIsNone(read(text, country))
+
+    def test_the_figure_of_the_postings_own_country(self):
+        text = "Salary: Estonia: €3,800–4,500 gross/month Latvia: €3,900–4,700 gross/month"
+        self.assertEqual(read(text, "EE"), ("EUR", 3800, 4500, "month"))
+        self.assertEqual(read(text, "LV"), ("EUR", 3900, 4700, "month"))
+        text = "Ranges: UK £60,000 — £72,000 GBP France €65.500 — €85.000 EUR Czechia 1 008 000 Kč — 1 320 000 Kč per year"
+        self.assertEqual(read(text, "CZ"), ("CZK", 1008000, 1320000, "year"))
+        self.assertIsNone(read("In New Jersey, the base salary range is $120,000 - $150,000", "GB"))
+        # The name of the country is enough beside a range; one in the sentence before says nothing.
+        self.assertEqual(read("Spain\n€65.000 — €85.000 EUR\n\nCzechia\n1 008 000 Kč — 1 320 000 Kč CZK", "CZ"),
+                         ("CZK", 1008000, 1320000, "year"))
+        self.assertEqual(read("Willingness to travel throughout Ireland.\n• Competitive salary of €70,000–€75,000.", "GB"),
+                         ("EUR", 70000, 75000, "year"))
+
+    def test_a_code_that_touches_its_figure_and_a_dash_for_the_cents(self):
+        self.assertEqual(read("Salary Range:\nCHF93,800.00 - CHF174,200.00", "CH"), ("CHF", 93800, 174200, "year"))
+        self.assertEqual(read("Nástupní plat: 180,-/h", "CZ"), ("CZK", 180, 180, "hour"))
+        self.assertIsNone(read("En heltidstjänst på 40/h per vecka, lön enligt avtal", "SE"))
+        self.assertEqual(read("Une rémunération qui reconnaît votre valeur\n• 42 000 € à 45 000 € bruts annuels", "FR"),
+                         ("EUR", 42000, 45000, "year"))
 
     def test_gross_net_and_inferred_period_are_said(self):
         net = extract_pay(job("B2B: 18 000 – 22 000 PLN netto + VAT", "PL"))

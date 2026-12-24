@@ -6,8 +6,8 @@ from pathlib import Path
 
 from jsa.models import Job, canonical
 from jsa.score import (
-    Sift, _matcher, _matches, check_gates, detect_language, detect_seniority, domain_rule, explain, names_the_job,
-    required_years, score_all, score_job, skills_rule, title_rule,
+    Sift, _alternation, _matches, check_gates, detect_language, detect_seniority, domain_rule, explain, names_the_job,
+    required_years, score_all, score_job, skills_rule, title_parts, title_rule,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -262,6 +262,28 @@ class TestFloor(unittest.TestCase):
         self.assertEqual(score_all(self.POSTINGS[3], PROFILE, TRACKS, floor=45), [])
 
 
+class TestTheWordAlone(unittest.TestCase):
+    """A word many jobs share counts only when a part of the title is that word and nothing else."""
+
+    def test_the_parts_of_a_title(self):
+        for title, parts in {"Senior Architekt (m/w/d) für Wohnungsbau": {"architekt"},
+                             "Solution Architect": {"solution architect"},
+                             "(Ober)Bauleiter – Hochbau": {"oberbauleiter", "hochbau"},
+                             "Mechaniker / Mechatroniker (all genders)": {"mechaniker", "mechatroniker"},
+                             "Teacher, full-time": {"teacher"}, "": set()}.items():
+            self.assertEqual(title_parts(title), parts, title)
+
+    def test_the_employers_name_is_no_part(self):
+        self.assertEqual(title_parts("Business Development Executive - Gartner", "Gartner"), {"business development executive"})
+
+    def test_only_by_itself(self):
+        track = {"titles": {"strong": ["architekt", "projektarchitekt"], "alone": ["architekt"]}}
+        for title, points in {"Architekt (m/w/d)": True, "Architekten (m/w/d) gesucht": False, "Cloud Architekt": False,
+                              "Projektarchitekt (m/w/d)": True}.items():
+            self.assertEqual(names_the_job(title, [track]), points, title)
+        self.assertEqual(title_rule("consulente", "lavora con un architekt", track)[0], 0)      # nor from the text
+
+
 class TestKeywordShortcut(unittest.TestCase):
     """`_matches` looks only for the terms whose words are all there; it must find what the alternation finds."""
 
@@ -271,12 +293,6 @@ class TestKeywordShortcut(unittest.TestCase):
             "approach", "approaches", "searchess"]
     SEPARATORS = [" ", " ", " ", "-", ".", "/", "+", ", ", "#"]
 
-    @staticmethod
-    def alternation(terms, haystack):
-        pattern, mapping, _, _ = _matcher(terms)
-        hits = {mapping[next(g for g in m.groups() if g)] for m in pattern.finditer(haystack)} if pattern else set()
-        return [t for t in terms if t in hits]
-
     def test_the_same_hits_as_the_alternation(self):
         rng = random.Random(20261208)
         for _ in range(40):                 # each list compiles once; ten postings each
@@ -285,7 +301,8 @@ class TestKeywordShortcut(unittest.TestCase):
             for _ in range(10):
                 haystack = "".join(rng.choice(self.POOL) + rng.choice(self.SEPARATORS)
                                    for _ in range(rng.randint(0, 30)))
-                self.assertEqual(_matches(terms, haystack), self.alternation(terms, haystack), (terms, haystack))
+                hits = _alternation(terms, haystack)
+                self.assertEqual(_matches(terms, haystack), [t for t in terms if t in hits], (terms, haystack))
 
     def test_the_sift_never_says_less_than_the_rules_give(self):
         rng = random.Random(20261223)
@@ -305,6 +322,11 @@ class TestKeywordShortcut(unittest.TestCase):
                 self.assertGreaterEqual(sift.most(0, title, text), given, (track, title, text))
                 if names_the_job(title, [track]):
                     self.assertTrue(sift.may_name(title), (track, title))
+
+    def test_the_longest_term_wins_whether_or_not_it_has_a_plural(self):
+        for terms in (["mecanicien", "mecanicien poids lourds"], ["mecanicien poids lourds", "mecanicien"]):
+            self.assertEqual(_matches(terms, "mecanicien poids lourds"), ["mecanicien poids lourds"])
+            self.assertEqual(_alternation(terms, "mecanicien poids lourds"), {"mecanicien poids lourds"})
 
     def test_plurals_and_boundaries(self):
         self.assertEqual(_matches(["hr policy", "dashboard", "hr"], "hr policies and dashboards for hrs"),

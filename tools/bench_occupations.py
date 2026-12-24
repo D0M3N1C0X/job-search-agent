@@ -3,6 +3,7 @@
     python3 tools/bench_occupations.py                    # development set, the packed ESCO in jsa/data/esco/
     python3 tools/bench_occupations.py --set holdout      # the held-out set, in thirteen languages
     python3 tools/bench_occupations.py --set italian      # titles and CVs as Italians write them
+    python3 tools/bench_occupations.py --set postings     # titles drawn at random from the live feed
     python3 tools/bench_occupations.py --languages all --data DIR --json
 
 Two measures. Titles: is the occupation named for a job title in the ISCO unit
@@ -28,7 +29,7 @@ from jsa.esco import Esco, search_languages, suggest  # noqa: E402
 
 EVALUATION = Path(__file__).resolve().parent.parent / "evaluation"
 SETS = {"dev": EVALUATION / "occupations.json", "holdout": EVALUATION / "occupations-holdout.json",
-        "italian": EVALUATION / "occupations-italian.json"}
+        "italian": EVALUATION / "occupations-italian.json", "postings": EVALUATION / "occupations-postings.json"}
 BENCHMARK = SETS["dev"]
 
 
@@ -99,8 +100,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     n = len(result["titles"])
     print(f"ESCO {result['version']}, {args.set} set, {args.languages} languages: "
-          f"titles {result['titles_right']} of {n} right, {result['titles_named']} named · "
-          f"profiles {result['profiles_right']} of {len(result['profiles'])}")
+          f"titles {result['titles_right']} of {n} right, {result['titles_named']} named"
+          + (f" · profiles {result['profiles_right']} of {len(result['profiles'])}" if result["profiles"] else ""))
     print(f"  guesses for titles with no name: {result['guesses_right']} of {result['guesses']} right")
     print("  by language: " + ", ".join(f"{k} {r}/{t}" for k, (r, t) in sorted(result["by_language"].items())))
     for t in result["titles"]:

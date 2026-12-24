@@ -360,14 +360,16 @@ but whose title names a job with nothing in common with yours is set aside, and 
 says which job it is. `jsa occupations "Buchhalter"` names the occupation of any title.
 
 ESCO names occupations ("human resources officer"), postings use job titles
-("HR Advisor", "Chargée RH"), so a list of about 1,100 titles in nine
+("HR Advisor", "Chargée RH"), so a list of about 2,300 titles in sixteen
 languages that ESCO lacks maps each to its occupation
 (`jsa/data/market_titles.json`). Measured on 61 titles in thirteen languages
 written before the matcher was tuned (`evaluation/occupations-holdout.json`):
 when it names an occupation it is right 33 times in 36, and it names one for
 36 of the 61. On 94 titles as Italians write them, kept aside the same way,
-it named 79 and was right 63 times; their misses have joined the list since
-([how it was measured](evaluation/README.md#occupations)).
+it named 79 and was right 63 times; their misses have joined the list since.
+Titles as employers write them are harder: of 95 drawn at random from the live
+feed in December 2026 it names 52 and is right 40 times, and says nothing for
+the rest ([how it was measured](evaluation/README.md#occupations)).
 
 Then the person teaches it. **More like this** and **Not for me**, in the
 dashboard or with `jsa feedback`, move similar postings up or down by up to ten
