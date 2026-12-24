@@ -228,6 +228,9 @@ const commands = {
     await readTexts([id]);
     return read.ok ? {ok: true, letter: call('letter', [id, settings, language])} : {ok: false, reason: read.reason};
   },
+  // Lines the browser has translated come back as the sentences they make.
+  async letterLine({line, title, company, language}) { return call('letter_line', [line, title, company, language]); },
+  async letterOpening({title, language}) { return call('letter_opening', [title, language]); },
   async letterFile({letter}) { return call('letter_file', [letter]); },
   async exportTracks() { return call('export'); },
   async forget() { call('forget_cv'); return true; },

@@ -1,7 +1,7 @@
 """Read an existing CV and turn it into a profile draft.
 
 Nobody wants to retype their career. This reads the CV someone already has —
-.docx, .pdf or plain text — and fills in as much of the profile as it can
+.docx, .pdf, .odt, .rtf, an old .doc or plain text — and fills in as much of the profile as it can
 recognise, then says plainly what it could not work out so a human can finish
 the job.
 
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import io
 import re
+import struct
 import unicodedata
 import zipfile
 import zlib
@@ -24,6 +25,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from .cvfiles import Protected, doc_text, html_text, kind, odt_text, plain_text, rtf_text
 from .cvwords import (
     COMPANY,
     ITALIAN_TOWNS,
@@ -130,7 +132,8 @@ class UnreadableCV(Exception):
 
 
 # Every reason a CV can be refused for. The web app has a sentence for each, in every language.
-REASONS = ("missing", "too_large", "docx_broken", "pdf_unreadable", "unsupported", "too_short", "unreadable")
+REASONS = ("missing", "too_large", "broken", "protected", "pdf_unreadable", "unsupported", "too_short", "unreadable")
+SUPPORTED = "Supported: .pdf, .docx, .doc, .odt, .rtf, .txt"
 
 
 def read_text(path: str | Path) -> tuple[str, str]:
@@ -141,32 +144,40 @@ def read_text(path: str | Path) -> tuple[str, str]:
     if file.stat().st_size > MAX_CV_BYTES:
         raise UnreadableCV(f"{file.name} is {file.stat().st_size // 2**20} MB — too large to be a CV.", "too_large")
     if file.suffix.lower() not in READABLE:
-        raise UnreadableCV(f"I cannot read {file.suffix.lower() or 'that file'}. Supported: .docx, .pdf, .txt",
-                           "unsupported")
+        raise UnreadableCV(f"I cannot read {file.suffix.lower() or 'that file'}. {SUPPORTED}", "unsupported")
     return read_bytes(file.read_bytes(), file.name)
 
 
-READABLE = (".docx", ".pdf", ".txt", ".md", ".text")
+READABLE = (".pdf", ".docx", ".doc", ".odt", ".rtf", ".txt", ".md", ".text")
+_PLAIN = (".txt", ".md", ".text")
+# What a damaged file, or one that is not what it says, makes these readers raise.
+_DAMAGED = (zipfile.BadZipFile, KeyError, IndexError, ValueError, struct.error, zlib.error, EOFError, NotImplementedError,
+            RuntimeError)
+
+
+def _document_text(data: bytes, how: str) -> str:
+    """The words of a document that is not a PDF. `how` is what `cvfiles.kind` found it to be."""
+    if how == "docx":
+        return docx_text(io.BytesIO(data))
+    reader = {"odt": odt_text, "rtf": rtf_text, "doc": doc_text, "html": html_text}.get(how)
+    if reader is None:
+        raise ValueError("nothing in it says what it is")
+    return reader(data)
 
 
 def read_bytes(data: bytes, name: str) -> tuple[str, str]:
-    """`read_text` for a CV already in memory, as the web app holds it: `name` says what kind of file it is."""
+    """`read_text` for a CV already in memory, as the web app holds it. The bytes say what the file is, and its name
+    only when they do not: a .doc that is really an .rtf or a .docx reads like any other."""
     suffix = Path(name).suffix.lower()
     if len(data) > MAX_CV_BYTES:
         raise UnreadableCV(f"{name} is {len(data) // 2**20} MB — too large to be a CV.", "too_large")
-    if suffix == ".docx":
-        try:
-            text, how = docx_text(io.BytesIO(data)), "docx"
-        except (zipfile.BadZipFile, KeyError, ValueError, zlib.error, EOFError,
-                NotImplementedError) as exc:
-            # Usually an old .doc renamed to .docx, or a file still syncing.
-            raise UnreadableCV(
-                f"{name} is not a readable .docx ({type(exc).__name__}: {exc}).\n"
-                "  Open it in Word or Pages and save it again as .docx, or export it as PDF.",
-                "docx_broken",
-            ) from exc
-    elif suffix == ".pdf":
-        text, how = pdf_bytes(data), "pdf"
+    if suffix not in READABLE:
+        raise UnreadableCV(f"I cannot read {suffix or 'that file'}. {SUPPORTED}", "unsupported")
+    how = kind(data) or ("text" if suffix in _PLAIN else suffix[1:])
+    if how == "text":
+        text = plain_text(data)
+    elif how == "pdf":
+        text = pdf_bytes(data)
         quality = legibility(text)
         if not text or quality < 0.85:
             raise UnreadableCV(
@@ -176,12 +187,19 @@ def read_bytes(data: bytes, name: str) -> tuple[str, str]:
                 "  paste the text into a .txt file and import that instead.",
                 "pdf_unreadable",
             )
-    elif suffix in READABLE:
-        text, how = data.decode("utf-8", errors="replace"), "text"
     else:
-        raise UnreadableCV(
-            f"I cannot read {suffix or 'that file'}. Supported: .docx, .pdf, .txt", "unsupported"
-        )
+        try:
+            text = _document_text(data, how)
+        except Protected as exc:
+            raise UnreadableCV(
+                f"{name} opens only with a password.\n"
+                "  Open it, save a copy without the password, and import that.", "protected") from exc
+        except _DAMAGED as exc:
+            # Damaged, still syncing, or written by a Word older than 97.
+            raise UnreadableCV(
+                f"{name} does not open as a {suffix} ({type(exc).__name__}: {exc}).\n"
+                "  Open it in the program you wrote it in and save it again as .docx, or export it as PDF.",
+                "broken") from exc
     if len(text.strip()) < 200:
         raise UnreadableCV(f"{name} contains almost no text ({len(text.strip())} characters).", "too_short")
     return text, how
@@ -892,19 +910,20 @@ def _point(text: str, today: date, *, end: bool) -> int | None:
     return year * 12 + month - 1
 
 
+def role_span(role: dict[str, Any], today: date) -> tuple[int, int] | None:
+    """The first month of a role and the one after its last, as months since year 0; None when its dates cannot be read."""
+    begun, ended = str(role.get("start", "")), str(role.get("end", ""))
+    if _month(begun) and not re.search(r"\d", begun) and (year := re.search(_YEAR, ended)):
+        begun = f"{begun} {year.group(0)}"                  # "May – Oct 2025"
+    start = _point(begun, today, end=False)
+    stop = _point(ended, today, end=True)
+    return None if start is None or stop is None or stop < start else (start, stop + 1)
+
+
 def years_of_experience(experience: list[dict[str, Any]], today: date | None = None) -> int:
     """Whole years the roles of a CV cover, overlaps counted once. 0 when no role has readable dates."""
     today = today or date.today()
-    spans: list[tuple[int, int]] = []
-    for role in experience:
-        begun, ended = str(role.get("start", "")), str(role.get("end", ""))
-        if _month(begun) and not re.search(r"\d", begun) and (year := re.search(_YEAR, ended)):
-            begun = f"{begun} {year.group(0)}"                  # "May – Oct 2025"
-        start = _point(begun, today, end=False)
-        stop = _point(ended, today, end=True)
-        if start is None or stop is None or stop < start:
-            continue
-        spans.append((start, stop + 1))
+    spans = [span for role in experience if (span := role_span(role, today))]
     months, reach = 0, -1
     for start, stop in sorted(spans):
         start = max(start, reach)

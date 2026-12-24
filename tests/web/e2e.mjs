@@ -152,8 +152,15 @@ await axe(page, 'start, desktop');
 // A file with almost no text: refused with the page's own sentence for it, not the engine's message.
 await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from('Alex Rivera')});
 await page.waitForSelector('#alert:not([hidden])', {timeout: 90000});
-check(await page.$eval('#alert', (e) => e.textContent === window.JSA_I18N.en.cv_short),
-  `a CV with no text was refused with "${await page.$eval('#alert', (e) => e.textContent)}"`);
+const refusedWith = (key) => page.$eval('#alert', (e, k) => e.textContent === `${window.JSA_I18N.en[k]} ${window.JSA_I18N.en.cv_or_title}`, key);
+check(await refusedWith('cv_short'), `a CV with no text was refused with "${await page.$eval('#alert', (e) => e.textContent)}"`);
+// A photo and a Pages file are told apart by name, a damaged one by the engine: each says what to do instead.
+for (const [name, key] of [['cv.jpg', 'cv_photo'], ['cv.pages', 'cv_pages'], ['cv.xlsx', 'cv_type'], ['cv.doc', 'cv_broken']]) {
+  await page.setInputFiles('#cv', {name, mimeType: 'application/octet-stream', buffer: Buffer.alloc(900)});
+  await page.waitForFunction((k) => document.querySelector('#alert').textContent.startsWith(window.JSA_I18N.en[k]), key, {timeout: 20000})
+    .catch(() => {});
+  check(await refusedWith(key), `${name} was refused with "${await page.$eval('#alert', (e) => e.textContent)}"`);
+}
 await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(CV)});
 await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
 const reviewAt = Date.now() - started;
@@ -261,8 +268,30 @@ check((await sheet()).includes('Quietly rewritten by hand.'), 'changed words did
 await page.fill('#l-own', 'I am a passionate gardener.');
 check((await page.$eval('#l-empty', (e) => e.textContent)).includes('passionate'), 'an empty phrase was not pointed at');
 await axe(page, 'letter, desktop');
+// In the other language the lines of the CV are marked until someone translates them: the person, or a browser that can.
+await page.evaluate(() => Object.defineProperty(window, 'Translator', {configurable: true, value: {
+  availability: async () => 'downloadable',
+  create: async ({sourceLanguage, targetLanguage, monitor}) => {
+    const watch = new window.EventTarget();
+    monitor(watch);
+    watch.dispatchEvent(Object.assign(new window.Event('downloadprogress'), {loaded: 0.5}));
+    return {translate: async (text) => `Reso ${sourceLanguage}-${targetLanguage} ${text}`};
+  }}}));
 await page.click('[data-letter-lang="it"]');
 await page.waitForFunction(() => document.querySelector('#l-sheet').innerText.includes('Gentile team di selezione'));
+const marks = () => page.$$eval('#l-sheet mark', (els) => els.length);
+const waiting = await marks();
+check(waiting > 0 && (await page.$eval('#l-left', (e) => e.textContent)).includes(String(waiting)), 'the lines still to translate are not marked and counted');
+await page.waitForSelector('#l-translate:not([hidden])');
+await axe(page, 'letter with lines to translate, desktop');
+await page.fill('#l-line-0-t', 'Riscritta a mano.');
+check(await marks() === waiting - 1, 'a line rewritten by hand still counts as one to translate');
+await page.click('#l-translate');
+await page.waitForSelector('#l-translated');
+check(await page.evaluate(() => document.activeElement.id === 'l-translated'), 'after translating, the focus is not on what to do next');
+check(await marks() === 0 && !(await page.$eval('#l-left', (e) => e.textContent)), 'after translating, lines are still marked');
+check((await sheet()).includes('Riscritta a mano.') && (await sheet()).includes('eso en-it '), 'the translation did not reach the sheet, or took the place of the person\'s words');
+await page.evaluate(() => { delete window.Translator; });
 await page.click('[data-letter-lang="en"]');
 await page.waitForFunction(() => document.querySelector('#l-sheet').innerText.includes('Dear Hiring Team'));
 check((await sheet()).includes(LETTER_WORD) && (await sheet()).includes('Quietly rewritten by hand.'), 'the letter was lost by changing its language and back');
@@ -658,7 +687,7 @@ async function byTitle(options, where) {
   if (where === 'phone') {
     await mobile.setInputFiles('#cv', {name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF')});
     await mobile.waitForSelector('#alert:not([hidden])', {timeout: 90000});
-    check(await mobile.$eval('#alert', (e) => e.textContent === window.JSA_I18N.it.cv_pdf),
+    check(await mobile.$eval('#alert', (e) => e.textContent === `${window.JSA_I18N.it.cv_pdf} ${window.JSA_I18N.it.cv_or_title}`),
       `a PDF with no text was refused with "${await mobile.$eval('#alert', (e) => e.textContent)}"`);
   }
   await mobile.fill('#title-input', 'Recruiter');

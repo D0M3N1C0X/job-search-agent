@@ -10,7 +10,7 @@ import re
 import unittest
 from pathlib import Path
 
-from jsa.cvimport import REASONS
+from jsa.cvimport import READABLE, REASONS
 from jsa.score import SENIORITY_ORDER
 
 APP = Path(__file__).resolve().parent.parent / "docs" / "app"
@@ -84,7 +84,13 @@ class Words(unittest.TestCase):
         self.assertEqual(set(refused), set(REASONS))
         for lang, table in self.words.items():
             self.assertEqual([k for k in refused.values() if k not in table], [], lang)
-        self.assertIn("fail(T(CV_REFUSED[out.reason] || 'cv_failed'))", self.script)
+        self.assertIn("fail(orTitle(T(CV_REFUSED[out.reason] || 'cv_failed')))", self.script)
+        # What the page refuses by name, before the engine is asked, is what the engine would refuse.
+        listed = re.search(r"const CV_FILES = \[(.*?)\]", self.script).group(1)
+        files = {f".{ext}" for ext in re.findall(r"'(\w+)'", listed)}
+        self.assertEqual(files, set(READABLE) - {".text"})
+        accept = re.search(r'id="cv"[^>]*accept="([^"]*)"', self.page).group(1).split(",")
+        self.assertEqual({kind for kind in accept if kind.startswith(".")}, files)
         self.assertNotIn("cv_failed', {msg", self.script)
 
     def test_every_platform_has_its_name(self):

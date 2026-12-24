@@ -57,8 +57,23 @@ you set up by hand (profile, tracks, database) needs attention.
   read from the new one, and three boards that no longer answered are gone. The
   catalogue now has 889.
 
+- **A CV in the format you have.** LibreOffice's `.odt`, `.rtf` from WordPad or
+  TextEdit, and the `.doc` that Word wrote until 2003 are read like a `.docx`, in the
+  web app and by `jsa import`: 64 trial CVs saved in each of them come back with the
+  same words and the same profile. What the file is decides, not its name, so a
+  `.doc` that is really Rich Text or a web page opens too, and a text file from
+  Notepad keeps its accents. A photo, a Pages file, a password or a damaged file is
+  refused with what to do instead. `jsa/cvfiles.py`, standard library only.
+
 ### Changed
 
+- **An English letter from an Italian CV.** The opening is a whole sentence ("I have
+  7 years of experience as an accountant, now at ..."), with the job in the letter's
+  language and a note to check it; lines still in the CV's language are marked, in
+  the list and in the preview, until they are translated or rewritten. Where the
+  browser can translate on the device (Chrome and Edge on a computer), one button
+  does it: the lines go nowhere. What the employer says of itself is picked better
+  from the posting, and the town is named only when it is one.
 - **The web app, screen by screen, on a phone.** The button that goes on stays at
   the bottom of the screen while you check what was read of your CV, read a posting
   or write a letter. The first job is on the first screen of the results. Filters

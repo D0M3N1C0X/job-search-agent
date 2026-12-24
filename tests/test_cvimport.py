@@ -4,6 +4,7 @@ A CV has no schema. These tests pin the shapes the parser claims to handle and,
 just as importantly, the cases where it must refuse rather than guess.
 """
 
+import io
 import unittest
 import zipfile
 import zlib
@@ -19,6 +20,8 @@ from jsa import pdftext
 from jsa.docx import extract_text as docx_text
 from jsa.pdftext import extract, legibility
 from jsa.util import read_json
+
+OLD_WORD = Path(__file__).parent / "fixtures" / "cv-word97.doc"
 
 EXAMPLE = Path(__file__).resolve().parent.parent / "profile.example" / "profile.json"
 
@@ -150,7 +153,7 @@ class TestRefusals(unittest.TestCase):
 
     def test_an_unsupported_format_names_what_is_supported(self):
         with TemporaryDirectory() as tmp:
-            path = Path(tmp) / "cv.odt"
+            path = Path(tmp) / "cv.pages"
             path.write_text("x" * 500)
             with self.assertRaises(UnreadableCV) as caught:
                 read_text(path)
@@ -165,14 +168,14 @@ class TestRefusals(unittest.TestCase):
                 read_text(path)
         self.assertEqual(caught.exception.reason, "too_short")
 
-    def test_an_old_doc_renamed_to_docx_is_refused_without_a_traceback(self):
+    def test_a_damaged_doc_renamed_to_docx_is_refused_without_a_traceback(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "cv.docx"
             path.write_bytes(b"\xd0\xcf\x11\xe0" + b"\0" * 600)   # the OLE header of a .doc
             with self.assertRaises(UnreadableCV) as caught:
                 read_text(path)
-        self.assertIn("not a readable .docx", str(caught.exception))
-        self.assertEqual(caught.exception.reason, "docx_broken")
+        self.assertIn("does not open as a .docx", str(caught.exception))
+        self.assertEqual(caught.exception.reason, "broken")
 
     def test_a_docx_that_inflates_to_gigabytes_is_refused_before_it_does(self):
         with TemporaryDirectory() as tmp:
@@ -556,6 +559,120 @@ class TestReadingFromMemory(unittest.TestCase):
         with self.assertRaises(UnreadableCV) as caught:
             read_bytes(b"%PDF-1.4\n%%EOF", "cv.pdf")
         self.assertEqual(caught.exception.reason, "pdf_unreadable")
+
+
+# As Word writes it: fonts first, a header, a list's own bullet, a link, a text box and its copy for older programs.
+RICH = rb"""{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fnil\fcharset0 Calibri;}{\f1\fcharset2 Symbol;}{\f2\fcharset238 Arial CE;}}
+{\colortbl;\red0\green0\blue0;}{\stylesheet{\s0 Normal;}}{\info{\author Someone Else}}
+{\header\pard Luigi Esempio\par Bergamo \'b7 luigi@example.org\par}{\footer Pagina 1\par}
+\pard Perch\'e9 citt\'e0: \u8220"preciso\u8221" \u-10179?\u-9159? \'80 1.800\par
+{\field{\*\fldinst{HYPERLINK "https://example.org/hidden"}}{\fldrslt linkedin.com/in/luigi}}\par
+{\listtext\f1\'b7\tab}Muratura{\v parola nascosta} e intonaci\line {\f1\'b7} ponteggi {\f2 \'b3\'f3d\'9f}\par
+{\shp{\*\shpinst\shpleft0{\sp{\sn shapeType}{\sv 202}}{\shptxt\pard COMPETENZE\par Gru e ponteggi\par}}{\shprslt COPIA\par}}
+{\*\unknown Not a word of the page}{\pict\pngblip 89504e470d0a1a0a}{\pict\bin5 {{{{{}2019\~\endash  oggi\cell Muratore\cell\row
+\pard """ + b"Ristrutturazione di facciate, tetti e interni. " * 5 + rb"\par}"
+
+
+class TestOtherFiles(unittest.TestCase):
+    """A CV saved years ago, or by a program that is not Word."""
+
+    def test_an_rtf_reads_as_the_page_shows_it(self):
+        text, how = read_bytes(RICH, "cv.rtf")
+        self.assertEqual(how, "rtf")
+        lines = text.split("\n")
+        self.assertEqual(lines[:2], ["Luigi Esempio", "Bergamo · luigi@example.org"])
+        self.assertIn("Perché città: “preciso” 🐹 € 1.800", lines)
+        self.assertIn("linkedin.com/in/luigi", lines)
+        self.assertIn("Muratura e intonaci", lines)
+        self.assertIn("• ponteggi łódź", lines)
+        self.assertEqual(lines[lines.index("COMPETENZE") + 1], "Gru e ponteggi")
+        self.assertEqual(lines[lines.index("2019 – oggi") + 1], "Muratore")
+        for unseen in ("Calibri", "Someone", "Pagina", "HYPERLINK", "hidden", "nascosta", "202", "COPIA", "Not a word", "8950", "{"):
+            self.assertNotIn(unseen, text)
+
+    def test_an_rtf_from_textedit(self):
+        # A backslash at the end of a line is its line break, and \uc0 says no letter stands in for the character.
+        said = (b"{\\rtf1\\ansi\\ansicpg1252\\cocoartf2639{\\fonttbl\\f0\\fswiss\\fcharset0 Helvetica;}\\f0\\fs24 \\cf0 Anna Prova\\"
+                b"\n\\uc0\\u8226 Cuoca\\\n" + b"Cucina di mare e di terra. " * 9 + b"}")
+        text, _ = read_bytes(said, "cv.rtf")
+        self.assertEqual(text.split("\n")[:2], ["Anna Prova", "•Cuoca"])
+
+    def test_a_word_97_file(self):
+        # Saved by LibreOffice from an invented CV with a page header, a link, a table and a text box.
+        data = OLD_WORD.read_bytes()
+        text, how = read_bytes(data, "cv.doc")
+        self.assertEqual(how, "doc")
+        lines = text.split("\n")
+        self.assertEqual(lines[:2], ["Luigi Esempio", "Bergamo · luigi@example.org · +39 333 000 0001"])
+        self.assertIn("Qualità: così, perché, città, è già — “preciso” 👷 € 1.800", lines)
+        self.assertIn("linkedin.com/in/luigi-esempio", lines)
+        self.assertEqual(lines[lines.index("2019 – oggi") + 1], "Muratore, Edil Rossi Srl")
+        self.assertEqual(lines[lines.index("COMPETENZE") + 1], "Muratura, intonaci, ponteggi")
+        self.assertNotIn("nascosto", text)              # the address behind the link
+        self.assertNotIn("PIE DI PAGINA", text)
+        self.assertEqual(read_bytes(data, "cv.docx"), (text, "doc"))          # whatever it is called
+
+    def test_a_password_is_said_as_such(self):
+        data = OLD_WORD.read_bytes()
+        at = data.index(b"\xec\xa5")                                         # where the Word document begins
+        locked = data[:at + 11] + bytes([data[at + 11] | 1]) + data[at + 12:]
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            z.writestr("content.xml", b"\x93\x01\xfe")
+            z.writestr("META-INF/manifest.xml", "<manifest:encryption-data/>")
+        for name, file in (("cv.doc", locked), ("cv.odt", out.getvalue())):
+            with self.subTest(name), self.assertRaises(UnreadableCV) as caught:
+                read_bytes(file, name)
+            self.assertEqual(caught.exception.reason, "protected")
+
+    def test_an_opendocument_file(self):
+        body = ("<office:document-content><office:automatic-styles/><office:body><office:text>"
+                "<text:tracked-changes><text:p>Cancellato</text:p></text:tracked-changes>"
+                "<text:h>ESPERIENZA</text:h><text:p>2019 –<text:s/>oggi<text:tab/>Cuoca,\n   <text:span>Trattoria &amp; Co</text:span></text:p>"
+                "<text:p>Pasta<text:s text:c=\"3\"/>fresca<text:line-break/>Dolci<office:annotation><text:p>Nota</text:p></office:annotation></text:p>"
+                "<text:p>" + "Cucina di mare e di terra. " * 9 + "</text:p></office:text></office:body></office:document-content>")
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            z.writestr("content.xml", body)
+            z.writestr("styles.xml", "<style:header><text:p>Anna Prova</text:p></style:header><style:footer><text:p>Pagina</text:p></style:footer>")
+        text, how = read_bytes(out.getvalue(), "cv.odt")
+        self.assertEqual(how, "odt")
+        self.assertEqual(text.split("\n")[:5], ["Anna Prova", "ESPERIENZA", "2019 – oggi\tCuoca, Trattoria & Co", "Pasta   fresca", "Dolci"])
+        for unseen in ("Cancellato", "Nota", "Pagina"):
+            self.assertNotIn(unseen, text)
+        with mock.patch("jsa.cvfiles.MAX_TEXT_XML", 100), self.assertRaises(UnreadableCV) as caught:
+            read_bytes(out.getvalue(), "cv.odt")
+        self.assertEqual(caught.exception.reason, "broken")
+
+    def test_a_doc_that_is_something_else_inside(self):
+        # Word opens an .rtf or a web page called .doc, and many sites hand those out as "the CV in Word".
+        self.assertEqual(read_bytes(RICH, "cv.doc")[1], "rtf")
+        page = ("<html><head><title>CV</title></head><body><!-- [if gte mso 9] Normal 0 14 false --><table><tr><td>2019 –\n oggi</td>"
+                "<td>Cuoca</td></tr></table><p>" + "Cucina di mare e di terra. " * 9 + "</p></body></html>")
+        text, how = read_bytes(page.encode("cp1252"), "cv.doc")
+        self.assertEqual((how, text.split("\n")[:2]), ("html", ["2019 – oggi", "Cuoca"]))
+        self.assertNotIn("mso", text)
+
+    def test_a_text_file_from_notepad(self):
+        said = "Perché così: 1.800 € al mese. " * 10
+        for encoding in ("utf-8", "utf-8-sig", "utf-16", "cp1252"):
+            with self.subTest(encoding):
+                self.assertEqual(read_bytes(said.encode(encoding), "cv.txt")[0], said)
+
+    def test_a_damaged_file_is_refused_never_a_crash(self):
+        whole = OLD_WORD.read_bytes()
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            z.writestr("content.xml", "<office:text>" + "x" * 900)
+        opendocument = out.getvalue()
+        loop = bytearray(whole)                                              # sectors whose chain comes back to itself
+        table = (int.from_bytes(whole[76:80], "little") + 1) * 512
+        loop[table:table + 512] = b"\0" * 512
+        for name, data in [("cv.odt", opendocument[:-9]), ("cv.odt", b"PK\x03\x04"), ("cv.rtf", b"not rich text" * 30),
+                           ("cv.doc", bytes(loop)), ("cv.doc", b"nothing known" * 30)] + [("cv.doc", whole[:n]) for n in range(8, 9000, 997)]:
+            with self.subTest(name, size=len(data)), self.assertRaises(UnreadableCV) as caught:
+                read_bytes(data, name)
+            self.assertIn(caught.exception.reason, ("broken", "too_short"))
 
 
 if __name__ == "__main__":

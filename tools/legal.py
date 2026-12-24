@@ -139,7 +139,9 @@ def privacy(lang: str) -> dict:
                     "candidature in un file sul tuo computer o telefono, che resta tuo.",
                     "Se scrivi una lettera di presentazione nell’app, il testo, le righe del CV, il nome e i contatti "
                     "restano nella pagina finché è aperta: non vengono conservati né inviati. Il file Word lo crea il "
-                    "browser. Il pulsante «Copia per la tua IA» mette negli appunti la bozza, le righe del CV e "
+                    "browser. «Traducile con il browser», dove il browser lo offre, traduce le righe sul dispositivo: chi "
+                    "produce il browser riceve solo la richiesta di scaricare le lingue, la prima volta. "
+                    "Il pulsante «Copia per la tua IA» mette negli appunti la bozza, le righe del CV e "
                     "l’annuncio, senza nome né contatti nella firma; se li incolli in un altro servizio, li riceve chi "
                     "lo gestisce, secondo la sua informativa.",
                 ]),
@@ -231,6 +233,8 @@ def privacy(lang: str) -> dict:
                 "in your browser. “Download a copy” saves your postings and applications to a file on your own device.",
                 "If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts "
                 "stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. "
+                "“Translate them with the browser”, where a browser offers it, translates the lines on the device: whoever "
+                "makes the browser receives only the request to download the languages, the first time. "
                 "The “Copy for your AI” button puts the draft, the lines of your CV and the posting on the clipboard, "
                 "without the name and contacts of the signature; if you paste them into another service, whoever runs "
                 "it receives them, under its own privacy notice.",

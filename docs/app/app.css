@@ -525,6 +525,13 @@ dialog.wide .close{z-index:2}
 .part .choice label{font-weight:500;line-height:1.4;padding-top:2px}
 .part .choice .small{grid-column:2;margin:0;font-size:13px}
 .part .choice textarea{grid-column:2;margin:8px 0 4px;min-height:48px}
+.l-translate p{margin:0}
+.l-translate .btn{margin-top:12px}
+.l-translate .small{font-weight:500}
+.l-translate .small:not(:empty){margin-top:10px}
+.part .choice div.small{color:var(--muted);line-height:1.4}
+.choice div.small span:not([hidden]){display:block}
+.l-tongue{margin-top:2px;color:var(--review);font-weight:600}
 .l-label{display:block;font-weight:600;margin:16px 0 6px}
 .l-ai{margin-top:8px}
 .l-ai summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:10px;color:var(--link);list-style:none}
@@ -547,6 +554,9 @@ dialog.wide .close{z-index:2}
 .sheet .l-name{font-size:22px;font-weight:800;font-stretch:78%;line-height:1.1;margin-bottom:4px}
 .sheet .l-contact{color:var(--muted);font-size:13px;margin-bottom:20px}
 .sheet .l-todo{color:var(--review);background:var(--review-bg);border-radius:6px;padding:8px 12px}
+.sheet mark{color:var(--review);background:var(--review-bg);border-radius:3px;box-shadow:0 0 0 2px var(--review-bg);
+ -webkit-box-decoration-break:clone;box-decoration-break:clone}
+.l-side .quiet:empty{display:none}
 .l-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .l-actions #l-said{flex:1 0 100%;margin:0}
 .l-actions #l-said:empty{display:none}
