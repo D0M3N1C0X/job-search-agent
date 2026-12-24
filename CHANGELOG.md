@@ -24,6 +24,21 @@ you set up by hand (profile, tracks, database) needs attention.
 - **A link that starts a search.** `app/#job=Cook&to=NL` opens the web app on the
   jobs for that title in that country; the page above uses it. The job stands after
   the `#`, which a browser keeps to itself, so the host never learns it.
+- **Abroadway in an AI assistant.** `jsa mcp` is a server of the Model Context
+  Protocol: Claude, Cursor and others can search the public feed by job title in
+  any European language, read a posting and compare the countries for a job. The
+  search is the web app's own and runs on your computer; it only reads, needs no
+  key, and works from the last feed when there is no connection. The site offers
+  `abroadway.mcpb`, one file to open in Claude Desktop, and
+  [docs/assistants.md](docs/assistants.md) says how to add it to the others, what
+  it cannot do and what goes where. The privacy notice says so too.
+
+### Fixed
+
+- **Nurses in Germany and Switzerland.** Postings for a "Pflegefachkraft", a
+  "Pflegefachperson" or a "Pflegefachassistenz" were no known job, so a nurse's
+  search passed them over. Of the 246 nursing postings in the German-speaking
+  countries on 23 December, 224 are now read as what they are; 132 were.
 
 ## [1.4.0] — 2026-12-23
 

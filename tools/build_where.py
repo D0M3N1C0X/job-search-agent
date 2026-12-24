@@ -134,6 +134,7 @@ def jobs(tally: Tally, pay: dict[str, Any], listed: list[dict[str, Any]]) -> lis
                 cell["m"] = [len(paid), int(round(statistics.median(paid), -2))]
             cells[c] = cell
         out.append({"it": [slug(job["it"]), job["it"]], "en": [slug(job["en"]), job["en"]], "also": job["also"],
+                    "codes": job["codes"],
                     **({"regulated": True} if job.get("regulated") else {}),
                     "search": {lang: esco.name(counted[0], lang) for lang in READS if counted},
                     "group": group, "best": verdict(offers, points, groups), "in": cells})

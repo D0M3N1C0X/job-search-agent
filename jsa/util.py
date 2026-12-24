@@ -186,6 +186,42 @@ def _read_capped(resp: Any, url: str) -> bytes:
     return body
 
 
+def _request(url: str, headers: dict[str, str], data: bytes | None, timeout: int, retries: int) -> tuple[bytes, str]:
+    """The response's body and charset. Retries on 429/5xx and dropped connections, with exponential backoff."""
+    # urllib also speaks file:// and ftp://; nothing this tool fetches does.
+    if not re.match(r"(?i)https?://", url):
+        raise FetchError(f"{url} -> only http(s) URLs are fetched")
+    delay = 1.0
+    last_error: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            # The scheme was checked at the top: http(s) only.
+            req = urllib.request.Request(url, data=data, headers=headers)  # noqa: S310
+            with urllib.request.urlopen(req, timeout=timeout, context=_SSL) as resp:  # noqa: S310
+                return _read_capped(resp, url), resp.headers.get_content_charset() or "utf-8"
+        except urllib.error.HTTPError as exc:
+            last_error = exc
+            if exc.code in (403, 404, 410):
+                raise FetchError(f"{url} -> HTTP {exc.code}", status=exc.code) from exc
+            if exc.code not in (408, 425, 429, 500, 502, 503, 504) or attempt == retries:
+                raise FetchError(f"{url} -> HTTP {exc.code}", status=exc.code) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error = exc
+            if "CERTIFICATE_VERIFY_FAILED" in str(exc) and _add_system_roots():
+                continue  # retry at once with the keychain's roots; not a server problem
+            if attempt == retries:
+                raise FetchError(f"{url} -> {exc}") from exc
+        log.debug("retry %s/%s for %s in %.1fs", attempt, retries, url, delay)
+        time.sleep(delay)
+        delay *= 2
+    raise FetchError(f"{url} -> {last_error}")
+
+
+def http_bytes(url: str, *, timeout: int = 30, retries: int = 3) -> bytes:
+    """GET a file as it is, for what is not text: the public feed's gzipped files."""
+    return _request(url, {"User-Agent": USER_AGENT, "Accept": "*/*"}, None, timeout, retries)[0]
+
+
 def http_get(
     url: str,
     *,
@@ -202,9 +238,6 @@ def http_get(
     on-disk cache, which keeps repeated runs (and the test suite) offline-ish
     and polite to the sources.
     """
-    # urllib also speaks file:// and ftp://; nothing this tool fetches does.
-    if not re.match(r"(?i)https?://", url):
-        raise FetchError(f"{url} -> only http(s) URLs are fetched")
     cache_file = None
     if cache_dir is not None:
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -225,38 +258,14 @@ def http_get(
         req_headers["Content-Type"] = "application/json"
     req_headers.update(headers or {})
 
-    delay = 1.0
-    last_error: Exception | None = None
-    for attempt in range(1, retries + 1):
-        try:
-            # The scheme was checked at the top: http(s) only.
-            req = urllib.request.Request(url, data=data, headers=req_headers)  # noqa: S310
-            with urllib.request.urlopen(req, timeout=timeout, context=_SSL) as resp:  # noqa: S310
-                raw = _read_capped(resp, url)
-                charset = resp.headers.get_content_charset() or "utf-8"
-                try:
-                    text = raw.decode(charset, errors="replace")
-                except LookupError:  # a charset Python has never heard of
-                    text = raw.decode("utf-8", errors="replace")
-            if cache_file is not None:
-                cache_file.write_text(text, encoding="utf-8")
-            return text
-        except urllib.error.HTTPError as exc:
-            last_error = exc
-            if exc.code in (403, 404, 410):
-                raise FetchError(f"{url} -> HTTP {exc.code}", status=exc.code) from exc
-            if exc.code not in (408, 425, 429, 500, 502, 503, 504) or attempt == retries:
-                raise FetchError(f"{url} -> HTTP {exc.code}", status=exc.code) from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            last_error = exc
-            if "CERTIFICATE_VERIFY_FAILED" in str(exc) and _add_system_roots():
-                continue  # retry at once with the keychain's roots; not a server problem
-            if attempt == retries:
-                raise FetchError(f"{url} -> {exc}") from exc
-        log.debug("retry %s/%s for %s in %.1fs", attempt, retries, url, delay)
-        time.sleep(delay)
-        delay *= 2
-    raise FetchError(f"{url} -> {last_error}")
+    raw, charset = _request(url, req_headers, data, timeout, retries)
+    try:
+        text = raw.decode(charset, errors="replace")
+    except LookupError:  # a charset Python has never heard of
+        text = raw.decode("utf-8", errors="replace")
+    if cache_file is not None:
+        cache_file.write_text(text, encoding="utf-8")
+    return text
 
 
 def http_json(url: str, **kwargs: Any) -> Any:

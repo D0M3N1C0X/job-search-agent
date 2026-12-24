@@ -48,6 +48,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 from build_board import write_board  # noqa: E402
+from build_bundle import bundle  # noqa: E402
 from build_where import write_where  # noqa: E402
 
 from jsa.public_site import SITE, page_path  # noqa: E402
@@ -56,13 +57,14 @@ from jsa.web import ENGINE_VERSION  # noqa: E402
 
 DOCS = ROOT / "docs"
 PACKAGE = ROOT / "jsa"
+BUNDLE = "abroadway.mcpb"        # the server for AI assistants, ready for Claude Desktop: docs/assistants.md
 ESCO = PACKAGE / "data" / "esco"
 PYODIDE_VERSION = "314.0.8"
 # The npm tarball's integrity, as the registry publishes it; the workflow checks the download against it.
 PYODIDE_INTEGRITY = "sha512-74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46AdnGo0oq7YHSVUpHsoarLQ=="
 PYODIDE_FILES = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 # Parts of the package the browser never runs.
-ENGINE_SKIP = ("cloud/", "data/esco/", "assets/", "__pycache__/")
+ENGINE_SKIP = ("cli/", "cloud/", "data/esco/", "assets/", "__pycache__/", "mcp.py", "mcp_tools.py", "public_feed.py")
 STAMP = (2026, 1, 1, 0, 0, 0)        # one date for every file in the zip: an unchanged engine is unchanged bytes
 # A GoatCounter site code, as its sign-up page allows: it becomes part of an address in every page.
 COUNT_CODE = re.compile(r"[a-z0-9][a-z0-9-]{1,39}")
@@ -238,6 +240,7 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
     index = copy_feed(feed, app / "feed")
     write_board(app / "feed", index)
     write_where(app / "feed", index)
+    (out / BUNDLE).write_bytes(bundle())
     esco = json.loads((ESCO / "index.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(engine)
     for name in ("app.js", "worker.js", "i18n.js", "map.js", "app.css", "index.html"):

@@ -5,7 +5,9 @@ from __future__ import annotations
 import argparse
 from .. import __version__
 from ..models import STATUSES
+from ..public_site import SITE
 from .applications import cmd_apply, cmd_autoprepare, cmd_brief, cmd_daily, cmd_docs, cmd_due, cmd_feedback, cmd_next, cmd_notify, cmd_status
+from .assistant import cmd_mcp
 from .common import WORKSPACE_HELP
 from .occupations import cmd_occupations
 from .pipeline import cmd_add, cmd_enrich, cmd_fetch, cmd_probe, cmd_reindex, cmd_run, cmd_score
@@ -95,6 +97,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=8)
     p.add_argument("--json", action="store_true", help="machine-readable output on stdout")
     p.set_defaults(func=cmd_occupations)
+
+    p = sub.add_parser("mcp", help="search the public feed from an AI assistant (Model Context Protocol)")
+    p.add_argument("--site", default=SITE, help="where the feed is read from (default: the project's site)")
+    p.set_defaults(func=cmd_mcp)
 
     p = sub.add_parser("probe", help="discover which ATS a company uses")
     p.add_argument("handles", nargs="+", help="candidate board slugs, e.g. revolut monzo")

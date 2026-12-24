@@ -26,8 +26,8 @@ postings stale or duplicated, and no way to tell which of three hundred titles i
 The usual fixes make it worse: scrapers that break silently, and a language model asked "is this a
 good fit?" that answers differently on Tuesday.
 
-**What I built.** One Python engine with three doors: a web app that runs it in the browser, a
-nightly feed built by GitHub Actions, and a desktop tool with a dashboard. Supply comes from the
+**What I built.** One Python engine with four doors: a web app that runs it in the browser, a
+nightly feed built by GitHub Actions, a desktop tool with a dashboard, and a server for AI assistants. Supply comes from the
 public JSON that employers' applicant tracking systems already serve. Fit is a pure function with
 a breakdown. Job titles in any of 28 languages are read through ESCO, the European Commission's
 classification of occupations.
@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 754 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 797 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -54,6 +54,10 @@ classification of occupations.
 **No CV, one question: where does my job pay to go?** [A page of its own](https://d0m3n1c0x.github.io/job-search-agent/where/)
 answers for 119 jobs in 30 countries, from what the pay buys there (Eurostat), tonight's openings and the language they are
 written in. The rule is on the page, the result is an image to share, and one tap opens those jobs in the app.
+
+**Or ask your assistant.** Claude, Cursor and others can search the same postings from a conversation, compare the
+countries and read you a posting: [one file to open, or one line](docs/assistants.md). Free, no key, and the search runs on
+your computer.
 
 <a href="https://d0m3n1c0x.github.io/job-search-agent/where/"><img src="docs/img/where-en.png" alt="Where it pays to go: for a cook, the pay buys 61% more than in Italy in Switzerland, 37% in the Netherlands, 22% in Ireland, 18% in Austria and in Germany." width="720"></a>
 
@@ -290,6 +294,21 @@ desktop or a phone.
 
 The desktop app adds what a browser tab cannot: your own boards and alerts, the
 CV and letter for each application, and the record of what you sent.
+
+### In an AI assistant
+
+`jsa mcp` lets an assistant that speaks the Model Context Protocol search the public
+feed. It has three tools: `search_jobs` finds postings by job title in any European
+language, `get_job` reads one, `compare_countries` says where a job pays to go.
+
+> *I'm an Italian cook, I speak Italian and B2 English. Where should I move, and which jobs are open there?*
+
+The matching is the web app's own, by rule; the assistant puts the question and the
+answer into words. It only reads: applying stays with you, on the employer's site.
+The host of the feed sees which files are fetched, never what you searched; your
+assistant's provider sees the conversation, as always. For Claude Desktop it is one
+file to open, for Claude Code one line, for the others a few lines of JSON:
+**[how to add it](docs/assistants.md)**.
 
 ### The dashboard
 
@@ -572,6 +591,8 @@ jsa/
 ├── esco.py        Occupations in 28 languages: what a title is, what a CV points to, tracks from them
 ├── esco_build.py  ESCO read from the Commission's web service, packed into jsa/data/esco/
 ├── web.py         The web app's engine: the same scorer, run in the browser by Pyodide
+├── mcp.py         The server for AI assistants, on standard input and output; its three tools are in mcp_tools.py
+├── public_feed.py The public feed fetched from the site and kept by the night, for the server
 ├── letters.py     The web app's cover letters: true parts by rule, the reason left to the person
 ├── feedback.py    "More like this" / "not for me", read back into the score with its reason
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
@@ -587,6 +608,7 @@ jsa/
     └── mailbox.py   Job-alert email parsing
 
 docs/dove/         "Where it pays to go": the page's script and its Italian page; docs/where/ is the English one
+docs/assistants.md How to add Abroadway to an AI assistant; tools/build_bundle.py makes the file for Claude Desktop
 docs/app/          The web app's page, its worker, its words and its map; tools/build_web.py puts the site together
 ```
 
