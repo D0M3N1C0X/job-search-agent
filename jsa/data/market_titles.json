@@ -1,5 +1,5 @@
 {
-  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; and on 21 December 2026 the digital designers ('product designer', 'ux designer'), 'frontend developer' and 'solutions engineer', after English CVs dropped on the web app got an industrial designer or nothing; and on 23 December 2026 the Italian titles, first those of 85 tried on the web app, then the misses of evaluation/occupations-italian.json, after that set had been measured; and the same day the software, security, laboratory, tax and programme titles ESCO does not know or reads as another job (a 'solutions architect' as a building's, a French 'développeur' as an e-learning developer), found by listing the jobs the web app let in by their text alone or set aside; see evaluation/README.md. Italian titles are written of a man where the two differ: the feminine is made from them.",
+  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; and on 21 December 2026 the digital designers ('product designer', 'ux designer'), 'frontend developer' and 'solutions engineer', after English CVs dropped on the web app got an industrial designer or nothing; and on 23 December 2026 the Italian titles, first those of 85 tried on the web app, then the misses of evaluation/occupations-italian.json, after that set had been measured; and the same day the software, security, laboratory, tax and programme titles ESCO does not know or reads as another job (a 'solutions architect' as a building's, a French 'développeur' as an e-learning developer), found by listing the jobs the web app let in by their text alone or set aside; and on 24 December 2026 the German titles of nurses and nursing assistants ('pflegefachkraft', 'pflegefachassistenz'), after an assistant asked the feed for one; see evaluation/README.md. Italian titles are written of a man where the two differ: the feminine is made from them.",
   "titles": {
     "2423.3": {
       "en": ["hr advisor", "hr adviser", "hr generalist", "hr specialist", "hr officer", "hr consultant", "hr business partner", "hrbp", "business partner hr", "people business partner", "people partner", "people advisor", "people operations specialist", "employee relations advisor"],
@@ -144,7 +144,7 @@
     },
     "2221.2": {
       "en": ["registered nurse", "staff nurse", "general nurse"],
-      "de": ["gesundheits- und krankenpfleger", "gesundheits- und krankenpflegerin", "krankenpfleger", "krankenpflegerin", "krankenschwester", "pflegefachfrau", "pflegefachmann"],
+      "de": ["gesundheits- und krankenpfleger", "gesundheits- und krankenpflegerin", "krankenpfleger", "krankenpflegerin", "krankenschwester", "pflegefachfrau", "pflegefachmann", "pflegefachkraft", "pflegefachperson"],
       "fr": ["infirmier", "infirmière", "infirmier diplômé d'état", "infirmière diplômée d'état"],
       "es": ["enfermera", "enfermero", "enfermera generalista", "enfermero generalista"],
       "pl": ["pielęgniarka", "pielęgniarz"],
@@ -152,7 +152,7 @@
     },
     "5321.1": {
       "en": ["care assistant", "healthcare assistant"],
-      "de": ["pflegehelfer", "pflegehelferin", "pflegeassistent", "pflegeassistentin"],
+      "de": ["pflegehelfer", "pflegehelferin", "pflegeassistent", "pflegeassistentin", "pflegeassistenz", "pflegefachassistent", "pflegefachassistentin", "pflegefachassistenz", "krankenpflegehelfer", "krankenpflegehelferin", "altenpflegehelfer", "altenpflegehelferin"],
       "it": ["oss", "operatore socio sanitario", "operatore sociosanitario", "ausiliario socio sanitario"]
     },
     "9333.8": {

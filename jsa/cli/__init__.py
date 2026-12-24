@@ -12,6 +12,7 @@ from ..config import ConfigError
 from ..sources import ats as ats_sources
 from ..util import FetchError, setup_logging
 from .applications import cmd_apply, cmd_autoprepare, cmd_brief, cmd_daily, cmd_docs, cmd_due, cmd_feedback, cmd_next, cmd_notify, cmd_status
+from .assistant import cmd_mcp
 from .common import BOLD, DIM, FETCH_WORKERS, GREEN, INSTALLER, ISSUES, OFF, RED, WORKSPACE_HELP, WRITE_SLICE, YELLOW, colour, verdict_colour, with_workspace
 from .occupations import cmd_occupations
 from .parser import build_parser
@@ -56,6 +57,7 @@ __all__ = [
     "cmd_import",
     "cmd_init",
     "cmd_install",
+    "cmd_mcp",
     "cmd_next",
     "cmd_notify",
     "cmd_occupations",

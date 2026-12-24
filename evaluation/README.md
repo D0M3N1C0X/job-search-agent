@@ -75,6 +75,10 @@ is among the first three occupations suggested.
   as none ("Security Engineer", "Laborant"). Those titles, 73 of them, joined the market list, and a few are in this set
   too: the script now prints 40 of 61. The measurement is still 33.
 
+  A fourth, on 24 December 2026: an assistant searching the feed asked for "Pflegefachkraft", a title German
+  postings for nurses use every day, and was told nobody knows it. It joined the market list with the assistants'
+  titles, and it is in this set: the script now prints 41 of 61. The measurement is still 33.
+
 - **`occupations-italian.json`**: 94 titles as Italians write them, 75 in Italian and 19 in English, none in
   the other two sets, and 6 CVs in Italian. The web app is for Italians who want to work abroad, and trying it
   with 85 other titles had shown "Sviluppatore software" read as a cloud engineer, "Medico" as an army

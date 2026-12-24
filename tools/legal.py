@@ -30,7 +30,7 @@ from jsa import public_site  # noqa: E402
 
 CONTACT = ""                         # the public address, e.g. privacy@<the Abroadway domain>
 CONTACT_MISSING = "[indirizzo email da definire]"
-UPDATED = {"it": "22 dicembre 2026", "en": "22 December 2026"}
+UPDATED = {"it": "24 dicembre 2026", "en": "24 December 2026"}
 OWNER = "Domenico Perroni"
 REPO = "https://github.com/D0M3N1C0X/job-search-agent"
 E2E = f"{REPO}/blob/main/tests/web/e2e.mjs"
@@ -169,6 +169,13 @@ def privacy(lang: str) -> dict:
                     "Se colleghi un tuo bot di Telegram o una tua chiave Adzuna, quei servizi ricevono ciò che serve "
                     "al collegamento, secondo le loro condizioni.",
                 ]),
+                ("Abroadway in un assistente di intelligenza artificiale", [
+                    "Se aggiungi Abroadway a un assistente come Claude, la ricerca gira sul tuo computer e scarica da questo "
+                    "sito solo i file con le offerte: chi ospita il sito vede quali file chiede, non che lavoro cerchi. Non "
+                    "legge il profilo né le candidature del programma jsa e non conserva le domande. Quello che scrivi "
+                    "all’assistente e le offerte che gli rispondiamo li riceve chi gestisce l’assistente, secondo la sua "
+                    "informativa.",
+                ]),
                 ("Link ad altri siti", [
                     "Aprendo un’offerta arrivi sul sito dell’azienda o della sua piattaforma di selezione, che ha la "
                     "propria informativa. L’app chiede al browser di non dire a quel sito da quale pagina arrivi.",
@@ -248,6 +255,13 @@ def privacy(lang: str) -> dict:
                 "The program you install on a computer (the jsa command and the dashboard) works entirely on that "
                 "computer: profile, CV, applications and database stay there and never reach us. If you connect your "
                 "own Telegram bot or Adzuna key, those services receive what the connection needs, under their terms.",
+            ]),
+            ("Abroadway in an AI assistant", [
+                "If you add Abroadway to an assistant such as Claude, the search runs on your computer and downloads from "
+                "this site only the files with the postings: whoever hosts the site sees which files it asks for, not what "
+                "job you are looking for. It does not read the profile or the applications of the jsa program and does not "
+                "keep your questions. What you write to the assistant, and the postings it gets back, are received by "
+                "whoever runs the assistant, under its own privacy notice.",
             ]),
             ("Links to other sites", [
                 "Opening a posting takes you to the employer’s site or its recruiting platform, which has its own "

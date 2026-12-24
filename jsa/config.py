@@ -103,6 +103,7 @@ DEFAULT_HOME = REPO_ROOT / "profile" if CHECKOUT else Path.home() / ".jsa"
 SCRATCH_DIR = REPO_ROOT if CHECKOUT else (
     Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "job-search-agent")
 DEMO_HOME = SCRATCH_DIR / ".demo" if CHECKOUT else SCRATCH_DIR / "demo"
+FEED_CACHE = SCRATCH_DIR / ".cache" / "feed" if CHECKOUT else SCRATCH_DIR / "feed"     # the public feed, for `jsa mcp`
 
 # How to spell the command in advice printed to the person. `python3 -m jsa`
 # works in a clone without installing anything; an installed package is `jsa`,
