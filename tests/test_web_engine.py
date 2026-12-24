@@ -116,7 +116,8 @@ class ReadingACV(EngineCase):
         kept = json.dumps(read["settings"], ensure_ascii=False)
         for word in IDENTIFYING:
             self.assertNotIn(word, kept)
-        self.assertEqual(self.engine.cv["identity"], {})
+        # The job named under the name helps choose the occupation; nothing else of the person stays with the CV.
+        self.assertEqual(self.engine.cv["identity"], {"headline": "HR Advisor"})
         # Name, email, phone and city are not reported missing either: the page never asks for them.
         self.assertNotIn("email", read["read"]["missing"])
 

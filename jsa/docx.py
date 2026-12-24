@@ -211,20 +211,47 @@ class Document:
             )
 
 
-def extract_text(path: str | Path | IO[bytes]) -> str:
-    """Read a .docx back as plain text — no dependency, works on any .docx, on disk or in memory."""
-    with zipfile.ZipFile(path) as z:
-        # The declared size bounds what zipfile will inflate, so checking it
-        # first is enough to refuse a zip bomb before it expands.
-        if z.getinfo("word/document.xml").file_size > MAX_DOCUMENT_XML:
-            raise ValueError("word/document.xml is larger than any CV")
-        xml = z.read("word/document.xml").decode("utf-8")
+# What a file holds beside the words on the page: the copy of a text box kept for old versions of Word,
+# the code of a field ("HYPERLINK ..."), what a tracked change deleted, and the numbers that place a drawing.
+_UNSEEN = re.compile(
+    r"<mc:Fallback\b.*?</mc:Fallback>|<w:(instrText|delText|delInstrText)\b[^>]*>.*?</w:\1>"
+    r"|<(wp14:\w+|wp:(?:posOffset|align))\b[^>]*>[^<]*</\2>", re.S)
+_HEADER = re.compile(r"word/header\d*\.xml")
+
+
+def _words(xml: str) -> str:
+    """The text of one part of a .docx, a paragraph a line."""
+    xml = _UNSEEN.sub("", xml)
     # Word writes <w:br/>, pandoc and others <w:br /> or <w:br w:type="textWrapping"/>: a line break
     # in a paragraph (Shift+Enter) all the same. A run's <w:tab/> has no attributes; the tab stops of
     # a paragraph's properties (<w:tab w:val="left" .../>) are not text and are left out.
-    xml = xml.replace("</w:p>", "\n")
+    # A text box sits inside a paragraph: its words start a line of their own.
+    xml = re.sub(r"</w:p>|<w:txbxContent\b[^>]*>", "\n", xml)
     xml = re.sub(r"<w:(?:br|cr)\b[^>]*/>", "\n", xml)
     xml = re.sub(r"<w:tab\s*/>", "\t", xml)
+    xml = re.sub(r"<w:noBreakHyphen\s*/>", "-", xml)
     # Once, all at once: replacing &amp; before &lt; decoded "&amp;lt;" twice.
     text = unescape(re.sub(r"<[^>]+>", "", xml))
     return "\n".join(line.strip() for line in text.split("\n")).strip()
+
+
+def extract_text(path: str | Path | IO[bytes]) -> str:
+    """Read a .docx back as plain text — no dependency, works on any .docx, on disk or in memory.
+
+    Many templates put the name and the contacts in the page header: those lines come first, once each,
+    unless the body says them too.
+    """
+    with zipfile.ZipFile(path) as z:
+        def part(name: str) -> str:
+            # The declared size bounds what zipfile will inflate, so checking it
+            # first is enough to refuse a zip bomb before it expands.
+            if z.getinfo(name).file_size > MAX_DOCUMENT_XML:
+                raise ValueError(f"{name} is larger than any CV")
+            return _words(z.read(name).decode("utf-8"))
+
+        body = part("word/document.xml")
+        said = set(body.split("\n"))
+        above: list[str] = []
+        for name in sorted(filter(_HEADER.fullmatch, z.namelist())):
+            above += [line for line in part(name).split("\n") if line and line not in said and line not in above]
+    return "\n".join([*above, body]).strip()

@@ -103,3 +103,34 @@ is among the first three occupations suggested.
 
 `python3 tools/bench_occupations.py [--set holdout|italian] [--languages all]` prints the figures, per
 language, and every miss.
+
+# CVs
+
+`cvs.json` holds 40 invented CVs laid out the ways people in Italy write them: the old European form and the new
+Europass, LinkedIn's export, a side column, two columns flattened by a PDF, dates before, beside and under the job,
+seasons, CVs in English, German and Spanish. Each is labelled with what a person reads in it: name, city, job
+titles and employers in order, years of experience, the level of each language. A field is right only when all of
+it is right, so one employer read as a town makes the whole CV wrong in that field.
+
+They were written in three rounds on 24 December 2026, each after the reader had been fixed on the one before, and
+each run once before anything was changed for it. The first column of each pair is the reader as it was in 1.4.0:
+
+| CVs right in | round 1 (16): 1.4.0, first run | round 2 (12): 1.4.0, first run | round 3 (12): 1.4.0, **first run** |
+|---|---|---|---|
+| name | 7, 11 | 8, 12 | 10, **12** |
+| city | 7, 12 | 4, 11 | 8, **12** |
+| job titles | 1, 10 | 3, 7 | 3, **9** |
+| employers | 0, 9 | 0, 7 | 0, **9** |
+| years of experience | 7, 13 | 5, 11 | 6, **12** |
+| languages | 5, 13 | 6, 10 | 3, **10** |
+
+Round 3 is the figure to quote: 12 of 12 names, cities and years, 9 of 12 CVs with every job title right. Its misses
+were then fixed, and all 40 read right now, which says only that the fixes do what they were written for; the next honest
+figure needs a fourth round. Labels corrected after a run: in round 1 and 2, four where the label and not the reader
+was wrong (years counted by hand, "ottimo" as C1); in round 3, one CV's title written with its area in brackets and
+the level of a language given one skill at a time.
+
+The same CVs and 24 more were turned into files by the programs people use (Word files from LibreOffice, PDFs from
+LibreOffice and Chrome, 192 files) and read as their plain text does, all of them.
+
+`python3 tools/bench_cvs.py [id]` prints the figures and every miss; the test suite reads all 40.

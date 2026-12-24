@@ -213,7 +213,7 @@ class Engine:
         draft = parse(text, how)
         self.cv = to_profile(draft, base_profile())
         self.sender = {k: str(self.cv["identity"].get(k) or "") for k in ("name", "email", "phone", "location")}
-        self.cv["identity"] = {}
+        self.cv["identity"] = {"headline": draft.headline} if draft.headline else {}      # a job, not a person
         self.cv["languages"] = _languages(self.cv.get("languages"))
         titles = [str(r.get("title", "")) for r in self.cv.get("experience", []) if r.get("title")]
         if draft.headline:

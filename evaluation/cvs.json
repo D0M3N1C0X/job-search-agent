@@ -1,0 +1,584 @@
+{
+ "_comment": "Invented CVs, laid out the ways people in Italy write them, with what a person reads in each: name, city, job titles and employers from the latest, the years of experience (at least, at most) on 24 December 2026, and the level of each language. Written in three rounds; see evaluation/README.md. No CV is of a real person; the employers are real or invented names, and nobody here worked for them.",
+ "today": "2026-12-24",
+ "cvs": [
+  {
+   "id": "1-formato-europeo",
+   "round": 1,
+   "name": "Bruno Teresa",
+   "city": "Lecce",
+   "titles": ["Cameriera di sala", "Barista"],
+   "companies": ["Ristorante La Lanterna", "Bar Centrale"],
+   "years": [5, 8],
+   "languages": {
+    "it": "native",
+    "en": "B1",
+    "es": "A2"
+   },
+   "text": "FORMATO EUROPEO PER IL CURRICULUM VITAE\nINFORMAZIONI PERSONALI\nNome\nBruno Teresa\nIndirizzo\nVia Garibaldi 4, 73100 Lecce\nTelefono\n328 0000000\nE-mail\nteresa.bruno@example.com\nNazionalità\nItaliana\nData di nascita\n14/05/1995\n\nESPERIENZA LAVORATIVA\n• Date (da – a)\nDa marzo 2021 a oggi\n• Nome e indirizzo del datore di lavoro\nRistorante La Lanterna, Lecce\n• Tipo di azienda o settore\nRistorazione\n• Tipo di impiego\nCameriera di sala\n• Principali mansioni e responsabilità\nAccoglienza dei clienti, prenotazioni, servizio ai tavoli, cassa\n• Date (da – a)\nDa giugno 2018 a febbraio 2021\n• Nome e indirizzo del datore di lavoro\nBar Centrale, Gallipoli\n• Tipo di azienda o settore\nBar\n• Tipo di impiego\nBarista\n• Principali mansioni e responsabilità\nCaffetteria e aperitivi\n\nISTRUZIONE E FORMAZIONE\n• Date (da – a)\n2009 - 2014\n• Nome e tipo di istituto di istruzione o formazione\nIstituto alberghiero di Lecce\n• Qualifica conseguita\nDiploma di tecnico dei servizi della ristorazione\n\nCAPACITÀ E COMPETENZE PERSONALI\nMADRELINGUA\nItaliano\nALTRE LINGUE\nInglese\n• Capacità di lettura\nBuono\n• Capacità di scrittura\nIntermedio\n• Capacità di espressione orale\nIntermedio\nSpagnolo\n• Capacità di lettura\nElementare\n• Capacità di scrittura\nElementare\n• Capacità di espressione orale\nElementare\n\nPATENTE O PATENTI\nB\nAutorizzo il trattamento dei miei dati personali ai sensi del D.Lgs. 196/2003.\n"
+  },
+  {
+   "id": "1-linkedin-it",
+   "round": 1,
+   "name": "Riccardo Fabbri",
+   "city": "Bologna",
+   "titles": ["Senior Data Analyst", "Data Analyst", "Stagista marketing"],
+   "companies": ["Granarolo", "Granarolo", "Yoox"],
+   "years": [5, 8],
+   "languages": {
+    "it": "native",
+    "en": "C1",
+    "fr": "A2"
+   },
+   "text": "Contatti\nBologna\nriccardo.fabbri@example.com\nwww.linkedin.com/in/riccardo-fabbri-7a1b2c (LinkedIn)\nCompetenze principali\nSQL\nTableau\nStatistica\nLanguages\nItaliano (Native or Bilingual)\nInglese (Full Professional)\nFrancese (Elementary)\nCertifications\nGoogle Data Analytics\nRiccardo Fabbri\nSenior Data Analyst presso Granarolo\nBologna, Emilia-Romagna, Italia\nRiepilogo\nAnalista con la passione per i dati di vendita.\nEsperienza\nGranarolo\n4 anni 9 mesi\nSenior Data Analyst\naprile 2024 - Present (2 anni 9 mesi)\nBologna, Emilia-Romagna, Italia\nModelli di previsione delle vendite\nData Analyst\naprile 2022 - marzo 2024 (2 anni)\nBologna\nYoox\nStagista marketing\nsettembre 2020 - marzo 2022 (1 anno 7 mesi)\nZola Predosa\nFormazione\nAlma Mater Studiorum – Università di Bologna\nLaurea magistrale, Scienze statistiche · (2018 - 2020)\nPage 1 of 1\n"
+  },
+  {
+   "id": "1-linkedin-en",
+   "round": 1,
+   "name": "Marta Leone",
+   "city": "Milan",
+   "titles": ["Product Manager", "Associate Product Manager"],
+   "companies": ["Satispay", "Bending Spoons"],
+   "years": [5, 8],
+   "languages": {
+    "it": "native",
+    "en": "C1",
+    "de": "B1"
+   },
+   "text": "Contact\nmarta.leone@example.com\nwww.linkedin.com/in/martaleone (LinkedIn)\nTop Skills\nProduct Discovery\nRoadmapping\nAgile\nLanguages\nItalian (Native or Bilingual)\nEnglish (Full Professional)\nGerman (Limited Working)\nMarta Leone\nProduct Manager at Satispay\nMilan, Lombardy, Italy\nSummary\nI build payments products that people understand.\nExperience\nSatispay\nProduct Manager\nMarch 2022 - Present (4 years 10 months)\nMilan, Lombardy, Italy\nOwn the peer-to-peer roadmap for 4 million users.\nBending Spoons\nAssociate Product Manager\nJanuary 2020 - February 2022 (2 years 2 months)\nMilan Area, Italy\nEducation\nPolitecnico di Milano\nMaster of Science - MS, Management Engineering · (2017 - 2019)\n"
+  },
+  {
+   "id": "1-europass-nuovo",
+   "round": 1,
+   "name": "Omar Haddad",
+   "city": "Genova",
+   "titles": ["Saldatore", "Aiuto carpentiere metallico"],
+   "companies": ["Fincantieri", "Officine Liguri"],
+   "years": [6, 9],
+   "languages": {
+    "ar": "native",
+    "it": "C1",
+    "en": "A2"
+   },
+   "text": "Omar Haddad\nData di nascita: 03/08/1994 | Nazionalità: marocchina | Numero di telefono: (+39) 3330000000 (Cellulare) | Indirizzo e-mail: omar.haddad@example.com | Indirizzo: Via Balbi 3, 16126, Genova, Italia (Abitazione)\nPRESENTAZIONE\nSaldatore TIG e MIG con patentini in corso di validità.\nESPERIENZA LAVORATIVA\nSaldatore\nFincantieri [ 02/05/2022 – Attuale ]\nCittà: Genova | Paese: Italia\nSaldatura di strutture navali in acciaio\nAiuto carpentiere metallico\nOfficine Liguri [ 07/01/2019 – 30/04/2022 ]\nCittà: Savona | Paese: Italia\nISTRUZIONE E FORMAZIONE\nQualifica di operatore meccanico\nCNOS-FAP [ 2015 – 2018 ]\nCOMPETENZE LINGUISTICHE\nLingua madre: arabo\nAltre lingue:\nitaliano\nASCOLTO C1 LETTURA C1 SCRITTURA B2\nPRODUZIONE ORALE C1 INTERAZIONE ORALE C1\ninglese\nASCOLTO A2 LETTURA A2 SCRITTURA A1\nPRODUZIONE ORALE A2 INTERAZIONE ORALE A2\nLivelli: A1 e A2: Livello elementare B1 e B2: Livello intermedio C1 e C2: Livello avanzato\n"
+  },
+  {
+   "id": "1-stagionale",
+   "round": 1,
+   "name": "Nicolò Sartori",
+   "city": "Riva del Garda",
+   "titles": ["Bagnino di salvataggio", "Cameriere", "Animatore"],
+   "companies": ["Lido Azzurro", "Hotel Du Lac", "Camping Bellavista"],
+   "years": [0, 1],
+   "languages": {
+    "it": "native",
+    "de": "B1",
+    "en": "B2"
+   },
+   "text": "Nicolò Sartori\nRiva del Garda (TN) - nicolo.sartori@example.com - 3400000000\nEsperienze lavorative:\nEstate 2026: Bagnino di salvataggio, Lido Azzurro, Riva del Garda\nInverno 2025: Cameriere, Hotel Du Lac, Torbole\nEstate 2025: Animatore, Camping Bellavista, Arco\nFormazione:\nLiceo linguistico, Riva del Garda, 2024\nLingue: tedesco B1, inglese B2\nAltro: brevetto di assistente bagnanti, patente B\n"
+  },
+  {
+   "id": "1-ruolo-azienda",
+   "round": 1,
+   "name": "Ilaria Monti",
+   "city": "Pesaro",
+   "titles": ["Contabile", "Impiegata ufficio acquisti"],
+   "companies": ["Mobilificio Adriatico Srl", "Cucine Nova Spa"],
+   "years": [8, 11],
+   "languages": {
+    "it": "native",
+    "en": "B2"
+   },
+   "text": "CURRICULUM VITAE DI ILARIA MONTI\nResidente a Pesaro\nCell. 347 0000000\nilaria.monti@example.com\n\nESPERIENZE PROFESSIONALI\nPeriodo: 03/2020 - in corso\nAzienda: Mobilificio Adriatico Srl\nRuolo: Contabile\nMansioni: registrazione fatture, liquidazione IVA, bilancio di verifica\nPeriodo: 09/2016 - 02/2020\nAzienda: Cucine Nova Spa\nRuolo: Impiegata ufficio acquisti\nMansioni: ordini, solleciti, archivio\n\nISTRUZIONE\nDiploma di ragioniere e perito commerciale, 2015\n\nCONOSCENZE LINGUISTICHE\nBuona conoscenza della lingua inglese, scritta e parlata\n\nCONOSCENZE INFORMATICHE\nExcel avanzato, Danea, Zucchetti\n"
+  },
+  {
+   "id": "1-inglese",
+   "round": 1,
+   "name": "Gaia Pellegrini",
+   "city": "Turin",
+   "titles": ["Software Engineer", "Backend Developer Intern"],
+   "companies": ["Reply", "Politecnico di Torino"],
+   "years": [3, 6],
+   "languages": {
+    "it": "native",
+    "en": "C1",
+    "fr": "B1"
+   },
+   "text": "Gaia Pellegrini\nSoftware Engineer\nTurin, Italy | +39 345 000 0000 | gaia.pellegrini@example.com | github.com/gaiap\n\nWORK EXPERIENCE\nSoftware Engineer, Reply                                     Sep 2022 - Present\n- Build Java microservices for an insurance client\n- Cut the nightly batch from 3 hours to 20 minutes\nBackend Developer Intern, Politecnico di Torino              Feb 2022 - Aug 2022\n- Wrote a Python service that schedules laboratory rooms\n\nEDUCATION\nMSc in Computer Engineering, Politecnico di Torino, 2019 - 2022\n\nTECHNICAL SKILLS\nLanguages: Java, Python, TypeScript\nTools: Docker, Kubernetes, Git\n\nLANGUAGES\nNative Italian speaker, fluent English, intermediate French\n"
+  },
+  {
+   "id": "1-senza-titoli",
+   "round": 1,
+   "name": "Franco Vitale",
+   "city": "Avellino",
+   "titles": ["Elettricista", "Elettricista"],
+   "companies": ["Impianti Irpini", "ditta individuale"],
+   "years": [12, 17],
+   "languages": {
+    "it": "native",
+    "en": "A2"
+   },
+   "text": "Franco Vitale\nElettricista\nAvellino, tel. 339 0000000, franco.vitale@example.com\n\ndal 2016 ad oggi Elettricista presso Impianti Irpini, Avellino\nimpianti civili e industriali, quadri elettrici, fotovoltaico\ndal 2010 al 2015 Elettricista con ditta individuale\nmanutenzione di condomini\n\nDiploma di qualifica professionale per elettricista, 2009\nInglese scolastico\n"
+  },
+  {
+   "id": "1-due-colonne",
+   "round": 1,
+   "name": "Camilla Ferretti",
+   "city": "Verona",
+   "titles": ["Infermiera di terapia intensiva", "Infermiera"],
+   "companies": ["Ospedale Borgo Trento", "Casa di cura San Francesco"],
+   "years": [5, 8],
+   "languages": {
+    "it": "native",
+    "en": "B2",
+    "de": "B1"
+   },
+   "text": "CONTATTI\ncamilla.ferretti@example.com\n+39 349 000 0000\nVerona\nLINGUE\nItaliano\nMadrelingua\nInglese\nB2\nTedesco\nB1\nCOMPETENZE\nVentilazione meccanica\nECMO\nTriage\nCamilla Ferretti\nINFERMIERA\nPROFILO\nInfermiera di area critica, iscritta all'OPI di Verona.\nESPERIENZE\nInfermiera di terapia intensiva\nOspedale Borgo Trento, Verona\n06/2021 - oggi\nAssistenza a pazienti ventilati\nInfermiera\nCasa di cura San Francesco, Verona\n11/2019 - 05/2021\nISTRUZIONE\nLaurea in Infermieristica\nUniversità di Verona\n2016 - 2019\n"
+  },
+  {
+   "id": "1-narrativo",
+   "round": 1,
+   "name": "Pietro Gallo",
+   "city": "Cuneo",
+   "titles": ["Panettiere", "Apprendista panettiere"],
+   "companies": ["Panificio Dutto", "Forno Sociale"],
+   "years": [8, 12],
+   "languages": {
+    "it": "native"
+   },
+   "text": "Pietro Gallo, panettiere\nCuneo – pietro.gallo@example.com – 338 000 0000\n\nChi sono\nFaccio il pane da quando avevo diciotto anni. Cerco un forno artigianale all'estero, con alloggio.\n\nLe mie esperienze\nPanettiere — Panificio Dutto, Cuneo — da gennaio 2019\nImpasti a lievitazione naturale, turni di notte, 300 kg al giorno.\nApprendista panettiere — Forno Sociale, Fossano — 2016/2018\n\nCosa so fare\nLievito madre, forno a legna, pizza in teglia, celebrazione degli ordini\n"
+  },
+  {
+   "id": "1-avvocata",
+   "round": 1,
+   "name": "Lucia Mancini",
+   "city": "Roma",
+   "titles": ["Associate, Corporate M&A", "Praticante avvocato"],
+   "companies": ["Studio Legale Chiomenti", "Studio Legale Tosti"],
+   "years": [5, 9],
+   "languages": {
+    "it": "native",
+    "en": "C1",
+    "fr": "B2"
+   },
+   "text": "Avv. Lucia Mancini\nAvvocato – Diritto societario\nRoma • lucia.mancini@example.com • +39 06 0000000\n\nESPERIENZA\nStudio Legale Chiomenti — Roma\nAssociate, Corporate M&A | ottobre 2021 – oggi\n• due diligence e contratti di acquisizione\nStudio Legale Tosti — Roma\nPraticante avvocato | marzo 2019 – settembre 2021\n\nFORMAZIONE\nAbilitazione alla professione forense, 2021\nLaurea in Giurisprudenza, LUISS Guido Carli, 2018, 110/110 e lode\n\nLINGUE\nItaliano: madrelingua; Inglese: C1 (TOLES Advanced); Francese: B2\n"
+  },
+  {
+   "id": "1-tedesco",
+   "round": 1,
+   "name": "Matthias Pichler",
+   "city": "Meran",
+   "titles": ["Koch", "Jungkoch"],
+   "companies": ["Hotel Aurora", "Gasthof Adler"],
+   "years": [6, 9],
+   "languages": {
+    "de": "native",
+    "it": "C1",
+    "en": "B1"
+   },
+   "text": "Matthias Pichler\nKoch\nMeran, Italien · matthias.pichler@example.com\n\nBERUFSERFAHRUNG\n05/2021 – heute  Koch, Hotel Aurora, Meran\nFleisch- und Saucenposten, Menüplanung\n09/2018 – 04/2021  Jungkoch, Gasthof Adler, Brixen\n\nAUSBILDUNG\nLandesberufsschule Savoy, Meran, 2018\n\nSPRACHEN\nDeutsch (Muttersprache), Italienisch (fließend), Englisch (B1)\n"
+  },
+  {
+   "id": "1-ingegnere",
+   "round": 1,
+   "name": "Stefano Rinaldi",
+   "city": "Modena",
+   "titles": ["Progettista meccanico", "Disegnatore CAD"],
+   "companies": ["Ferrari S.p.A.", "Tecnomec S.r.l."],
+   "years": [7, 10],
+   "languages": {
+    "it": "native",
+    "en": "B2"
+   },
+   "text": "Ing. Stefano Rinaldi\nIngegnere meccanico | Progettista\nModena (MO) | stefano.rinaldi@example.com | +39 320 000 0000\n\nESPERIENZA LAVORATIVA\nFeb. 2020 – Presente | Ferrari S.p.A. | Maranello\nProgettista meccanico\n• Progettazione di componenti del cambio in CATIA V5\n• Analisi FEM con Ansys\nSett. 2017 – Genn. 2020 | Tecnomec S.r.l. | Modena\nDisegnatore CAD\n• Disegni 2D e distinte base\n\nISTRUZIONE\nLaurea magistrale in Ingegneria meccanica | Università di Modena e Reggio Emilia | 2017\n\nLINGUE\nItaliano – madrelingua\nInglese – B2 (First Certificate)\n\nSOFTWARE\nCATIA V5, SolidWorks, Ansys, MATLAB\n"
+  },
+  {
+   "id": "1-estetista",
+   "round": 1,
+   "name": "Noemi Ruggiero",
+   "city": "Salerno",
+   "titles": ["Estetista", "Estetista", "Addetta alle vendite"],
+   "companies": ["Centro Benessere Oasi", "Estetica Luna", "Kiko"],
+   "years": [5, 8],
+   "languages": {
+    "it": "native",
+    "en": "B1"
+   },
+   "text": "NOEMI RUGGIERO\nEstetista qualificata\n📍 Salerno 📞 +39 333 000 0000 ✉️ noemi.ruggiero@example.com\n\nESPERIENZA LAVORATIVA\nESTETISTA | CENTRO BENESSERE OASI\nSalerno | Gen 2023 - Oggi\n- Trattamenti viso e corpo, epilazione, massaggio\nESTETISTA | ESTETICA LUNA\nCava de' Tirreni | Set 2020 - Dic 2022\nADDETTA ALLE VENDITE | KIKO\nNapoli | Mag 2019 - Ago 2020\n\nFORMAZIONE\nQualifica triennale di estetista, 2018\n\nLINGUE\nItaliano madrelingua | Inglese intermedio\n"
+  },
+  {
+   "id": "1-ricercatrice",
+   "round": 1,
+   "name": "Elisa Conte",
+   "city": "Pisa",
+   "titles": ["Assegnista di ricerca", "Dottoranda in Biologia"],
+   "companies": ["Università di Pisa", "Scuola Normale Superiore"],
+   "years": [5, 8],
+   "languages": {
+    "it": "native",
+    "en": "C1"
+   },
+   "text": "Elisa Conte, PhD\nBiologist\nPisa, Italy\nelisa.conte@example.com\n\nResearch interests: plant genomics\n\nProfessional experience\n2023–present: Assegnista di ricerca, Università di Pisa\n2019–2023: Dottoranda in Biologia, Scuola Normale Superiore, Pisa\n\nEducation\nPhD in Biology, Scuola Normale Superiore, 2023\nMSc in Molecular Biology, University of Pisa, 2019\n\nSkills\nRNA-seq, R, Python, qPCR, confocal microscopy\n\nLanguages\nItalian (mother tongue), English (C1)\n"
+  },
+  {
+   "id": "1-muratore-rumeno",
+   "round": 1,
+   "name": "Vasile Ionescu",
+   "city": "Prato",
+   "titles": ["Carpentiere edile", "Muratore"],
+   "companies": ["Edilcoop", "impresa familiare"],
+   "years": [15, 20],
+   "languages": {
+    "ro": "native",
+    "it": "C1"
+   },
+   "text": "VASILE IONESCU\nPrato, Italia\nTel: 389 0000000\n\nESPERIENZA DI LAVORO\nCarpentiere edile\nEdilcoop, Prato\n01/04/2014 – oggi\ncasseforme, armature, getti\nMuratore\nimpresa familiare, Iași (Romania)\n15/03/2008 – 31/03/2014\n\nLINGUE\nRumeno (madrelingua), Italiano (ottimo)\n"
+  },
+  {
+   "id": "2-fisioterapista",
+   "round": 2,
+   "name": "Lorenzo Marchetti",
+   "city": "Ancona",
+   "titles": ["Fisioterapista", "Fisioterapista"],
+   "companies": ["Centro Riabilita", "Libera professione"],
+   "years": [6, 8],
+   "languages": {
+    "it": "native",
+    "en": "B2"
+   },
+   "text": "Dott. Lorenzo Marchetti\nFisioterapista | Terapia manuale\nAncona (AN), +39 340 000 0000, lorenzo.marchetti@example.com\n\nEsperienze professionali\nFisioterapista presso Centro Riabilita, Ancona (Settembre 2021 – in corso)\nValutazione e trattamento di pazienti ortopedici e sportivi\nFisioterapista, Libera professione (Gennaio 2020 – Agosto 2021)\n\nFormazione\nLaurea in Fisioterapia, Università Politecnica delle Marche, 2019\n\nLingue\nItaliano: Madrelingua\nInglese: Buono (B2)\n"
+  },
+  {
+   "id": "2-aiuto-cuoca",
+   "round": 2,
+   "name": "Rosa Cataldo",
+   "city": "Bari",
+   "titles": ["Aiuto cuoca", "Cuoca mensa", "Lavapiatti"],
+   "companies": ["Ristorante Il Molo di Bari", "Cooperativa Mensa Scolastica", "Pizzeria Vesuvio"],
+   "years": [8, 13],
+   "languages": {
+    "it": "native",
+    "en": "A1"
+   },
+   "text": "CURRICULUM VITAE\n\nDATI PERSONALI\nNome e cognome: Rosa Cataldo\nLuogo e data di nascita: Bari, 02/02/1990\nResidenza: Bari\nTelefono: 3330000000\nEmail: rosa.cataldo@example.com\nStato civile: coniugata\n\nESPERIENZE LAVORATIVE\nDal 2021 ad oggi: aiuto cuoca presso Ristorante Il Molo di Bari\nDal 2017 al 2021: cuoca mensa presso Cooperativa Mensa Scolastica\nDal 2014 al 2016: lavapiatti presso Pizzeria Vesuvio\n\nTITOLO DI STUDIO\nLicenza media\n\nLINGUE STRANIERE\nInglese: livello base (A1)\n\nULTERIORI INFORMAZIONI\nAutomunita, disponibile a trasferirmi\n"
+  },
+  {
+   "id": "2-marketing",
+   "round": 2,
+   "name": "Giorgia Amato",
+   "city": "Milano",
+   "titles": ["Digital Marketing Specialist", "Marketing Assistant"],
+   "companies": ["Yolo Group", "Studio Kappa"],
+   "years": [4, 7],
+   "languages": {
+    "it": "native",
+    "en": "C1",
+    "es": "B1"
+   },
+   "text": "GIORGIA AMATO\nDIGITAL MARKETING SPECIALIST\n\nMilano, Italia\ngiorgia.amato@example.com\nlinkedin.com/in/giorgiaamato\n\nCHI SONO\nMi occupo di campagne a pagamento e di analisi dei dati per l'e-commerce.\n\nESPERIENZA PROFESSIONALE\n\nYOLO GROUP\nMilano\nDigital Marketing Specialist\nOttobre 2022 - Presente\n• Campagne Google Ads e Meta con budget di 50.000 € al mese\n• Report settimanali in Looker Studio\n\nSTUDIO KAPPA\nMilano\nMarketing Assistant\nFebbraio 2021 - Settembre 2022\n• Newsletter, calendario editoriale, piccoli siti in WordPress\n\nISTRUZIONE\nIULM\nLaurea in Comunicazione\n2017 - 2020\n\nHARD SKILLS\nGoogle Ads, Meta Ads, GA4, SEO, Looker Studio, HubSpot\n\nLINGUE\nItaliano Madrelingua\nInglese C1\nSpagnolo B1\n"
+  },
+  {
+   "id": "2-spagnolo",
+   "round": 2,
+   "name": "Lucía Fernández",
+   "city": "Valencia",
+   "titles": ["Diseñadora gráfica", "Becaria de diseño"],
+   "companies": ["Estudio Naranja", "Agencia Mar"],
+   "years": [4, 7],
+   "languages": {
+    "es": "native",
+    "en": "B2",
+    "it": "B1"
+   },
+   "text": "Lucía Fernández\nDiseñadora gráfica\nValencia, España · lucia.fernandez@example.com · +34 600 000 000\n\nEXPERIENCIA LABORAL\nDiseñadora gráfica | Estudio Naranja, Valencia | marzo 2021 – actualidad\nIdentidad visual y diseño editorial\nBecaria de diseño | Agencia Mar, Valencia | septiembre 2020 – febrero 2021\n\nFORMACIÓN\nGrado en Diseño, EASD Valencia, 2020\n\nIDIOMAS\nEspañol: nativo, Inglés: B2, Italiano: B1\n\nHABILIDADES\nIllustrator, InDesign, Photoshop, Figma\n"
+  },
+  {
+   "id": "2-francese",
+   "round": 2,
+   "name": "Hugo Lambert",
+   "city": "Lyon",
+   "titles": ["Développeur web", "Technicien informatique"],
+   "companies": ["Numérique SARL", "Mairie de Lyon"],
+   "years": [6, 9],
+   "languages": {
+    "fr": "native",
+    "en": "B2"
+   },
+   "text": "Hugo LAMBERT\nDéveloppeur web\nLyon, France\nhugo.lambert@example.com\n\nEXPÉRIENCE PROFESSIONNELLE\nDéveloppeur web - Numérique SARL, Lyon\nDepuis avril 2021\nApplications React et Symfony\nTechnicien informatique - Mairie de Lyon\nsept. 2018 - mars 2021\nSupport de 400 postes\n\nFORMATION\nBTS SIO, Lycée La Martinière, 2018\n\nLANGUES\nFrançais (langue maternelle)\nAnglais (B2)\n"
+  },
+  {
+   "id": "2-camionista2",
+   "round": 2,
+   "name": "Salvatore Greco",
+   "city": "Catania",
+   "titles": ["Autista CE", "Autista di autobotti", "Addetto al carico"],
+   "companies": ["Sicil Trasporti Srl", "Petrolmed", "Mercato ortofrutticolo"],
+   "years": [14, 19],
+   "languages": {
+    "it": "native",
+    "de": "A2"
+   },
+   "text": "Salvatore Greco\nnato a Catania il 10/10/1985\nvia Etnea 200 - 00000 Catania\ncell 3200000000\nsalvatore.greco@example.com\n\nESPERIENZE LAVORATIVE\n\n- 2019/oggi Autista CE, Sicil Trasporti Srl, Catania: linea Italia - Germania con motrice e rimorchio\n- 2013/2019 Autista di autobotti, Petrolmed, Augusta\n- 2009/2012 Addetto al carico, Mercato ortofrutticolo, Vittoria\n\nPATENTI E ABILITAZIONI\nPatente CE, CQC, ADR base e cisterne\n\nLINGUE\nTedesco scolastico\n"
+  },
+  {
+   "id": "2-designer-en",
+   "round": 2,
+   "name": "Tommaso Riva",
+   "city": "London",
+   "titles": ["Senior Product Designer", "Product Designer", "UI Designer"],
+   "companies": ["Monzo", "Deliveroo", "Freelance"],
+   "years": [7, 10],
+   "languages": {
+    "en": "C1",
+    "it": "native"
+   },
+   "text": "Tommaso Riva\nSenior Product Designer\nLondon, UK — tommaso.riva@example.com — tommasoriva.design\n\nWork\n\nMonzo — Senior Product Designer\nJan 2023 – Now\nLeading design for business accounts\n\nDeliveroo — Product Designer\nJun 2020 – Dec 2022\nOwned the rider app's onboarding\n\nFreelance — UI Designer\nMar 2018 – May 2020\n\nEducation\nBA Industrial Design, Politecnico di Milano, 2014–2017\n\nSkills\nFigma, prototyping, design systems, user research\n\nLanguages\nEnglish (fluent), Italian (native)\n"
+  },
+  {
+   "id": "2-oss2",
+   "round": 2,
+   "name": "Fatou Diallo",
+   "city": "Torino",
+   "titles": ["Operatrice socio sanitaria", "Badante"],
+   "companies": ["RSA San Giuseppe", "Famiglia privata"],
+   "years": [6, 9],
+   "languages": {
+    "fr": "native",
+    "wo": "native",
+    "it": "C1"
+   },
+   "text": "Fatou Diallo\nOperatrice Socio Sanitaria (OSS)\n10135 Torino · 351 000 0000 · fatou.diallo@example.com\n\nEsperienza\n2021 – oggi · Operatrice socio sanitaria · RSA San Giuseppe, Torino\nIgiene, alimentazione e mobilizzazione degli ospiti\n2018 – 2021 · Badante · Famiglia privata, Torino\n\nFormazione\n2020 · Qualifica OSS, Engim Piemonte\n\nLingue\nFrancese e wolof: madrelingua\nItaliano: avanzato\n"
+  },
+  {
+   "id": "2-ingegnere-civile",
+   "round": 2,
+   "name": "Michele Barone",
+   "city": "Napoli",
+   "titles": ["Ingegnere strutturista", "Collaboratore tecnico"],
+   "companies": ["Tecno In SpA", "Studio di Ingegneria Barone"],
+   "years": [6, 9],
+   "languages": {
+    "it": "native",
+    "en": "B2"
+   },
+   "text": "Curriculum Vitae\nIng. Michele Barone\n\nInformazioni personali\nIndirizzo: Corso Umberto I, 23 – 80138 Napoli (Italia)\nTel.: +39 081 0000000    Cell.: +39 333 0000000\nE-mail: michele.barone@example.com\nNazionalità: Italiana\n\nEsperienza lavorativa\n\nDate: 01/2021 → oggi\nLavoro o posizione ricoperti: Ingegnere strutturista\nPrincipali attività e responsabilità: calcolo di strutture in c.a. e acciaio, direzione lavori\nNome e indirizzo del datore di lavoro: Tecno In SpA, Napoli\n\nDate: 03/2018 → 12/2020\nLavoro o posizione ricoperti: Collaboratore tecnico\nPrincipali attività e responsabilità: rilievi, computi metrici\nNome e indirizzo del datore di lavoro: Studio di Ingegneria Barone, Napoli\n\nIstruzione e formazione\nLaurea magistrale in Ingegneria strutturale, Università Federico II, 2017\n\nCapacità e competenze personali\nMadrelingua: Italiano\nAltra lingua: Inglese, B2\n\nCapacità e competenze informatiche\nSAP2000, Midas, AutoCAD, Revit\n"
+  },
+  {
+   "id": "2-barman",
+   "round": 2,
+   "name": "Kevin Bruni",
+   "city": "Rimini",
+   "titles": ["Bartender", "Barback", "Cameriere stagionale"],
+   "companies": ["Coconuts Club", "The Ledbury", "Hotel Savoia"],
+   "years": [4, 8],
+   "languages": {
+    "it": "native",
+    "en": "C1"
+   },
+   "text": "Kevin Bruni | Bartender\nRimini | kevin.bruni@example.com | 3330000000\n\nEXPERIENCE\nBartender - Coconuts Club, Rimini - May 2022 to present\nSignature drinks, stock control, training of two juniors\nBarback - The Ledbury, London - 09/2020 to 04/2022\nCameriere stagionale - Hotel Savoia, Rimini - Estate 2019\n\nSKILLS\nMixology, flair, HACCP, WSET 2\n\nLANGUAGES\nItalian native, English fluent\n"
+  },
+  {
+   "id": "2-commerciale",
+   "round": 2,
+   "name": "Paola Vinci",
+   "city": "Treviso",
+   "titles": ["Responsabile commerciale Italia", "Agente di commercio"],
+   "companies": ["Benetton Group", "Sportswear Nordest"],
+   "years": [9, 14],
+   "languages": {
+    "it": "native",
+    "en": "B2",
+    "de": "A2"
+   },
+   "text": "Paola Vinci\nTreviso\n+39 335 0000000\npaola.vinci@example.com\n\nPROFILO\nVenditrice da sempre: 12 anni tra retail e agenti.\n\nESPERIENZE PROFESSIONALI\ngen 2019 - ad oggi\nBenetton Group, Ponzano Veneto (TV)\nResponsabile commerciale Italia\nGestione di 14 agenti e di 220 clienti multimarca.\nmar 2014 - dic 2018\nSportswear Nordest, Treviso\nAgente di commercio\nZona Veneto e Friuli.\n\nFORMAZIONE\nDiploma di perito aziendale, 2009\n\nLINGUE\nitaliano (madrelingua) / inglese (B2) / tedesco (A2)\n"
+  },
+  {
+   "id": "2-minimo",
+   "round": 2,
+   "name": "Alessio Fumagalli",
+   "city": "Lecco",
+   "titles": ["Tornitore"],
+   "companies": ["Officine Lario"],
+   "years": [5, 7],
+   "languages": {
+    "it": "native"
+   },
+   "text": "Alessio Fumagalli\nLecco - 3470000000 - alessio.fumagalli@example.com\nHo lavorato come tornitore alle Officine Lario dal 2020 al 2025. Uso torni manuali e CNC, leggo il disegno, so programmare Fanuc.\nEsperienza: Tornitore, Officine Lario, 2020 - 2025\nPatente B, disponibile a trasferirmi in Svizzera o Germania con alloggio.\n"
+  },
+  {
+   "id": "3-elettricista",
+   "round": 3,
+   "name": "Daniele Coppola",
+   "city": "Caserta",
+   "titles": ["Elettricista industriale", "Apprendista elettricista"],
+   "companies": ["Elettrosud Srl", "Impianti Coppola"],
+   "years": [9, 12],
+   "languages": {
+    "it": "native",
+    "en": "A2"
+   },
+   "text": "Daniele Coppola\nElettricista industriale\nCaserta | 3280000000 | daniele.coppola@example.com\n\nESPERIENZE DI LAVORO\nElettrosud Srl, Marcianise (CE)\t2019 - in corso\nElettricista industriale\nManutenzione di quadri e linee di produzione\nImpianti Coppola, Caserta\t2015 - 2018\nApprendista elettricista\n\nISTRUZIONE\nIPSIA Caserta, qualifica di elettricista, 2015\n\nLINGUE\nInglese - elementare\n\nCOMPETENZE\nPLC Siemens, quadri elettrici, schemi elettrici, cabine MT/BT\n"
+  },
+  {
+   "id": "3-assistente-volo",
+   "round": 3,
+   "name": "Francesca Longo",
+   "city": "Roma",
+   "titles": ["Assistente di volo", "Hostess di terra"],
+   "companies": ["Ryanair", "Alha Group"],
+   "years": [4, 7],
+   "languages": {
+    "it": "native",
+    "en": "C1",
+    "es": "B2"
+   },
+   "text": "Francesca Longo\nRoma, Italia\nMobile: +39 366 000 0000\nfrancesca.longo@example.com\n\nEsperienza Professionale\n\nAssistente di volo\nRyanair | Base di Ciampino\nMaggio 2022 – Attuale\n· Sicurezza e assistenza a bordo di B737\n· Vendita a bordo\n\nHostess di terra\nAlha Group | Fiumicino\nLuglio 2021 – Aprile 2022\n· Check-in e imbarco\n\nFormazione\nLiceo linguistico Cavour, Roma – 2019\n\nLingue\nItaliano – Madrelingua\nInglese – Avanzato (C1)\nSpagnolo – Buono (B2)\n"
+  },
+  {
+   "id": "3-data-en",
+   "round": 3,
+   "name": "Matteo Orlandi",
+   "city": "Trieste",
+   "titles": ["Data Engineer", "Junior Data Analyst"],
+   "companies": ["Generali", "SISSA"],
+   "years": [5, 8],
+   "languages": {
+    "it": "native",
+    "en": "C1"
+   },
+   "text": "MATTEO ORLANDI\nTrieste, Italy • matteo.orlandi@example.com • +39 333 000 0000 • linkedin.com/in/matteoorlandi\n\nSUMMARY\nData engineer with six years of experience in insurance and research.\n\nPROFESSIONAL EXPERIENCE\nGenerali, Trieste, Italy\nData Engineer, 04/2022 – Present\n• Built the claims lakehouse on Azure Databricks\n• Migrated 200 jobs from SSIS to Airflow\nSISSA, Trieste, Italy\nJunior Data Analyst, 10/2020 – 03/2022\n• Cleaned and published three research datasets\n\nEDUCATION\nUniversity of Trieste\nMSc in Data Science, 2018 – 2020\n\nSKILLS\nPython, Spark, SQL, Azure, Databricks, Airflow, dbt\n\nLANGUAGES\nItalian: native speaker. English: C1.\n"
+  },
+  {
+   "id": "3-colf",
+   "round": 3,
+   "name": "Maria Santos",
+   "city": "Firenze",
+   "titles": ["Governante di casa", "Colf e baby sitter"],
+   "companies": ["Famiglia Corsini", "Famiglia Rossi"],
+   "years": [8, 12],
+   "languages": {
+    "pt": "native",
+    "it": "C1",
+    "en": "B1"
+   },
+   "text": "MARIA SANTOS\nFirenze, tel. 320 0000000\nmaria.santos@example.com\n\nESPERIENZA LAVORATIVA\nOttobre 2019 – presente\nGovernante di casa – Famiglia Corsini, Firenze\nCucina, pulizie, stiro, gestione della dispensa\nGennaio 2016 – settembre 2019\nColf e baby sitter – Famiglia Rossi, Prato\n\nLINGUE\nPortoghese (madrelingua)\nItaliano (ottimo)\nInglese (discreto)\n"
+  },
+  {
+   "id": "3-it-support",
+   "round": 3,
+   "name": "Luca De Santis",
+   "city": "Pescara",
+   "titles": ["Tecnico help desk", "Tecnico informatico"],
+   "companies": ["Engineering D.HUB", "Computer Point"],
+   "years": [6, 9],
+   "languages": {
+    "it": "native",
+    "en": "B1"
+   },
+   "text": "Luca De Santis\nTecnico informatico / Help desk\nvia Tiburtina 100, 65129 Pescara (PE)\n+39 347 0000000 / luca.desantis@example.com\n\nESPERIENZA\nDa febbraio 2022: Tecnico help desk presso Engineering D.HUB, Pescara\n- ticket di primo e secondo livello per 3.000 utenti\nDa maggio 2019 a gennaio 2022: Tecnico informatico presso Computer Point, Chieti\n- riparazione e vendita\n\nFORMAZIONE\nPerito informatico, ITIS Volta, 2018\nCorso Cisco CCNA, 2021\n\nLINGUE\nInglese B1\n\nCOMPETENZE INFORMATICHE\nWindows Server, Active Directory, Microsoft 365, reti, Linux di base\n"
+  },
+  {
+   "id": "3-chef",
+   "round": 3,
+   "name": "Ciro Amodio",
+   "city": "Napoli",
+   "titles": ["Sous chef", "Chef de partie", "Commis di cucina"],
+   "companies": ["Ristorante Palazzo Petrucci", "The Ivy", "Hotel Excelsior"],
+   "years": [8, 12],
+   "languages": {
+    "it": "native",
+    "en": "B2",
+    "fr": "A2"
+   },
+   "text": "CIRO AMODIO\nSOUS CHEF\nNapoli • +39 331 000 0000 • ciro.amodio@example.com\n\nESPERIENZE\nSOUS CHEF\nRistorante Palazzo Petrucci, Napoli\n03/2022 – OGGI\nBrigata di 9 persone, food cost, menù stagionali\nCHEF DE PARTIE\nThe Ivy, Londra\n06/2018 – 02/2022\nPartita dei primi e delle carni\nCOMMIS DI CUCINA\nHotel Excelsior, Napoli\n04/2016 – 05/2018\n\nFORMAZIONE\nDiploma alberghiero, IPSSAR Cavalcanti, 2016\n\nLINGUE\nItaliano madrelingua, inglese B2, francese scolastico\n"
+  },
+  {
+   "id": "3-tedesca",
+   "round": 3,
+   "name": "Anna Hofer",
+   "city": "Bozen",
+   "titles": ["Buchhalterin", "Bürokauffrau"],
+   "companies": ["Loacker AG", "Kanzlei Mair"],
+   "years": [7, 11],
+   "languages": {
+    "de": "native",
+    "it": "C1",
+    "en": "B2"
+   },
+   "text": "Anna Hofer\nBuchhalterin\nBozen, Südtirol | anna.hofer@example.com | +39 0470 000000\n\nBerufserfahrung\nSeit 03/2020: Buchhalterin bei Loacker AG, Unterinn\nFinanzbuchhaltung, Monatsabschlüsse, DATEV\n09/2017 – 02/2020: Bürokauffrau, Kanzlei Mair, Bozen\n\nAusbildung\nHandelsoberschule Bozen, Matura 2017\n\nSprachen\nDeutsch: Muttersprache\nItalienisch: C1\nEnglisch: B2\n"
+  },
+  {
+   "id": "3-sociologa",
+   "round": 3,
+   "name": "Irene Palumbo",
+   "city": "Bologna",
+   "titles": ["Assistente sociale (area minori)", "Educatrice professionale"],
+   "companies": ["Comune di Bologna", "Cooperativa CADIAI"],
+   "years": [6, 9],
+   "languages": {
+    "it": "native",
+    "en": "B2",
+    "fr": "A2"
+   },
+   "text": "Dott.ssa Irene Palumbo\nAssistente sociale, iscritta all'Albo dell'Emilia-Romagna\nBologna, 40127 – irene.palumbo@example.com\n\nESPERIENZE PROFESSIONALI\nAssistente sociale (area minori), Comune di Bologna\ndal 15 settembre 2021 ad oggi\nPresa in carico di nuclei familiari, relazioni al Tribunale per i minorenni\nEducatrice professionale, Cooperativa CADIAI, Bologna\ndal 1° ottobre 2018 al 31 agosto 2021\n\nTITOLI DI STUDIO\nLaurea in Servizio sociale, Università di Bologna, 2018\n\nLINGUE\nInglese: comprensione B2, produzione orale B2, scrittura B1\nFrancese: comprensione B1, produzione orale A2, scrittura A2\n"
+  },
+  {
+   "id": "3-operaio",
+   "round": 3,
+   "name": "Giuseppe Lombardo",
+   "city": "Torino",
+   "titles": ["Operaio addetto alle presse", "Operaio di linea", "Magazziniere"],
+   "companies": ["Dayco", "Stellantis", "Esselunga"],
+   "years": [11, 16],
+   "languages": {
+    "it": "native"
+   },
+   "text": "GIUSEPPE LOMBARDO\nTorino\ntel: 347-0000000\nemail: giuseppe.lombardo@example.com\n\nESPERIENZE LAVORATIVE\n\n• Operaio addetto alle presse – Dayco, Chieti/Torino (2020 – oggi)\n• Operaio di linea – Stellantis, Mirafiori (2015 – 2020)\n• Magazziniere – Esselunga, Biandrate (2013 – 2015)\n\nISTRUZIONE\nLicenza media\n\nALTRO\nPatente B e patentino del muletto. Disponibile ai turni di notte.\n"
+  },
+  {
+   "id": "3-avv-spagna",
+   "round": 3,
+   "name": "Carmen Ortiz",
+   "city": "Madrid",
+   "titles": ["Abogada", "Pasante"],
+   "companies": ["Garrigues", "Bufete Ruiz"],
+   "years": [5, 9],
+   "languages": {
+    "es": "native",
+    "en": "C1",
+    "it": "B1"
+   },
+   "text": "Carmen Ortiz\nAbogada mercantilista\nMadrid, España\ncarmen.ortiz@example.com | +34 610 000 000\n\nExperiencia profesional\nGarrigues – Madrid\nAbogada\nEnero 2021 – Actualidad\nFusiones y adquisiciones\nBufete Ruiz – Madrid\nPasante\nSeptiembre 2019 – Diciembre 2020\n\nFormación académica\nGrado en Derecho, Universidad Complutense, 2019\n\nIdiomas\nEspañol (nativo)\nInglés (C1)\nItaliano (B1)\n"
+  },
+  {
+   "id": "3-neodiplomata",
+   "round": 3,
+   "name": "Sofia Marchi",
+   "city": "Mantova",
+   "titles": ["Commessa stagionale", "Stagista in segreteria"],
+   "companies": ["Bottega del Gusto", "Studio Notarile Bassi"],
+   "years": [0, 1],
+   "languages": {
+    "it": "native",
+    "en": "B2",
+    "de": "A2"
+   },
+   "text": "Sofia Marchi\nNeodiplomata in Amministrazione, finanza e marketing\nMantova (MN)\nsofia.marchi@example.com – 3330000000\n\nFORMAZIONE\nDiploma tecnico economico, ITES Pitentino, Mantova, 2026, 88/100\n\nESPERIENZE\nCommessa stagionale – Bottega del Gusto, Mantova – dicembre 2025\nStagista in segreteria – Studio Notarile Bassi, Mantova – giugno 2025\n\nLINGUE\nInglese (B2, First Certificate)\nTedesco (A2)\n\nSOFT SKILLS\nPuntualità, ordine, voglia di imparare\n"
+  },
+  {
+   "id": "3-project",
+   "round": 3,
+   "name": "Enrico Zanetti",
+   "city": "Udine",
+   "titles": ["IT Project Manager", "Business Analyst", "Consultant"],
+   "companies": ["Danieli Automation", "Eurotech", "Accenture"],
+   "years": [12, 17],
+   "languages": {
+    "it": "native",
+    "en": "C1",
+    "de": "B1"
+   },
+   "text": "Enrico Zanetti, PMP\nIT Project Manager | Industry 4.0\nUdine, Italy | enrico.zanetti@example.com | +39 348 000 0000\n\nCAREER HISTORY\nDanieli Automation, Buttrio — IT Project Manager (Jan 2020 - present)\nLead a team of 12 on MES roll-outs in 5 countries.\nEurotech, Amaro — Business Analyst (Mar 2015 - Dec 2019)\nRequirements for IoT gateways.\nAccenture, Milan — Consultant (Sep 2011 - Feb 2015)\n\nEDUCATION\nMSc Management Engineering, University of Udine, 2011\n\nCERTIFICATIONS\nPMP, Prince2, Scrum Master\n\nLANGUAGE SKILLS\nItalian (mother tongue), English (fluent), German (intermediate)\n"
+  }
+ ]
+}
