@@ -39,7 +39,8 @@ from .gaps import Gaps, Requirements
 from .letter_words import town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
-from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, job_title, names_the_job, score_all
+from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, detect_seniority, job_title, names_the_job, score_all
+from .worth import usual, worth
 
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
@@ -503,6 +504,9 @@ class Engine:
             # (or, when it names none, the occupation's), and the first gate the posting puts up.
             "skills": (own or hits)[:4],
             "gate": next(iter(gates), None),
+            # The Italian pay that buys the same, for an offer abroad that states its own.
+            "worth": worth(p.get("country", ""), pay.get("annual_low_eur"), pay.get("annual_high_eur"),
+                           pay.get("basis") or "") if pay else None,
             "mark": self.marks.get(job_id, {}).get("value", ""),
         }
 
@@ -545,9 +549,13 @@ class Engine:
             return None
         labels = {t["id"]: t["label"] for t in self.tracks}
         best = ranked[0]
+        # An apprentice or an intern is not paid what the job pays.
+        learning = detect_seniority(str(posting.get("title", "")), str(posting.get("description", ""))) == "intern"
         return {
             "posting": posting,
             "row": self._row(job_id, best),
+            # Without a pay of its own, what jobs of the kind searched are worth there on average.
+            "usual": None if posting.get("pay") or learning else self._usual(posting.get("country", ""), best.track),
             "score": best.score,
             "verdict": best.verdict,
             "track": labels.get(best.track, best.track),
@@ -555,6 +563,13 @@ class Engine:
             "others": [{"track": labels.get(s.track, s.track), "score": s.score} for s in ranked[1:]],
             "scorer": SCORER_VERSION,
         }
+
+    def _usual(self, country: str, track: str) -> dict[str, Any] | None:
+        at = next((i for i, t in enumerate(self.tracks) if t["id"] == track), None)
+        if at is None:
+            return None
+        said = usual(country, self._loaded().occupations[self.occupations[at]].isco)
+        return said and {**said, "kind": self._loaded().group_name(said["group"], self.ui)}
 
     # ---------------------------------------------------------- letters
 

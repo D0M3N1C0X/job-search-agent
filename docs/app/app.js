@@ -25,6 +25,7 @@ const HOME = 'IT';
 const GUIDES = {AT: 'austria', BE: 'belgio', BG: 'bulgaria', CH: 'svizzera', CZ: 'cechia', DE: 'germania', EE: 'estonia', ES: 'spagna', FR: 'francia',
   HR: 'croazia', HU: 'ungheria', IE: 'irlanda', LT: 'lituania', LU: 'lussemburgo', LV: 'lettonia', NL: 'paesi-bassi', PL: 'polonia', PT: 'portogallo',
   RO: 'romania', SI: 'slovenia', SK: 'slovacchia'};
+const PAY_HOW = 'https://github.com/D0M3N1C0X/job-search-agent/blob/main/relocation/PAY_LEVELS.md';
 const QUIET_DAYS = 10;          // days without a step before a nudge, as the desktop app has it (follow_up_days)
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'];
 const LANGUAGE_CODES = ['en', 'it', 'de', 'fr', 'es', 'pt', 'nl', 'pl', 'ro', 'cs', 'sk', 'hu', 'el', 'sv', 'da',
@@ -129,6 +130,8 @@ const T = (key, vars = {}) => {
   const text = String((I18N[S.lang] || I18N.en)[key] ?? I18N.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
   return S.lang === 'it' && 'date' in vars ? elide(text) : text;
 };
+// "il 24%" but "l’8%" and "l’11%": the article goes by how the figure is said.
+const withArticle = (n) => (/^(1|11|8\d?)$/.test(String(n)) ? `l’${n}` : `il ${n}`);
 const locale = () => LOCALES[S.lang] || 'en-GB';
 // Italian writes 2.400 as it writes 21.418: the browser's default leaves four-digit numbers ungrouped there.
 const grouping = () => (S.lang === 'it' ? {useGrouping: 'always'} : {});
@@ -835,6 +838,9 @@ function payOf(row) {
   return {low: p.annual_low_eur, high: p.annual_high_eur};
 }
 
+// What an offer pays at Italian prices and taxes: an offer in Italy is its own measure.
+const worthOf = (row) => (row.country === HOME ? payOf(row) : row.worth) || {};
+
 function filtered(f = S.filters) {
   const min = parseInt(f.minPay, 10) || 0;
   const q = f.search.trim().toLowerCase();
@@ -859,7 +865,8 @@ function filtered(f = S.filters) {
   });
   if (f.sort === 'new') rows.sort((a, b) => String(b.posted || b.verified).localeCompare(String(a.posted || a.verified)) || b.score - a.score);
   if (f.sort === 'pay') rows.sort((a, b) => ((payOf(b) || {}).high || (payOf(b) || {}).low || 0) - ((payOf(a) || {}).high || (payOf(a) || {}).low || 0) || b.score - a.score);
-  return f.sort === 'new' || f.sort === 'pay' ? rows : spread(rows);
+  if (f.sort === 'worth') rows.sort((a, b) => (worthOf(b).high || worthOf(b).low || 0) - (worthOf(a).high || worthOf(a).low || 0) || b.score - a.score);
+  return ['new', 'pay', 'worth'].includes(f.sort) ? rows : spread(rows);
 }
 
 // Best first, and inside a tie one employer at a time: eight openings of one company at the same score
@@ -1215,8 +1222,9 @@ function ageText(row) {
 function payParts(row) {
   const pay = payOf(row);
   if (!pay || (!pay.low && !pay.high)) return null;
-  return {amount: pay.low && pay.high && pay.low !== pay.high ? euroRange(pay.low, pay.high) : euros(pay.high || pay.low), unit: T('pay_unit')};
+  return {amount: ends(pay.low, pay.high), unit: T(row.pay.basis === 'net' ? 'pay_unit_net' : 'pay_unit')};
 }
+const ends = (low, high) => (low && high && low !== high ? euroRange(low, high) : euros(high || low));
 
 // The destination: the country by name in the page's language, then the place as the posting writes it and how
 // the job is worked there.
@@ -1224,7 +1232,7 @@ function whereParts(row, how = true) {
   const name = row.country ? country(row.country) : (row.remote === 'remote' ? T('remote_europe') : '');
   const mode = how && (row.remote === 'remote' || row.remote === 'hybrid') ? row.remote : '';
   // The country is said above in the page's language: "Greece" alone, or after the city, says nothing more.
-  const above = [name, englishCountry(row.country)].filter(Boolean).map((c) => c.toLowerCase());
+  const above = [name, englishCountry(row.country), row.country].filter(Boolean).map((c) => c.toLowerCase());
   const parts = row.location && !(row.remote === 'remote' && !row.country) ? String(row.location).split(/,\s*/) : [];
   if (parts.length && above.includes(parts[parts.length - 1].trim().toLowerCase())) parts.pop();
   // "Stockholm, Stockholm" is said once.
@@ -1255,7 +1263,8 @@ function card(row) {
           facts.map((f) => el('span', {text: f}))) : null),
       el('div', {class: 'trip'},
         el('p', {class: 'where'}, el('strong', {text: where.name || where.line}), where.name && where.line ? el('span', {text: where.line}) : null),
-        pay ? el('p', {class: 'pay'}, el('strong', {text: pay.amount}), el('span', {text: pay.unit}))
+        pay ? el('p', {class: 'pay'}, el('strong', {text: pay.amount}), el('span', {text: pay.unit}),
+          row.worth ? el('span', {class: 'like', text: T('worth_card', {amount: ends(row.worth.low, row.worth.high)})}) : null)
           : el('p', {class: 'pay none'}, el('span', {text: T('fact_pay_none')})))));
 }
 
@@ -1295,7 +1304,7 @@ function closeDetail() {
 // The top of a job: a strip of the board with what people look for first. Its score when it has one, then where,
 // how much, how and since when. A thing the posting leaves out is left out here too, except the pay: that it is
 // not said is worth knowing.
-function ticket(p, scored = null) {
+function ticket(p, scored = null, worth = null) {
   const pay = payParts(p);
   const where = whereParts(p, false);
   // "Remote in Europe" has already said how.
@@ -1308,13 +1317,14 @@ function ticket(p, scored = null) {
     el('dl', {class: 'strip'},
       cell('f_where', where.name || where.line, where.name && where.line ? where.line : '', guideLink(p.country)),
       cell('f_paid', pay ? pay.amount : T('f_paid_none'), pay ? pay.unit : ''),
+      worth ? cell('f_worth', ends(worth.low, worth.high), T('pay_unit')) : null,
       how ? cell('f_how', T(how)) : null,
       since ? cell(p.posted_at ? 'f_since' : 'f_seen', day(since), p.verified ? T('f_verified', {date: day(p.verified)}) : '') : null));
 }
 
 // What moving there takes, from the site's guides: written for people who leave from Italy.
 const guideLink = (code) => (GUIDES[code] ? el('a', {class: 'guide-link', href: `../paesi/${GUIDES[code]}.html`, target: '_blank', rel: 'noopener'},
-  T('guide_link'), el('span', {class: 'visually-hidden', text: `: ${country(code)} ${T('detail_open_note')}`})) : null);
+  T('guide_link'), el('span', {class: 'visually-hidden', text: `: ${country(code)} ${T('new_tab_note')}`})) : null);
 
 function saveTile(id, p, then) {
   const on = Boolean(S.saved[id]);
@@ -1352,7 +1362,7 @@ function detailView(id, d) {
   const wide = !window.matchMedia('(max-width: 860px)').matches;
   // The row holds the pay already in euros a year; the posting holds it as written.
   return [
-    ticket({...p, pay: row.pay}, d),
+    ticket({...p, pay: row.pay}, d, d.row.worth),
     reasons(d.breakdown),
     el('div', {class: 'd-actions'},
       el('div', {class: 'd-main'}, url ? el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => remindSent(id)}, T('detail_open'),
@@ -1364,6 +1374,7 @@ function detailView(id, d) {
         tile('less', T('not_for_me'), mark === 'less', () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id, 'less'); }))),
     mark ? el('p', {class: 'small', role: 'status', text: mark === 'more' ? T('marked_more') : T('marked_less')}) : null,
     stagePicker(id, p),
+    worthView(p, d),
     el('div', {class: 'd-grid'},
       el('details', {class: 'd-why', open: wide}, el('summary', {}, el('h3', {text: T('why', {score: d.score})})),
         S.tracks.length > 1 ? el('p', {class: 'small', text: T('why_track', {name: d.track})}) : null,
@@ -1372,6 +1383,28 @@ function detailView(id, d) {
         el('p', {class: 'small source', text: sourceLine(p)})),
       textView(p, S.settings.skills || [])),
   ].filter(Boolean);
+}
+
+/* What the pay is worth in Italy: this offer's, step by step, or the average of its kind of job when it states none. */
+function worthView(p, d) {
+  const w = d.row.worth, u = d.usual;
+  if (!w && !u) return null;
+  const pct = (n) => new Intl.NumberFormat(locale(), {style: 'percent', signDisplay: 'exceptZero'}).format(n / 100);
+  const out = (href, key) => el('a', {href, target: '_blank', rel: 'noopener'}, T(key), el('span', {class: 'visually-hidden', text: ` ${T('new_tab_note')}`}));
+  if (!w) {
+    return el('section', {class: 'worth'}, el('h3', {text: T('worth_h')}),
+      el('p', {text: T(u.vs > 0 ? 'usual_more' : u.vs < 0 ? 'usual_less' : 'usual_same', {n: S.lang === 'it' ? withArticle(Math.abs(u.vs)) : Math.abs(u.vs)})}),
+      el('p', {class: 'small'}, T('usual_note', {kind: u.kind, year: u.year}), ' ', out(`../${S.lang === 'it' ? 'dove' : 'where'}/#${encodeURIComponent(d.track)}`, 'usual_link')));
+  }
+  const line = (key, value, cls) => el('div', {class: cls}, el('dt', {text: T(key)}), el('dd', {text: value}));
+  const extra = `worth_extra_${String(p.country).toLowerCase()}`;
+  return el('section', {class: 'worth'}, el('h3', {text: T('worth_h')}),
+    el('dl', {},
+      line('worth_net', ends(w.net[0], w.net[1])),
+      line('worth_prices', pct(w.prices)),
+      line('worth_same', ends(w.low, w.high), 'sum')),
+    I18N.en[extra] ? el('p', {class: 'small', text: T(extra)}) : null,
+    el('p', {class: 'small'}, T('worth_note', {year: w.year, prices: w.prices_year}), w.rough ? ` ${T('worth_rough')}` : '', ' ', out(PAY_HOW, 'worth_how')));
 }
 
 /* The posting's text, laid out as its author meant it: the feed keeps lines and bullets, not the headings and

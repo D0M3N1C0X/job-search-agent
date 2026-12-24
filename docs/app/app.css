@@ -355,6 +355,7 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .where span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .pay{align-items:flex-end;text-align:right}
 .pay strong{font-size:20px;font-weight:800;font-stretch:78%;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.pay .like{color:var(--body);font-weight:600}
 .why,.stop{margin:8px 0 0;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--body)}
 .stop{margin-top:6px;color:var(--review)}
 .why svg,.stop svg{flex:none;width:16px;height:16px;margin-top:1px}
@@ -440,6 +441,16 @@ dialog.sheet-job .close{margin:14px 0 -58px;z-index:2}
 .stage:hover{border-color:var(--ink)}
 .stage[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .stages .small{margin:10px 0 0;color:var(--body)}
+.worth{margin-top:22px;padding:14px 16px;border-radius:14px;background:var(--card-2)}
+.worth h3{margin:0 0 8px;font-size:17px}
+.worth p{margin:8px 0 0}
+.worth dl{margin:0}
+.worth dl div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:8px 0;border-top:1px solid var(--line)}
+.worth dl div:first-child{border-top:0}
+.worth dt{color:var(--body);min-width:0}
+.worth dd{margin:0;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.worth .sum dt{font-weight:700;color:var(--ink)}
+.worth .sum dd{font-size:20px;font-weight:800;font-stretch:78%}
 .d-why summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:44px}
 .d-why summary::-webkit-details-marker{display:none}
 .d-why summary h3{margin:0}

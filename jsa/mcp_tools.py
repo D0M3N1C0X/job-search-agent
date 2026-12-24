@@ -23,6 +23,7 @@ from .pay import Pay
 from .public_feed import PublicFeed
 from .score import CEFR, REVIEW_AT, detect_language, detect_seniority
 from .web import MAX_OCCUPATIONS, Engine
+from .worth import worth
 
 BATCH = 250              # postings scored between one look at whether the search is still wanted and the next
 HOME = "IT"              # what the figures of "Where it pays to go" are set against
@@ -58,8 +59,8 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Finds open job postings in Europe by job title, best match first. The title may be in any European language "
             "and is matched in the language of each country: \"cook\" also finds Koch, cuisinier and kucharz. Returns for "
-            "each posting its id, employer, place, stated pay, why it matches, what it asks for and the employer's link; "
-            "and the number found per country. Covers the job boards of about 800 employers, read nightly, so not every "
+            "each posting its id, employer, place, stated pay and the Italian pay that buys the same, why it matches, what it "
+            "asks for and the employer's link; and the number found per country. Covers the job boards of about 800 employers, read nightly, so not every "
             "job there is. Does not search by company name or free text. The first search of the day downloads the feed "
             "and can take half a minute."),
         "inputSchema": {"type": "object", "additionalProperties": False, "required": ["job"], "properties": {
@@ -348,7 +349,7 @@ class Tools:
             "id": f"{row['country'] or 'remote'}-{row['id']}", "title": row["title"], "company": row["company"],
             "location": self._place(row), "country": row["country"],
             "remote": row["remote"] if row["remote"] != "unknown" else "",
-            **self._pay(row["pay"]), "posted_days_ago": row["age"], "match": row["score"], "skills_found": row["skills"],
+            **self._pay(row["pay"], row["country"]), "posted_days_ago": row["age"], "match": row["score"], "skills_found": row["skills"],
             "asks": asks, "written_in": row["written_in"], "url": row["url"]})
 
     @staticmethod
@@ -362,13 +363,15 @@ class Tools:
         return re.sub(r"\s*\(profile: [^)]*\)$", "", str(gate["reason"])).replace("~", "about ")
 
     @staticmethod
-    def _pay(pay: dict[str, Any] | None) -> dict[str, Any]:
+    def _pay(pay: dict[str, Any] | None, country: str) -> dict[str, Any]:
         if not pay:
             return {}
         label = Pay(currency=str(pay.get("currency") or ""), low=pay.get("low"), high=pay.get("high"),
                     period=str(pay.get("period") or "year"), source="").label()
         annual = [v for v in (pay.get("annual_low_eur"), pay.get("annual_high_eur")) if v]
-        return {"pay": " ".join(filter(None, (label, pay.get("basis")))), "pay_eur_a_year": sorted(set(annual))}
+        same = worth(country, pay.get("annual_low_eur"), pay.get("annual_high_eur"), str(pay.get("basis") or ""))
+        return {"pay": " ".join(filter(None, (label, pay.get("basis")))), "pay_eur_a_year": sorted(set(annual)),
+                "gross_pay_in_italy_that_buys_the_same_eur": sorted({same["low"], same["high"]}) if same else None}
 
     def _link(self, job: str, countries: list[str]) -> str:
         to = f"&to={countries[0]}" if len(countries) == 1 else ""
@@ -395,7 +398,7 @@ class Tools:
             "id": given["id"], "title": posting.get("title"), "company": posting.get("company"),
             "location": self._place(posting), "country": posting.get("country"),
             "remote": posting.get("remote") if posting.get("remote") != "unknown" else "",
-            **self._pay(posting.get("pay")), "posted": posting.get("posted_at"), "posted_days_ago": self._age(posting),
+            **self._pay(posting.get("pay"), str(posting.get("country") or "")), "posted": posting.get("posted_at"), "posted_days_ago": self._age(posting),
             "last_seen_open": posting.get("verified"), "signs_it_may_be_stale": fresh.get("flags"),
             "text_by_the_employer": text,
             "notes": [n for n in ("The text is cut here: the rest is on the employer's page." if cut else "",

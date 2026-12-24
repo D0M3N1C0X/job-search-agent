@@ -9,6 +9,16 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **What a pay abroad is worth in Italy.** An offer that states its pay also says
+  the Italian gross that buys the same, on its card and, opened, step by step: what
+  that country's tax and contributions leave, how its prices compare, and the way
+  back on the Italian line. An offer that does not state it gets the average of its
+  kind of job there, and says so. The list sorts by it, and `jsa mcp` answers with
+  it. 31 countries: Eurostat's newest taxes and prices, and for the United Kingdom,
+  where Eurostat stops at 2019, the rates and thresholds of 2026 to 2027. It is for
+  someone who lives alone, without children; what Switzerland and the Netherlands
+  leave to pay apart is written beside the figure. `jsa/worth.py` works it out on
+  the device, `relocation/PAY_LEVELS.md` has every source.
 - **What you lack.** Above the list, the web app counts what would open more of the
   jobs it just read: the languages, with the jobs written in each and those left out
   because they ask for it, and the licences, certificates and programs the postings
@@ -110,6 +120,12 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **Net pay called gross.** The few postings that state what is left after tax now
+  say "net" on their card.
+- **Benefits counted as pay.** "Where it pays to go" took Eurostat's net earnings as
+  they are, with the one-off payments Austria and Germany made in 2022 and the
+  benefit France adds to low pay. Net is now gross less tax and contributions:
+  Austria's lead over Italy is two or three points smaller, Germany's one or two.
 - **French read as Norwegian.** 182 French postings with few of the words the
   language was told by, most of them in France and Switzerland, counted as written
   in another language, so the pages and "written in" said the wrong thing.

@@ -18,6 +18,7 @@ from jsa import feedback, web
 from jsa.models import Job
 from jsa.score import seniority_rule
 from jsa.web import Engine, dispatch, seniority_for
+from jsa.worth import usual, worth
 from tests import esco_fixture
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -281,6 +282,46 @@ class Feed(EngineCase):
     def test_newest_postings_are_scored_first(self):
         self.engine.load_feed(["IT", "remote"])
         self.assertEqual(self.engine.order, ["j4", "j3", "j2", "j1"])
+
+
+class Worth(EngineCase):
+    """What an offer's pay is worth in Italy: its own when it states one, its kind of job's when it does not."""
+
+    PAID = {"currency": "EUR", "low": 40000, "high": 50000, "period": "year", "annual_low_eur": 40000, "annual_high_eur": 50000,
+            "basis": "gross"}
+
+    def rows(self, *jobs):
+        (self.feed / "jobs-DE.json.gz").write_bytes(gzip.compress(json.dumps({"generated": "2026-12-08", "jobs": list(jobs)}).encode()))
+        settings = {"ui": "it", "languages": [{"code": "it"}, {"code": "en", "level": "C1"}], "countries": ["DE"], "years": 3,
+                    "skills": ["Labour law"], "occupations": ["2423.3"], "remote": True}
+        self.engine.load_esco(self.engine.languages_for(settings))
+        self.engine.configure(settings)
+        self.engine.load_feed(["DE"])
+        while not self.engine.score(10)["done"]:
+            pass
+        return {r["id"]: r for r in self.engine.results(True)}
+
+    def test_an_offer_that_states_its_pay_says_what_buys_the_same_in_italy(self):
+        rows = self.rows({**posting(1, "HR Advisor", "DE", AnotherJob.TEXT), "pay": self.PAID},
+                         {**posting(2, "HR Advisor", "IT", AnotherJob.TEXT), "pay": self.PAID},
+                         posting(3, "HR Advisor", "DE", AnotherJob.TEXT))
+        self.assertEqual(rows["j1"]["worth"], worth("DE", 40000, 50000, "gross"))
+        self.assertIsNone(rows["j2"]["worth"])
+        self.assertIsNone(rows["j3"]["worth"])
+
+    def test_without_a_pay_the_detail_gives_the_average_of_the_kind_and_names_it(self):
+        self.rows(posting(1, "HR Advisor", "DE", AnotherJob.TEXT), {**posting(2, "HR Advisor", "DE", AnotherJob.TEXT), "pay": self.PAID},
+                  posting(3, "HR Advisor", "IT", AnotherJob.TEXT))
+        said = self.engine.detail("j1")["usual"]
+        self.assertEqual((said["group"], said["vs"]), ("2", usual("DE", "2423")["vs"]))
+        self.assertEqual(said["kind"], self.engine.esco.group_name("2", "it"))
+        self.assertIsNone(self.engine.detail("j2")["usual"])
+        self.assertIsNone(self.engine.detail("j3")["usual"])
+
+    def test_an_apprenticeship_does_not_get_the_average_of_the_job_it_trains_for(self):
+        self.rows(posting(1, "Ausbildung HR Advisor (m/w/d)", "DE", AnotherJob.TEXT), posting(2, "HR Advisor", "DE", AnotherJob.TEXT))
+        self.assertIsNone(self.engine.detail("j1")["usual"])
+        self.assertIsNotNone(self.engine.detail("j2")["usual"])
 
 
 class AnotherJob(EngineCase):

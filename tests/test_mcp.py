@@ -24,6 +24,7 @@ from jsa.mcp import HANDSHAKE, STATELESS, SUPPORTED, Server, problem, serve
 from jsa.mcp_tools import TOOLS, Asked, Cancelled, ToolError, Tools, city_names
 from jsa.public_feed import RECHECK, PublicFeed
 from jsa.util import FetchError
+from jsa.worth import worth
 from tests import esco_fixture
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -137,6 +138,8 @@ class Searching(Case):
         paid = self.search(min_pay_eur=55000)
         self.assertEqual((self.ids(paid), paid["left_out"]), ({"DE-j5"}, {"lower pay, or none stated": 4}))
         self.assertEqual(paid["jobs"][0]["pay_eur_a_year"], [50000, 60000])
+        same = worth("DE", 50000, 60000)
+        self.assertEqual(paid["jobs"][0]["gross_pay_in_italy_that_buys_the_same_eur"], [same["low"], same["high"]])
         self.assertNotIn("DE-j5", self.ids(self.search(posted_within_days=30)))
         self.assertEqual(self.ids(self.search(written_in=["de"])), {"DE-j2"})
         self.assertEqual(self.ids(self.search(remote="only")), {"remote-j4"})
