@@ -36,6 +36,7 @@ const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', sma
   recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday',
   teamtailor: 'Teamtailor'};
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
+const PHONE = '(max-width: 560px)';
 const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false, gap: ''};
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
   italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
@@ -244,6 +245,7 @@ function onProgress(m) {
   if (m.id !== S.runId) return;
   const box = $('#progress-box');
   box.hidden = false;
+  renderWait();
   if (m.stage === 'feed') {
     $('#progress-label').textContent = T('loading_jobs');
     $('#progress').removeAttribute('value');
@@ -252,6 +254,15 @@ function onProgress(m) {
     $('#progress').max = Math.max(1, m.total);
     $('#progress').value = m.scored;
   }
+}
+
+// Nothing to show yet: the page says what is being read, and keeps back the controls that act on a list.
+function renderWait() {
+  const waiting = S.scoring && !S.rows.length;
+  $('#view-results').classList.toggle('waiting', waiting);
+  const note = $('#progress-note');
+  note.hidden = !waiting || !S.feed || !S.feed.postings;
+  note.textContent = note.hidden ? '' : T('waiting', {postings: num(S.feed.postings), boards: num((S.feed.boards || {}).ok || 0)});
 }
 
 /* ------------------------------------------------------------ messages */
@@ -284,6 +295,7 @@ function applyLang() {
   document.querySelectorAll('[data-i18n-href]').forEach((node) => { node.setAttribute('href', T(node.dataset.i18nHref)); });
   const pick = $('#lang');
   pick.replaceChildren(...Object.keys(I18N).map((code) => el('option', {value: code, selected: code === S.lang}, I18N[code].lang_name)));
+  $('#lang-code').textContent = S.lang.toUpperCase();
   renderFoot();
   renderFeedNote();
   renderBoard();
@@ -354,7 +366,7 @@ async function openBoardJob(row, opener) {
   S.openerId = id;
   const draw = () => $('#d-body').replaceChildren(...boardJobView(id, p));
   draw();
-  openDialog();
+  openDialog(p);
   try {
     const response = await fetch(`feed/board/${encodeURIComponent(row.country)}.json`, {cache: 'no-cache'});
     const found = (await response.json())[id];
@@ -379,9 +391,9 @@ function boardJobView(id, p) {
   return [
     ticket(p),
     el('div', {class: 'd-actions'},
-      el('button', {type: 'button', class: 'btn btn-accent d-like', onclick: () => searchLike(p)}, icon('find'), T('board_like')),
+      el('div', {class: 'd-main'}, el('button', {type: 'button', class: 'btn btn-accent d-like', onclick: () => searchLike(p)}, icon('find'), T('board_like')),
       url ? el('a', {class: 'btn btn-light d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
-        icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null,
+        icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null),
       el('div', {class: 'quick'}, saveTile(id, p, () => redraw('save')))),
     el('p', {class: 'small', text: T('board_like_help', {trade: p.trade[S.lang] || p.trade.en, country: country(p.country)})}),
     textView(p),
@@ -600,11 +612,17 @@ function addSkill() {
 // The countries a search reads: those picked, or all the feed has but Italy. None means all of them.
 const searched = () => (S.settings.abroad ? Object.keys(S.feed.countries).filter((c) => c !== HOME && c !== 'remote') : S.settings.countries);
 
+const COUNTRIES_FIRST = 6;
 function renderCountries() {
   const box = $('#country-list');
   const countries = Object.entries((S.feed && S.feed.countries) || {}).filter(([code]) => code !== 'remote')
     .sort((a, b) => country(a[0]).localeCompare(country(b[0]), locale()));
   const {abroad} = S.settings;
+  // Forty countries are three screens of a phone: first those with the most jobs and those already picked, the rest on asking.
+  const folds = countries.length > COUNTRIES_FIRST + 3;
+  const first = new Set([...S.settings.countries, ...countries.filter(([code]) => S.lang !== 'it' || code !== HOME)
+    .sort((a, b) => b[1].jobs - a[1].jobs).slice(0, COUNTRIES_FIRST).map(([code]) => code)]);
+  const shown = folds && !S.allCountries ? countries.filter(([code]) => first.has(code)) : countries;
   const all = !S.settings.countries.length && !abroad && S.countriesAll;
   // Two ways to say "wherever it is", one at a time; each clears the single countries, and picking one of those turns
   // it off again, so that "only Germany" is one tap away.
@@ -620,7 +638,7 @@ function renderCountries() {
     }}), ` ${T(label)}`);
   const known = countries.some(([code]) => code === HOME) && (S.lang === 'it' || abroad);
   box.replaceChildren(...(known ? [whole('country-abroad', 'countries_abroad', abroad, (on) => { S.settings.abroad = on; })] : []),
-    whole('country-all', 'countries_all', all, (on) => { S.countriesAll = on; }), ...countries.map(([code, info]) => el('label', {class: 'chip'},
+    whole('country-all', 'countries_all', all, (on) => { S.countriesAll = on; }), ...shown.map(([code, info]) => el('label', {class: 'chip'},
     el('input', {type: 'checkbox', value: code, checked: S.settings.countries.includes(code),
       onchange: (e) => {
         S.settings.abroad = false;
@@ -629,7 +647,10 @@ function renderCountries() {
         S.settings.countries = e.target.checked ? [...S.settings.countries, code] : S.settings.countries.filter((c) => c !== code);
         fieldError('#country-error', '');
       }}),
-    ` ${country(code)} `, el('span', {class: 'count', text: num(info.jobs)}))));
+    ` ${country(code)} `, el('span', {class: 'count', text: num(info.jobs)}))),
+  ...(folds ? [el('button', {type: 'button', id: 'country-more', class: 'chip-more', 'aria-expanded': String(Boolean(S.allCountries)),
+    onclick: () => { S.allCountries = !S.allCountries; renderCountries(); $('#country-more').focus(); }},
+  S.allCountries ? T('places_less') : T('places_more', {n: num(countries.length - shown.length)}))] : []));
   if (!countries.length) box.append(el('p', {class: 'small', text: T('feed_none')}));
 }
 
@@ -851,6 +872,9 @@ function badge(node, n) {
   node.replaceChildren(num(n), el('span', {class: 'visually-hidden', text: ` ${n === 1 ? T('f_active_one') : T('f_active_other')}`}));
 }
 
+// A number on the board: a flap for each figure, and between the thousands only the mark.
+const flaps = (n) => [...num(n)].map((ch) => el('i', {class: /\d/.test(ch) ? null : 'mark', text: ch}));
+
 function renderFilters() {
   const f = S.filters;
   badge($('#filters-n'), activeFilters());
@@ -875,13 +899,14 @@ function renderFilters() {
 }
 
 function renderResults(partial = false) {
+  renderWait();
   renderFilters();
   const good = S.rows.filter((r) => r.verdict === 'pass').length;
   const review = S.rows.filter((r) => r.verdict === 'review').length;
   // The summary: how many are worth a look, out of how many read, and how fresh the feed is.
   $('#summary').hidden = !S.analysed;
   // The count on the board's flaps, one character to a flap; read aloud, it is still one number.
-  $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...[...num(good + review)].map((ch) => el('i', {text: ch}))), ' ',
+  $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...flaps(good + review)), ' ',
     el('span', {text: T('sum_of', {total: num(S.analysed)})}));
   const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
@@ -902,6 +927,7 @@ function renderResults(partial = false) {
   $('#jobs').replaceChildren(...shown.map(card));
   $('#no-results').hidden = rows.length > 0 || S.scoring;
   if (!rows.length && !S.scoring) renderEmpty();
+  $('#f-sheet-go').textContent = !rows.length ? T('f_go_none') : T(rows.length === 1 ? 'f_go_one' : 'f_go', {n: num(rows.length)});
   $('#shown').textContent = rows.length ? T('shown', {shown: num(shown.length), total: num(rows.length)}) : '';
   const more = $('#more');
   more.hidden = rows.length <= S.limit;
@@ -1121,8 +1147,6 @@ function toggleMap() {
   const open = $('#map').classList.toggle('unfolded');
   const button = $('#map-toggle');
   button.setAttribute('aria-expanded', String(open));
-  button.dataset.i18n = open ? 'map_hide' : 'map_show';
-  button.textContent = T(button.dataset.i18n);
   labelMap();
 }
 
@@ -1235,13 +1259,16 @@ async function openDetail(id, opener) {
     renderResults();
   }
   $('#d-body').replaceChildren(...detailView(id, d));
-  openDialog();
+  openDialog(d.posting);
 }
 
-function openDialog() {
+// On a phone the job fills the screen, and its top bar stays while the text goes by: the employer, then, once the
+// title has gone, the title.
+function openDialog(p) {
   const dialog = $('#detail');
-  dialog.classList.remove('wide');
+  dialog.classList.remove('wide', 'reading');
   dialog.classList.add('sheet-job');
+  $('#d-bar-in').replaceChildren(el('p', {class: 'd-bar-co', text: p.company}), el('p', {class: 'd-bar-title', 'aria-hidden': 'true', text: p.title}));
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   $('#d-title').focus();
@@ -1315,9 +1342,9 @@ function detailView(id, d) {
     ticket({...p, pay: row.pay}, d),
     reasons(d.breakdown),
     el('div', {class: 'd-actions'},
-      url ? el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => remindSent(id)}, T('detail_open'),
+      el('div', {class: 'd-main'}, url ? el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => remindSent(id)}, T('detail_open'),
         icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null,
-      el('button', {type: 'button', class: 'btn btn-light d-letter', onclick: () => openLetter(id, p)}, icon('letter'), T('letter_open')),
+      el('button', {type: 'button', class: 'btn btn-light d-letter', onclick: () => openLetter(id, p)}, icon('letter'), T('letter_open'))),
       el('div', {class: 'quick'},
         saveTile(id, p, () => refreshDetail(id, 'save')),
         tile('more', T('more_like'), mark === 'more', () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id, 'more'); }),
@@ -1529,8 +1556,9 @@ function renderApps() {
   $('#apps-device').textContent = T(any ? 'apps_device' : 'apps_none');
   $('#apps-remember').hidden = S.remember || !any;
   $('#apps-sum').hidden = !any;
-  $('#apps-sum').replaceChildren(...['save', ...STAGES].map((stage) => el('li', {class: `st-${stage}`},
-    el('b', {}, [...num(by[stage].length)].map((ch) => el('i', {text: ch}))), el('span', {text: T(`many_${stage}`)}))));
+  $('#apps-sum').classList.toggle('one', groups.filter(([, ids]) => ids.length).length === 1);   // a phone's list says it already
+  $('#apps-sum').replaceChildren(...['save', ...STAGES].map((stage) => el('li', {class: by[stage].length ? null : 'zero'},
+    el('b', {}, flaps(by[stage].length)), el('span', {text: T(`many_${stage}`)}))));
   $('#apps-list').replaceChildren(...groups.filter(([, ids]) => ids.length).map(([stage, ids]) => el('section', {class: 'app-group', 'aria-labelledby': `g-${stage}`},
     el('h2', {id: `g-${stage}`, text: T(`many_${stage}`)}), el('ul', {class: 'app-rows'}, ids.map((id) => appRow(id, stage))))));
   const undo = $('#apps-undo');
@@ -1649,7 +1677,15 @@ function showLetter(draft) {
   const dialog = $('#detail');
   dialog.classList.remove('sheet-job');
   dialog.classList.add('wide');
-  dialog.scrollTop = 0;
+  // On a phone the parts and the sheet take turns: two buttons in the top bar say which.
+  const turn = (reading) => {
+    dialog.classList.toggle('reading', reading);
+    for (const b of $('#d-bar-in').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.turn === 'read') === reading));
+    dialog.scrollTop = 0;
+  };
+  $('#d-bar-in').replaceChildren(el('div', {class: 'l-turns', role: 'group', 'aria-label': T('letter_tabs')}, ['write', 'read'].map((name) => el('button',
+    {type: 'button', 'data-turn': name, onclick: () => turn(name === 'read')}, T(`letter_tab_${name}`)))));
+  turn(false);
   $('#d-title').focus();
 }
 
@@ -1717,8 +1753,8 @@ function letterView(draft) {
         class: 'tile', 'data-letter-lang': code, 'aria-pressed': code === parts.language ? 'true' : 'false', lang: code,
         onclick: () => { if (code !== parts.language) openLetter(id, p, code); }}, I18N[code].lang_name)))),
     el('h2', {id: 'd-title', tabindex: '-1', text: T('letter_h', {company: parts.company})}),
-    el('p', {class: 'meta', text: parts.role}),
-    el('p', {class: 'small', text: T('letter_private')}),
+    el('p', {class: 'meta l-note', text: parts.role}),
+    el('p', {class: 'small l-note', text: T('letter_private')}),
     el('div', {class: 'l-grid'},
       el('div', {class: 'l-parts'},
         section('why', T('letter_why_help'),
@@ -1746,8 +1782,8 @@ function letterView(draft) {
         el('p', {id: 'l-empty', class: 'small', role: 'status'}),
         el('div', {class: 'l-actions'},
           el('button', {type: 'button', id: 'l-docx', class: 'btn btn-accent', onclick: () => letterDocx(draft)}, T('letter_docx')),
-          el('button', {type: 'button', id: 'l-copy', class: 'btn btn-light', onclick: () => copyLetter(draft, letterText(draft), T('letter_copied'))}, T('letter_copy'))),
-        el('p', {id: 'l-said', class: 'small', role: 'status'}),
+          el('button', {type: 'button', id: 'l-copy', class: 'btn btn-light', onclick: () => copyLetter(draft, letterText(draft), T('letter_copied'))}, T('letter_copy')),
+          el('p', {id: 'l-said', class: 'small', role: 'status'})),
         el('details', {class: 'l-ai'}, el('summary', {text: T('letter_ai_h')}), el('p', {class: 'small', text: T('letter_ai_help')}),
           el('button', {type: 'button', id: 'l-ai', class: 'btn btn-light small-btn', onclick: () => copyLetter(draft, letterPrompt(draft), T('letter_ai_copied'))}, T('letter_ai'))))),
   ];
@@ -1987,8 +2023,8 @@ function wire() {
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
   $('#gap-off').addEventListener('click', () => chooseGap(S.filters.gap));
   $('#no-results-btn').addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
-  // On a phone the list comes first: the filters wait, closed, behind their button on the action bar.
-  $('#filters').open = !window.matchMedia('(max-width: 560px)').matches;
+  // On a phone the list comes first: the filters are a sheet, behind their button on the action bar.
+  $('#filters').open = !window.matchMedia(PHONE).matches;
   $('#more').addEventListener('click', () => {
     const next = document.querySelectorAll('#jobs > li').length;
     S.limit += PAGE;
@@ -1997,10 +2033,30 @@ function wire() {
     if (first) first.focus();
   });
   // The action bar: the filters panel, saved only, the CSV, as the controls above do them.
+  const sheet = $('#filter-sheet');
   $('#dock-filters').addEventListener('click', () => {
+    if (window.matchMedia(PHONE).matches) {
+      $('#f-sheet-body').append($('#filter-form'));
+      sheet.showModal();
+      $('#f-sheet-h').focus();
+      return;
+    }
     const box = $('#filters');
     box.open = true;
     box.querySelector('summary').focus();
+  });
+  for (const id of ['#f-sheet-x', '#f-sheet-go']) $(id).addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener('close', () => {
+    $('#filters').append($('#filter-form'));
+    $('#dock-filters').focus({preventScroll: true});
+    $('#shown').scrollIntoView({block: 'start'});
+  });
+  $('#f-sheet-reset').addEventListener('click', () => {
+    Object.assign(S.filters, FILTERS_CLEAR);
+    S.limit = PAGE;
+    renderResults();
+    persist();
   });
   $('#dock-saved').addEventListener('click', () => {
     S.filters.saved = !S.filters.saved;
@@ -2027,6 +2083,7 @@ function wire() {
   new ResizeObserver(labelMap).observe($('#map-land'));
   $('#d-close').addEventListener('click', closeDetail);
   const dialog = $('#detail');
+  dialog.addEventListener('scroll', () => dialog.classList.toggle('gone-by', dialog.scrollTop > 96), {passive: true});
   // Focus goes back to the job it came from: the same button, or the one drawn in its place after a change in the dialog.
   dialog.addEventListener('close', () => {
     const seen = (node) => node && document.contains(node) && node.offsetParent !== null;

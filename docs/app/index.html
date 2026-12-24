@@ -25,6 +25,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>
     <span class="nav-word" data-i18n="apps_open">Candidature</span> <span id="nav-apps-n" class="badge" hidden></span></button>
   <label class="lang-pick"><span class="visually-hidden">Lingua · Language</span>
+    <span id="lang-code" class="lang-code" aria-hidden="true">IT</span>
     <select id="lang"></select>
   </label>
   </div>
@@ -47,6 +48,14 @@
         <input id="cv" class="file" type="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" aria-describedby="drop-types private">
         <p id="drop-types" class="small" data-i18n="drop_types"></p>
       </div>
+      <form id="title-form" class="title-form">
+        <h2 data-i18n="no_cv">Non hai il CV a portata di mano?</h2>
+        <label for="title-input" data-i18n="title_label">Scrivi il mestiere che cerchi</label>
+        <div class="row">
+          <input id="title-input" type="text" maxlength="120" autocomplete="off" data-i18n-ph="title_ph" required>
+          <button class="btn btn-night" type="submit" data-i18n="title_go">Cerca</button>
+        </div>
+      </form>
     </div>
 
     <!-- Real jobs from the night's feed, for whoever wants to look before handing over a CV. -->
@@ -64,14 +73,6 @@
     </section>
 
     <div class="start-more">
-      <form id="title-form" class="title-form">
-        <h2 data-i18n="no_cv">Non hai il CV a portata di mano?</h2>
-        <label for="title-input" data-i18n="title_label">Scrivi il mestiere che cerchi</label>
-        <div class="row">
-          <input id="title-input" type="text" maxlength="120" autocomplete="off" data-i18n-ph="title_ph" required>
-          <button class="btn btn-night" type="submit" data-i18n="title_go">Cerca</button>
-        </div>
-      </form>
       <p class="to-where"><span data-i18n="where_ask"></span> <a href="../dove/" data-i18n="where_go" data-i18n-href="where_url"></a></p>
       <p id="private" class="private"><span data-i18n="private_short"></span></p>
       <details class="how">
@@ -92,7 +93,7 @@
         <p class="small" id="occ-help" data-i18n="occ_help"></p>
         <ul id="occ-list" class="choices"></ul>
         <div class="add">
-          <label for="occ-search" data-i18n="occ_add">Aggiungi un mestiere</label>
+          <label for="occ-search" data-i18n="occ_add">Aggiungi un mestiere, in qualsiasi lingua</label>
           <div class="row">
             <input id="occ-search" type="search" maxlength="120" autocomplete="off" data-i18n-ph="occ_add_ph">
             <button id="occ-find" class="btn btn-light" type="button" data-i18n="title_go">Cerca</button>
@@ -146,8 +147,8 @@
       <p id="remember-help" class="small" data-i18n="remember_help"></p>
       <p id="remember-warn" class="field-error" role="status" hidden></p>
 
-      <div class="actions">
-        <button class="btn btn-accent" type="submit" data-i18n="show_jobs">Mostra le offerte</button>
+      <div class="actions review-actions">
+        <button id="review-go" class="btn btn-accent" type="submit" data-i18n="show_jobs">Mostra le offerte</button>
         <button id="review-back" class="btn btn-light" type="button" data-i18n="back">Indietro</button>
       </div>
     </form>
@@ -157,17 +158,14 @@
   <section id="view-results" aria-labelledby="h-results" hidden>
     <div class="results-head">
       <h1 id="h-results" tabindex="-1" data-i18n="results_h">Offerte per te</h1>
-      <div id="summary" class="summary" hidden>
-        <p id="results-count" class="sum-main"></p>
-        <ul id="sum-chips" class="sum-chips"></ul>
-      </div>
       <div id="progress-box" class="progress-box" hidden>
         <label for="progress" id="progress-label"></label>
         <progress id="progress" max="1" value="0"></progress>
+        <p id="progress-note" class="progress-note"></p>
       </div>
-      <div id="marks-box" class="marks-box" hidden>
-        <p id="marks-text"></p>
-        <button id="rescore" class="btn btn-night" type="button" data-i18n="rescore">Ricalcola</button>
+      <div id="summary" class="summary" hidden>
+        <p id="results-count" class="sum-main"></p>
+        <ul id="sum-chips" class="sum-chips"></ul>
       </div>
     </div>
 
@@ -175,7 +173,7 @@
     <section id="places" class="places" aria-labelledby="places-h" hidden>
       <div class="places-head">
         <h2 id="places-h" data-i18n="places_h">Dove sono</h2>
-        <button id="map-toggle" class="map-toggle" type="button" aria-expanded="false" aria-controls="map" data-i18n="map_show">Mostra la mappa</button>
+        <button id="map-toggle" class="map-toggle" type="button" aria-expanded="false" aria-controls="map" data-i18n="map_show">Mappa</button>
       </div>
       <div id="map" class="map">
         <div id="map-land" class="map-land" aria-hidden="true"></div>
@@ -186,6 +184,10 @@
     </section>
 
     <div class="results-list">
+    <div id="marks-box" class="marks-box" hidden>
+      <p id="marks-text"></p>
+      <button id="rescore" class="btn btn-night" type="button" data-i18n="rescore">Ricalcola</button>
+    </div>
     <!-- What would open more jobs: languages, papers and tools, counted on the postings just read. -->
     <details id="gaps" class="filters gaps" hidden>
       <summary><span data-i18n="gaps_h">Che cosa ti manca</span> <span id="gaps-first" class="gaps-first"></span></summary>
@@ -303,8 +305,24 @@
 
 <dialog id="detail" aria-labelledby="d-title">
   <div class="dialog-inner">
-    <button id="d-close" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+    <div class="d-bar">
+      <div id="d-bar-in" class="d-bar-in"></div>
+      <button id="d-close" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+    </div>
     <div id="d-body"></div>
+  </div>
+</dialog>
+
+<!-- On a phone the filters are a sheet over the list: the same form, moved here while the sheet is open. -->
+<dialog id="filter-sheet" class="f-sheet" aria-labelledby="f-sheet-h">
+  <div class="f-sheet-head">
+    <h2 id="f-sheet-h" tabindex="-1" data-i18n="filters">Filtri</h2>
+    <button id="f-sheet-x" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+  </div>
+  <div id="f-sheet-body" class="f-sheet-body"></div>
+  <div class="f-sheet-foot">
+    <button id="f-sheet-go" class="btn btn-accent" type="button"></button>
+    <button id="f-sheet-reset" class="btn btn-light" type="button" data-i18n="f_clear">Azzera</button>
   </div>
 </dialog>
 

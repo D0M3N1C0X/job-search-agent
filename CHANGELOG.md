@@ -59,6 +59,16 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Changed
 
+- **The web app, screen by screen, on a phone.** The button that goes on stays at
+  the bottom of the screen while you check what was read of your CV, read a posting
+  or write a letter. The first job is on the first screen of the results. Filters
+  are a sheet that says how many jobs are left before you close it. A posting keeps
+  its title and the way out in sight, a job opens wherever its card is touched, and
+  a letter is written in one tab and read in the other. Only the six countries with
+  the most jobs show until you ask for the rest, so checking a CV takes 4.3 screens
+  of a small phone instead of 6.4. Fields no longer make Safari zoom the page. On a
+  computer the screens stay as they were, with the job title field beside the CV and
+  the countries folded. The browser test walks all of it on a phone, light and dark.
 - **A search finds more of its own job and less of the others'.** The 119 jobs of
   "Where it pays to go", each searched on the 85,452 postings of 24 December: the
   postings of the job itself that the app shows go from 20,943 to 24,191, those of
