@@ -13,6 +13,9 @@ after the feed, and on every change to the site or the engine:
     the Pyodide package    -> _site/app/pyodide/        Python for the browser, pinned to PYODIDE_VERSION
     the night's feed       -> _site/app/feed/           index.json, sources.json, one file per country
     a few of its postings  -> _site/app/feed/board.json the first screen's board (tools/build_board.py)
+    all of them, counted   -> _site/app/feed/where.json the figures of docs/dove/ (tools/build_where.py)
+                              _site/lavoro/             a page per job, per country and per job in a country, in Italian
+                                                        (tools/jobs_page.py), linked from the others (tools/jobs_links.py)
                               _site/app/build.json      what went in, for the page and for anyone checking
 
 Every page also says where it lives (a canonical address and og:url, the other language's page as a full
@@ -47,8 +50,12 @@ from xml.sax.saxutils import escape as xml_escape
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
+import jobs_links  # noqa: E402
+import jobs_page  # noqa: E402
 from build_board import write_board  # noqa: E402
 from build_bundle import bundle  # noqa: E402
+from build_where import count as count_jobs  # noqa: E402
+from build_where import save as save_where  # noqa: E402
 from build_where import write_where  # noqa: E402
 
 from jsa.public_site import SITE, page_path  # noqa: E402
@@ -71,6 +78,7 @@ COUNT_CODE = re.compile(r"[a-z0-9][a-z0-9-]{1,39}")
 NOT_COUNTED = ("social-preview.html",)   # drawn to be screenshotted for the social card, never visited
 # Pages that are not for search engines: the social card's drawing, and the page for an address that is not there.
 NOT_INDEXED = ("social-preview.html", "404.html")
+NOINDEX = '<meta name="robots" content="noindex">'
 HREFLANG = re.compile(r'(<link rel="alternate" hreflang="[a-z]{2}" href=")([^"]+)(">)')
 CSP = re.compile(r'(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(")')
 
@@ -180,14 +188,18 @@ def absolute(site: str, rel: str, href: str) -> str:
     return site + page_path(target[len(site) + 1:])
 
 
-def addresses(out: Path, site: str) -> list[str]:
+def addresses(out: Path, site: str, fresh: str = "") -> list[str]:
     """Tell search engines where each page lives, at `site`; the addresses listed in sitemap.xml.
+
+    A page that asks to stay out of search is left out. The pages of jobs are written anew from each night's feed, so
+    the sitemap gives them its day, `fresh`; for the others it says nothing, since a build does not know when they changed.
 
     Each page gets a canonical link and og:url, and its link to the page in the other language becomes a full
     address, as search engines want it. robots.txt points at the sitemap. On GitHub Pages under its
     project path these files are not at the root, so search engines only read them on the own domain.
     """
-    listed = []
+    listed: list[str] = []
+    days: dict[str, str] = {}
     # The home page first in the sitemap, then the rest by path.
     for page in sorted(out.rglob("*.html"), key=lambda p: (p.relative_to(out).as_posix() != "index.html", p)):
         rel = page.relative_to(out).as_posix()
@@ -200,7 +212,8 @@ def addresses(out: Path, site: str) -> list[str]:
         head, head_end, tail = html.partition("</head>")
         if not head_end:
             raise BuildError(f"{rel} has no </head> to say its address in")
-
+        if NOINDEX in head:
+            continue
         head, pairs = HREFLANG.subn(lambda m, rel=rel: m.group(1) + absolute(site, rel, m.group(2)) + m.group(3), head)
         lang = re.search(r'<html lang="([a-z]{2})"', head)
         if pairs and lang:   # each language version names itself too, as search engines ask
@@ -208,11 +221,24 @@ def addresses(out: Path, site: str) -> list[str]:
         head += f'<link rel="canonical" href="{here}">\n<meta property="og:url" content="{here}">\n'
         page.write_text(head + head_end + tail, encoding="utf-8")
         listed.append(here)
+        days[here] = f"<lastmod>{fresh}</lastmod>" if fresh and rel.startswith(f"{jobs_page.FOLDER}/") else ""
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + "".join(f"  <url><loc>{xml_escape(u)}</loc></url>\n" for u in listed) + "</urlset>\n", encoding="utf-8")
+        + "".join(f"  <url><loc>{xml_escape(u)}</loc>{days[u]}</url>\n" for u in listed) + "</urlset>\n", encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
     return listed
+
+
+def write_jobs(out: Path, index: dict) -> None:
+    """What the night's postings say job by job: the comparison's figures, and a page for each job, country and both."""
+    feed = out / "app" / "feed"
+    tally = count_jobs(feed, index)
+    where = write_where(feed, index, tally)
+    site = jobs_page.write(out, tally, where) if tally else None
+    if site:
+        jobs_links.mark(where, site)
+        save_where(feed, where)
+    jobs_links.fill(out, site)
 
 
 def commit() -> str:
@@ -229,17 +255,17 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(DOCS, out)
-    addresses(out, site)
-    counted_at = count_visits(out, count) if count else ""
     app = out / "app"
+    index = copy_feed(feed, app / "feed")
+    write_jobs(out, index)
+    addresses(out, site, str(index.get("generated", ""))[:10])
+    counted_at = count_visits(out, count) if count else ""
     engine = engine_zip()
     (app / "engine.zip").write_bytes(engine)
     shutil.copytree(ESCO, app / "esco")
     if pyodide is not None:
         copy_pyodide(pyodide, app / "pyodide")
-    index = copy_feed(feed, app / "feed")
     write_board(app / "feed", index)
-    write_where(app / "feed", index)
     (out / BUNDLE).write_bytes(bundle())
     esco = json.loads((ESCO / "index.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(engine)

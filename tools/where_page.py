@@ -75,7 +75,7 @@ COPY: dict[str, dict[str, Any]] = {
             "fig_read": "delle offerte è in inglese o in italiano",
             "need": "Per le altre serve {langs}.", "need_all": "Serve {langs}.", "or": " o ",
             "fig_unknown": "Pochi testi per dire in che lingua sono le offerte.",
-            "search": "Cerca queste offerte", "share": "Condividi", "guide": "Guida al trasferimento",
+            "search": "Cerca queste offerte", "see": "Vedi le offerte", "share": "Condividi", "guide": "Guida al trasferimento",
             "row": "{country}: stipendio {pay} rispetto all’Italia, {offers}, {points}",
             "row_read": "{r}% in inglese o italiano", "row_points": "{p} punti su 100",
             "row_unranked": "fuori classifica", "italy": "Italia, il punto di partenza",
@@ -148,7 +148,7 @@ COPY: dict[str, dict[str, Any]] = {
             "fig_read": "of the openings are in English or Italian",
             "need": "For the rest you need {langs}.", "need_all": "You need {langs}.", "or": " or ",
             "fig_unknown": "Too few texts to say which language the openings are in.",
-            "search": "Search these openings", "share": "Share", "guide": "Moving guide, in Italian",
+            "search": "Search these openings", "see": "See the openings", "share": "Share", "guide": "Moving guide, in Italian",
             "row": "{country}: pay {pay} compared with Italy, {offers}, {points}",
             "row_read": "{r}% in English or Italian", "row_points": "{p} points out of 100",
             "row_unranked": "not ranked", "italy": "Italy, the starting point",
@@ -204,7 +204,7 @@ CSS = """
 .w-board{min-height:560px}
 .w-board .sign h2{font-size:clamp(24px,3vw,38px);line-height:1.06}
 .w-answer{padding:22px 4px 24px;container-type:inline-size}
-.w-word{gap:clamp(2px,.4cqw,5px)}
+.w-word{gap:clamp(2px,.4cqw,5px);text-decoration:none}
 .w-word i{--flap:#F4F4F1;--flap-lo:#E9E9E5;--seam:#C4C9CF;color:#121519;width:.76em;height:1.3em;border-radius:5px;font-weight:750;
  font-size:min(132px,calc((100cqw - var(--n,8)*5px)/(var(--n,8)*.76)))}
 .w-word i.sp{background:none}
@@ -223,7 +223,7 @@ CSS = """
 .w-order button[aria-pressed=true]{background:var(--flap-ink);color:#121519}
 .w-board :focus-visible{outline-color:var(--flap-ink)}
 .w-board .btn-accent:focus-visible{outline-color:var(--flap-ink)}
-.w-cols,.w-row{display:grid;grid-template-columns:14px minmax(0,1fr) 8em 7.4em 6.6em minmax(10em,.62fr);gap:clamp(10px,1.6vw,26px);align-items:center}
+.w-cols,.w-row{display:grid;grid-template-columns:14px minmax(0,1fr) 136px 126px 112px minmax(170px,.62fr);gap:clamp(10px,1.6vw,26px);align-items:center}
 .w-cols{padding:16px 4px 8px;font-size:14px;color:var(--flap-dim)}
 .w-cols span:nth-child(3),.w-cols span:nth-child(4),.w-cols span:nth-child(5){text-align:right}
 .w-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
@@ -280,7 +280,7 @@ CSS = """
 .w-said{margin:12px 0 0;min-height:1.5em;font-size:15px;color:var(--body);overflow-wrap:anywhere}
 
 @media (max-width:900px){.w-hero{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:30px}
- .w-cols,.w-row{grid-template-columns:14px minmax(0,1fr) 8em 5.4em 4.6em 6em}}
+ .w-cols,.w-row{grid-template-columns:14px minmax(0,1fr) 136px 92px 78px 102px}}
 @media (max-width:720px){
  .w-combo input{height:58px;font-size:22px;padding-left:16px}.w-x{top:5px;right:5px}.w-list{top:64px}
  .w-try{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}.w-try>*{flex:none}
@@ -344,7 +344,7 @@ def where_page(lang: str, *, css: str, mark: str, name: str, repo: str, guides: 
 <header class="top"><div class="wrap bar">
   <a class="brand" href="{c['home']}">{mark}<span>{name}</span></a>
   <nav class="links" aria-label="{e(c['nav'])}">
-    <a class="lnk" href="{c['home']}#paesi">{e(c['nav_countries'])}</a>
+{'<!-- lavoro:nav -->' + chr(10) if lang == 'it' else ''}    <a class="lnk" href="{c['home']}#paesi">{e(c['nav_countries'])}</a>
     <a class="lnk w-lang" id="other" href="{c['other']}" hreflang="{'en' if lang == 'it' else 'it'}">{c['other_name']}</a>
     <a class="btn btn-accent btn-s" href="../app/?lang={lang}">{e(c['nav_app'])}</a></nav>
 </div></header>

@@ -89,6 +89,9 @@ const listOf = (code) => (W.languages[code] || []).map((l) => article(languageNa
 // What follows the # stays in the browser: no server learns which job, or which country, somebody looks at.
 const toApp = (words, code) => `../app/?lang=${W.lang}#${new URLSearchParams({job: words, ...(code ? {to: code} : {})})}`;
 const appLink = (job, code) => toApp(job.search[W.lang] || mine(job)[1], code);
+// The job in that country has a page of its own on most nights, in Italian (tools/jobs_page.py): it opens at once. The app has the rest.
+const openings = (job, code) => (IT && job.in[code]?.page
+  ? {href: `../lavoro/${job.it[0]}/${S.data.pages[code]}/`, text: W.see} : {href: appLink(job, code), text: W.search});
 const fullDate = () => new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${S.data.generated.slice(0, 10)}T00:00:00Z`));
 const dated = () => fill(W.date, {date: fullDate()});
 
@@ -120,7 +123,7 @@ function answer(job) {
       figure(number.format(cell.n), W.fig_offers[cell.n === 1 ? 0 : 1]),
       cell.r === undefined ? figure('–', `${W.fig_unknown}`) : figure(`${cell.r}%`, `${W.fig_read}.${other}`)),
     el('div', {class: 'ctas'},
-      el('a', {class: 'btn btn-accent', href: appLink(job, best), text: W.search}),
+      el('a', {class: 'btn btn-accent', ...openings(job, best)}),
       el('button', {type: 'button', class: 'btn btn-ghost', text: W.share, onclick: openShare})),
     ...warning(job));
 }
@@ -138,7 +141,7 @@ function details(job, row) {
     row.stated && el('p', {text: fill(W.stated, {n: row.stated[0], pay: money.format(row.stated[1])})}),
     el('p', {class: 'small', text: `${fill(W.group, {group: W.groups[S.data.stand_in[job.group] || job.group], year: S.data.year})}${S.data.stand_in[job.group] ? ` ${W.stand_in}` : ''}`}),
     el('div', {class: 'cp-ctas'},
-      el('a', {class: 'btn btn-ghost btn-s', href: appLink(job, row.code), text: W.search}),
+      el('a', {class: 'btn btn-ghost btn-s', ...openings(job, row.code)}),
       guide && el('a', {href: `../paesi/${guide}.html`, text: W.guide})));
 }
 

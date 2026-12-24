@@ -33,8 +33,35 @@ you set up by hand (profile, tracks, database) needs attention.
   [docs/assistants.md](docs/assistants.md) says how to add it to the others, what
   it cannot do and what goes where. The privacy notice says so too.
 
+- **A page for every job and country.** `lavoro/` on the site: one page per job
+  ("Infermiere all'estero"), one per country ("Lavoro in Svizzera") and one per job
+  in a country, with the openings as the employers wrote them, who is hiring and
+  where, the pay next to Italy's and the language of the postings. They are written
+  each night from the feed, in Italian, and carry no script. Search engines are
+  offered those with at least eight different openings from two employers; the
+  others exist from three, and ask to stay out of search. The home page, the
+  country guides and "Where it pays to go" lead to them, and the sitemap gives
+  them the day of the feed. `tools/build_jobs.py` decides what there is,
+  `tools/jobs_page.py` writes it.
+
+### Changed
+
+- **More of the postings are counted for the job they are.** Titles longer than
+  the job's name ("Infirmier en neurologie", "Elektriker im Sondermaschinenbau")
+  count in "Where it pays to go" by the word that says the job: electricians go
+  from 37 to 344, accountants from 132 to 496. A guard is no longer a security
+  expert, nor a chef de rang a cook.
+- **The median pay of a job leaves out part-time ones** written as if they were a
+  year's.
+
 ### Fixed
 
+- **The home page told Italians it was in Italian.** A stray character in its
+  script showed every visitor the way to the English page; now only a browser
+  that reads no Italian sees it.
+- **Pay read wrong.** A yearly figure called a month's no longer becomes twelve
+  times as much (a technician was at €420,000), and bonuses for a referral, a
+  start or a meal are not the pay of the job.
 - **Nurses in Germany and Switzerland.** Postings for a "Pflegefachkraft", a
   "Pflegefachperson" or a "Pflegefachassistenz" were no known job, so a nurse's
   search passed them over. Of the 246 nursing postings in the German-speaking

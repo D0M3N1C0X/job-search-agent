@@ -95,7 +95,17 @@ class StatedInText(unittest.TestCase):
                 ("IT", "Retribuzione competitiva, con un bonus annuale fino a 15k, legato ai risultati"),
                 ("FR", "Compensation. Experience hitting annual quotas of $600K+ ARR"),
                 ("FR", "Annual reunion event: managing a budget of €300k to bring people together"),
-                ("SI", "Regres za letni dopust v višini 2.200 EUR bruto")]:
+                ("SI", "Regres za letni dopust v višini 2.200 EUR bruto"),
+                # And on the feed of 23 December.
+                ("FR", "Salaire selon profil • Prime d'intéressement : 1000€ maximum • Plan d'épargne groupe"),
+                ("FR", "Rémunération attractive • Titres-restaurant 10€ /jour travaillé • Prime d'ancienneté à part"),
+                ("DE", "Faires Gehalt. Eine Startprämie in Höhe von 1.000 EUR (brutto; Auszahlung nach der Probezeit)"),
+                ("DE", "Gutes Gehalt • 1.000 € brutto Prämie pro empfohlenem Mitarbeiter"),
+                ("DE", "Vergütung nach TVöD; für examinierte Pflegekräfte bis zu max. 2.000,00 EUR brutto; Vertragsschluss 2026"),
+                ("CH", "Hole Freunde ins Team Orange für Deine Prämie von CHF 2 500,- brutto"),
+                ("GB", "Pay As You Earn (PAYE) scheme, Employee referral scheme (£1,000), Retail discounts"),
+                ("PL", "Nagrody za polecenia nowych pracowników – od 2600 zł brutto"),
+                ("FR", "Vous gérez les CAPEX réguliers d'environ 500 k€/an et accompagnez les projets")]:
             with self.subTest(text=text):
                 self.assertIsNone(read(text, country))
 
@@ -127,6 +137,24 @@ class StatedInText(unittest.TestCase):
         self.assertEqual(read("Salaris: €3.800 - €5.800 (op basis van 38,75 uur per week)", "NL"),
                          ("EUR", 3800, 5800, "month"))
         self.assertEqual(read("RAL: € 23.212 (14 mensilità)", "IT"), ("EUR", 23212, 23212, "year"))
+
+    def test_a_yearly_figure_beside_a_one_off_is_the_pay(self):
+        self.assertEqual(read("Salaire sur 13,5 mois et des primes diverses (entre 26 et 30K€ bruts annuels fixes)", "FR"),
+                         ("EUR", 26000, 30000, "year"))
+        self.assertEqual(read("Ein Jahresbruttogehalt inkl. Prämie von 56.000€", "AT"), ("EUR", 56000, 56000, "year"))
+
+    def test_up_to_a_figure(self):
+        self.assertEqual(read("Een bruto maandsalaris tot €5500 o.b.v. fulltime", "NL"), ("EUR", None, 5500, "month"))
+        self.assertEqual(read("Benefits and perks: • Salary up to 3500€ (based on seniority)", "SK"), ("EUR", None, 3500, "month"))
+
+    def test_a_year_called_a_month(self):
+        # An employer's slip, on 45 postings of the feed of 23 December: nobody fits lifts for 420,000 euros a year.
+        for text, country, low in [("Vergütung: mindestens € 41.270,46 brutto/Monat (38,5 WStd.)", "AT", 41270),
+                                   ("Inquadramento e retribuzione € 28.000,00 lordi mensili su 14 mensilità", "IT", 28000)]:
+            pay = extract_pay(job(text, country))
+            self.assertEqual((pay.period, pay.period_inferred, pay.annual_low_eur), ("year", True, low))
+        self.assertEqual(read("Gehalt: 9.500 € brutto pro Monat", "DE"), ("EUR", 9500, 9500, "month"))
+        self.assertIsNone(read("Base clients: companies transacting over €500K monthly", "IT"))
 
     def test_a_code_beats_a_sign(self):
         self.assertEqual(read("Base salary between $43,500 - $45,000 PLN gross per month", "PL"),

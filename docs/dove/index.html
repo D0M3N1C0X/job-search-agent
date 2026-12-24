@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'sha256-3MHsuI/l9NiG4b+xGr9VcPkuYgypJTByFTErvmthX84='; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'sha256-74h1mvOTEZqs4Yc0RIh2iWHQXZT8o/HUHbeNDjq2P0Q='; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dove ti conviene andare a lavorare in Europa: Abroadway</title>
 <meta name="description" content="Scrivi il tuo lavoro e vedi in quale Paese europeo conviene andare: quanto vale lo stipendio rispetto all’Italia, quante offerte ci sono oggi, quante sono in inglese o in italiano.">
@@ -60,8 +60,9 @@ header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-botto
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:750;font-stretch:78%;font-size:25px;letter-spacing:-.01em;white-space:nowrap}
 .brand svg{width:34px;height:34px;flex:none}
 nav.links{display:flex;gap:4px;align-items:center}
-.lnk{display:inline-flex;align-items:center;height:44px;padding:0 12px;border-radius:8px;font-weight:600;font-size:16px;text-decoration:none;color:var(--body)}
-.lnk:hover{background:var(--hall);color:var(--ink)}
+.lnk{display:inline-flex;align-items:center;height:44px;padding:0 12px;border-radius:8px;font-weight:600;font-size:16px;text-decoration:none;color:var(--body);white-space:nowrap}
+.lnk:hover{background:var(--hall);color:var(--ink)}.links .btn{white-space:nowrap}
+@media (max-width:1060px){.lnk.far{display:none}}
 .lang{height:44px;border-radius:10px;border:1px solid var(--field);background:var(--card);padding:0 10px;
  font:600 15px Archivo,sans-serif;color:var(--ink)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:10px;
@@ -196,7 +197,17 @@ section.countries{padding-top:88px;padding-bottom:88px}
 .guides-row a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);
  text-decoration:none;font-weight:600;font-size:15px}
 .guides-row a:hover{border-color:var(--ink)}
-@media (max-width:720px){.guides-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.guides-row span{grid-column:1/-1}
+.guides-row a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.j-list{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 clamp(24px,4vw,56px)}
+.j-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;min-height:48px;padding:12px 0;border-top:1px solid var(--line);
+ text-decoration:none;font-size:18px;font-weight:650}
+.j-list a:hover{border-top-color:var(--ink)}.j-list a:hover span{text-decoration:underline;text-underline-offset:3px}
+.j-list b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--body);white-space:nowrap}
+.j-list small{grid-column:1/-1;font-size:15px;font-weight:400;color:var(--muted)}
+.byjob{padding-top:72px;padding-bottom:16px}.byjob .j-list{margin-top:18px}.byjob .guides-row{margin-top:26px}
+.byjob .head{display:flex;flex-wrap:wrap;gap:10px 40px;align-items:end;justify-content:space-between}
+.byjob h2{font-size:clamp(34px,4.6vw,60px)}.byjob .head p{margin:0;max-width:44em;font-size:18px;color:var(--muted)}
+@media (max-width:720px){.guides-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.guides-row span,.guides-row a.all{grid-column:1/-1}
  .guides-row a{justify-content:center;padding:0 6px}}
 
 /* Three steps, on the hall's grey. */
@@ -283,7 +294,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 .w-board{min-height:560px}
 .w-board .sign h2{font-size:clamp(24px,3vw,38px);line-height:1.06}
 .w-answer{padding:22px 4px 24px;container-type:inline-size}
-.w-word{gap:clamp(2px,.4cqw,5px)}
+.w-word{gap:clamp(2px,.4cqw,5px);text-decoration:none}
 .w-word i{--flap:#F4F4F1;--flap-lo:#E9E9E5;--seam:#C4C9CF;color:#121519;width:.76em;height:1.3em;border-radius:5px;font-weight:750;
  font-size:min(132px,calc((100cqw - var(--n,8)*5px)/(var(--n,8)*.76)))}
 .w-word i.sp{background:none}
@@ -302,7 +313,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 .w-order button[aria-pressed=true]{background:var(--flap-ink);color:#121519}
 .w-board :focus-visible{outline-color:var(--flap-ink)}
 .w-board .btn-accent:focus-visible{outline-color:var(--flap-ink)}
-.w-cols,.w-row{display:grid;grid-template-columns:14px minmax(0,1fr) 8em 7.4em 6.6em minmax(10em,.62fr);gap:clamp(10px,1.6vw,26px);align-items:center}
+.w-cols,.w-row{display:grid;grid-template-columns:14px minmax(0,1fr) 136px 126px 112px minmax(170px,.62fr);gap:clamp(10px,1.6vw,26px);align-items:center}
 .w-cols{padding:16px 4px 8px;font-size:14px;color:var(--flap-dim)}
 .w-cols span:nth-child(3),.w-cols span:nth-child(4),.w-cols span:nth-child(5){text-align:right}
 .w-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
@@ -359,7 +370,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 .w-said{margin:12px 0 0;min-height:1.5em;font-size:15px;color:var(--body);overflow-wrap:anywhere}
 
 @media (max-width:900px){.w-hero{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:30px}
- .w-cols,.w-row{grid-template-columns:14px minmax(0,1fr) 8em 5.4em 4.6em 6em}}
+ .w-cols,.w-row{grid-template-columns:14px minmax(0,1fr) 136px 92px 78px 102px}}
 @media (max-width:720px){
  .w-combo input{height:58px;font-size:22px;padding-left:16px}.w-x{top:5px;right:5px}.w-list{top:64px}
  .w-try{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none}.w-try>*{flex:none}
@@ -386,6 +397,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 <header class="top"><div class="wrap bar">
   <a class="brand" href="../index.html"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg><span>Abroadway</span></a>
   <nav class="links" aria-label="Sezioni">
+<!-- lavoro:nav -->
     <a class="lnk" href="../index.html#paesi">Tutti i paesi</a>
     <a class="lnk w-lang" id="other" href="../where/" hreflang="en">English</a>
     <a class="btn btn-accent btn-s" href="../app/?lang=it">Apri l’app</a></nav>
@@ -435,6 +447,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
   <span>Licenza MIT. <a href="https://github.com/D0M3N1C0X/job-search-agent">github.com/D0M3N1C0X/job-search-agent</a></span>
   <span><a href="../privacy.html">Privacy</a>, <a href="../termini.html">Termini d’uso</a></span>
 </div></footer>
-<script type="application/json" id="words">{"go": {"": "{job}: ti conviene andare in", "NL": "{job}: ti conviene andare nei", "MT": "{job}: ti conviene andare a", "CY": "{job}: ti conviene andare a"}, "date": "Offerte del {date}", "few_h": "{job}: oggi ci sono troppo poche offerte per dirlo", "few_p": "Sotto trovi solo dove lo stipendio vale di più. All’estero oggi contiamo {n}.", "few_none": "Sotto trovi solo dove lo stipendio vale di più. Oggi all’estero non troviamo offerte con questo lavoro nel titolo.", "none_h": "{job}: dove oggi c’è lavoro si guadagna meno che in Italia", "none_p": "Contiamo i Paesi con almeno 8 offerte. Quelli con meno offerte sono in fondo.", "offers": ["{n} offerta", "{n} offerte"], "no_offers": "nessuna offerta", "fig_pay": "quello che compri con lo stipendio, rispetto all’Italia", "fig_offers": ["offerta oggi", "offerte oggi"], "fig_read": "delle offerte è in inglese o in italiano", "need": "Per le altre serve {langs}.", "need_all": "Serve {langs}.", "or": " o ", "fig_unknown": "Pochi testi per dire in che lingua sono le offerte.", "search": "Cerca queste offerte", "share": "Condividi", "guide": "Guida al trasferimento", "row": "{country}: stipendio {pay} rispetto all’Italia, {offers}, {points}", "row_read": "{r}% in inglese o italiano", "row_points": "{p} punti su 100", "row_unranked": "fuori classifica", "italy": "Italia, il punto di partenza", "net": "In {country} il netto è circa {net} l’anno. Con i prezzi di lì compri quanto in Italia con {worth}. In Italia lo stesso gruppo prende circa {home}.", "net_in": {"NL": "Nei Paesi Bassi", "MT": "A Malta", "CY": "A Cipro"}, "extra": {"CH": "In Svizzera l’assicurazione sanitaria si paga a parte: è da togliere da questo netto.", "NL": "Nei Paesi Bassi l’assicurazione sanitaria di base si paga a parte: è da togliere da questo netto."}, "all": "Mostra tutti i {n} Paesi", "group": "Stima per il gruppo «{group}», dati {year}.", "stand_in": "I dirigenti sono confrontati come professionisti, perché l’Italia ne conta molti meno degli altri.", "stated": "Negli annunci che scrivono lo stipendio ({n}) la metà offre più di {pay} lordi l’anno.", "regulated": "Prima di lavorare, in molti Paesi serve il riconoscimento del titolo.", "regulated_link": "Controlla sul registro europeo", "under": "Meno di 8 offerte", "permit": "Serve un permesso di lavoro", "unknown": "Non abbiamo ancora contato «{text}».", "unknown_link": "Cercalo nell’app", "missing": "I dati di oggi non sono arrivati. Riprova più tardi, oppure cerca nell’app.", "copied": "Link copiato", "copy_failed": "Copia non riuscita: {url}", "share_text": "{go} {country}. Lì lo stipendio vale il {pay} rispetto all’Italia e oggi ci sono {offers}. Prova con il tuo lavoro:", "card_source": "Stipendi: Eurostat {year}. {date}.", "lang": "it", "other": "../where/", "languages": {"AT": ["de"], "BE": ["nl", "fr"], "BG": ["bg"], "CH": ["de", "fr"], "CY": ["el"], "CZ": ["cs"], "DE": ["de"], "DK": ["da"], "EE": ["et"], "ES": ["es"], "FI": ["fi"], "FR": ["fr"], "GR": ["el"], "HR": ["hr"], "HU": ["hu"], "IE": ["en"], "IS": ["is"], "LI": ["de"], "LT": ["lt"], "LU": ["fr", "de"], "LV": ["lv"], "MT": ["en"], "NL": ["nl"], "NO": ["no"], "PL": ["pl"], "PT": ["pt"], "RO": ["ro"], "SE": ["sv"], "SI": ["sl"], "SK": ["sk"]}, "guides": {"AT": "austria", "BE": "belgio", "BG": "bulgaria", "CH": "svizzera", "CZ": "cechia", "DE": "germania", "EE": "estonia", "ES": "spagna", "FR": "francia", "HR": "croazia", "HU": "ungheria", "IE": "irlanda", "LT": "lituania", "LU": "lussemburgo", "LV": "lettonia", "NL": "paesi-bassi", "PL": "polonia", "PT": "portogallo", "RO": "romania", "SI": "slovenia", "SK": "slovacchia"}, "groups": {"1": "Dirigenti", "2": "Professioni intellettuali e scientifiche", "3": "Professioni tecniche intermedie", "4": "Impiegati di ufficio", "5": "Professioni nelle attività commerciali e nei servizi", "6": "Personale specializzato addetto all’agricoltura, alle foreste e alla pesca", "7": "Artigiani e operai specializzati", "8": "Conduttori di impianti e macchinari e addetti al montaggio", "9": "Professioni non qualificate"}, "try": ["infermiere", "cuoco", "sviluppatore-software", "commesso", "ingegnere-meccanico", "magazziniere", "contabile"], "register": "https://ec.europa.eu/growth/tools-databases/regprof/", "name": "Abroadway"}</script>
+<script type="application/json" id="words">{"go": {"": "{job}: ti conviene andare in", "NL": "{job}: ti conviene andare nei", "MT": "{job}: ti conviene andare a", "CY": "{job}: ti conviene andare a"}, "date": "Offerte del {date}", "few_h": "{job}: oggi ci sono troppo poche offerte per dirlo", "few_p": "Sotto trovi solo dove lo stipendio vale di più. All’estero oggi contiamo {n}.", "few_none": "Sotto trovi solo dove lo stipendio vale di più. Oggi all’estero non troviamo offerte con questo lavoro nel titolo.", "none_h": "{job}: dove oggi c’è lavoro si guadagna meno che in Italia", "none_p": "Contiamo i Paesi con almeno 8 offerte. Quelli con meno offerte sono in fondo.", "offers": ["{n} offerta", "{n} offerte"], "no_offers": "nessuna offerta", "fig_pay": "quello che compri con lo stipendio, rispetto all’Italia", "fig_offers": ["offerta oggi", "offerte oggi"], "fig_read": "delle offerte è in inglese o in italiano", "need": "Per le altre serve {langs}.", "need_all": "Serve {langs}.", "or": " o ", "fig_unknown": "Pochi testi per dire in che lingua sono le offerte.", "search": "Cerca queste offerte", "see": "Vedi le offerte", "share": "Condividi", "guide": "Guida al trasferimento", "row": "{country}: stipendio {pay} rispetto all’Italia, {offers}, {points}", "row_read": "{r}% in inglese o italiano", "row_points": "{p} punti su 100", "row_unranked": "fuori classifica", "italy": "Italia, il punto di partenza", "net": "In {country} il netto è circa {net} l’anno. Con i prezzi di lì compri quanto in Italia con {worth}. In Italia lo stesso gruppo prende circa {home}.", "net_in": {"NL": "Nei Paesi Bassi", "MT": "A Malta", "CY": "A Cipro"}, "extra": {"CH": "In Svizzera l’assicurazione sanitaria si paga a parte: è da togliere da questo netto.", "NL": "Nei Paesi Bassi l’assicurazione sanitaria di base si paga a parte: è da togliere da questo netto."}, "all": "Mostra tutti i {n} Paesi", "group": "Stima per il gruppo «{group}», dati {year}.", "stand_in": "I dirigenti sono confrontati come professionisti, perché l’Italia ne conta molti meno degli altri.", "stated": "Negli annunci che scrivono lo stipendio ({n}) la metà offre più di {pay} lordi l’anno.", "regulated": "Prima di lavorare, in molti Paesi serve il riconoscimento del titolo.", "regulated_link": "Controlla sul registro europeo", "under": "Meno di 8 offerte", "permit": "Serve un permesso di lavoro", "unknown": "Non abbiamo ancora contato «{text}».", "unknown_link": "Cercalo nell’app", "missing": "I dati di oggi non sono arrivati. Riprova più tardi, oppure cerca nell’app.", "copied": "Link copiato", "copy_failed": "Copia non riuscita: {url}", "share_text": "{go} {country}. Lì lo stipendio vale il {pay} rispetto all’Italia e oggi ci sono {offers}. Prova con il tuo lavoro:", "card_source": "Stipendi: Eurostat {year}. {date}.", "lang": "it", "other": "../where/", "languages": {"AT": ["de"], "BE": ["nl", "fr"], "BG": ["bg"], "CH": ["de", "fr"], "CY": ["el"], "CZ": ["cs"], "DE": ["de"], "DK": ["da"], "EE": ["et"], "ES": ["es"], "FI": ["fi"], "FR": ["fr"], "GR": ["el"], "HR": ["hr"], "HU": ["hu"], "IE": ["en"], "IS": ["is"], "LI": ["de"], "LT": ["lt"], "LU": ["fr", "de"], "LV": ["lv"], "MT": ["en"], "NL": ["nl"], "NO": ["no"], "PL": ["pl"], "PT": ["pt"], "RO": ["ro"], "SE": ["sv"], "SI": ["sl"], "SK": ["sk"]}, "guides": {"AT": "austria", "BE": "belgio", "BG": "bulgaria", "CH": "svizzera", "CZ": "cechia", "DE": "germania", "EE": "estonia", "ES": "spagna", "FR": "francia", "HR": "croazia", "HU": "ungheria", "IE": "irlanda", "LT": "lituania", "LU": "lussemburgo", "LV": "lettonia", "NL": "paesi-bassi", "PL": "polonia", "PT": "portogallo", "RO": "romania", "SI": "slovenia", "SK": "slovacchia"}, "groups": {"1": "Dirigenti", "2": "Professioni intellettuali e scientifiche", "3": "Professioni tecniche intermedie", "4": "Impiegati di ufficio", "5": "Professioni nelle attività commerciali e nei servizi", "6": "Personale specializzato addetto all’agricoltura, alle foreste e alla pesca", "7": "Artigiani e operai specializzati", "8": "Conduttori di impianti e macchinari e addetti al montaggio", "9": "Professioni non qualificate"}, "try": ["infermiere", "cuoco", "sviluppatore-software", "commesso", "ingegnere-meccanico", "magazziniere", "contabile"], "register": "https://ec.europa.eu/growth/tools-databases/regprof/", "name": "Abroadway"}</script>
 <script src="../dove/where.js" defer></script>
 </body></html>

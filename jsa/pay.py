@@ -46,6 +46,8 @@ DAYS_PER_YEAR = 220
 ANNUAL_FLOOR_EUR = 6_000
 ANNUAL_CEILING_EUR = 600_000
 MAX_SPREAD = 4.0        # high / low: a wider "range" is two different numbers
+# "35.000 € brutto monatlich", "€ 28.000,00 lordi mensili": between these many euros a month, the figure is the year's.
+YEAR_CALLED_MONTH_EUR = (20_000, 150_000)
 
 
 @dataclass(slots=True)
@@ -173,7 +175,7 @@ _PAY_WORDS = re.compile(
     re.I,
 )
 _NOT_PAY_AFTER = re.compile(
-    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz)\b)(?:[\w-]+\s){0,3}(?:bonus|budget|allowance|voucher|reimburs|relocation|equity|stock|"
+    r"^\s{0,2}(?!(?:plus|and|und|e|et|y|oraz)\b)(?:[\w-]+\s){0,3}(?:bonus|\w*prämie|budget|allowance|voucher|reimburs|relocation|equity|stock|"
     r"options|revenue|funding|raised|turnover|umsatz|fatturato|chiffre|valuation|arr\b|investment|"
     r"customers|users|employees|million|billion|bn\b|mln|mld|mio\b|mrd|m\b|b\b)",
     re.I,
@@ -190,12 +192,16 @@ _NOT_PAY_BEFORE = re.compile(
 # "Relocation support: up to €2,500", "Rewards (£250, £500, £750", "buoni pasto €8", "quotas of $600K". A
 # comma, a stop or a word for pay in between ends the breath ("bonus, base salary €40,000").
 _PERK_BEFORE = re.compile(
-    r"(?:\w*bonus\w*|budgets?|quotas?|rewards?|vouchers?|\bhra\b|buoni pasto|ticket restaurant|maaltijdcheques?|"
-    r"essensgutschein\w*|premio|premie|regres|božičnic\w*|relocation|umzug\w*|reubicación|ricollocazione|trasferimento)"
-    r"(?:[ \-:(]{1,3}(?!(?:salar|pay\b|base|gross|brutto|gehalt|lohn|ral\b|retribu|stipend|salair|sueldo|wynagr|loon\b|lön|løn))[^\W\d_]+){0,5}"
+    r"(?:\w*bonus\w*|budgets?|quotas?|rewards?|vouchers?|\bhra\b|buoni pasto|ti(?:ckets?|tres?)[ -]restaurants?|maaltijdcheques?|"
+    r"essensgutschein\w*|premio|premie|capex|regres|božičnic\w*|relocation|umzug\w*|reubicación|ricollocazione|trasferimento)"
+    r"(?:[ \-:('’]{1,3}(?!(?:salar|pay\b|base|gross|brutto|gehalt|lohn|ral\b|retribu|stipend|salair|sueldo|wynagr|loon\b|lön|løn))[^\W\d_]+){0,5}"
     r"[ :(]{0,3}(?:[€£$]\s?\d+(?:[.,]\d+)*(?:\s?k)?[ ,/]+)*$",
     re.I,
 )
+# Paid once, or now and then: "Prime d'intéressement : 1000€", "Startprämie in Höhe von 1.000 EUR", "referral scheme
+# (£1,000)". Only against a lone figure the size of a month's pay: "13,5 mois et des primes diverses (entre 26 et 30K€)"
+# is the year's.
+_ONE_OFF = re.compile(r"(?:\w*prämien?|\bprimes?|\breferral|\bpolecenia|panier repas)(?:[ \-–:('’]{1,3}[^\W\d_]+){0,5}[ \-–:(]{0,3}$", re.I)
 # "38,75 uur per week", "40 hours a week": the hours of the job, not the period of its pay.
 _WORKING_HOURS = re.compile(
     r"\d+(?:[.,]\d+)?\s?(?:-\s?\d+(?:[.,]\d+)?\s?)?(?:h|hrs?|hours?|uur|uren|std\.?|stunden|ore|heures|horas|godzin|timmar|timer)\b"
@@ -355,6 +361,9 @@ def _candidates(text: str, country: str) -> list[Pay]:
             low, high = (low * 1000 if low else None), (high * 1000 if high else None)
         inferred = not period
         period = period or _inferred_period(low or high or 0, currency)
+        said = _SENTENCE_START.split(before)[-1]
+        if inferred and period == "month" and (_ONE_OFF.search(before) or (low is None and not _PAY_WORDS.search(said))):
+            continue    # "Pflegekräfte bis zu max. 2.000 EUR", with no word of a salary or a month: for whoever signs
         if inferred and period in ("hour", "day"):
             continue    # an hourly or daily figure is stated as one; a small bare number is a placeholder
         window = before[-60:] + " " + after[:60]
@@ -379,6 +388,8 @@ def annualise(pay: Pay, country: str, text: str = "", rates: dict[str, float] | 
     rate = (rates or REFERENCE_RATES).get(pay.currency) or REFERENCE_RATES.get(pay.currency)
     if not rate:
         return None
+    if pay.period == "month" and YEAR_CALLED_MONTH_EUR[0] <= (pay.low or pay.high or 0) / rate <= YEAR_CALLED_MONTH_EUR[1]:
+        pay.period, pay.period_inferred = "year", True
     factor = {"year": 1, "month": payments_per_year(country, text), "week": 52,
               "day": DAYS_PER_YEAR, "hour": HOURS_PER_YEAR}[pay.period]
     lows = pay.low * factor / rate if pay.low else None
