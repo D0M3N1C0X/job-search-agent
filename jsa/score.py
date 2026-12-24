@@ -76,7 +76,8 @@ LANG_MARKERS = {
     "it": r"\b(e|di|il|la|per|con|del|della|dei|nostro|azienda|ricerca|candidat[oi]|requisiti|offriamo)\b",
     "pl": r"\b(i|w|na|do|oraz|firma|praca|wymagania|oferujemy|stanowisko|umowa|zespo)\b",
     "es": r"\b(y|de|la|el|para|con|empresa|puesto|requisitos|ofrecemos)\b",
-    "fr": r"\b(et|de|le|la|pour|avec|entreprise|poste|exigences|offrons)\b",
+    "fr": r"\b(et|de|du|des|le|la|les|une|au|aux|dans|sur|est|vous|nous|votre|vos|notre|pour|avec|entreprise"
+          r"|poste|exigences|offrons)\b",
     "en": r"\b(and|the|for|with|you|we|role|team|experience|requirements|responsibilities)\b",
     "de": r"\b(und|der|die|das|mit|fur|wir|sie|ist|eine?[nmrs]?|deine?|ihre?|zum|zur|bei|auf|von)\b",
     "nl": r"\b(de|het|een|en|van|voor|met|je|jij|jouw|wij|onze|bij|aan|naar|wordt)\b",
