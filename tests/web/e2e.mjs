@@ -693,16 +693,17 @@ async function byTitle(options, where) {
     await mobile.selectOption('#f-country', 'DE');
     const some = await mobile.textContent('#f-sheet-go');
     check(all !== some && /\d/.test(some), `the filters say "${some}" after a country was chosen, "${all}" before (${where})`);
+    // The browser says that a sheet closed a moment after hiding it: only then does the page put things back.
+    const putBack = () => mobile.waitForFunction(() => !document.querySelector('#filter-sheet').open && document.activeElement.id === 'dock-filters'
+      && document.querySelector('#filters').contains(document.querySelector('#filter-form')), null, {timeout: 5000}).then(() => true, () => false);
     await mobile.click('#f-sheet-go');
-    await mobile.waitForSelector('#filter-sheet', {state: 'hidden'});
+    check(await putBack(), `closing the filters lost the focus or the form (${where})`);
     check(await mobile.$eval('#dock-filters-n', (e) => !e.hidden && e.textContent.startsWith('1')), `the bar does not show one filter on (${where})`);
-    check(await mobile.evaluate(() => document.activeElement.id === 'dock-filters' && document.querySelector('#filters').contains(document.querySelector('#filter-form'))),
-      `closing the filters lost the focus or the form (${where})`);
     await mobile.click('#dock-filters');
     await mobile.click('#f-sheet-reset');
     check(await mobile.textContent('#f-sheet-go') === all, `clearing the filters did not bring the jobs back (${where})`);
     await mobile.keyboard.press('Escape');
-    await mobile.waitForSelector('#filter-sheet', {state: 'hidden'});
+    check(await putBack(), `Escape on the filters lost the focus or the form (${where})`);
     await mobile.evaluate(() => window.scrollTo(0, 0));
   }
   if (await mobile.isVisible('#map-toggle')) {
