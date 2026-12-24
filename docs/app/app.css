@@ -58,6 +58,7 @@ header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-botto
 select,input[type=text],input[type=search],input[type=number]{font:inherit;font-size:16px;color:var(--ink);
  background:var(--card);border:1px solid var(--field);border-radius:10px;min-height:44px;padding:8px 12px;max-width:100%}
 #lang{min-height:40px;font-size:14px;font-weight:600;border-radius:8px}
+.lang-code{display:none}
 .top-end{display:flex;align-items:center;gap:8px;flex:none}
 .nav-apps{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--field);
  background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
@@ -170,7 +171,7 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 #view-review{max-width:880px}
 .read .tags{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
 .read .tags li{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 12px;font-size:14px}
-fieldset{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:20px 0 0;
+fieldset{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:20px 0 0;
  padding:16px clamp(14px,3vw,22px) 20px}
 legend{font-weight:800;font-stretch:78%;font-size:22px;padding:0;float:left;width:100%;margin:4px 0 0}
 legend + *{clear:both}
@@ -189,6 +190,9 @@ legend + *{clear:both}
  background:var(--card);cursor:pointer;font-size:15px}
 .chip input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .chip:has(input:checked){border-color:var(--ink);background:var(--chosen);font-weight:600}
+.chip-more{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 10px;border:0;background:none;color:var(--link);cursor:pointer;
+ text-decoration:underline;text-underline-offset:4px}
+.chip-more:hover{color:var(--ink)}
 .chip .count{color:var(--muted);font-size:13px;font-weight:500}
 .chip:has(input:checked) .count{color:var(--body)}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
@@ -246,11 +250,17 @@ legend + *{clear:both}
 @media (min-width:1000px){.map-toggle{display:none}}
 /* Without room beside the list, the map waits behind its button and the countries are one line to swipe. */
 @media (max-width:999px){
-  .places{padding:12px 18px 14px}
+  .places{padding:10px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 6px;align-items:start}
+  .places-head{display:contents}
+  .places-head h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .map-toggle{padding:0 14px;font-size:14px;border-radius:8px}
+  .map-toggle[aria-expanded=true]{background:var(--flap-ink);color:var(--board)}
   .map:not(.unfolded){display:none}
-  .map{max-width:560px;margin:0 auto}
+  .map{grid-column:1 / -1;grid-row:2;width:100%;max-width:560px;margin:0 auto}
+  .place-guide{grid-column:1 / -1;margin-top:6px}
   .place,.place-toggle{min-height:44px;white-space:nowrap}
-  .place-list:not(.all){flex-wrap:nowrap;overflow-x:auto;margin:12px -18px 0;padding:0 18px 2px;scrollbar-width:none}
+  .place-list{margin:0}
+  .place-list:not(.all){flex-wrap:nowrap;overflow-x:auto;margin:0 -18px 0 0;padding:0 18px 0 0;scrollbar-width:none}
   .place-list:not(.all)::-webkit-scrollbar{display:none}
 }
 /* The summary is the board: the count on split flaps, graphite in both themes. */
@@ -261,6 +271,7 @@ legend + *{clear:both}
  font-variant-numeric:tabular-nums;color:var(--flap-ink)}
 .sum-n i{display:grid;place-items:center;width:.82em;height:1.3em;border-radius:6px;font-style:normal;
  background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
+.sum-n .mark,.apps-sum .mark{width:.22em;background:none}
 .sum-chips{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px;font-size:14px;font-weight:600}
 .sum-chips li{padding:4px 12px;border-radius:8px;background:var(--board-2);color:var(--night-text)}
 .sum-chips .good{background:var(--pass-bg);color:var(--pass)}
@@ -277,6 +288,12 @@ legend + *{clear:both}
 .progress-box{margin-top:16px;max-width:560px}
 .progress-box label{display:block;font-size:14px;color:var(--body);margin-bottom:4px}
 progress{width:100%;height:12px;accent-color:var(--link)}
+.progress-note{margin:14px 0 0;font-size:14px;color:var(--night-text);text-wrap:pretty}
+/* Nothing found yet: the wait is the board's, and what acts on a list stays away until there is one. */
+.waiting .filters,.waiting .dock,.waiting .tools{display:none}
+.waiting .progress-box{max-width:640px;margin-top:20px;padding:20px 20px 22px;border-radius:18px;background:var(--board);border:1px solid var(--board-edge)}
+.waiting .progress-box label{margin-bottom:12px;font-size:20px;font-weight:750;font-stretch:78%;line-height:1.25;color:var(--flap-ink);font-variant-numeric:tabular-nums}
+.waiting progress{accent-color:var(--accent)}
 .marks-box{margin-top:16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;
  gap:12px;align-items:center;flex-wrap:wrap}
 .marks-box p{margin:0;flex:1 1 240px}
@@ -346,6 +363,9 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .open{all:unset;cursor:pointer;color:var(--ink);font-weight:800;text-decoration:underline;text-decoration-color:var(--line);
  text-decoration-thickness:2px;text-underline-offset:4px}
 .open:hover{text-decoration-color:var(--ink)}
+.job article{position:relative}
+.job .open::after{content:"";position:absolute;inset:0;border-radius:14px}
+.job article:hover{border-color:var(--field)}
 .open:focus-visible{outline:3px solid var(--link);outline-offset:2px;border-radius:4px}
 .meta{margin:4px 0 0;color:var(--body);font-size:15px}
 .job .meta{display:flex;flex-wrap:wrap;gap:0 14px;align-items:baseline}
@@ -449,6 +469,8 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
 .dialog-inner{padding:20px clamp(16px,4vw,32px) 28px;position:relative}
 .close{position:sticky;top:0;float:right;width:44px;height:44px;border-radius:10px;border:1px solid var(--field);background:var(--card);
  font-size:24px;line-height:1;cursor:pointer;color:var(--ink)}
+.d-bar,.d-main{display:contents}
+.d-bar-in{display:none}
 #d-title{font-size:clamp(26px,4vw,36px);font-weight:800;font-stretch:78%;letter-spacing:-.005em;margin:14px 0 0;line-height:1.1}
 #d-title:focus{outline:none}
 .dims{list-style:none;padding:0;margin:0;display:grid;gap:10px}
@@ -526,6 +548,8 @@ dialog.wide .close{z-index:2}
 .sheet .l-contact{color:var(--muted);font-size:13px;margin-bottom:20px}
 .sheet .l-todo{color:var(--review);background:var(--review-bg);border-radius:6px;padding:8px 12px}
 .l-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.l-actions #l-said{flex:1 0 100%;margin:0}
+.l-actions #l-said:empty{display:none}
 @media (prefers-color-scheme:dark){.sheet{background:var(--card-2)}}
 @media (max-width:860px){
   .l-grid{grid-template-columns:minmax(0,1fr)}
@@ -533,19 +557,77 @@ dialog.wide .close{z-index:2}
 }
 @media (min-width:861px) and (max-height:900px){.sheet{max-height:56vh;overflow:auto}}
 
-.foot{color:var(--muted);font-size:13px;padding-bottom:120px}
+/* The filters as a sheet, on a phone. */
+.f-sheet[open]{display:flex;flex-direction:column}
+.f-sheet-head,.f-sheet-foot{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px}
+.f-sheet-head{justify-content:space-between;border-bottom:1px solid var(--line)}
+.f-sheet-head h2{margin:0}
+.f-sheet-head h2:focus{outline:none}
+.f-sheet-head .close{position:static;float:none}
+.f-sheet-body{flex:1 1 auto;overflow-y:auto;padding:14px 16px 16px;overscroll-behavior:contain}
+.f-sheet-foot{border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.f-sheet-foot .btn-accent{flex:1 1 0}
+
+.foot{color:var(--muted);font-size:13px;padding-top:24px;padding-bottom:120px}
 .foot p{margin:4px 0}
 
 @media (max-width:560px){
   .brand .sub{display:none}
+  .status:empty{display:none}
+  /* Safari zooms the page on a field under 16px. The language shows as its two letters; the menu lies over them. */
+  .lang-pick{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:62px;height:44px;border:1px solid var(--field);
+   border-radius:8px;background:var(--card)}
+  .lang-pick:focus-within{outline:3px solid var(--link);outline-offset:2px}
+  .lang-code{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+  .lang-code::after{content:"";width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  #lang{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+  .nav-apps{min-height:44px}
+  .brand{min-height:44px}
+  .dep-head h2{font-size:22px}
+  .dep-head select{font-size:16px;max-width:144px}
+  /* The start: a CV or a job title, then the board. */
+  .drop{padding:0;border:0;background:none;text-align:left}
+  .drop .small{margin:8px 0 0}
+  .title-form h2{margin:22px 0 8px;font-size:20px}
+  .title-form label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .row{flex-wrap:nowrap}
+  .row input{flex:1 1 0;min-width:0}
+  /* The review: the button that goes on is always in sight. */
+  .review-actions{position:sticky;bottom:0;z-index:5;flex-wrap:nowrap;margin:20px -16px 0;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--glass);
+   border-top:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+  .chips{gap:6px}
+  .chip{padding:0 10px;font-size:14px}
+  .skill-list li{padding:0 0 0 12px;gap:0}
+  .skill-list button{min-width:40px;min-height:44px}
+  /* The results: the count, the countries and what is missing in half a screen, then the jobs. */
+  #h-results{margin-top:8px;font-size:32px}
+  .summary{margin-top:12px;padding:14px 16px 12px}
+  .has-map .summary{border-radius:18px 18px 0 0;border-bottom:0}
+  .has-map .places{margin-top:0;padding:10px 16px;border-radius:0 0 18px 18px;border-top:1px solid var(--board-line)}
+  .sum-main{flex-wrap:nowrap;gap:12px;font-size:14px;line-height:1.35}
+  .sum-n{font-size:38px;gap:3px}
+  .sum-n i{border-radius:5px}
+  .sum-chips{flex-wrap:nowrap;overflow-x:auto;margin:12px -16px 0;padding:0 16px;gap:6px;scrollbar-width:none;font-size:13px}
+  .sum-chips::-webkit-scrollbar{display:none}
+  .sum-chips li{flex:none}
+  .place-list:not(.all){margin-right:-16px;padding-right:16px}
+  .place-list.all{grid-column:1 / -1;margin-top:10px}
+  .map-land{margin:10px -16px 0}
+  .filters{margin-top:12px}
+  #filters{display:none}
+  .gap-on{margin-top:12px}
+  #shown{margin:14px 0 0}
+  .jobs{margin-top:8px}
   .nav-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .dep{grid-template-columns:auto minmax(0,1fr);align-items:start;padding:11px 16px}
   .dep-pay{grid-column:2;flex-direction:row;align-items:baseline;gap:6px;text-align:left}
   .dep-head,.dep-foot{padding-left:16px;padding-right:16px}
-  .ticket{gap:0 14px;padding-top:20px}
+  .ticket{gap:0 14px;padding-top:6px}
+  .ticket-job{padding-right:0}
+  .ticket-job p{display:none}
   .ticket .score.big{width:64px;min-height:64px;align-self:start}
   .ticket .score.big .n{font-size:30px}
-  .ticket-job p{font-size:16px}
+  .ticket .score.big .v{font-size:12px;font-stretch:80%}
   .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .strip > div{padding:10px 12px 10px 0}
   .strip > div:nth-child(n+3){border-top:1px solid var(--board-line)}
@@ -564,11 +646,39 @@ dialog.wide .close{z-index:2}
   .dims li{grid-template-columns:1fr auto;gap:6px 12px}
   .dims .bar{grid-column:1 / -1;grid-row:2}
   dialog,dialog.wide,dialog.sheet-job{width:100%;max-width:100%;max-height:100%;height:100%;border-radius:0;margin:0}
+  dialog.f-sheet{height:auto;max-height:88%;margin:auto 0 0;border-radius:18px 18px 0 0}
   .btn{width:100%}
   .actions .btn,.tools .btn{width:100%}
-  .row .btn{width:auto}
+  .row .btn,.f-sheet-foot .btn,.review-actions .btn-light{width:auto}
+  .review-actions .btn-accent{flex:1 1 0}
+  /* A job or a letter fills the screen between two bars: where you are, and what you can do. */
+  dialog.sheet-job .dialog-inner,dialog.wide .dialog-inner{padding-top:0;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .d-bar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:4;height:56px;margin:0 -16px;padding:0 8px 0 16px;background:var(--card);border-bottom:1px solid var(--line)}
+  .d-bar-in{display:block;flex:1 1 0;min-width:0}
+  .d-bar-in p{margin:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d-bar-title,.gone-by .d-bar-co{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .gone-by .d-bar-title{position:static;width:auto;height:auto;clip-path:none}
+  .d-bar .close,dialog.sheet-job .d-bar .close{position:static;float:none;flex:none;margin:0}
+  .sheet-job .d-bar{background:var(--board);color:var(--flap-ink);border-bottom-color:transparent}
+  .sheet-job.gone-by .d-bar{border-bottom-color:var(--board-edge)}
+  .sheet-job .d-bar .close{background:transparent;color:var(--flap-ink);border-color:var(--board-field)}
+  .sheet-job .d-bar .close:focus-visible{outline-color:var(--flap-ink)}
+  .d-main,.l-actions{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0;
+   padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--glass);border-top:1px solid var(--glass-edge);
+   -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+  .d-main .btn,.l-actions .btn{padding:0 8px;font-size:15px;line-height:1.15}
+  .l-actions #l-said{grid-column:1 / -1}
+  .l-turns{display:inline-grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:10px;background:var(--card-2)}
+  .l-turns button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:none;color:var(--body);cursor:pointer}
+  .l-turns button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+  .l-bar{margin:12px 0 0;gap:8px}
+  .l-bar .tile{padding:0 10px}
+  .reading .l-note{display:none}
+  .wide:not(.reading) :is(.sheet,#l-count),.reading .l-parts{display:none}
+  .apps-sum .zero,.apps-sum.one{display:none}
+  .f-sheet .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .f-sheet :is(#f-level-box,#f-occ-box,label:has(#f-sort)){grid-column:1 / -1}
   .dock-btn{min-width:0;padding:0 14px}
-  .d-open,.d-letter,.d-like{width:100%}
   .l-bar .tile{flex-direction:row;min-height:44px;width:auto}
   .quick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
   .tile{flex-direction:column;justify-content:flex-start;gap:6px;min-height:72px;padding:12px 6px 10px;border-radius:12px;
@@ -579,17 +689,17 @@ dialog.wide .close{z-index:2}
 
 /* Where the glass cannot blur, or should not: solid surfaces, nothing lost. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  header.top{background:var(--bg)}
+  header.top,.review-actions,.d-main,.l-actions{background:var(--bg)}
   .dock{background:var(--board)}
 }
 @media (prefers-reduced-transparency:reduce){
-  header.top{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+  header.top,.review-actions,.d-main,.l-actions{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
   .dock{background:var(--board);-webkit-backdrop-filter:none;backdrop-filter:none}
   dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media (prefers-contrast:more){
   :root{--line:var(--field)}
-  header.top{background:var(--bg);border-color:var(--field);-webkit-backdrop-filter:none;backdrop-filter:none}
+  header.top,.review-actions,.d-main,.l-actions{background:var(--bg);border-color:var(--field);-webkit-backdrop-filter:none;backdrop-filter:none}
   .dock{background:var(--board);-webkit-backdrop-filter:none;backdrop-filter:none}
   .summary,.dock{border-color:var(--field)}
 }

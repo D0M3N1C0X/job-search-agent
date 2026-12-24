@@ -607,6 +607,32 @@ await desktop.close();
   await context.close();
 }
 
+// ------------------------------------------------------------------ many countries: the first few, the rest on asking
+{
+  const context = await newContext({...devices['iPhone 13'], locale: 'it-IT'});
+  const more = ['AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DK', 'EE', 'FI', 'GR'];
+  await context.route(/\/feed\/index\.json/, async (route) => {
+    const response = await route.fetch();
+    const feed = await response.json();
+    more.forEach((code, i) => { feed.countries[code] = {...feed.countries.DE, jobs: 9000 + i}; });
+    await route.fulfill({response, json: feed});
+  });
+  const many = await context.newPage();
+  await many.goto(`${ORIGIN}/app/`);
+  await many.fill('#title-input', 'Recruiter');
+  await many.click('#title-form button[type=submit]');
+  await many.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+  const codes = () => many.$$eval('#country-list input[value]:not([id])', (els) => els.map((e) => e.value));
+  check((await codes()).length === 6 && (await codes()).every((c) => more.includes(c)), `the review starts from ${await codes()}, not from the six countries with most jobs`);
+  await many.click('#country-more');
+  check((await codes()).length === 16, `asked for all, the review shows ${(await codes()).length} countries of 16`);
+  await many.check('#country-list input[value="ES"]');
+  await many.click('#country-more');
+  check((await codes()).length === 7 && await many.isChecked('#country-list input[value="ES"]'), 'folding the countries hid the one just chosen');
+  check(await many.evaluate(() => document.activeElement.id) === 'country-more', 'folding the countries lost the focus');
+  await context.close();
+}
+
 // ------------------------------------------------------------------ by a job title, light and dark
 // No CV this time: a title, then the results. On an Italian phone in both themes, and on a desktop in the dark.
 async function byTitle(options, where) {
@@ -640,6 +666,14 @@ async function byTitle(options, where) {
   await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
   await sideways('review');
   await axe(mobile, `review, ${where}`);
+  // On a phone the button that goes on is in sight from the top of the page, and fields never make Safari zoom.
+  const phone = /^phone/.test(where);
+  const inSight = (selector) => mobile.$eval(selector, (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight; });
+  if (phone) {
+    check(await inSight('#review-go'), `the button to the jobs is out of sight at the top of the review (${where})`);
+    const zooms = await mobile.$$eval('input:not([type=checkbox]):not([type=file]),select,textarea', (els) => els.filter((e) => parseFloat(window.getComputedStyle(e).fontSize) < 16).map((e) => e.id || e.className));
+    check(zooms.length === 0, `Safari would zoom the page on ${zooms.join(', ')} (${where})`);
+  }
   check(await mobile.isChecked('#country-abroad'), `a job title typed in Italian does not start from the rest of Europe (${where})`);
   await mobile.check('#country-list input[value="IT"]');
   await mobile.check('#country-list input[value="DE"]');
@@ -648,6 +682,30 @@ async function byTitle(options, where) {
   await mobile.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
   await sideways('results');
   await axe(mobile, `results, ${where}`);
+  check(!(await mobile.$eval('#view-results', (e) => e.classList.contains('waiting'))), `the results still wait with a list on the page (${where})`);
+  if (phone) {
+    check(await mobile.$eval('#jobs li', (e) => e.getBoundingClientRect().top) < 560, `the first job is far down the phone (${where})`);
+    // The filters are a sheet: it says how many jobs are left, keeps what was chosen and gives the focus back.
+    await mobile.click('#dock-filters');
+    await mobile.waitForSelector('#filter-sheet[open] #f-sort');
+    await axe(mobile, `filters, ${where}`);
+    const all = await mobile.textContent('#f-sheet-go');
+    await mobile.selectOption('#f-country', 'DE');
+    const some = await mobile.textContent('#f-sheet-go');
+    check(all !== some && /\d/.test(some), `the filters say "${some}" after a country was chosen, "${all}" before (${where})`);
+    // The browser says that a sheet closed a moment after hiding it: only then does the page put things back.
+    const putBack = () => mobile.waitForFunction(() => !document.querySelector('#filter-sheet').open && document.activeElement.id === 'dock-filters'
+      && document.querySelector('#filters').contains(document.querySelector('#filter-form')), null, {timeout: 5000}).then(() => true, () => false);
+    await mobile.click('#f-sheet-go');
+    check(await putBack(), `closing the filters lost the focus or the form (${where})`);
+    check(await mobile.$eval('#dock-filters-n', (e) => !e.hidden && e.textContent.startsWith('1')), `the bar does not show one filter on (${where})`);
+    await mobile.click('#dock-filters');
+    await mobile.click('#f-sheet-reset');
+    check(await mobile.textContent('#f-sheet-go') === all, `clearing the filters did not bring the jobs back (${where})`);
+    await mobile.keyboard.press('Escape');
+    check(await putBack(), `Escape on the filters lost the focus or the form (${where})`);
+    await mobile.evaluate(() => window.scrollTo(0, 0));
+  }
   if (await mobile.isVisible('#map-toggle')) {
     check(!(await mobile.isVisible('#map-land')), `the map pushes the list down before it is asked for (${where})`);
     await mobile.click('#map-toggle');
@@ -667,17 +725,35 @@ async function byTitle(options, where) {
   check(!/\d{4}/.test(feedLine.replace('2026', '')), `a number of four digits or more is not grouped: "${feedLine}"`);
   const chips = await mobile.$eval('#sum-chips', (e) => e.textContent);
   check(chips.includes('all’8 dic') && !/\b0 /.test(chips), `the summary reads "${chips}"`);
-  await mobile.locator('#jobs .open').first().click();
+  // A job opens wherever its card is touched, the pay included.
+  await mobile.locator('#jobs .trip').first().click({force: true});     // forced: the button of the title lies over the card
   await mobile.waitForSelector('dialog#detail[open]');
   await axe(mobile, `job dialog, ${where}`);
+  if (phone) {
+    // However far the text is read, the title, the way out and the posting's own page are there.
+    await mobile.$eval('#detail', (e) => { e.scrollTop = e.scrollHeight; });
+    await mobile.waitForSelector('#detail.gone-by');
+    for (const what of ['.d-bar-title', '#d-close', '.d-open', '.d-letter']) check(await inSight(what), `${what} goes away while the posting is read (${where})`);
+    await axe(mobile, `job dialog, read to the end, ${where}`);
+    await mobile.$eval('#detail', (e) => { e.scrollTop = 0; });
+  }
   const fits = await mobile.$eval('#detail', (e) => ({over: e.scrollWidth - e.clientWidth, beside: window.innerWidth <= 560 ? window.innerWidth - e.getBoundingClientRect().width : 0,
     out: [...e.querySelectorAll('.score > *, .stage')].filter((x) => x.scrollWidth > x.parentElement.clientWidth + 1 || x.scrollWidth > x.clientWidth + 1).length}));
   check(fits.over <= 1 && fits.beside === 0 && fits.out === 0, `the job does not fit the screen (${where}): ${JSON.stringify(fits)}`);
   await mobile.click('#d-body [data-tile="sent"]');
   await mobile.waitForSelector('#d-body [data-tile="sent"][aria-pressed="true"]');
   await mobile.click('.d-letter');
-  await mobile.waitForSelector('#l-sheet p');
+  await mobile.waitForSelector('#l-sheet p', {state: 'attached'});
   await axe(mobile, `letter, ${where}`);
+  check(await inSight('#l-docx') || !phone, `the letter's download is out of sight (${where})`);
+  if (phone) {
+    check(!(await mobile.isVisible('#l-sheet')) && await mobile.isVisible('#l-why'), `the letter's parts and its sheet do not take turns (${where})`);
+    await mobile.fill('#l-why', 'Perché sì, davvero.');
+    await mobile.click('[data-turn="read"]');
+    check(await mobile.isVisible('#l-sheet') && !(await mobile.isVisible('#l-why')) && (await mobile.textContent('#l-sheet')).includes('Perché sì, davvero.'),
+      `the preview does not show the letter as written (${where})`);
+    await axe(mobile, `letter, preview, ${where}`);
+  }
   const over = await mobile.$eval('#detail', (e) => e.scrollWidth - e.clientWidth);
   check(over <= 1, `the letter scrolls sideways (${where}): ${over}px`);
   const beside = await mobile.$eval('#detail', (e) => (window.innerWidth <= 560 ? window.innerWidth - e.getBoundingClientRect().width : 0));
