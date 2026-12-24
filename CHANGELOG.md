@@ -43,9 +43,17 @@ you set up by hand (profile, tracks, database) needs attention.
   country guides and "Where it pays to go" lead to them, and the sitemap gives
   them the day of the feed. `tools/build_jobs.py` decides what there is,
   `tools/jobs_page.py` writes it.
+- **More employers across Europe.** 90 more, each board read live before it went
+  in: shops, clinics, hotels and factories beside the offices, and companies that
+  look for Italian speakers. Two employers that had moved to another system are
+  read from the new one, and three boards that no longer answered are gone. The
+  catalogue now has 889.
 
 ### Changed
 
+- **No posting over a year old.** The nightly feed leaves out what was published
+  more than a year ago, about 3 in 100, and says how many in `index.json`
+  (`too_old`). A posting without a date stays.
 - **More of the postings are counted for the job they are.** Titles longer than
   the job's name ("Infirmier en neurologie", "Elektriker im Sondermaschinenbau")
   count in "Where it pays to go" by the word that says the job: electricians go

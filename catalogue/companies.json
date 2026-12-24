@@ -639,6 +639,23 @@
    "region": "WORKDAY"
   },
   {
+   "company": "Aircall",
+   "board_name": "Aircall.io, Inc.",
+   "provider": "greenhouse",
+   "handle": "aircallioinc",
+   "roles": 100,
+   "europe": 65,
+   "countries": {
+    "ES": 24,
+    "FR": 21,
+    "GB": 12,
+    "DE": 8
+   },
+   "italian": 5,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Airwallex",
    "board_name": "Airwallex Jobs",
    "provider": "ashby",
@@ -869,6 +886,24 @@
    "region": "IT"
   },
   {
+   "company": "Alpadia Language Schools",
+   "board_name": "ALPADIA Language Schools SA",
+   "provider": "smartrecruiters",
+   "handle": "AlpadiaLanguageSchoolsSA",
+   "roles": 123,
+   "europe": 105,
+   "countries": {
+    "GB": 61,
+    "FR": 17,
+    "DE": 13,
+    "ES": 7,
+    "CH": 7
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "AlphaSense",
    "board_name": "AlphaSense",
    "provider": "greenhouse",
@@ -953,6 +988,35 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "IS"
+  },
+  {
+   "company": "Amenitiz",
+   "board_name": "Amenitiz Jobs",
+   "provider": "ashby",
+   "handle": "amenitiz",
+   "roles": 21,
+   "europe": 21,
+   "countries": {
+    "ES": 19,
+    "PT": 2
+   },
+   "italian": 9,
+   "verified": "2026-12-24",
+   "region": "ES"
+  },
+  {
+   "company": "Andercore",
+   "board_name": "Andercore Jobs",
+   "provider": "ashby",
+   "handle": "andercore",
+   "roles": 36,
+   "europe": 36,
+   "countries": {
+    "DE": 36
+   },
+   "italian": 5,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Anthropic",
@@ -1112,6 +1176,25 @@
    "region": "LU"
   },
   {
+   "company": "ARHS Group",
+   "board_name": "ARHS",
+   "provider": "smartrecruiters",
+   "handle": "ARHS",
+   "roles": 72,
+   "europe": 72,
+   "countries": {
+    "LU": 25,
+    "BE": 23,
+    "PL": 11,
+    "NL": 7,
+    "FR": 3,
+    "BG": 3
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Artelia",
    "board_name": "Artelia",
    "provider": "smartrecruiters",
@@ -1158,6 +1241,23 @@
    },
    "italian": 0,
    "verified": "2026-11-03",
+   "region": "EU"
+  },
+  {
+   "company": "Ashby",
+   "board_name": "Ashby Jobs",
+   "provider": "ashby",
+   "handle": "ashby",
+   "roles": 58,
+   "europe": 12,
+   "countries": {
+    "GB": 7,
+    "DE": 2,
+    "PT": 2,
+    "FR": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
    "region": "EU"
   },
   {
@@ -1240,6 +1340,23 @@
    "region": "LU"
   },
   {
+   "company": "Auberge Collection",
+   "board_name": "Auberge Collection",
+   "provider": "smartrecruiters",
+   "handle": "AubergeCollection",
+   "roles": 513,
+   "europe": 86,
+   "countries": {
+    "GB": 40,
+    "IT": 32,
+    "FR": 8,
+    "CH": 6
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Aurelius",
    "board_name": "",
    "provider": "workday",
@@ -1255,6 +1372,22 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "WORKDAY"
+  },
+  {
+   "company": "Austro Holding",
+   "board_name": "Austro Holding",
+   "provider": "smartrecruiters",
+   "handle": "AustroHolding",
+   "roles": 29,
+   "europe": 29,
+   "countries": {
+    "AT": 26,
+    "DE": 2,
+    "GB": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "AT"
   },
   {
    "company": "AUTO1 Group",
@@ -1579,6 +1712,22 @@
    "region": "IT"
   },
   {
+   "company": "Bank of China Luxembourg",
+   "board_name": "Bank of China Luxembourg",
+   "provider": "smartrecruiters",
+   "handle": "BankOfChinaLuxembourg",
+   "roles": 10,
+   "europe": 10,
+   "countries": {
+    "LU": 8,
+    "AT": 1,
+    "BE": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "LU"
+  },
+  {
    "company": "Barclays",
    "board_name": "",
    "provider": "workday",
@@ -1685,6 +1834,50 @@
    "region": "CH"
   },
   {
+   "company": "Bekum Group",
+   "board_name": "Bekum Group",
+   "provider": "smartrecruiters",
+   "handle": "BekumGroup",
+   "roles": 19,
+   "europe": 15,
+   "countries": {
+    "AT": 15
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "AT"
+  },
+  {
+   "company": "Bertelsmann",
+   "board_name": "Bertelsmann-Jobs",
+   "provider": "smartrecruiters",
+   "handle": "Bertelsmann-Jobs",
+   "roles": 1021,
+   "europe": 737,
+   "countries": {
+    "DE": 462,
+    "NL": 62,
+    "PL": 46,
+    "GB": 44,
+    "ES": 23,
+    "IT": 21,
+    "RO": 15,
+    "LU": 11,
+    "FR": 10,
+    "SE": 9,
+    "CH": 8,
+    "AT": 7,
+    "HU": 7,
+    "LV": 6,
+    "EE": 3,
+    "NO": 2,
+    "FI": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
+  },
+  {
    "company": "BESIX",
    "board_name": "BESIX",
    "provider": "smartrecruiters",
@@ -1715,6 +1908,30 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "DK"
+  },
+  {
+   "company": "BEUMER Group",
+   "board_name": "BEUMER Group",
+   "provider": "smartrecruiters",
+   "handle": "BEUMERGroup1",
+   "roles": 209,
+   "europe": 120,
+   "countries": {
+    "DE": 52,
+    "DK": 14,
+    "NL": 14,
+    "FR": 8,
+    "CZ": 6,
+    "GB": 5,
+    "PL": 5,
+    "ES": 5,
+    "IT": 4,
+    "BE": 4,
+    "AT": 3
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "BEW Berliner Energie und Wärme",
@@ -2094,6 +2311,20 @@
    "region": "WORKDAY"
   },
   {
+   "company": "Breuninger",
+   "board_name": "E. Breuninger GmbH & Co.",
+   "provider": "smartrecruiters",
+   "handle": "EBreuningerGmbHCo",
+   "roles": 146,
+   "europe": 146,
+   "countries": {
+    "DE": 146
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
+  },
+  {
    "company": "Brevo",
    "board_name": "",
    "provider": "lever",
@@ -2243,6 +2474,42 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "SE"
+  },
+  {
+   "company": "Camunda",
+   "board_name": "Camunda Jobs",
+   "provider": "ashby",
+   "handle": "camunda",
+   "roles": 47,
+   "europe": 15,
+   "countries": {
+    "GB": 4,
+    "FR": 4,
+    "DE": 2,
+    "AT": 1,
+    "DK": 1,
+    "NL": 1,
+    "IT": 1,
+    "PL": 1
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
+   "company": "Canary Technologies",
+   "board_name": "Canary Technologies Corp",
+   "provider": "lever",
+   "handle": "canarytechnologies",
+   "roles": 11,
+   "europe": 2,
+   "countries": {
+    "ES": 1,
+    "GB": 1
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Canonical",
@@ -2448,6 +2715,20 @@
    "italian": 9,
    "verified": "2026-11-03",
    "region": "DE"
+  },
+  {
+   "company": "CERN",
+   "board_name": "CERN",
+   "provider": "smartrecruiters",
+   "handle": "CERN",
+   "roles": 93,
+   "europe": 93,
+   "countries": {
+    "CH": 93
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "CH"
   },
   {
    "company": "Chanel",
@@ -2940,6 +3221,24 @@
    "region": "DE"
   },
   {
+   "company": "Constructor Knowledge Labs",
+   "board_name": "",
+   "provider": "greenhouse",
+   "handle": "constructorknowledgelabs",
+   "roles": 36,
+   "europe": 35,
+   "countries": {
+    "DE": 18,
+    "BG": 8,
+    "RS": 7,
+    "LU": 1,
+    "GB": 1
+   },
+   "italian": 3,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Constructor TECH",
    "board_name": "Constructor TECH",
    "provider": "greenhouse",
@@ -3043,6 +3342,27 @@
    "region": "DE"
   },
   {
+   "company": "Convera",
+   "board_name": "Convera",
+   "provider": "greenhouse",
+   "handle": "convera",
+   "roles": 54,
+   "europe": 23,
+   "countries": {
+    "LT": 6,
+    "GB": 5,
+    "PL": 3,
+    "IT": 3,
+    "LU": 2,
+    "FR": 2,
+    "ES": 1,
+    "MT": 1
+   },
+   "italian": 3,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Coolblue",
    "board_name": "Coolblue",
    "provider": "smartrecruiters",
@@ -3089,6 +3409,26 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "EU"
+  },
+  {
+   "company": "Courir",
+   "board_name": "Courir",
+   "provider": "smartrecruiters",
+   "handle": "Courir",
+   "roles": 294,
+   "europe": 294,
+   "countries": {
+    "FR": 202,
+    "NL": 53,
+    "BE": 24,
+    "PT": 5,
+    "ES": 5,
+    "LU": 3,
+    "IT": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "FR"
   },
   {
    "company": "Cradle",
@@ -3640,6 +3980,21 @@
    "region": "DK"
   },
   {
+   "company": "Diabolocom",
+   "board_name": "",
+   "provider": "lever",
+   "handle": "diabolocom@eu",
+   "roles": 8,
+   "europe": 8,
+   "countries": {
+    "FR": 6,
+    "ES": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "FR"
+  },
+  {
    "company": "Diageo",
    "board_name": "",
    "provider": "workday",
@@ -3674,6 +4029,20 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "FR"
+  },
+  {
+   "company": "Disguise",
+   "board_name": "Disguise Technologies Ltd",
+   "provider": "greenhouse",
+   "handle": "disguisetechnologiesltd",
+   "roles": 4,
+   "europe": 4,
+   "countries": {
+    "GB": 4
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "GB"
   },
   {
    "company": "DO & CO",
@@ -3743,6 +4112,22 @@
    "italian": 12,
    "verified": "2026-11-03",
    "region": "re-probe"
+  },
+  {
+   "company": "Doctrine",
+   "board_name": "Doctrine",
+   "provider": "lever",
+   "handle": "doctrine",
+   "roles": 50,
+   "europe": 48,
+   "countries": {
+    "FR": 43,
+    "IT": 3,
+    "DE": 2
+   },
+   "italian": 10,
+   "verified": "2026-12-24",
+   "region": "FR"
   },
   {
    "company": "Dojo Italy",
@@ -3862,6 +4247,21 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "EU"
+  },
+  {
+   "company": "Duvo",
+   "board_name": "Duvo Inc Jobs",
+   "provider": "ashby",
+   "handle": "duvo",
+   "roles": 11,
+   "europe": 7,
+   "countries": {
+    "GB": 6,
+    "CZ": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "GB"
   },
   {
    "company": "DXC Technology",
@@ -4218,6 +4618,22 @@
    "region": "SE"
   },
   {
+   "company": "ENERTRAG",
+   "board_name": "ENERTRAG SE",
+   "provider": "smartrecruiters",
+   "handle": "ENERTRAG",
+   "roles": 105,
+   "europe": 104,
+   "countries": {
+    "DE": 97,
+    "FR": 6,
+    "PL": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
+  },
+  {
    "company": "Engineering Ingegneria Informatica",
    "board_name": "",
    "provider": "workday",
@@ -4303,6 +4719,20 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "GB"
+  },
+  {
+   "company": "EPSA",
+   "board_name": "EPSA",
+   "provider": "smartrecruiters",
+   "handle": "EPSA",
+   "roles": 101,
+   "europe": 101,
+   "countries": {
+    "FR": 101
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "FR"
   },
   {
    "company": "EQT Group",
@@ -4398,6 +4828,24 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "BALKANS"
+  },
+  {
+   "company": "Eric Bompard",
+   "board_name": "ERIC BOMPARD",
+   "provider": "smartrecruiters",
+   "handle": "ERICBOMPARD",
+   "roles": 18,
+   "europe": 18,
+   "countries": {
+    "FR": 13,
+    "BE": 2,
+    "GB": 1,
+    "ES": 1,
+    "LU": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "FR"
   },
   {
    "company": "ERM",
@@ -4522,6 +4970,20 @@
    "region": "GR"
   },
   {
+   "company": "European Homecare",
+   "board_name": "European Homecare GmbH",
+   "provider": "smartrecruiters",
+   "handle": "EuropeanHomecareGmbH",
+   "roles": 27,
+   "europe": 27,
+   "countries": {
+    "DE": 27
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
+  },
+  {
    "company": "Everience",
    "board_name": "EVERIENCE",
    "provider": "smartrecruiters",
@@ -4606,6 +5068,20 @@
    "italian": 6,
    "verified": "2026-12-22",
    "region": "SE"
+  },
+  {
+   "company": "Evooq",
+   "board_name": "Evooq",
+   "provider": "smartrecruiters",
+   "handle": "Evooq",
+   "roles": 10,
+   "europe": 7,
+   "countries": {
+    "CH": 7
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "CH"
   },
   {
    "company": "evroc",
@@ -5050,6 +5526,22 @@
    "region": "RO"
   },
   {
+   "company": "fonio",
+   "board_name": "fonio Jobs",
+   "provider": "ashby",
+   "handle": "fonio",
+   "roles": 46,
+   "europe": 39,
+   "countries": {
+    "AT": 20,
+    "ES": 13,
+    "PL": 6
+   },
+   "italian": 8,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Forto",
    "board_name": "",
    "provider": "ashby",
@@ -5124,6 +5616,20 @@
    "region": "GB"
   },
   {
+   "company": "Freda",
+   "board_name": "Freda Jobs",
+   "provider": "ashby",
+   "handle": "freda",
+   "roles": 6,
+   "europe": 6,
+   "countries": {
+    "SE": 6
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "SE"
+  },
+  {
    "company": "Free Now",
    "board_name": "Freenow by Lyft",
    "provider": "greenhouse",
@@ -5185,6 +5691,20 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "NL"
+  },
+  {
+   "company": "FUTRUE Neurosciences",
+   "board_name": "FUTRUE Neurosciences Jobs",
+   "provider": "ashby",
+   "handle": "futrue-neuroscience",
+   "roles": 15,
+   "europe": 9,
+   "countries": {
+    "DE": 9
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Futurewhiz (Squla)",
@@ -5256,6 +5776,20 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "CH"
+  },
+  {
+   "company": "GALVANY",
+   "board_name": "GALVANY Jobs",
+   "provider": "ashby",
+   "handle": "galvany",
+   "roles": 5,
+   "europe": 5,
+   "countries": {
+    "DE": 5
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Gameloft",
@@ -5432,18 +5966,20 @@
   },
   {
    "company": "GetYourGuide",
-   "board_name": "GetYourGuide",
-   "provider": "greenhouse",
+   "board_name": "GetYourGuide Jobs",
+   "provider": "ashby",
    "handle": "getyourguide",
-   "roles": 69,
-   "europe": 61,
+   "roles": 75,
+   "europe": 65,
    "countries": {
-    "DE": 54,
-    "CH": 6,
-    "NL": 1
+    "DE": 56,
+    "CH": 5,
+    "FR": 2,
+    "IT": 1,
+    "ES": 1
    },
-   "italian": 0,
-   "verified": "2026-11-03",
+   "italian": 3,
+   "verified": "2026-12-24",
    "region": "DE"
   },
   {
@@ -5645,6 +6181,20 @@
    "region": "FR"
   },
   {
+   "company": "Groupement Mousquetaires",
+   "board_name": "Groupement Mousquetaires",
+   "provider": "smartrecruiters",
+   "handle": "GroupementMousquetaires",
+   "roles": 6000,
+   "europe": 5998,
+   "countries": {
+    "FR": 5998
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "FR"
+  },
+  {
    "company": "Grover",
    "board_name": "Grover",
    "provider": "greenhouse",
@@ -5822,6 +6372,22 @@
    "region": "CZ"
   },
   {
+   "company": "Harmattan AI",
+   "board_name": "Harmattan AI Jobs",
+   "provider": "ashby",
+   "handle": "harmattan-ai",
+   "roles": 198,
+   "europe": 134,
+   "countries": {
+    "FR": 80,
+    "CH": 53,
+    "GB": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Heaviside Industries",
    "board_name": "Heaviside Industries Jobs",
    "provider": "ashby",
@@ -5986,6 +6552,20 @@
    "region": "DE"
   },
   {
+   "company": "Horizon Trading Solutions",
+   "board_name": "Horizon Trading Solutions",
+   "provider": "greenhouse",
+   "handle": "horizontradingsolutions",
+   "roles": 18,
+   "europe": 12,
+   "countries": {
+    "FR": 12
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "FR"
+  },
+  {
    "company": "Hospice général",
    "board_name": "Hospice général",
    "provider": "smartrecruiters",
@@ -6027,6 +6607,23 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "DE"
+  },
+  {
+   "company": "Huber + Suhner",
+   "board_name": "Huber + Suhner AG",
+   "provider": "smartrecruiters",
+   "handle": "HuberSuhnerAG",
+   "roles": 110,
+   "europe": 81,
+   "countries": {
+    "PL": 35,
+    "CH": 26,
+    "DE": 11,
+    "GB": 9
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "HubSpot",
@@ -6150,6 +6747,28 @@
    "region": "PT"
   },
   {
+   "company": "Ideals",
+   "board_name": "Ideals Jobs",
+   "provider": "ashby",
+   "handle": "ideals",
+   "roles": 39,
+   "europe": 19,
+   "countries": {
+    "DE": 4,
+    "GB": 3,
+    "PL": 3,
+    "SE": 3,
+    "NL": 2,
+    "AT": 1,
+    "CH": 1,
+    "FR": 1,
+    "ES": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "If Insurance",
    "board_name": "",
    "provider": "workday",
@@ -6197,6 +6816,20 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "IT"
+  },
+  {
+   "company": "imad",
+   "board_name": "imad",
+   "provider": "smartrecruiters",
+   "handle": "imad",
+   "roles": 13,
+   "europe": 13,
+   "countries": {
+    "CH": 13
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "CH"
   },
   {
    "company": "IMC Trading",
@@ -6271,6 +6904,20 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "FR"
+  },
+  {
+   "company": "Infakt",
+   "board_name": "Infakt Sp. z o.o.",
+   "provider": "smartrecruiters",
+   "handle": "InfaktSpZOo",
+   "roles": 6,
+   "europe": 6,
+   "countries": {
+    "PL": 6
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "PL"
   },
   {
    "company": "Inficon",
@@ -6733,6 +7380,20 @@
    "region": "GB"
   },
   {
+   "company": "JD España",
+   "board_name": "JD España",
+   "provider": "greenhouse",
+   "handle": "jdsportses",
+   "roles": 27,
+   "europe": 15,
+   "countries": {
+    "ES": 15
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "ES"
+  },
+  {
    "company": "JD Sports",
    "board_name": "JD Sports",
    "provider": "greenhouse",
@@ -6978,6 +7639,28 @@
    "region": "DK"
   },
   {
+   "company": "Kanadevia Inova",
+   "board_name": "Kanadevia Inova",
+   "provider": "smartrecruiters",
+   "handle": "KanadeviaInova",
+   "roles": 192,
+   "europe": 178,
+   "countries": {
+    "SK": 55,
+    "DE": 41,
+    "CH": 29,
+    "IT": 26,
+    "GB": 12,
+    "PL": 6,
+    "FR": 5,
+    "IE": 3,
+    "NL": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Kantega",
    "board_name": "Kantega",
    "provider": "recruitee",
@@ -6990,6 +7673,27 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "NO"
+  },
+  {
+   "company": "Karl Lagerfeld",
+   "board_name": "",
+   "provider": "lever",
+   "handle": "karllagerfeld@eu",
+   "roles": 58,
+   "europe": 50,
+   "countries": {
+    "NL": 22,
+    "FR": 10,
+    "ES": 5,
+    "PL": 5,
+    "DE": 3,
+    "IT": 2,
+    "AT": 2,
+    "GB": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Kaseya",
@@ -7108,6 +7812,25 @@
    "region": "IT"
   },
   {
+   "company": "Kirby Group Engineering",
+   "board_name": "Kirby Group Engineering",
+   "provider": "greenhouse",
+   "handle": "kirbygroupengineering",
+   "roles": 205,
+   "europe": 184,
+   "countries": {
+    "IE": 47,
+    "DK": 39,
+    "IT": 37,
+    "SE": 33,
+    "GB": 17,
+    "DE": 11
+   },
+   "italian": 2,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Kiwi.com",
    "board_name": "Kiwi.com Jobs",
    "provider": "ashby",
@@ -7201,6 +7924,20 @@
    "region": "GR"
   },
   {
+   "company": "La Scuola International School",
+   "board_name": "La Scuola International School",
+   "provider": "smartrecruiters",
+   "handle": "LaScuolaInternationalSchool",
+   "roles": 7,
+   "europe": 3,
+   "countries": {
+    "IT": 3
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "IT"
+  },
+  {
    "company": "Labhouse",
    "board_name": "LABHOUSE  Jobs",
    "provider": "ashby",
@@ -7213,6 +7950,23 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "ES"
+  },
+  {
+   "company": "LACROIX",
+   "board_name": "LACROIX",
+   "provider": "smartrecruiters",
+   "handle": "LACROIX1",
+   "roles": 28,
+   "europe": 27,
+   "countries": {
+    "FR": 14,
+    "DE": 6,
+    "PL": 6,
+    "BE": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Lansweeper",
@@ -7336,6 +8090,25 @@
    "region": "SE"
   },
   {
+   "company": "Lely",
+   "board_name": "Lely",
+   "provider": "smartrecruiters",
+   "handle": "Lely1",
+   "roles": 105,
+   "europe": 101,
+   "countries": {
+    "NL": 84,
+    "FR": 7,
+    "IT": 4,
+    "PL": 4,
+    "GB": 1,
+    "IE": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "NL"
+  },
+  {
    "company": "Lemon Markets",
    "board_name": "lemon.markets Jobs",
    "provider": "ashby",
@@ -7390,6 +8163,40 @@
    "region": "DE"
   },
   {
+   "company": "LeoVegas Group",
+   "board_name": "LeoVegas Mobile Gaming Group Jobs",
+   "provider": "ashby",
+   "handle": "leovegasgroup",
+   "roles": 48,
+   "europe": 48,
+   "countries": {
+    "GB": 12,
+    "MT": 12,
+    "ES": 11,
+    "SE": 9,
+    "PL": 2,
+    "NL": 1,
+    "FI": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
+   "company": "Levelpath",
+   "board_name": "Levelpath Jobs",
+   "provider": "ashby",
+   "handle": "levelpath",
+   "roles": 23,
+   "europe": 2,
+   "countries": {
+    "LV": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Levi Strauss",
    "board_name": "",
    "provider": "workday",
@@ -7436,6 +8243,22 @@
    "region": "IT"
   },
   {
+   "company": "LGC Group",
+   "board_name": "LGC Group",
+   "provider": "smartrecruiters",
+   "handle": "LGCGroup",
+   "roles": 70,
+   "europe": 35,
+   "countries": {
+    "DE": 26,
+    "GB": 8,
+    "IE": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
+  },
+  {
    "company": "LGT Capital Partners",
    "board_name": "",
    "provider": "workday",
@@ -7451,6 +8274,25 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "LU"
+  },
+  {
+   "company": "Lidl (Schwarz IT)",
+   "board_name": "Schwarz IT KG",
+   "provider": "smartrecruiters",
+   "handle": "SchwarzITKG1",
+   "roles": 632,
+   "europe": 632,
+   "countries": {
+    "AT": 409,
+    "BE": 96,
+    "PT": 69,
+    "PL": 47,
+    "SK": 10,
+    "LU": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "AT"
   },
   {
    "company": "Light & Wonder",
@@ -7570,6 +8412,22 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "WORKDAY"
+  },
+  {
+   "company": "Litmus",
+   "board_name": "Litmus Jobs",
+   "provider": "ashby",
+   "handle": "litmus",
+   "roles": 34,
+   "europe": 5,
+   "countries": {
+    "DE": 3,
+    "ES": 1,
+    "SE": 1
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Live Nation",
@@ -7717,6 +8575,21 @@
    "region": "IT"
   },
   {
+   "company": "Lovable",
+   "board_name": "Lovable Jobs",
+   "provider": "ashby",
+   "handle": "lovable",
+   "roles": 71,
+   "europe": 58,
+   "countries": {
+    "SE": 39,
+    "GB": 19
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "SE"
+  },
+  {
    "company": "Lovehoney Group",
    "board_name": "",
    "provider": "lever",
@@ -7731,6 +8604,20 @@
    "italian": 1,
    "verified": "2026-12-22",
    "region": "NORDICS"
+  },
+  {
+   "company": "Luminovo",
+   "board_name": "Luminovo Jobs",
+   "provider": "ashby",
+   "handle": "luminovo",
+   "roles": 7,
+   "europe": 6,
+   "countries": {
+    "DE": 6
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Luminus",
@@ -8036,6 +8923,20 @@
    "region": "EU"
   },
   {
+   "company": "McDonald's Österreich",
+   "board_name": "McDonald's Österreich",
+   "provider": "smartrecruiters",
+   "handle": "McDonaldsOesterreich",
+   "roles": 336,
+   "europe": 335,
+   "countries": {
+    "AT": 335
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "AT"
+  },
+  {
    "company": "Medtronic",
    "board_name": "",
    "provider": "workday",
@@ -8084,6 +8985,21 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "FI"
+  },
+  {
+   "company": "Mentimeter",
+   "board_name": "Mentimeter",
+   "provider": "greenhouse",
+   "handle": "mentimeter",
+   "roles": 17,
+   "europe": 14,
+   "countries": {
+    "SE": 13,
+    "DE": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "SE"
   },
   {
    "company": "MET Group",
@@ -8198,6 +9114,21 @@
    "italian": 1,
    "verified": "2026-12-01",
    "region": "EU"
+  },
+  {
+   "company": "Mirabaud",
+   "board_name": "Mirabaud & Cie SA",
+   "provider": "smartrecruiters",
+   "handle": "MirabaudCieSA",
+   "roles": 8,
+   "europe": 7,
+   "countries": {
+    "CH": 5,
+    "LU": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "CH"
   },
   {
    "company": "Mirakl",
@@ -8483,6 +9414,38 @@
    "region": "IT"
   },
   {
+   "company": "MSX International",
+   "board_name": "MSX International",
+   "provider": "smartrecruiters",
+   "handle": "MSXInternational",
+   "roles": 441,
+   "europe": 214,
+   "countries": {
+    "ES": 37,
+    "HU": 36,
+    "DE": 33,
+    "FR": 26,
+    "IT": 21,
+    "PL": 11,
+    "NL": 7,
+    "RO": 7,
+    "RS": 6,
+    "AT": 5,
+    "GB": 4,
+    "BE": 4,
+    "CZ": 4,
+    "PT": 3,
+    "HR": 3,
+    "SE": 2,
+    "SK": 2,
+    "BG": 2,
+    "DK": 1
+   },
+   "italian": 6,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Multiverse",
    "board_name": "Multiverse Jobs",
    "provider": "ashby",
@@ -8719,6 +9682,22 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "NL"
+  },
+  {
+   "company": "Neko Health",
+   "board_name": "Neko Health Jobs",
+   "provider": "ashby",
+   "handle": "neko-health",
+   "roles": 93,
+   "europe": 57,
+   "countries": {
+    "SE": 34,
+    "GB": 21,
+    "DE": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Neon",
@@ -9088,29 +10067,6 @@
    "region": "WORKDAY"
   },
   {
-   "company": "NXP Semiconductors",
-   "board_name": "",
-   "provider": "workday",
-   "handle": "nxp/wd3/careers",
-   "roles": 309,
-   "europe": 309,
-   "countries": {
-    "FR": 73,
-    "AT": 50,
-    "NL": 44,
-    "DE": 39,
-    "RO": 34,
-    "IT": 19,
-    "GB": 17,
-    "BE": 12,
-    "CZ": 7,
-    "ES": 7
-   },
-   "italian": 0,
-   "verified": "2026-11-03",
-   "region": "WORKDAY"
-  },
-  {
    "company": "Octopus Energy",
    "board_name": "Octopus Energy Group",
    "provider": "lever",
@@ -9176,6 +10132,23 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "EU"
+  },
+  {
+   "company": "OLX",
+   "board_name": "",
+   "provider": "lever",
+   "handle": "olx@eu",
+   "roles": 58,
+   "europe": 53,
+   "countries": {
+    "PL": 32,
+    "PT": 11,
+    "ES": 8,
+    "RO": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "PL"
   },
   {
    "company": "Omnisend",
@@ -9333,6 +10306,36 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "GB"
+  },
+  {
+   "company": "Optotune",
+   "board_name": "",
+   "provider": "lever",
+   "handle": "optotune@eu",
+   "roles": 10,
+   "europe": 4,
+   "countries": {
+    "CH": 4
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "CH"
+  },
+  {
+   "company": "Orasio",
+   "board_name": "",
+   "provider": "lever",
+   "handle": "orasio@eu",
+   "roles": 9,
+   "europe": 9,
+   "countries": {
+    "FR": 7,
+    "IT": 1,
+    "PL": 1
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "FR"
   },
   {
    "company": "Orkla",
@@ -9537,20 +10540,6 @@
    "region": "CZ"
   },
   {
-   "company": "Payconiq",
-   "board_name": "Payconiq",
-   "provider": "recruitee",
-   "handle": "payconiq",
-   "roles": 3,
-   "europe": 3,
-   "countries": {
-    "NL": 3
-   },
-   "italian": 0,
-   "verified": "2026-11-03",
-   "region": "BE"
-  },
-  {
    "company": "Payflip",
    "board_name": "Payflip  Jobs",
    "provider": "ashby",
@@ -9738,6 +10727,20 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "FR"
+  },
+  {
+   "company": "Pineca Group",
+   "board_name": "Pineca Group",
+   "provider": "greenhouse",
+   "handle": "pinecagroup",
+   "roles": 4,
+   "europe": 4,
+   "countries": {
+    "LT": 4
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Pinterest",
@@ -10066,6 +11069,21 @@
    "region": "GR"
   },
   {
+   "company": "Profound",
+   "board_name": "Profound Jobs",
+   "provider": "ashby",
+   "handle": "Profound",
+   "roles": 122,
+   "europe": 5,
+   "countries": {
+    "GB": 4,
+    "DE": 1
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "GB"
+  },
+  {
    "company": "Prosus",
    "board_name": "Prosus Jobs",
    "provider": "ashby",
@@ -10114,6 +11132,22 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "BALKANS"
+  },
+  {
+   "company": "Proxima Fusion",
+   "board_name": "Proxima Fusion Jobs",
+   "provider": "ashby",
+   "handle": "proxima-fusion",
+   "roles": 57,
+   "europe": 57,
+   "countries": {
+    "DE": 44,
+    "CH": 12,
+    "GB": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Prysmian",
@@ -10174,6 +11208,22 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "BALTICS"
+  },
+  {
+   "company": "PsiBufet",
+   "board_name": "PsiBufet",
+   "provider": "greenhouse",
+   "handle": "psibufet",
+   "roles": 18,
+   "europe": 12,
+   "countries": {
+    "PL": 9,
+    "CZ": 2,
+    "SK": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "PL"
   },
   {
    "company": "Puma",
@@ -10251,6 +11301,26 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "NORDICS"
+  },
+  {
+   "company": "Quadient",
+   "board_name": "Quadient",
+   "provider": "smartrecruiters",
+   "handle": "Quadient1",
+   "roles": 37,
+   "europe": 20,
+   "countries": {
+    "FR": 6,
+    "DE": 6,
+    "CZ": 3,
+    "BE": 2,
+    "GB": 1,
+    "NL": 1,
+    "ES": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Qualtrics",
@@ -10757,6 +11827,32 @@
    "region": "LU"
   },
   {
+   "company": "Ryanair",
+   "board_name": "Ryanair Group Holdings",
+   "provider": "smartrecruiters",
+   "handle": "RyanairGroupHoldings",
+   "roles": 306,
+   "europe": 306,
+   "countries": {
+    "ES": 81,
+    "GB": 70,
+    "IE": 65,
+    "PL": 34,
+    "DE": 16,
+    "LT": 11,
+    "MT": 9,
+    "AT": 7,
+    "PT": 6,
+    "AL": 2,
+    "HU": 2,
+    "HR": 2,
+    "IT": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Rydge",
    "board_name": "Rydge",
    "provider": "smartrecruiters",
@@ -11046,6 +12142,21 @@
    "region": "DE"
   },
   {
+   "company": "Scalapay",
+   "board_name": "Scalapay",
+   "provider": "greenhouse",
+   "handle": "scalapaysrl",
+   "roles": 8,
+   "europe": 7,
+   "countries": {
+    "IT": 6,
+    "ES": 1
+   },
+   "italian": 3,
+   "verified": "2026-12-24",
+   "region": "IT"
+  },
+  {
    "company": "Scalera",
    "board_name": "Scalera Jobs",
    "provider": "ashby",
@@ -11227,6 +12338,20 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "SE"
+  },
+  {
+   "company": "Sedus",
+   "board_name": "Sedus Gruppe",
+   "provider": "smartrecruiters",
+   "handle": "SedusGruppe",
+   "roles": 23,
+   "europe": 23,
+   "countries": {
+    "DE": 23
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "SEI",
@@ -11433,6 +12558,22 @@
    "region": "FR"
   },
   {
+   "company": "Shiji Group",
+   "board_name": "Shiji Group",
+   "provider": "smartrecruiters",
+   "handle": "ShijiGroup",
+   "roles": 10,
+   "europe": 5,
+   "countries": {
+    "SK": 3,
+    "ES": 1,
+    "PT": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Showpad",
    "board_name": "Showpad",
    "provider": "greenhouse",
@@ -11543,17 +12684,36 @@
   },
   {
    "company": "Sika",
-   "board_name": "",
-   "provider": "personio",
-   "handle": "sika",
-   "roles": 6,
-   "europe": 5,
+   "board_name": "Sika AG",
+   "provider": "smartrecruiters",
+   "handle": "SikaAG",
+   "roles": 676,
+   "europe": 221,
    "countries": {
-    "DE": 5
+    "DE": 81,
+    "CH": 36,
+    "ES": 19,
+    "FR": 16,
+    "GR": 13,
+    "IT": 10,
+    "AT": 8,
+    "GB": 6,
+    "HU": 6,
+    "DK": 4,
+    "PT": 4,
+    "NL": 3,
+    "SI": 3,
+    "PL": 3,
+    "BE": 3,
+    "SK": 2,
+    "SE": 1,
+    "CZ": 1,
+    "HR": 1,
+    "RO": 1
    },
    "italian": 0,
-   "verified": "2026-11-03",
-   "region": "CH"
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Silverfin",
@@ -11900,6 +13060,23 @@
    "region": "IT"
   },
   {
+   "company": "SoSafe",
+   "board_name": "SoSafe Jobs",
+   "provider": "ashby",
+   "handle": "sosafe",
+   "roles": 33,
+   "europe": 33,
+   "countries": {
+    "DE": 16,
+    "ES": 6,
+    "PT": 6,
+    "GB": 5
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Sotheby's",
    "board_name": "Sotheby's",
    "provider": "greenhouse",
@@ -12149,6 +13326,20 @@
    "region": "DE"
   },
   {
+   "company": "Stilta",
+   "board_name": "Stilta Jobs",
+   "provider": "ashby",
+   "handle": "stilta",
+   "roles": 6,
+   "europe": 6,
+   "countries": {
+    "SE": 6
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "SE"
+  },
+  {
    "company": "Stoiximan",
    "board_name": "",
    "provider": "workable",
@@ -12209,6 +13400,21 @@
    "region": "DE"
   },
   {
+   "company": "Strukton Nederland",
+   "board_name": "Strukton Nederland",
+   "provider": "smartrecruiters",
+   "handle": "StruktonNederland",
+   "roles": 97,
+   "europe": 97,
+   "countries": {
+    "NL": 87,
+    "BE": 10
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "NL"
+  },
+  {
    "company": "Stryker",
    "board_name": "",
    "provider": "workday",
@@ -12249,6 +13455,26 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "DE"
+  },
+  {
+   "company": "Stäubli",
+   "board_name": "Stäubli",
+   "provider": "smartrecruiters",
+   "handle": "StaubliGroup",
+   "roles": 141,
+   "europe": 102,
+   "countries": {
+    "FR": 47,
+    "DE": 37,
+    "CH": 9,
+    "GB": 4,
+    "ES": 3,
+    "PL": 1,
+    "IT": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Suitsupply",
@@ -12338,6 +13564,20 @@
    "region": "CH"
   },
   {
+   "company": "Superchat",
+   "board_name": "Superchat",
+   "provider": "greenhouse",
+   "handle": "superchat",
+   "roles": 14,
+   "europe": 14,
+   "countries": {
+    "DE": 14
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "DE"
+  },
+  {
    "company": "Surfshark",
    "board_name": "Surfshark Jobs",
    "provider": "ashby",
@@ -12396,6 +13636,23 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "RO"
+  },
+  {
+   "company": "SWARCO",
+   "board_name": "SWARCO",
+   "provider": "smartrecruiters",
+   "handle": "SWARCO",
+   "roles": 161,
+   "europe": 161,
+   "countries": {
+    "DE": 84,
+    "NL": 56,
+    "AT": 11,
+    "GB": 10
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Swile",
@@ -12560,6 +13817,21 @@
    "region": "GB"
   },
   {
+   "company": "Systemiq",
+   "board_name": "Systemiq",
+   "provider": "greenhouse",
+   "handle": "systemiq",
+   "roles": 16,
+   "europe": 8,
+   "countries": {
+    "GB": 4,
+    "NL": 4
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "T. Rowe Price",
    "board_name": "",
    "provider": "workday",
@@ -12586,6 +13858,20 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "DE"
+  },
+  {
+   "company": "Taskrabbit",
+   "board_name": "Taskrabbit",
+   "provider": "greenhouse",
+   "handle": "taskrabbit",
+   "roles": 15,
+   "europe": 1,
+   "countries": {
+    "PL": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "PL"
   },
   {
    "company": "TaskUs",
@@ -12634,6 +13920,20 @@
    "region": "ES"
   },
   {
+   "company": "Teleperformance Spain",
+   "board_name": "",
+   "provider": "workable",
+   "handle": "teleperformance-spain",
+   "roles": 136,
+   "europe": 136,
+   "countries": {
+    "ES": 136
+   },
+   "italian": 2,
+   "verified": "2026-12-24",
+   "region": "ES"
+  },
+  {
    "company": "Telia",
    "board_name": "",
    "provider": "workday",
@@ -12665,21 +13965,6 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "ES"
-  },
-  {
-   "company": "Ten Square Games",
-   "board_name": "Ten Square Games",
-   "provider": "recruitee",
-   "handle": "tensquaregames",
-   "roles": 10,
-   "europe": 10,
-   "countries": {
-    "PL": 9,
-    "IT": 1
-   },
-   "italian": 0,
-   "verified": "2026-11-03",
-   "region": "PL"
   },
   {
    "company": "Teneo",
@@ -12796,6 +14081,23 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "GB"
+  },
+  {
+   "company": "The Quality Group",
+   "board_name": "The Quality Group ",
+   "provider": "greenhouse",
+   "handle": "thequalitygroupgmbh2",
+   "roles": 86,
+   "europe": 62,
+   "countries": {
+    "DE": 57,
+    "NL": 3,
+    "GB": 1,
+    "CH": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Thermondo",
@@ -13037,6 +14339,21 @@
    "region": "GR"
   },
   {
+   "company": "TransferGo",
+   "board_name": "TransferGo",
+   "provider": "greenhouse",
+   "handle": "transfergo",
+   "roles": 12,
+   "europe": 12,
+   "countries": {
+    "PL": 8,
+    "LT": 4
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "PL"
+  },
+  {
    "company": "Travix",
    "board_name": "Travix",
    "provider": "greenhouse",
@@ -13111,6 +14428,25 @@
    "region": "GB"
   },
   {
+   "company": "Tripledot Studios",
+   "board_name": "Tripledot Studios",
+   "provider": "greenhouse",
+   "handle": "tripledotstudios",
+   "roles": 95,
+   "europe": 38,
+   "countries": {
+    "PL": 15,
+    "ES": 8,
+    "GB": 6,
+    "DE": 5,
+    "RS": 2,
+    "CY": 2
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
+  },
+  {
    "company": "Trivago",
    "board_name": "trivago",
    "provider": "greenhouse",
@@ -13138,6 +14474,20 @@
    "italian": 1,
    "verified": "2026-12-22",
    "region": "IT"
+  },
+  {
+   "company": "TTP",
+   "board_name": "TTP",
+   "provider": "smartrecruiters",
+   "handle": "TTP1",
+   "roles": 57,
+   "europe": 57,
+   "countries": {
+    "GB": 57
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "GB"
   },
   {
    "company": "Turner & Townsend",
@@ -13630,6 +14980,20 @@
    "region": "SK HR SI BALTICS"
   },
   {
+   "company": "Vesoma",
+   "board_name": "Vesoma Jobs",
+   "provider": "ashby",
+   "handle": "vesoma",
+   "roles": 25,
+   "europe": 25,
+   "countries": {
+    "DE": 25
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
+  },
+  {
    "company": "Vestiaire Collective",
    "board_name": "Vestiaire Collective",
    "provider": "lever",
@@ -13699,6 +15063,20 @@
    "region": "CH"
   },
   {
+   "company": "Vizzia",
+   "board_name": "Vizzia Jobs",
+   "provider": "ashby",
+   "handle": "vizzia",
+   "roles": 6,
+   "europe": 6,
+   "countries": {
+    "FR": 6
+   },
+   "italian": 2,
+   "verified": "2026-12-24",
+   "region": "FR"
+  },
+  {
    "company": "voize",
    "board_name": "voize Jobs",
    "provider": "ashby",
@@ -13745,6 +15123,20 @@
    "italian": 0,
    "verified": "2026-12-23",
    "region": "FR"
+  },
+  {
+   "company": "VREY",
+   "board_name": "VREY Jobs",
+   "provider": "ashby",
+   "handle": "VREY",
+   "roles": 33,
+   "europe": 33,
+   "countries": {
+    "DE": 33
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "DE"
   },
   {
    "company": "Vtex",
@@ -13838,6 +15230,22 @@
    "italian": 0,
    "verified": "2026-11-03",
    "region": "DE"
+  },
+  {
+   "company": "Wargaming",
+   "board_name": "Wargaming",
+   "provider": "greenhouse",
+   "handle": "wargamingen",
+   "roles": 13,
+   "europe": 11,
+   "countries": {
+    "RS": 5,
+    "CY": 5,
+    "LT": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "EU"
   },
   {
    "company": "Wavestone",
@@ -14024,6 +15432,20 @@
    "italian": 2,
    "verified": "2026-11-03",
    "region": "DE"
+  },
+  {
+   "company": "WGSN",
+   "board_name": "WGSN",
+   "provider": "lever",
+   "handle": "wgsn",
+   "roles": 8,
+   "europe": 5,
+   "countries": {
+    "GB": 5
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "GB"
   },
   {
    "company": "Wiegel",
@@ -14281,6 +15703,25 @@
    "region": "DE"
   },
   {
+   "company": "XTB",
+   "board_name": "",
+   "provider": "lever",
+   "handle": "xtb@eu",
+   "roles": 38,
+   "europe": 26,
+   "countries": {
+    "PL": 19,
+    "LT": 2,
+    "CZ": 2,
+    "SK": 1,
+    "PT": 1,
+    "GB": 1
+   },
+   "italian": 0,
+   "verified": "2026-12-24",
+   "region": "PL"
+  },
+  {
    "company": "XXL",
    "board_name": "XXL Norge",
    "provider": "teamtailor",
@@ -14354,6 +15795,22 @@
    "italian": 0,
    "verified": "2026-12-22",
    "region": "CZ"
+  },
+  {
+   "company": "Ynteq",
+   "board_name": "Ynteq Jobs",
+   "provider": "ashby",
+   "handle": "ynteq",
+   "roles": 5,
+   "europe": 5,
+   "countries": {
+    "ES": 3,
+    "BE": 1,
+    "NL": 1
+   },
+   "italian": 1,
+   "verified": "2026-12-24",
+   "region": "ES"
   },
   {
    "company": "Younited",
@@ -14487,5 +15944,5 @@
   }
  ],
  "_comment": "European employers whose job board answered on the date shown. Built by tools/catalogue.py from catalogue/candidates/; never edited by hand. 'europe' counts roles placed in Europe, 'italian' those that mention the Italian language.",
- "updated": "2026-12-23"
+ "updated": "2026-12-24"
 }
