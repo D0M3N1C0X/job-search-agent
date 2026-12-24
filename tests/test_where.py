@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_where  # noqa: E402
 import where_page  # noqa: E402
 
-from jsa.esco import Esco  # noqa: E402
+from jsa.esco import Esco, title_key  # noqa: E402
 from jsa.feed import write_json_gz  # noqa: E402
 
 JOBS = json.loads(build_where.JOBS.read_text(encoding="utf-8"))["jobs"]
@@ -78,6 +78,37 @@ class Listed(unittest.TestCase):
             self.assertEqual(len(slugs), len(set(slugs)), lang)
             self.assertTrue(all(re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", s) for s in slugs), lang)
 
+    def test_the_words_are_written_as_titles_are_compared_and_name_one_job(self):
+        named: dict[str, str] = {}
+        for job in JOBS:
+            for word in job.get("words", []) + job.get("not", []) + job.get("unless", []):
+                self.assertEqual(word, title_key(word), job["it"])
+            for word in job.get("words", []):
+                self.assertNotIn(word, named, f"{job['it']} and {named.get(word)}")
+                named[word] = job["it"]
+
+    def test_a_longer_title_is_read_by_the_word_that_says_the_job(self):
+        listed = build_where.Listed(Esco.load(["en", "it", "de", "fr"]), JOBS)
+        for title, jobs in {
+            "Infirmier ou Infirmière en neurologie - 80%": ["Infermiere"],
+            "Examinierte Pflegefachkraft (m/w/d) für die Orthopädie": ["Infermiere"],
+            "Elektriker / Instandhalter (m/w/x)": ["Elettricista", "Manutentore"],
+            "VERKÄUFER/IN TEILZEIT (M/W/D) - Rastatt": ["Commesso"],
+            "Sous Chef - Mon to Fri": ["Cuoco", "Chef"],
+            "Chef de projet Data H/F": ["Project manager"],
+            "Demi-Chef de Rang H/F - Restaurant": ["Cameriere"],
+            "Commis de Cuisine, Chef de partie": ["Cuoco", "Chef"],
+            "(Ober)Bauleiter (w/m/d) für Industrieprojekte": ["Capocantiere"],
+            "Red Bull Student Marketeer - Zürich": [],
+            "Document Controller": [],
+            "New Business Sales, Gartner for HR Leaders": [],
+            "Principal Engineer": [],
+            # In Dutch a security officer guards data; elsewhere, a door.
+            "Security Officer - Nights": ["Addetto alla sicurezza"],
+            "Information Security Officer (ISO)": ["Esperto di sicurezza informatica"],
+        }.items():
+            self.assertEqual([JOBS[i]["it"] for i in listed.of(title)], jobs, title)
+
     def test_the_jobs_to_try_are_in_the_list(self):
         self.assertLessEqual(set(where_page.TRY), {build_where.slug(job["it"]) for job in JOBS})
 
@@ -109,6 +140,12 @@ class Counting(unittest.TestCase):
         self.assertEqual(cook["in"]["IT"], {"n": 1})
         self.assertEqual(cook["best"], "DE")
         self.assertEqual(len(built["jobs"]), len(JOBS))
+
+    def test_a_part_time_pay_does_not_stand_beside_the_others(self):
+        for code, less, enough in (("DE", 12000, 24000), ("GB", 15000, 26000), ("CH", 30000, 60000)):
+            self.assertLess(less, build_where.full_time(code, PAY), code)
+            self.assertGreater(enough, build_where.full_time(code, PAY), code)
+        self.assertEqual(build_where.full_time("XK", PAY), 0, "where nothing tells, nothing is left out")
 
     def test_with_no_feed_the_file_is_there_and_empty(self):
         with tempfile.TemporaryDirectory() as tmp:

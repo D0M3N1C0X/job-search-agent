@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 797 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 824 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -54,6 +54,10 @@ classification of occupations.
 **No CV, one question: where does my job pay to go?** [A page of its own](https://d0m3n1c0x.github.io/job-search-agent/where/)
 answers for 119 jobs in 30 countries, from what the pay buys there (Eurostat), tonight's openings and the language they are
 written in. The rule is on the page, the result is an image to share, and one tap opens those jobs in the app.
+
+**Every job has its page.** The site lists tonight's openings by job and by country, about 1,200 pages from
+[jobs abroad](https://d0m3n1c0x.github.io/job-search-agent/lavoro/) to one trade in one country, with who is hiring, in which
+towns, what it pays and in which language the postings are. In Italian, because that is who they are for, and without a script.
 
 **Or ask your assistant.** Claude, Cursor and others can search the same postings from a conversation, compare the
 countries and read you a posting: [one file to open, or one line](docs/assistants.md). Free, no key, and the search runs on
@@ -608,6 +612,7 @@ jsa/
     └── mailbox.py   Job-alert email parsing
 
 docs/dove/         "Where it pays to go": the page's script and its Italian page; docs/where/ is the English one
+tools/jobs_page.py The pages of jobs abroad, written each night from the feed; tools/build_jobs.py says which there are
 docs/assistants.md How to add Abroadway to an AI assistant; tools/build_bundle.py makes the file for Claude Desktop
 docs/app/          The web app's page, its worker, its words and its map; tools/build_web.py puts the site together
 ```

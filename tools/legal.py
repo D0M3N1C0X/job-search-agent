@@ -146,7 +146,8 @@ def privacy(lang: str) -> dict:
                 ("Il servizio che ospita il sito", hosting("it")),
                 ("Il conteggio delle visite", [
                     f"Per sapere quali pagine servono, ogni pagina può chiedere a {a(GOATCOUNTER, 'GoatCounter')} di "
-                    "contare una visita. La richiesta porta solo il percorso della pagina (per esempio /app/). "
+                    "contare una visita. La richiesta porta solo il percorso della pagina: per esempio /app/, o "
+                    "/lavoro/cuoco/svizzera/ se apri le offerte per cuochi in Svizzera. "
                     "GoatCounter non usa cookie né altra memoria del browser e non conserva l’indirizzo IP: lo usa per "
                     "ricavare il paese e, per riconoscere una visita ripetuta, tiene in memoria per al massimo otto ore "
                     "il nome del sito, l’IP e il browser. Conserva solo conteggi: pagine, paesi, tipo di browser e di "
@@ -236,7 +237,8 @@ def privacy(lang: str) -> dict:
             ("The service that hosts the site", hosting("en")),
             ("Counting visits", [
                 f"To know which pages are used, each page can ask {a(GOATCOUNTER, 'GoatCounter')} to count one visit. "
-                "The request carries the page’s path (for example /app/) and nothing else. GoatCounter uses no "
+                "The request carries the page’s path and nothing else: for example /app/, or "
+                "/lavoro/cuoco/svizzera/ for the page of cooks’ jobs in Switzerland. GoatCounter uses no "
                 "cookies or other browser storage and does not keep the IP address: it uses it to derive the country "
                 "and, to recognise a repeat visit, holds the site name, IP and browser in memory for up to eight "
                 "hours. It keeps only counts: pages, countries, browser and system type, screen width, language.",

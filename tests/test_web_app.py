@@ -268,6 +268,7 @@ class FrontDoor(unittest.TestCase):
         hint = re.search(r'<p class="wrap langhint" id="langhint" lang="en" hidden>.*?href="index.en.html".*?</p>', italian)
         self.assertIsNotNone(hint)
         self.assertNotIn('id="langhint"', english)
+        self.assertIn(r"/^it\b/i.test(l)", italian, "whoever reads Italian is not told the page is in Italian")
         self.assertNotIn("location.replace", italian)
         self.assertIn("navigator.languages", italian)
 

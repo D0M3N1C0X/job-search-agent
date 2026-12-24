@@ -12,7 +12,7 @@
 //   - the worker lets a script send anything out (it must refuse other addresses, POST and bodies);
 //   - what the page keeps on the device holds anything of the CV;
 //   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone, in the light or the dark theme: in the
-//     app, on the home page, on a country guide and where it pays to go;
+//     app, on the home page, on a country guide, where it pays to go and on the pages of jobs;
 //   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus;
 //   - a cover letter is not what the person chose and wrote, or any word of it is kept on the device or sent;
 //   - the first screen has no real jobs on it before a CV, or one of them does not open, or does not lead to a search;
@@ -20,7 +20,9 @@
 //   - a search fetches the texts of jobs that do not fit, or a job opened stays without the text the feed has;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says;
-//   - "where it pays to go" does not find a job by keyboard, share it, or lead to its search in the app.
+//   - "where it pays to go" does not find a job by keyboard, share it, or lead to its search in the app;
+//   - the pages of jobs (lavoro/) have no openings, no styles, or no way on to the app;
+//   - the home page tells who reads Italian that it is in Italian, or does not tell the others.
 import { createServer } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -714,6 +716,17 @@ for (const colorScheme of ['light', 'dark']) {
   check((await page.getAttribute('#msg a', 'href')).startsWith('../app/?lang=it#job=soffiatore'), 'an unknown job has no way on');
   check(!sent.some((r) => /soffiatore|zibibbo|data(%20|\+| )an/i.test(r.url + r.body)), 'what was typed left the page');
   check(sent.every((r) => r.url.startsWith(ORIGIN) || r.url.startsWith('blob:') || r.url.includes('goatcounter')), 'the page asked another site for something');
+  // The openings it leads to are a page of their own, in Italian, complete before any script; from there, the app.
+  await page.goto(`${ORIGIN}/dove/#data-analyst`);
+  await page.waitForSelector('#rows li');
+  await page.click('#answer .btn-accent');
+  await page.waitForURL('**/lavoro/data-analyst/paesi-bassi/');
+  check((await page.textContent('h1')) === 'Data analyst nei Paesi Bassi', `the job's page is headed "${await page.textContent('h1')}"`);
+  check(await page.$$eval('.j-row .j-title a', (a) => a.length > 2 && a.every((x) => x.href.startsWith('https://jobs.example.org/'))), 'the job\'s page has no openings, or they lead elsewhere');
+  check(await page.evaluate(() => window.getComputedStyle(document.querySelector('.j-board')).borderRadius !== '0px'), 'the job\'s page came without its styles');
+  await axe(page, 'a job in a country, desktop');
+  await page.click('.j-board .btn-accent');
+  await page.waitForFunction(() => document.querySelector('#progress-box').hidden && document.querySelectorAll('#jobs > li').length > 0, null, {timeout: 60000});
   // Shared, the link opens on the same job, in the other language too.
   await page.goto(`${ORIGIN}/dove/#data-analyst`);
   await page.waitForSelector('#rows li');
@@ -733,13 +746,22 @@ for (const colorScheme of ['light', 'dark']) {
 for (const colorScheme of ['light', 'dark']) {
   const context = await newContext({...devices['iPhone 13'], colorScheme, reducedMotion: 'reduce'});
   const page = await context.newPage();
-  for (const path of ['/dove/#data-analyst', '/where/#nurse']) {
+  for (const path of ['/dove/#data-analyst', '/where/#nurse', '/lavoro/', '/lavoro/data-analyst/', '/lavoro/paesi-bassi/', '/lavoro/data-analyst/paesi-bassi/']) {
     await page.goto(`${ORIGIN}${path}`);
-    await page.waitForSelector('#rows li');
+    await page.waitForSelector(path.startsWith('/lavoro/') ? '.board li' : '#rows li');
     await axe(page, `${path}, phone, ${colorScheme}`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(wide <= 1, `${path} scrolls sideways on a phone (${colorScheme}): ${wide}px`);
   }
+  await context.close();
+}
+
+// The home page is in Italian: only a browser that reads none is told so.
+for (const [locale, told] of [['it-IT', false], ['de-DE', true]]) {
+  const context = await newContext({locale, viewport: {width: 1280, height: 900}});
+  const page = await context.newPage();
+  await page.goto(`${ORIGIN}/`);
+  check(await page.isVisible('#langhint') === told, `a browser in ${locale} is ${told ? 'not ' : ''}told that the page is in Italian`);
   await context.close();
 }
 

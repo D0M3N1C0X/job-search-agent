@@ -306,8 +306,9 @@ header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-botto
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:750;font-stretch:78%;font-size:25px;letter-spacing:-.01em;white-space:nowrap}
 .brand svg{width:34px;height:34px;flex:none}
 nav.links{display:flex;gap:4px;align-items:center}
-.lnk{display:inline-flex;align-items:center;height:44px;padding:0 12px;border-radius:8px;font-weight:600;font-size:16px;text-decoration:none;color:var(--body)}
-.lnk:hover{background:var(--hall);color:var(--ink)}
+.lnk{display:inline-flex;align-items:center;height:44px;padding:0 12px;border-radius:8px;font-weight:600;font-size:16px;text-decoration:none;color:var(--body);white-space:nowrap}
+.lnk:hover{background:var(--hall);color:var(--ink)}.links .btn{white-space:nowrap}
+@media (max-width:1060px){.lnk.far{display:none}}
 .lang{height:44px;border-radius:10px;border:1px solid var(--field);background:var(--card);padding:0 10px;
  font:600 15px Archivo,sans-serif;color:var(--ink)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:10px;
@@ -442,7 +443,17 @@ section.countries{padding-top:88px;padding-bottom:88px}
 .guides-row a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);
  text-decoration:none;font-weight:600;font-size:15px}
 .guides-row a:hover{border-color:var(--ink)}
-@media (max-width:720px){.guides-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.guides-row span{grid-column:1/-1}
+.guides-row a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.j-list{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 clamp(24px,4vw,56px)}
+.j-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;min-height:48px;padding:12px 0;border-top:1px solid var(--line);
+ text-decoration:none;font-size:18px;font-weight:650}
+.j-list a:hover{border-top-color:var(--ink)}.j-list a:hover span{text-decoration:underline;text-underline-offset:3px}
+.j-list b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--body);white-space:nowrap}
+.j-list small{grid-column:1/-1;font-size:15px;font-weight:400;color:var(--muted)}
+.byjob{padding-top:72px;padding-bottom:16px}.byjob .j-list{margin-top:18px}.byjob .guides-row{margin-top:26px}
+.byjob .head{display:flex;flex-wrap:wrap;gap:10px 40px;align-items:end;justify-content:space-between}
+.byjob h2{font-size:clamp(34px,4.6vw,60px)}.byjob .head p{margin:0;max-width:44em;font-size:18px;color:var(--muted)}
+@media (max-width:720px){.guides-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.guides-row span,.guides-row a.all{grid-column:1/-1}
  .guides-row a{justify-content:center;padding:0 6px}}
 
 /* Three steps, on the hall's grey. */
@@ -588,7 +599,7 @@ document.getElementById('lang').addEventListener('change', e => {
 // The Italian page is the site's front door. A browser that reads no Italian is shown the way to the English
 // one, never sent there: the address stays the page the person asked for.
 const hint = document.getElementById('langhint');
-if (hint && !(navigator.languages || [navigator.language || '']).some(l => /^it\b/i.test(l))) hint.hidden = false;
+if (hint && !(navigator.languages || [navigator.language || '']).some(l => /^it\\b/i.test(l))) hint.hidden = false;
 // The one moment of motion: on arrival every flap turns through the letters and lands on its own.
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -885,9 +896,9 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
   <a class="brand" href="#top">{MARK}<span>{NAME}</span></a>
   <nav class="links" aria-label="{escape(c['nav'])}">
     <a class="lnk" href="{where_url}">{c['nav_where']}</a>
-    <a class="lnk" href="#paesi">{c['nav_countries']}</a>
-    <a class="lnk" href="#italiano">{c['nav_italian']}</a>
-    <a class="lnk" href="{REPO}">{c['nav_code']}</a>
+{jobs_place("nav") if lang == "it" else ""}    <a class="lnk" href="#paesi">{c['nav_countries']}</a>
+    <a class="lnk far" href="#italiano">{c['nav_italian']}</a>
+    <a class="lnk far" href="{REPO}">{c['nav_code']}</a>
     <select id="lang" class="lang" aria-label="Lingua / Language" data-other="{other}">{langs}</select>
     <a class="btn btn-accent btn-s" href="app/">{c['nav_app']}</a>
   </nav>
@@ -937,7 +948,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
   </div>
 </section>
 
-<section class="wrap countries" id="paesi">
+{jobs_place("home") if lang == "it" else ""}<section class="wrap countries" id="paesi">
   <h2>{escape(c['countries_h'])}</h2>
   <p class="note">{escape(c['countries_p'])}</p>
   <div class="tiles">{tiles}
@@ -1018,7 +1029,7 @@ GUIDE_CSS = """
 .g-board .huge i{font-size:clamp(72px,9vw,120px)}
 .g-board p{margin:0;font-size:18px;color:var(--night-text)}
 .g-board .g-figs{padding:16px 0 0;border:0;border-top:1px solid var(--night3);border-radius:0}
-.g-sec{padding-top:56px}
+.g-sec{padding-top:56px}.g-jobs{padding-top:0;padding-bottom:64px}
 .g-sec h2{font-size:clamp(30px,3.6vw,46px)}
 .g-sec .sub{margin:8px 0 0;color:var(--muted);font-size:17px}
 .steps{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:10px;counter-reset:step}
@@ -1140,7 +1151,7 @@ def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, c
   </div>
   {visual}
 </section>
-<section class="wrap"><div class="before"><h2>Prima di partire, dall’Italia</h2>{steps_html(common['before'])}</div></section>
+{jobs_place(code)}<section class="wrap"><div class="before"><h2>Prima di partire, dall’Italia</h2>{steps_html(common['before'])}</div></section>
 {''.join(sections)}
 <section class="wrap">
   {f"<div class='gaps'><h3>Cosa non abbiamo ancora verificato</h3><ul>{gaps}</ul></div>" if gaps else ""}
@@ -1189,6 +1200,11 @@ NOT_FOUND_CSS = """
 """
 
 
+def jobs_place(name: str) -> str:
+    """A line of its own, where the build puts links to the pages of jobs (tools/jobs_links.py)."""
+    return f"<!-- lavoro:{name} -->\n"
+
+
 def not_found_page() -> str:
     """The page for an address that is not there, in both languages since the address says neither.
 
@@ -1221,7 +1237,7 @@ def not_found_page() -> str:
     <p class="lede">L’indirizzo è sbagliato o la pagina è stata spostata. Offerte, paesi e app partono tutti dalla pagina iniziale.</p>
     <div class="ctas">
       <a class="btn btn-accent" href="{SITE}/">Vai alla pagina iniziale</a>
-      <a class="btn btn-line" href="{SITE}/app/">Apri l’app</a>
+{jobs_place("missing")}      <a class="btn btn-line" href="{SITE}/app/">Apri l’app</a>
     </div>
     <div class="other" lang="en">
       <h2>This page isn’t here</h2>
