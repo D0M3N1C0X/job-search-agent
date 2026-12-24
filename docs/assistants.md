@@ -55,7 +55,7 @@ The web app has a button for that case: "Copy for your AI", in the cover letter.
 
 | Tool | What it answers |
 |---|---|
-| `search_jobs` | Open postings for a job title in any European language, best match first, each with the reason, what it asks for, the pay when stated and the employer's link. Filters: countries in or out, city, remote, the languages you speak, the language of the posting, years of experience, skills, pay, age |
+| `search_jobs` | Open postings for a job title in any European language, best match first, each with the reason, what it asks for, the pay when stated with the Italian pay that buys the same, and the employer's link. Filters: countries in or out, city, remote, the languages you speak, the language of the posting, years of experience, skills, pay, age |
 | `get_job` | One posting in full, with when it was last seen open |
 | `compare_countries` | For 119 common jobs, what the work pays in each country, what that buys at Italian prices, how many postings are open and how many are in English or Italian: the figures of [Where it pays to go](https://d0m3n1c0x.github.io/job-search-agent/where/) |
 

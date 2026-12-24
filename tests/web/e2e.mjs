@@ -227,6 +227,20 @@ const again = await page.$$eval('#jobs .job .where', (els) => els.map((e) => [..
   .filter(([name, line]) => line && line.split(' · ')[0].split(', ').includes(name)).map((t) => t.join(' / ')));
 check(again.length === 0, `the country is said twice: "${again[0]}"`);
 check(bare === 0, `${bare} cards lack the score, the place or the pay`);
+// A pay abroad is also said as the Italian pay that buys the same; a pay in Italy is its own measure.
+const cards = await page.$$eval('#jobs .job', (els) => els.map((e) => ({where: e.querySelector('.where strong').textContent,
+  paid: !e.querySelector('.pay.none'), like: (e.querySelector('.like') || {textContent: ''}).textContent})));
+const unsaid = cards.filter((c) => c.paid !== Boolean(c.like) && !(c.where === 'Italy' && !c.like) && !/Europe/.test(c.where));
+check(cards.some((c) => c.like) && !unsaid.length, `a card says "${(unsaid[0] || {}).like}" of a job in ${(unsaid[0] || {}).where}, paid: ${(unsaid[0] || {}).paid}`);
+check(cards.every((c) => !c.like || /^like €[\d,–€]+ in Italy$/.test(c.like)), `a card compares pay as "${(cards.find((c) => c.like) || {}).like}"`);
+for (const [sel, said] of [['.job:has(.like)', /Net, after tax[^]*€[\d,]+[^]*Prices[^]*[+-]?\d+%[^]*buys the same in Italy[^]*€[\d,]+/],
+  ['.job:has(.pay.none)', /does not state its pay[^]*\d+% (more|less) than in Italy[^]*Eurostat/]]) {
+  await page.locator(`#jobs ${sel} .open`).first().click();
+  await page.waitForSelector('#d-body .worth');
+  const text = await page.$eval('#d-body .worth', (e) => e.textContent);
+  check(said.test(text), `an opened job says of its pay: "${text}"`);
+  await page.keyboard.press('Escape');
+}
 check(await page.$$eval('#jobs .why', (els) => els.length) > 0, 'no card says which skills it shares with the person');
 await axe(page, 'results, desktop');
 

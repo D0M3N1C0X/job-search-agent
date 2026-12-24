@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 899 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 920 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -63,7 +63,7 @@ towns, what it pays and in which language the postings are. In Italian, because 
 countries and read you a posting: [one file to open, or one line](docs/assistants.md). Free, no key, and the search runs on
 your computer.
 
-<a href="https://d0m3n1c0x.github.io/job-search-agent/where/"><img src="docs/img/where-en.png" alt="Where it pays to go: for a cook, the pay buys 61% more than in Italy in Switzerland, 37% in the Netherlands, 22% in Ireland, 18% in Austria and in Germany." width="720"></a>
+<a href="https://d0m3n1c0x.github.io/job-search-agent/where/"><img src="docs/img/where-en.png" alt="Where it pays to go: for a cook, the pay buys 61% more than in Italy in Switzerland, 37% in the Netherlands, 22% in Ireland, 16% in Germany and 15% in Austria." width="720"></a>
 
 ### How it works
 
@@ -604,6 +604,7 @@ jsa/
 ├── web.py         The web app's engine: the same scorer, run in the browser by Pyodide
 ├── mcp.py         The server for AI assistants, on standard input and output; its three tools are in mcp_tools.py
 ├── public_feed.py The public feed fetched from the site and kept by the night, for the server
+├── worth.py       What an offer's pay abroad is worth in Italy, after tax and at Italian prices
 ├── gaps.py        What would open more jobs: languages, papers and programs, counted on the postings read
 ├── letters.py     The web app's cover letters: true parts by rule, the reason left to the person
 ├── feedback.py    "More like this" / "not for me", read back into the score with its reason
