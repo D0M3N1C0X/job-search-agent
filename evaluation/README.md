@@ -126,14 +126,14 @@ language, and every miss.
 
 The 119 jobs of [`relocation/where_jobs.json`](../relocation/where_jobs.json) were each typed in Italian into the web
 app's engine, as a person of five years' experience would, on the 85,452 postings of 24 December 2026. A posting counts
-as right when its title names the job, by the list that counts openings for "Where it pays to go". That list was written
-for another purpose and is short of synonyms, so "other jobs" holds many near ones ("Platform Engineer" for a software
+as right when its title names the job, by the list that counts openings for "Where it pays to go", as that list was
+before the change, for both rows: 31,068 openings. It was written for another purpose and is short of synonyms, so "other jobs" holds many near ones ("Platform Engineer" for a software
 developer): the direction means more than the level.
 
 | | shown | of these, the job itself | other jobs | the job itself, missed | missed because unknown |
 |---|---|---|---|---|---|
 | before | 47,843 | 20,943 | 26,900 | 10,125 | 4,925 |
-| after | 44,920 | **25,050** | 19,870 | 6,982 | 673 |
+| after | 45,091 | **24,191** | 20,900 | 6,877 | 759 |
 
 Most of what is still missed is left out on purpose: the posting asks for a language, an experience or a level the
 searcher did not declare. What changed, and what a reader should know was fitted to these postings:

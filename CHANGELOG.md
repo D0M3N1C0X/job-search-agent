@@ -53,8 +53,8 @@ you set up by hand (profile, tracks, database) needs attention.
 
 - **A search finds more of its own job and less of the others'.** The 119 jobs of
   "Where it pays to go", each searched on the 85,452 postings of 24 December: the
-  postings of the job itself that the app shows go from 20,943 to 25,050, those of
-  other jobs from 26,900 to 19,870. The matcher knows 1,157 more titles, in sixteen
+  postings of the job itself that the app shows go from 20,943 to 24,191, those of
+  other jobs from 26,900 to 20,900. The matcher knows 1,157 more titles, in sixteen
   languages; it takes the longest name a title holds, so "Data Protection Officer"
   is no guard; a word that says a job only when it stands alone ("Driver") counts
   only then; and the employer's own name in a title is not read as a job.
