@@ -1,0 +1,111 @@
+# More of Europe, December 2026: employers that hire across the continent, some for
+# Italian speakers, and shops, hotels, clinics and factories beside the offices.
+# Handles were read from public job-board URLs; every one below answered live and
+# belongs to the employer. Left out: staffing agencies, boards that repost other
+# employers' jobs, work paid by the task, and Home Instead, where over half of the
+# postings were more than a year old. "Lidl (Schwarz IT)" is the board on which
+# Lidl hires for its shops in Austria, Belgium, Portugal and Poland.
+## AT
+Austro Holding | smartrecruiters:AustroHolding
+Bekum Group | smartrecruiters:BekumGroup
+Lidl (Schwarz IT) | smartrecruiters:SchwarzITKG1
+McDonald's Österreich | smartrecruiters:McDonaldsOesterreich
+## CH
+CERN | smartrecruiters:CERN
+Evooq | smartrecruiters:Evooq
+imad | smartrecruiters:imad
+Mirabaud | smartrecruiters:MirabaudCieSA
+Optotune | lever:optotune@eu
+## DE
+Andercore | ashby:andercore
+Bertelsmann | smartrecruiters:Bertelsmann-Jobs
+Breuninger | smartrecruiters:EBreuningerGmbHCo
+ENERTRAG | smartrecruiters:ENERTRAG
+European Homecare | smartrecruiters:EuropeanHomecareGmbH
+FUTRUE Neurosciences | ashby:futrue-neuroscience
+GALVANY | ashby:galvany
+GetYourGuide | ashby:getyourguide
+LGC Group | smartrecruiters:LGCGroup
+Litmus | ashby:litmus
+Luminovo | ashby:luminovo
+Proxima Fusion | ashby:proxima-fusion
+Sedus | smartrecruiters:SedusGruppe
+Superchat | greenhouse:superchat
+The Quality Group | greenhouse:thequalitygroupgmbh2
+Vesoma | ashby:vesoma
+VREY | ashby:VREY
+## ES
+Amenitiz | ashby:amenitiz
+JD España | greenhouse:jdsportses
+Teleperformance Spain | workable:teleperformance-spain
+Ynteq | ashby:ynteq
+## EU
+Aircall | greenhouse:aircallioinc
+Alpadia Language Schools | smartrecruiters:AlpadiaLanguageSchoolsSA
+ARHS Group | smartrecruiters:ARHS
+Ashby | ashby:ashby
+Auberge Collection | smartrecruiters:AubergeCollection
+BEUMER Group | smartrecruiters:BEUMERGroup1
+Camunda | ashby:camunda
+Canary Technologies | lever:canarytechnologies
+Constructor Knowledge Labs | greenhouse:constructorknowledgelabs
+Convera | greenhouse:convera
+fonio | ashby:fonio
+Harmattan AI | ashby:harmattan-ai
+Huber + Suhner | smartrecruiters:HuberSuhnerAG
+Ideals | ashby:ideals
+Kanadevia Inova | smartrecruiters:KanadeviaInova
+Karl Lagerfeld | lever:karllagerfeld@eu
+Kirby Group Engineering | greenhouse:kirbygroupengineering
+LACROIX | smartrecruiters:LACROIX1
+LeoVegas Group | ashby:leovegasgroup
+Levelpath | ashby:levelpath
+MSX International | smartrecruiters:MSXInternational
+Neko Health | ashby:neko-health
+Pineca Group | greenhouse:pinecagroup
+Quadient | smartrecruiters:Quadient1
+Ryanair | smartrecruiters:RyanairGroupHoldings
+Shiji Group | smartrecruiters:ShijiGroup
+Sika | smartrecruiters:SikaAG
+SoSafe | ashby:sosafe
+Stäubli | smartrecruiters:StaubliGroup
+SWARCO | smartrecruiters:SWARCO
+Systemiq | greenhouse:systemiq
+Tripledot Studios | greenhouse:tripledotstudios
+Wargaming | greenhouse:wargamingen
+## FR
+Courir | smartrecruiters:Courir
+Diabolocom | lever:diabolocom@eu
+Doctrine | lever:doctrine
+EPSA | smartrecruiters:EPSA
+Eric Bompard | smartrecruiters:ERICBOMPARD
+Groupement Mousquetaires | smartrecruiters:GroupementMousquetaires
+Horizon Trading Solutions | greenhouse:horizontradingsolutions
+Orasio | lever:orasio@eu
+Vizzia | ashby:vizzia
+## GB
+Disguise | greenhouse:disguisetechnologiesltd
+Duvo | ashby:duvo
+Profound | ashby:Profound
+TTP | smartrecruiters:TTP1
+WGSN | lever:wgsn
+## IT
+La Scuola International School | smartrecruiters:LaScuolaInternationalSchool
+Scalapay | greenhouse:scalapaysrl
+## LU
+Bank of China Luxembourg | smartrecruiters:BankOfChinaLuxembourg
+## NL
+Lely | smartrecruiters:Lely1
+Strukton Nederland | smartrecruiters:StruktonNederland
+## PL
+Infakt | smartrecruiters:InfaktSpZOo
+OLX | lever:olx@eu
+PsiBufet | greenhouse:psibufet
+Taskrabbit | greenhouse:taskrabbit
+TransferGo | greenhouse:transfergo
+XTB | lever:xtb@eu
+## SE
+Freda | ashby:freda
+Lovable | ashby:lovable
+Mentimeter | greenhouse:mentimeter
+Stilta | ashby:stilta

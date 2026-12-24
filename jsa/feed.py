@@ -59,6 +59,7 @@ TEXTS_PER_FILE = 40          # texts in one file of the archive
 TEXT_WORKERS = {"smartrecruiters": 3, "workday": 3}   # requests at once, per system
 TEXT_FAILURES = 15           # failures in a row after which a system is left alone until tomorrow
 CARRY_DAYS = 3               # a board that fails keeps its postings this long
+MAX_AGE_DAYS = 365           # a posting published longer ago is left out: hardly a job one can still get
 KEEP_STATE_DAYS = 120        # closed postings remembered this long, to notice them coming back
 MIN_BOARDS_OK = 0.6          # below this share of boards answering, the night is a failed build
 WORKERS = 8
@@ -212,6 +213,15 @@ def shard_for(job: Job) -> str:
     return ""
 
 
+def too_old(posted_at: str, today: str) -> bool:
+    """Published over a year ago. A posting with no date, or one that cannot be read, is given the benefit of the doubt."""
+    try:
+        posted = date.fromisoformat(posted_at[:10])
+    except ValueError:
+        return False
+    return (date.fromisoformat(today) - posted).days > MAX_AGE_DAYS
+
+
 def ecb_rates(get: Callable[..., str] = http_get) -> tuple[dict[str, float], str]:
     """Today's ECB reference rates, or the built-in ones with a note saying so."""
     try:
@@ -346,7 +356,8 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
 
     before = previous_postings(previous)
     archive = read_archive(previous)
-    listed = [job for _, job in jobs.values() if job.source in TEXT_WORKERS and not job.description and shard_for(job)]
+    listed = [job for _, job in jobs.values() if job.source in TEXT_WORKERS and not job.description
+              and shard_for(job) and not too_old(job.posted_at, today)]
     kept = 0
     for job in listed:
         if job.id in archive:
@@ -361,11 +372,14 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
                                "cut": len(job.description) > DESCRIPTION_CHARS}
 
     shards: dict[str, list[dict[str, Any]]] = {}
-    outside = 0
+    outside = old_postings = 0
     for job_id, (_, job) in jobs.items():
         shard = shard_for(job)
         if not shard:
             outside += 1
+            continue
+        if too_old(job.posted_at, today):
+            old_postings += 1
             continue
         shards.setdefault(shard, []).append(posting(job, state[job_id], rate_table, today))
 
@@ -374,7 +388,8 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
     oldest = (date.fromisoformat(today) - timedelta(days=CARRY_DAYS)).isoformat()
     for job_id, old in before.items():
         row = state.get(job_id) or {}
-        if job_id in jobs or row.get("board") not in failed or (old.get("verified") or "") < oldest:
+        if job_id in jobs or row.get("board") not in failed or (old.get("verified") or "") < oldest \
+                or too_old(old.get("posted_at") or "", today):
             continue
         shard = str(old["country"]) if old.get("country") in EUROPE else REMOTE
         shards.setdefault(shard, []).append(old)
@@ -412,6 +427,7 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
                    for state_name in ("ok", "empty", "error")},
         "postings": sum(c["jobs"] for c in countries.values()),
         "outside_europe": outside,
+        "too_old": old_postings,
         "carried_over": carried,
         "changes": counts,
         "texts": {**texts, "kept": kept, "files": text_files,
@@ -428,7 +444,8 @@ def summary(index: dict[str, Any]) -> Iterable[str]:
            f"{boards['empty']} empty, {boards['error']} failed · {index['carried_over']} carried over")
     changes = index["changes"]
     yield (f"new {changes['new']} · still open {changes['seen']} · back again {changes['reopened']} · "
-           f"closed {changes['closed']} · outside Europe {index['outside_europe']}")
+           f"closed {changes['closed']} · outside Europe {index['outside_europe']} · "
+           f"over a year old {index['too_old']}")
     texts = index["texts"]
     yield (f"with their text {texts['with_text']} of {index['postings']} · read tonight {texts['read']} · "
            f"kept {texts['kept']} · could not be read {texts['failed']}")
