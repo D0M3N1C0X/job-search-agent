@@ -361,6 +361,16 @@ check(await page.$eval('#filters', (e) => e.open && document.activeElement === e
 const download = page.waitForEvent('download');
 await page.click('#dock-export');
 check((await download).suggestedFilename().endsWith('.csv'), 'Export did not download a CSV');
+// The weekly reminder: a file a calendar can read, with the way back to the search and nothing of the CV.
+const reminded = page.waitForEvent('download');
+await page.click('#remind-ics');
+const ics = await readFile(await (await reminded).path(), 'utf8');
+const event = ics.replace(/\r\n /g, '');
+check(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75) && /^BEGIN:VCALENDAR\r\n/.test(ics) && ics.endsWith('END:VCALENDAR\r\n'), 'the reminder is not an iCalendar file');
+check(event.includes('RRULE:FREQ=WEEKLY;BYDAY=MO') && /DTSTART:\d{8}T090000\r\n/.test(event) && event.includes(`URL:${new URL(page.url()).origin}`), 'the reminder does not come every Monday with the link');
+const toGoogle = new URL(await page.getAttribute('#remind-google', 'href'));
+check(toGoogle.origin === 'https://calendar.google.com' && toGoogle.searchParams.get('recur') === 'RRULE:FREQ=WEEKLY;BYDAY=MO', 'the link to Google Calendar is not the same reminder');
+check(![event, toGoogle.href].some((t) => t.toLowerCase().includes(MARKER.toLowerCase())), 'the reminder carries words of the CV');
 
 // What would open more jobs: each number is as many jobs as it lists, and what the person has is taken off, and back.
 await page.waitForSelector('#gaps:not([hidden])', {timeout: 30000});

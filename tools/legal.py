@@ -137,6 +137,9 @@ def privacy(lang: str) -> dict:
                     "lingua della pagina. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
                     "con il pulsante nell’app o svuotando i dati del sito nel browser. «Scarica una copia» salva offerte e "
                     "candidature in un file sul tuo computer o telefono, che resta tuo.",
+                    "Il promemoria settimanale è un file per il calendario creato dal tuo dispositivo: noi non sappiamo che "
+                    "esiste. «Apri in Google Calendar» apre una pagina di Google con il nome del mestiere e il link nel suo "
+                    "indirizzo, e Google li riceve secondo la sua informativa, solo se premi quel pulsante.",
                     "Se scrivi una lettera di presentazione nell’app, il testo, le righe del CV, il nome e i contatti "
                     "restano nella pagina finché è aperta: non vengono conservati né inviati. Il file Word lo crea il "
                     "browser. «Traducile con il browser», dove il browser lo offre, traduce le righe sul dispositivo: chi "
@@ -231,6 +234,9 @@ def privacy(lang: str) -> dict:
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
                 "in your browser. “Download a copy” saves your postings and applications to a file on your own device.",
+                "The weekly reminder is a calendar file your device makes: we do not know that it exists. “Open in Google Calendar” "
+                "opens a page of Google’s with the job’s name and the link in its address, and Google receives them under its own "
+                "privacy notice, only if you press it.",
                 "If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts "
                 "stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. "
                 "“Translate them with the browser”, where a browser offers it, translates the lines on the device: whoever "
