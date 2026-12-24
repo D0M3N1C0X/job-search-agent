@@ -283,6 +283,17 @@ class TestTheWordAlone(unittest.TestCase):
             self.assertEqual(names_the_job(title, [track]), points, title)
         self.assertEqual(title_rule("consulente", "lavora con un architekt", track)[0], 0)      # nor from the text
 
+    def test_the_postings_town_is_no_job(self):
+        # "Tata" is a town in Hungary and a nanny in Italian; "Oss" a Dutch town and an Italian care worker.
+        nanny, oss = ({"id": t, "label": t, "titles": {"strong": [t], "alone": [t]}} for t in ("tata", "oss"))
+        for title, location, track, found in (("Személy- és vagyonőr (Tata)", "Tata, hu", nanny, []),
+                                              ("Tata", "Milano, Italy", nanny, ["tata"]),
+                                              ("Servicemedewerker ongediertebestrijding - Oss", "Oss, nl", oss, []),
+                                              ("OSS (m/f)", "Oss, nl | Verona, it", oss, []),
+                                              ("OSS (m/f)", "Verona, it", oss, ["oss"])):
+            scored = score_all(job(title=title, location=location), PROFILE, [track])[0]
+            self.assertEqual(scored.breakdown["title"]["strong"], found, (title, location))
+
 
 class TestKeywordShortcut(unittest.TestCase):
     """`_matches` looks only for the terms whose words are all there; it must find what the alternation finds."""
