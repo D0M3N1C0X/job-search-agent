@@ -75,7 +75,8 @@ you set up by hand (profile, tracks, database) needs attention.
   other jobs from 26,900 to 20,900. The matcher knows 1,157 more titles, in sixteen
   languages; it takes the longest name a title holds, so "Data Protection Officer"
   is no guard; a word that says a job only when it stands alone ("Driver") counts
-  only then; and the employer's own name in a title is not read as a job.
+  only then; and the employer's own name in a title, or the town's, is not read as a
+  job: a guard in Tata, Hungary, is no nanny ("tata" in Italian).
   `evaluation/README.md` has the figures, what was fitted to these postings and what
   is still wrong.
 - **The same search takes less time.** A list of a thousand titles was hashed again for

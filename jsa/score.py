@@ -667,10 +667,21 @@ def title_parts(title: str, company: str = "") -> frozenset[str]:
     return frozenset(parts - {"", canonical(company)})
 
 
-def _named(terms: list[str], title_c: str, titles: dict[str, Any], parts: frozenset[str]) -> list[str]:
+@lru_cache(maxsize=256)
+def _places(location: str) -> frozenset[str]:
+    """The names of the place a posting is at: a title often ends with them, and some are a job's name in another
+    language. Oss is a Dutch town, an "OSS" an Italian care worker; Tata is a Hungarian one, a "tata" a nanny."""
+    return frozenset(canonical(part) for part in re.split(r"[,;/|()]|\s[-–—]\s", location or "")) - {""}
+
+
+def _named(terms: list[str], title_c: str, titles: dict[str, Any], parts: frozenset[str],
+           places: frozenset[str] = frozenset()) -> list[str]:
     """The names of a job found in a title. Not those that are a piece of another job's longer name, nor the words that
-    are in too many jobs' names to say one ("alone": architect, assistant) unless a part of the title is just that."""
+    are in too many jobs' names to say one ("alone": architect, assistant) unless a part of the title is just that, nor
+    the name of the town."""
     hits = _still_there(_matches(terms, title_c), title_c, titles.get("others", []))
+    if hits and places:
+        hits = [h for h in hits if canonical(h) not in places]
     alone = titles.get("alone")
     return [h for h in hits if h not in alone or h in parts or f"{h}s" in parts] if hits and alone else hits
 
@@ -688,13 +699,14 @@ def _still_there(hits: list[str], title_c: str, others: list[str]) -> list[str]:
 
 
 def title_rule(title_c: str, text: str, track: dict[str, Any],
-               parts: frozenset[str] = frozenset()) -> tuple[float, dict[str, Any]]:
+               parts: frozenset[str] = frozenset(), places: frozenset[str] = frozenset()) -> tuple[float, dict[str, Any]]:
     """How well the title names the job. A title that names another job ("Payroll & HR Administrator",
-    "Customer Success Manager, HR Tech") is that job, whatever HR vocabulary follows. `parts`: see `title_parts`."""
+    "Customer Success Manager, HR Tech") is that job, whatever HR vocabulary follows. `parts`: see `title_parts`; `places`:
+    see `_places`."""
     titles = track.get("titles", {})
     parts = parts or frozenset((title_c,))
     avoid = _matches(titles.get("avoid", []), title_c)
-    strong, good, weak = (_named(titles.get(how, []), title_c, titles, parts) for how in ("strong", "good", "weak"))
+    strong, good, weak = (_named(titles.get(how, []), title_c, titles, parts, places) for how in ("strong", "good", "weak"))
     if strong:
         points = WEIGHTS["title"]
     elif good:
@@ -828,7 +840,8 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     prefs = profile.get("preferences", {})
     breakdown: dict[str, Any] = {}
 
-    title_points, breakdown["title"] = title_rule(title_c, text, track, title_parts(job.title, job.company))
+    title_points, breakdown["title"] = title_rule(title_c, text, track, title_parts(job.title, job.company),
+                                                   _places(job.location))
     skill_points, breakdown["skills"] = skills_rule(text, track)
     domain_points, breakdown["domain"] = domain_rule(text, track)
     if track.get("esco") and domain_points and not breakdown["skills"]["must_have"] and not _title_hits(breakdown["title"]):
@@ -937,7 +950,7 @@ def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], start: floa
     """Whether the posting can score `floor` on this track, with full marks for what has not been read yet: the level
     and the years are in `start`. Cheapest first: the title and the skills already say that most are another job."""
     best = start
-    title, detail = title_rule(job_title(job.title), text, track, title_parts(job.title, job.company))
+    title, detail = title_rule(job_title(job.title), text, track, title_parts(job.title, job.company), _places(job.location))
     if detail["avoid"] and not (detail["strong"] or detail["good"]):
         return False                                       # another job by name: rejected whatever it scores
     best += title

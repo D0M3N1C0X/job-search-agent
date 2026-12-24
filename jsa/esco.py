@@ -596,7 +596,7 @@ SAYS_LITTLE_IN, SAYS_LITTLE_SHARE = 12, 0.35
 
 # Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs.
 _NO_NAME = frozenset(("apprentice", "ayudante", "conseiller", "conseillere", "development engineer", "engineering manager",
-                      "field engineer", "mozo", "obsluha", "service manager", "system engineer", "team manager",
+                      "field engineer", "mozo", "obsluha", "sen", "service manager", "system engineer", "team manager",
                       "technical support", "tournant"))
 
 # Words ESCO lists among the further names of a skill ("scale" is a drawing's) that any posting has. Chosen by hand among
