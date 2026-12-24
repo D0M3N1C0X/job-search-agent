@@ -198,9 +198,10 @@ class Suggestion:
 
 class Esco:
     def __init__(self, core: dict[str, Any], names: dict[str, dict[str, Any]], index: dict[str, Any],
-                 market: dict[str, dict[str, list[str]]] | None = None):
+                 market: dict[str, dict[str, list[str]]] | None = None, alone: Iterable[str] = ()):
         self.index = index
         self.market = market or {}
+        self.alone = frozenset(title_key(t) for t in alone)     # titles of the market list that say a job only by themselves
         self.languages = tuple(sorted(names))
         self.occupations = [Occupation(i, row[0], row[1], row[2], row[3], tuple(row[4]), tuple(row[5]))
                             for i, row in enumerate(core["occupations"])]
@@ -245,13 +246,13 @@ class Esco:
         wanted = [lang for lang in (languages or available) if lang in available]
         names = {lang: data for lang in wanted
                  if isinstance(data := read_json_gz(directory / f"labels-{lang}.json.gz"), dict)}
-        titles: dict[str, dict[str, list[str]]] = {}
+        listed: dict[str, Any] = {}
         if market is not None:
             try:
-                titles = json.loads(market.read_text(encoding="utf-8")).get("titles", {})
+                listed = json.loads(market.read_text(encoding="utf-8"))
             except (OSError, ValueError):
-                titles = {}
-        return cls(core, names, index, titles)
+                listed = {}
+        return cls(core, names, index, listed.get("titles", {}), listed.get("alone", ()))
 
     # ------------------------------------------------------------ names
 
@@ -583,6 +584,16 @@ FOREIGN = 0.05
 _APART = (frozenset(("1221.4", "1221.3.2.1", "1221.3.2.1.4")),                          # commerce, sales, sales online
           frozenset(("1221.3", "1221.3.2", "1221.3.3", "1221.5", "2432.5")))            # marketing, promotion, communities
 
+# Work only who holds the licence may do, by ISCO group: the care worker's skills are half the nurse's, the nurse's job is
+# still not theirs. Doctors of both groups are one. Who has a licence sees the jobs next to it as anyone does.
+_LICENSED = {"2211": "doctor", "2212": "doctor", "2221": "nurse", "2222": "midwife", "2250": "vet", "2261": "dentist",
+             "2262": "pharmacist", "2264": "physiotherapist", "2265": "dietitian", "2266": "speech therapist",
+             "2267": "optometrist", "2611": "lawyer", "2612": "judge", "2634": "psychologist"}
+
+# A word in the names of this many occupations, less than this share of them near the job searched, does not say the job
+# by itself: "architect" is in 17 names, 4 of buildings. It counts when the title has nothing else (`score.title_parts`).
+SAYS_LITTLE_IN, SAYS_LITTLE_SHARE = 12, 0.35
+
 # Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs.
 _NO_NAME = frozenset(("apprentice", "ayudante", "conseiller", "conseillere", "development engineer", "engineering manager",
                       "field engineer", "mozo", "obsluha", "service manager", "system engineer", "team manager",
@@ -616,19 +627,27 @@ _GOES_ON = {"chef": ("chef de", "chef d", "chef du", "chef des", "chef cheffe de
             "maitre": ("maitre chocolatier", "maitre d oeuvre", "maitre d ouvrage", "maitre de conference")}
 
 
+def _alike(esco: Esco, occupations: list[int]) -> list[float]:
+    """The work each occupation shares with the nearest of these, none where ESCO's skills say more than the job does."""
+    alike = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
+    codes = {esco.occupations[o].code for o in occupations}
+    for one, other in (_APART, _APART[::-1]):
+        if codes & one and not codes & other:
+            alike = [0.0 if esco.occupations[o].code in other else share for o, share in enumerate(alike)]
+    held = {None, *(_LICENSED.get(code[:4]) for code in codes)}
+    return [share if _LICENSED.get(esco.occupations[o].code[:4]) in held else 0.0 for o, share in enumerate(alike)]
+
+
 def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[str, list[str]]:
     """The titles a track looks for, and those that hide them.
 
     strong: the names of the occupations and of their kinds. good: those of the jobs near them, by the work they share.
     A name that belongs to another occupation (its preferred or its market name) counts for that one: "steward" is
     a further name of the waiter, but it is the steward's. others: the longer names of other jobs with one of these words
-    in them, which `title_rule` reads as that job.
+    in them, which `title_rule` reads as that job. alone: the words of `strong` and `good` that say the job only when the
+    title says nothing else.
     """
-    alike = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
-    codes = {esco.occupations[o].code for o in occupations}
-    for one, other in (_APART, _APART[::-1]):
-        if codes & one and not codes & other:
-            alike = [0.0 if esco.occupations[o].code in other else share for o, share in enumerate(alike)]
+    alike = _alike(esco, occupations)
     below = {c for o in occupations for c in esco.children(o) if alike[c] >= KIND_OF}
     own = list(dict.fromkeys([*occupations, *sorted(below)]))
     group = {s for o in occupations for s in [*esco.siblings(o), *esco.children(o)]}
@@ -641,30 +660,64 @@ def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[
     owners: dict[str, set[int]] = {}
     sharers: dict[str, set[int]] = {}
     alone = {t for t in wanted if " " not in t}
+    # The longer ones by their first word: "protection officer" is in "data protection officer" as "chef" is in "chef de projet".
+    phrases: dict[str, list[str]] = {}
+    for t in wanted - alone:
+        phrases.setdefault(t.split(" ", 1)[0], []).append(f" {t} ")
+    first = phrases.keys()
+
+    def holds(key: str, words: list[str]) -> bool:
+        if not alone.isdisjoint(words):
+            return True
+        return not first.isdisjoint(words) and any(t in f" {key} " for w in words if w in first for t in phrases[w])
+
     others: dict[str, None] = {}
+    little: set[str] = set()                  # the words that say little in one of the languages read
     for lang in langs:
+        having: dict[str, set[int]] = {}
         for occ, (preferred, further) in enumerate(esco.names.get(lang, {}).get("titles", [])):
+            far = occ not in rank and alike[occ] < ANOTHER
+            for key in (*preferred, *further):
+                if " " not in key:
+                    if key in alone:
+                        having.setdefault(key, set()).add(occ)
+                    continue
+                words = key.split()
+                if not alone.isdisjoint(words):
+                    for word in alone.intersection(words):
+                        having.setdefault(word, set()).add(occ)
+                if far and key not in wanted and holds(key, words):
+                    others[key] = None
             for key in preferred:
                 if key in wanted:
                     owners.setdefault(key, set()).add(occ)
             for key in further:
                 if key in wanted:
                     sharers.setdefault(key, set()).add(occ)
-            if occ not in rank and alike[occ] < ANOTHER:
-                others.update((key, None) for key in (*preferred, *further)
-                              if " " in key and key not in wanted and not alone.isdisjoint(key.split()))
+        little.update(word for word, occs in having.items() if len(occs) >= SAYS_LITTLE_IN
+                      and sum(alike[o] >= ANOTHER for o in occs) < SAYS_LITTLE_SHARE * len(occs))
+    held = {_LICENSED.get(esco.occupations[o].code[:4]) for o in occupations}
+    reserved: set[str] = set()                # what the market calls who holds a licence that this job does not
     for occ_code, by_language in esco.market.items():
         owner = esco.find(occ_code)
         if owner is not None:
-            for key in wanted.intersection(title_key(t) for lang in langs for t in by_language.get(lang, [])):
+            written = {title_key(t) for lang in langs for t in by_language.get(lang, [])}
+            for key in wanted & written:
                 owners.setdefault(key, set()).add(owner)
+            if _LICENSED.get(occ_code[:4]) not in {None, *held}:
+                reserved |= written
+            if owner not in rank and alike[owner] < ANOTHER:
+                others.update((key, None) for key in sorted(written - wanted) if " " in key and holds(key, key.split()))
 
     strong: dict[str, None] = {}
     good: dict[str, None] = {}
     for occ in [*own, *near]:
+        market = set(esco.market_labels(occ, langs))
         for key in names[occ]:
             words = key.split()
-            if key in _NO_NAME or (len(words) > 1 and words[0] in _JOINING):      # "in operations"
+            if key in _NO_NAME or key in reserved:
+                continue
+            if len(words) > 1 and words[0] in _JOINING and key not in market:         # "in operations", not "van driver"
                 continue
             if rank[occ] and len(key) < 4:                                        # "sef", "sen": a word of something else
                 continue
@@ -674,11 +727,15 @@ def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[
                 strong[key] = None
             elif best < 2 or (rank[occ] == 1 and not whose and sharers.get(key, set()) <= rank.keys()):
                 good[key] = None
-    for word, phrases in _GOES_ON.items():
+    for word, longer in _GOES_ON.items():
         if word in strong or word in good:
-            others.update(dict.fromkeys(phrases))
+            others.update(dict.fromkeys(longer))
+    # A title the market list gives the occupation says it, "medico" is a doctor, but for the few it marks itself.
+    little -= {t for o in own for t in esco.market_labels(o, langs)} | _GOES_ON.keys()
+    little |= esco.alone
     return {"strong": list(strong), "good": [t for t in good if t not in strong], "weak": [], "avoid": [],
-            "others": [t for t in others if t not in strong and t not in good]}
+            "others": [t for t in others if t not in strong and t not in good],
+            "alone": sorted(little & (strong.keys() | good.keys()))}
 
 
 def told(named: list[Match]) -> int | None:
@@ -696,7 +753,7 @@ class Nearness:
 
     def __init__(self, esco: Esco, occupations: Iterable[int]) -> None:
         self.esco = esco
-        self._near = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
+        self._near = _alike(esco, list(occupations))
         self._read: dict[str, tuple[float, int | None]] = {}
 
     def _of(self, title: str) -> tuple[float, int | None]:

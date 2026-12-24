@@ -23,8 +23,8 @@ on:
     paths:
       - "docs/**"
       - "jsa/**"
-      - "tools/build_web.py"
-      - "tools/live_check.py"
+      - "relocation/**"
+      - "tools/*.py"
       - "tests/web/**"
       - "wrangler.jsonc"
       - ".github/workflows/site.yml"
@@ -37,8 +37,8 @@ on:
     paths:
       - "docs/**"
       - "jsa/**"
-      - "tools/build_web.py"
-      - "tools/live_check.py"
+      - "relocation/**"
+      - "tools/*.py"
       - "tests/web/**"
       - "wrangler.jsonc"
       - ".github/workflows/site.yml"
