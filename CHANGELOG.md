@@ -43,6 +43,11 @@ you set up by hand (profile, tracks, database) needs attention.
   country guides and "Where it pays to go" lead to them, and the sitemap gives
   them the day of the feed. `tools/build_jobs.py` decides what there is,
   `tools/jobs_page.py` writes it.
+- **More employers across Europe.** 90 more, each board read live before it went
+  in: shops, clinics, hotels and factories beside the offices, and companies that
+  look for Italian speakers. Two employers that had moved to another system are
+  read from the new one, and three boards that no longer answered are gone. The
+  catalogue now has 889.
 
 ### Changed
 
@@ -55,6 +60,12 @@ you set up by hand (profile, tracks, database) needs attention.
   only then; and the employer's own name in a title is not read as a job.
   `evaluation/README.md` has the figures, what was fitted to these postings and what
   is still wrong.
+- **The same search takes less time.** A list of a thousand titles was hashed again for
+  every posting; it is now recognised. On 93,116 postings scoring takes about a fifth
+  less, with the same results.
+- **No posting over a year old.** The nightly feed leaves out what was published
+  more than a year ago, about 3 in 100, and says how many in `index.json`
+  (`too_old`). A posting without a date stays.
 - **More of the postings are counted for the job they are.** Titles longer than
   the job's name ("Infirmier en neurologie", "Elektriker im Sondermaschinenbau")
   count in "Where it pays to go" by the word that says the job: electricians go
@@ -71,13 +82,14 @@ you set up by hand (profile, tracks, database) needs attention.
   times (10 before), the job titles 9 (3), the employers 9 (0), the years of
   experience 12 (6) and the languages 10 (3). All 40 CVs of `evaluation/cvs.json`,
   all of invented people, are read right, and the same from Word and PDF.
-- **Pay that was not read, or was read wrong.** On the texts of 61,816 postings, 659
-  more have a pay (7,749, from 7,139), 420 have another figure and 49 that were no
-  pay are gone (a premium for a referral, a contract's value, "40/h per vecka"). It reads pay in Finnish, the
-  Baltic languages, Czech and Slovak, "2500EUR", "CHF93,800", "35-50.000 €", "£26, 523", fourteen
-  payments a year and pay every four weeks; an hourly pay becomes a year's with the
-  hours of a full week in that country; and where a posting gives the pay of several
-  countries, it takes that of its own. The feed carries them from its next night.
+- **Pay that was not read, or was read wrong.** On the texts of 61,816 postings,
+  659 more have a pay (7,749, from 7,139), 420 have another figure and 49 that
+  were no pay are gone (a premium for a referral, a contract's value, "40/h per
+  vecka"). It reads pay in Finnish, the Baltic languages, Czech and Slovak,
+  "2500EUR", "CHF93,800", "35-50.000 €", "£26, 523", fourteen payments a year and
+  pay every four weeks; an hourly pay becomes a year's with the hours of a full
+  week in that country; and where a posting gives the pay of several countries, it
+  takes that of its own. The feed carries them from its next night.
 - **The home page told Italians it was in Italian.** A stray character in its
   script showed every visitor the way to the English page; now only a browser
   that reads no Italian sees it.

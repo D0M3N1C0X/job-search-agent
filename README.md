@@ -1,6 +1,6 @@
 # Abroadway · job-search-agent
 
-<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 802 European employers, and what each salary is really worth." width="100%"></a>
+<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 889 European employers, and what each salary is really worth." width="100%"></a>
 
 [![Open the app](https://img.shields.io/badge/%E2%96%B6%20Open%20the%20app-D7261E?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/app/)
 [![The dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/demo/)
@@ -8,7 +8,7 @@
 [![CI](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/D0M3N1C0X/job-search-agent/actions/workflows/ci.yml)
 
 **Drop a CV, get the open roles across Europe that fit it, each with the reason for its score.**
-Abroadway reads sixty thousand live postings a night straight from employers' own job boards,
+Abroadway reads ninety thousand live postings a night straight from employers' own job boards,
 scores them against the CV with rules anyone can read, and does it inside the browser: no
 account, nothing installed, and the CV never leaves the page. Behind it is `jsa`, the same engine
 as a desktop tool that runs a whole search, from the shortlist to the tailored CV and the
@@ -36,8 +36,8 @@ classification of occupations.
 
 | | |
 |---|---|
-| **Supply** | 85,312 open roles from the boards of 802 employers in 42 European countries, rebuilt every night (feed of 23 Dec 2026: 789 boards answered, 8 empty, 5 in error, all reported) |
-| **Speed** | First results 6 to 9 s after starting a search, and all of Europe but Italy read in 30 to 50 s: 81,496 postings, the feed of 23 Dec 2026, in Chromium on a desktop-class machine |
+| **Supply** | 93,116 open roles from the boards of 889 employers in 42 European countries, rebuilt every night (feed of 24 Dec 2026: 881 boards answered, 8 empty, none in error; every state is reported) |
+| **Speed** | First results 6 to 11 s after starting a search, and all of Europe but Italy read in 35 to 70 s: 89,242 postings, the feed of 24 Dec 2026, in Chromium on a desktop-class machine |
 | **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
@@ -69,7 +69,7 @@ your computer.
 
 ```mermaid
 flowchart LR
-  boards["802 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
+  boards["889 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
   esco["ESCO<br/>3,039 occupations, 28 languages"] --> app
   feed --> app["Web app<br/>the Python engine in the browser (Pyodide)"]
   cv(["CV, read in the page"]) --> app
@@ -92,11 +92,11 @@ flowchart LR
 
 ### What it does not do yet
 
-- **Half the postings are still read without their text** (44,502 of 85,312): the lists of SmartRecruiters and Workday
+- **One posting in five is still read without its text** (17,258 of 93,116): the lists of SmartRecruiters and Workday
   leave it out, so those are scored on title and place alone and never called a good match. The nightly feed reads the
   missing texts a share at a time, and the app fetches those of the jobs whose title fits or comes near.
-- **Pay is stated on few postings**: 6,981 of 85,312 (8%), more in Italy (28%) than in Germany (5%). Nothing is estimated to fill the gap.
-- **Coverage is uneven**: 16,172 postings in Germany, 3,303 in Poland, 2,273 in Switzerland.
+- **Pay is stated on few postings**: 11,617 of 93,116 (12%), more in Austria (67%), where the law asks for it, than in Germany (8%) or France (7%). Nothing is estimated to fill the gap.
+- **Coverage is uneven**: 20,412 postings in France, 3,547 in Poland, 2,566 in Switzerland.
 - **German apprenticeship titles** (Ausbildungsberufe) are not in ESCO, so the matcher names 0 of 6.
 - **No email alerts yet**: the web app marks the jobs that are new since your last visit, from a date kept on your device. An email needs the project's own address first, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
 

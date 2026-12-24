@@ -86,6 +86,20 @@ class Feed(unittest.TestCase):
         acme = read_json_gz(second / "jobs-DE.json.gz")["jobs"][0]
         self.assertEqual(acme["first_seen"], "2026-12-07")                 # first seen the night before
 
+    def test_a_posting_over_a_year_old_is_left_out_and_counted(self):
+        listing = {
+            "acme": [job("Acme", "Old", "Paris", "FR", posted_at="2025-12-07"),
+                     job("Acme", "A year to the day", "Paris", "FR", posted_at="2025-12-08"),
+                     job("Acme", "No date", "Paris", "FR"),
+                     job("Acme", "Odd date", "Paris", "FR", posted_at="last spring")],
+            "borealis": [job("Borealis", "Ageing", "Lyon", "FR", posted_at="2025-12-08")], "cobalt": []}
+        first, index = self.night("one", listing)
+        titles = {p["title"] for p in read_json_gz(first / "jobs-FR.json.gz")["jobs"]}
+        self.assertEqual(titles, {"A year to the day", "No date", "Odd date", "Ageing"})
+        self.assertEqual((index["too_old"], index["changes"]["closed"]), (1, 0))
+        _, index = self.night("two", {**listing, "borealis": FetchError("down")}, previous=first, today="2026-12-09")
+        self.assertEqual((index["too_old"], index["carried_over"]), (2, 0))   # a board that fails does not bring it back
+
     def test_too_many_failures_publish_nothing(self):
         failing = {"acme": OSError("down"), "borealis": OSError("down"), "cobalt": []}
         with self.assertRaises(FeedError):

@@ -204,7 +204,11 @@ _RUN = re.compile(r"\w+")
 
 # A term as it is looked for: how long, whether its plural counts, how it is written, its other words.
 _Entry = tuple[int, bool, str, frozenset[str]]
-_MATCHERS: dict[tuple[str, ...], tuple[dict[str, str], dict[str, list[_Entry]], bool]] = {}
+_Matcher = tuple[dict[str, str], dict[str, list[_Entry]], bool]
+_MATCHERS: dict[tuple[str, ...], _Matcher] = {}
+# The same, by where the list is in memory, with a copy to tell whether it still says the same: a list of a thousand terms
+# is asked of every posting, and hashing it each time took longer than looking for the terms.
+_RECENT: dict[int, tuple[list[str], _Matcher]] = {}
 
 
 def _needles(terms: Iterable[str]) -> dict[str, str]:
@@ -235,7 +239,10 @@ def _alternation(terms: Iterable[str], haystack: str) -> set[str]:
     return {needles[next(n for n in longest if text == n or _has_plural(n) and text in (n + "s", n + "es"))] for text in found}
 
 
-def _matcher(terms: list[str]) -> tuple[dict[str, str], dict[str, list[_Entry]], bool]:
+def _matcher(terms: list[str]) -> _Matcher:
+    recent = _RECENT.get(id(terms))
+    if recent is not None and recent[0] == terms:
+        return recent[1]
     key = tuple(terms)
     if key not in _MATCHERS:
         needles = _needles(terms)
@@ -254,6 +261,9 @@ def _matcher(terms: list[str]) -> tuple[dict[str, str], dict[str, list[_Entry]],
             for form in ((word, word + "s", word + "es") if ends else (word,)):
                 index.setdefault(form, []).append((len(needle), plural, needle, rest))
         _MATCHERS[key] = (needles, index, regex_only)
+    if len(_RECENT) >= 256:
+        _RECENT.clear()
+    _RECENT[id(terms)] = (list(terms), _MATCHERS[key])
     return _MATCHERS[key]
 
 
@@ -293,6 +303,8 @@ def _matches(terms: list[str], haystack: str) -> list[str]:
                 if (at == 0 or _boundary(haystack, at - 1)) and _boundary(haystack, end):
                     found.append((at, -length, needle, end))
                 at = haystack.find(needle, at + 1)
+    if not found:
+        return []
     reached = 0
     for at, _, needle, end in sorted(found):
         if at >= reached:
