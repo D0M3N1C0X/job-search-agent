@@ -19,6 +19,10 @@ you set up by hand (profile, tracks, database) needs attention.
   someone who lives alone, without children; what Switzerland and the Netherlands
   leave to pay apart is written beside the figure. `jsa/worth.py` works it out on
   the device, `relocation/PAY_LEVELS.md` has every source.
+- **A reminder in your calendar.** Below the list, one press adds an event every
+  Monday morning with the link that opens the search again, as an `.ics` file the
+  device makes or in Google Calendar. No address to leave and nothing kept by
+  anyone: it stands in for alerts by email, which need a domain of the project's own.
 - **What you lack.** Above the list, the web app counts what would open more of the
   jobs it just read: the languages, with the jobs written in each and those left out
   because they ask for it, and the licences, certificates and programs the postings

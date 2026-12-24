@@ -953,6 +953,7 @@ function renderResults(partial = false) {
   more.hidden = rows.length <= S.limit;
   more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
   renderMarks();
+  renderReminder();
 }
 
 /* ------------------------------------------------------- what you lack */
@@ -2044,6 +2045,52 @@ function exportCsv() {
   download(`jobs-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8', `﻿${lines.join('\r\n')}\r\n`);
 }
 
+// A reminder every Monday at nine, for who wants to see the new jobs without leaving an address: a file for the calendar,
+// made here, or the same facts in a link to Google's. The link opens the search again: with the choices this device keeps,
+// or else with the job, and the country when it is one.
+function reminder() {
+  const job = S.choices.filter((c) => c.checked).map((c) => c.name)[0] || '';
+  const countries = S.settings.countries;
+  const search = new URLSearchParams({job, ...(countries.length === 1 ? {to: countries[0]} : {})});
+  const first = new Date();
+  first.setDate(first.getDate() + ((8 - first.getDay()) % 7 || 7));
+  const day = [first.getFullYear(), first.getMonth() + 1, first.getDate()].map((n) => String(n).padStart(2, '0')).join('');
+  return {
+    title: T('remind_title', {job}), text: T('remind_text'), from: `${day}T090000`, to: `${day}T091500`,
+    url: `${location.origin}${location.pathname}${S.remember || !job ? '' : `#${search}`}`,
+  };
+}
+
+// RFC 5545: commas, semicolons and backslashes escaped, no line over 75 bytes, lines ended by CR LF.
+function icsLines(facts) {
+  const text = (v) => v.replace(/[\\;,]/g, '\\$&').replace(/\s+/g, ' ');
+  const stamp = `${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Abroadway//Reminder//EN', 'BEGIN:VEVENT',
+    `UID:${stamp}-${Math.random().toString(36).slice(2, 12)}@abroadway`, `DTSTAMP:${stamp}`, `DTSTART:${facts.from}`, `DTEND:${facts.to}`, 'RRULE:FREQ=WEEKLY;BYDAY=MO',
+    `SUMMARY:${text(facts.title)}`, `DESCRIPTION:${text(`${facts.text} ${facts.url}`)}`, `URL:${facts.url}`, 'TRANSP:TRANSPARENT',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(facts.title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
+    .flatMap(folded);
+}
+
+function folded(line) {
+  const bytes = new TextEncoder();
+  const out = [''];
+  for (const letter of line) {
+    if (bytes.encode(out[out.length - 1] + letter).length > 74) out.push(' ');
+    out[out.length - 1] += letter;
+  }
+  return out;
+}
+
+function renderReminder() {
+  const facts = reminder();
+  $('#remind-note').hidden = false;
+  $('#remind-note').textContent = T(S.remember ? 'remind_kept' : 'remind_job');
+  $('#remind-google').replaceChildren(T('remind_google'), el('span', {class: 'visually-hidden', text: ` ${T('new_tab_note')}`}));
+  $('#remind-google').href = `https://calendar.google.com/calendar/render?${new URLSearchParams({
+    action: 'TEMPLATE', text: facts.title, details: `${facts.text} ${facts.url}`, dates: `${facts.from}/${facts.to}`, recur: 'RRULE:FREQ=WEEKLY;BYDAY=MO'})}`;
+}
+
 async function exportTracks() {
   const data = await ask('exportTracks');
   download('tracks-web.json', 'application/json', `${JSON.stringify(data, null, 2)}\n`);
@@ -2207,6 +2254,7 @@ function wire() {
   $('#change').addEventListener('click', () => { renderReview(); show('review'); });
   $('#new-cv').addEventListener('click', () => show('start'));
   $('#export-csv').addEventListener('click', exportCsv);
+  $('#remind-ics').addEventListener('click', () => download(T('remind_file'), 'text/calendar;charset=utf-8', `${icsLines(reminder()).join('\r\n')}\r\n`));
   $('#export-tracks').addEventListener('click', exportTracks);
   $('#forget').addEventListener('click', askForget);
   $('#nav-apps').addEventListener('click', openApps);

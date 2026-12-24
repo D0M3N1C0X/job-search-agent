@@ -258,6 +258,17 @@
     <!-- The rest, in three groups: the search, files for other programs, and what this device keeps. -->
     <div class="tools">
       <h2 class="visually-hidden" data-i18n="tools_h">Altre azioni</h2>
+      <div class="tool-group tool-wide" id="remind">
+        <div>
+          <h3 data-i18n="remind_h">Torna quando ci sono offerte nuove</h3>
+          <p class="small" data-i18n="remind_help"></p>
+          <p id="remind-note" class="small" hidden></p>
+        </div>
+        <div class="tool-row">
+          <button id="remind-ics" class="btn btn-night" type="button" data-i18n="remind_ics">Aggiungi al calendario</button>
+          <a id="remind-google" class="btn btn-light" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </div>
       <div class="tool-group">
         <h3 data-i18n="tools_search">La ricerca</h3>
         <div class="tool-row">
@@ -272,7 +283,7 @@
           <button id="export-tracks" class="btn btn-light" type="button" data-i18n="export_tracks"></button>
         </div>
       </div>
-      <div class="tool-group tool-device">
+      <div class="tool-group tool-wide">
         <div>
           <h3 data-i18n="tools_device">Su questo dispositivo</h3>
           <p class="small" data-i18n="forget_help"></p>
