@@ -399,6 +399,62 @@ class TextsApart(EngineCase):
         self.assertIsNotNone(self.engine.detail("j1"))
 
 
+class WhatIsMissing(EngineCase):
+    """Engine.gaps: the count itself is tested in tests/test_gaps.py, here what the page gets of it."""
+
+    TEXT = "Wir suchen Sie für die Personalabteilung: Sie sind für das Arbeitsrecht und die Mitarbeiter zuständig. Führerschein Klasse B"
+
+    def many(self):
+        """Jobs for an HR officer in Germany: six in German that want a driving licence, six in English that ask for German."""
+        german = [posting(100 + i, "HR Officer", "DE", self.TEXT, location="Berlin, Germany") for i in range(6)]
+        asked = [posting(200 + i, "HR Officer", "DE", "You will look after employee relations and labour law for the team. "
+                         "Fluent German is required.", location="Berlin, Germany") for i in range(6)]
+        body = json.dumps({"generated": "2026-12-08", "jobs": german + asked}).encode()
+        (self.feed / "jobs-DE.json.gz").write_bytes(gzip.compress(body))
+
+    def gaps(self, batch=5):
+        steps = [self.engine.gaps(batch)]
+        while not steps[-1]["done"]:
+            steps.append(self.engine.gaps(batch))
+        return steps
+
+    def test_languages_and_papers_with_the_jobs_behind_them(self):
+        self.many()
+        self.ready(countries=["DE"])
+        *before, out = self.gaps()
+        self.assertTrue(before and all(step == {"done": False} for step in before), "it is counted in steps")
+        [german] = out["languages"]
+        shown = {r["id"] for r in self.engine.results()}
+        self.assertEqual((german["code"], german["have"], len(german["written"]), len(german["asked"])), ("de", "", 6, 6))
+        self.assertTrue(set(german["written"]) <= shown)
+        self.assertFalse(set(german["asked"]) & shown, "those asked for are the ones the list leaves out")
+        self.assertEqual({r["id"] for r in out["rows"]}, set(german["asked"]), "the page gets their rows")
+        self.assertEqual([(a["id"], a["name"], len(a["ids"]), a["have"]) for a in out["asked"]], [("driving", "Patente di guida", 6, False)])
+        json.dumps(out)
+
+    def test_what_the_person_has_and_speaks_is_not_missing(self):
+        self.many()
+        self.ready(countries=["DE"], has=["driving"], languages=[
+            {"code": "it", "level": "native"}, {"code": "en", "level": "C1"}, {"code": "de", "level": "C1"}])
+        out = self.gaps()[-1]
+        self.assertEqual((out["languages"], out["rows"]), ([], []))
+        self.assertEqual([(a["id"], a["have"]) for a in out["asked"]], [("driving", True)], "said to be had: the page can take it back")
+
+    def test_a_new_search_counts_again(self):
+        self.many()
+        self.ready(countries=["DE"])
+        first = self.gaps()[-1]
+        self.engine.restart()
+        self.assertIsNone(self.engine._gaps)
+        while not self.engine.score(50)["done"]:
+            pass
+        self.assertEqual(self.gaps()[-1], first)
+
+    def test_a_cv_says_which_papers_it_names(self):
+        read = self.engine.read_cv(CV.replace("HR policy", "HR policy · Patente B · Excel").encode(), "cv.txt")
+        self.assertEqual(read["settings"]["has"], ["driving", "excel"])
+
+
 class Settings(unittest.TestCase):
     def test_years_set_the_levels_read_against(self):
         self.assertEqual(seniority_for(0), ["intern", "junior"])

@@ -205,6 +205,15 @@ const commands = {
     }
     return {rows: call('results', [true])};
   },
+  // What would open more jobs, counted over the list just made, in steps: the person is already reading it.
+  async gaps() {
+    let step = {done: false};
+    while (!step.done) {
+      step = call('gaps', [150]);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    return step;
+  },
   async detail({id}) {
     await readTexts([id]);
     return call('detail', [id]);

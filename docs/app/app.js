@@ -36,7 +36,7 @@ const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', sma
   recruitee: 'Recruitee', workable: 'Workable', personio: 'Personio', workday: 'Workday',
   teamtailor: 'Teamtailor'};
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
-const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false};
+const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false, gap: ''};
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
   italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
   finnish: 'fi', greek: 'el', norwegian: 'no', japanese: 'ja', chinese: 'zh', mandarin: 'zh', korean: 'ko',
@@ -89,12 +89,13 @@ const S = {
   lang: pickLang(),
   ready: false, build: {}, feed: null,
   remember: true,
-  settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}},
+  settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], has: [], occupations: [], marks: {}},
   choices: [],            // occupations offered in the review: {code, name, titles, skills, checked}
   read: null,             // what the CV gave, for the review
   // The jobs of the list; `everything` when the ones that do not fit are in it too. How many were read, and which of
   // the saved and applied-for ones are among them.
   rows: [], everything: false, analysed: 0, here: new Set(), tracks: [], scoring: false,
+  gaps: null,             // what would open more jobs: the engine's count, once the list is done
   filters: {...FILTERS_CLEAR, sort: 'score'},
   limit: PAGE, saved: {}, marksChanged: 0,
   // The feed's date the last time a list was shown here (seen), and the one before (since): a job first seen
@@ -151,9 +152,9 @@ const language = (code) => {
 
 /* ------------------------------------------------------------- saving */
 function saved() {
-  const {countries, abroad, remote, languages, years, city, skills, occupations, marks} = S.settings;
-  return {v: 1, lang: S.lang, remember: true, filters: S.filters, saved: S.saved, apps: S.apps, visit: S.visit,
-    settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, occupations, marks},
+  const {countries, abroad, remote, languages, years, city, skills, has, occupations, marks} = S.settings;
+  return {v: 1, lang: S.lang, remember: true, filters: {...S.filters, gap: ''}, saved: S.saved, apps: S.apps, visit: S.visit,
+    settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, has, occupations, marks},
     names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
 }
 
@@ -700,6 +701,8 @@ async function run(behind = false) {
   turnVisit();            // before the first partial list, so a card is marked new by the same date throughout
   S.rows = [];
   S.everything = false;
+  S.gaps = null;
+  S.filters.gap = '';
   S.analysed = 0;
   S.scoring = true;
   S.limit = PAGE;
@@ -734,6 +737,7 @@ async function run(behind = false) {
     if (S.view === 'results') $('#h-results').focus();
     else if (S.view === 'apps' && !$('#apps-list').contains(document.activeElement)) renderApps();
     if (S.filters.level === 'all') await readRest();
+    if (S.runId === id || S.everything) await readGaps();
   } catch (e) {
     S.scoring = false;
     $('#progress-box').hidden = true;
@@ -764,6 +768,20 @@ async function readRest() {
   renderResults();
 }
 
+// What would open more jobs, asked for once the list is there. It adds to the page and takes nothing from it: if it
+// fails, the list stands.
+async function readGaps() {
+  const id = S.runId;
+  try {
+    const out = await ask('gaps');
+    if (S.runId !== id) return;
+    S.gaps = out;
+    renderResults();
+  } catch (e) {
+    console.warn('gaps:', e.message);
+  }
+}
+
 // A list shown from a newer feed than last time moves the visit on: what was "seen" becomes "since".
 // The same feed again (a second search that day, a reload) keeps the new ones new.
 function turnVisit() {
@@ -786,9 +804,13 @@ function payOf(row) {
 function filtered(f = S.filters) {
   const min = parseInt(f.minPay, 10) || 0;
   const q = f.search.trim().toLowerCase();
-  const rows = S.rows.filter((r) => {
+  // The jobs behind a number of "What you lack": the list's, and those it leaves out for a language alone.
+  const gap = f.gap ? gapIds(f.gap) : null;
+  const known = gap ? new Set(S.rows.map((r) => r.id)) : null;
+  const rows = (gap ? [...S.rows, ...S.gaps.rows.filter((r) => !known.has(r.id))] : S.rows).filter((r) => {
+    if (gap && !gap.has(r.id)) return false;
     if (f.level === 'good' && r.score < 70) return false;
-    if (f.level === 'review' && (r.verdict === 'reject')) return false;
+    if (f.level === 'review' && !gap && (r.verdict === 'reject')) return false;
     if (f.country && (f.country === 'remote' ? r.country : r.country !== f.country)) return false;
     if (f.mode === 'remote' && r.remote !== 'remote') return false;
     if (f.mode === 'flex' && !['remote', 'hybrid'].includes(r.remote)) return false;
@@ -820,7 +842,7 @@ function spread(rows) {
 }
 
 function activeFilters() {
-  const f = S.filters;
+  const f = S.filters;          // the gap is not counted: its own bar above the list says it, and clears it
   return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved, f.fresh].filter(Boolean).length;
 }
 
@@ -863,14 +885,15 @@ function renderResults(partial = false) {
     el('span', {text: T('sum_of', {total: num(S.analysed)})}));
   const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
-    good ? el('li', {class: 'good', text: T('sum_good', {n: num(good)})}) : null,
+    good ? el('li', {class: 'good', text: T(good === 1 ? 'sum_good_one' : 'sum_good', {n: num(good)})}) : null,
     review ? el('li', {class: 'review', text: T('sum_review', {n: num(review)})}) : null,
     // New since the last visit: the one chip that does something, showing those alone or all again.
     fresh ? el('li', {class: 'new'}, el('button', {type: 'button', 'aria-pressed': String(S.filters.fresh), onclick: toggleFresh},
-      T('sum_new', {n: num(fresh), date: day(S.visit.since)}))) : null,
+      T(fresh === 1 ? 'sum_new_one' : 'sum_new', {n: num(fresh), date: day(S.visit.since)}))) : null,
     S.feed && S.feed.generated ? el('li', {text: T('sum_feed', {date: day(S.feed.generated)})}) : null,
   ].filter(Boolean));
   renderPlaces();
+  renderGaps();
   if (partial) say(T('partial'));
   else if (!S.scoring) say('');
   $('#jobs').setAttribute('aria-busy', S.scoring ? 'true' : 'false');
@@ -884,6 +907,95 @@ function renderResults(partial = false) {
   more.hidden = rows.length <= S.limit;
   more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
   renderMarks();
+}
+
+/* ------------------------------------------------------- what you lack */
+const GAPS_ASKED = 5;
+const gapLanguages = () => (S.gaps ? S.gaps.languages : []);
+const gapAsked = (have = false) => (S.gaps ? S.gaps.asked.filter((a) => (S.settings.has || []).includes(a.id) === have) : []);
+const gapTotal = (g) => g.written.length + g.asked.length;
+
+// "lang:fr" or "need:haccp", as the filter holds it: the ids of its jobs.
+function gapIds(key) {
+  const [kind, id] = key.split(':');
+  const found = S.gaps && (kind === 'lang' ? S.gaps.languages.find((g) => g.code === id) : S.gaps.asked.find((a) => a.id === id));
+  return new Set(!found ? [] : kind === 'lang' ? [...found.written, ...found.asked] : found.ids);
+}
+
+// "il francese", "l’inglese", "lo spagnolo": Italian names a language with its article.
+function theLanguage(code) {
+  const name = language(code);
+  if (S.lang !== 'it') return name;
+  return /^[aeiou]/.test(name) ? `l’${name}` : `${/^(s[^aeiou]|z)/.test(name) ? 'lo' : 'il'} ${name}`;
+}
+
+const gapName = (key) => (key.startsWith('lang:') ? language(key.slice(5)) : (S.gaps.asked.find((a) => `need:${a.id}` === key) || {}).name || '');
+
+function renderGaps() {
+  const box = $('#gaps');
+  const langs = gapLanguages();
+  // The engine ranks them by how many employers ask; of the first, the page shows the most asked for on top.
+  const asked = gapAsked().slice(0, GAPS_ASKED).sort((a, b) => b.ids.length - a.ids.length);
+  const have = gapAsked(true);
+  box.hidden = !langs.length && !asked.length && !have.length;
+  $('#gap-on').hidden = !S.filters.gap;
+  if (S.filters.gap) $('#gap-on-text').textContent = S.filters.gap.startsWith('lang:') ? T('gap_on_lang', {name: theLanguage(S.filters.gap.slice(5))}) : T('gap_on_need', {name: gapName(S.filters.gap)});
+  if (box.hidden) return;
+  $('#gaps-first').textContent = capital([...langs.slice(0, 2).map((g) => language(g.code)), ...asked.slice(0, 2).map((a) => a.name)].join(', '));
+  const most = Math.max(...langs.map(gapTotal), 1);
+  const fill = (share) => { const i = el('i'); i.style.width = `${Math.max(2, Math.round(100 * share))}%`; return i; };  // CSSOM: the CSP refuses style attributes
+  const line = (key, name, n, of, says, button) => el('li', {class: 'gap'},
+    el('button', {type: 'button', class: 'gap-open', 'aria-pressed': String(S.filters.gap === key), onclick: () => chooseGap(key)},
+      el('span', {class: 'gap-name', text: name}), ' ', el('span', {class: 'gap-n'}, el('b', {text: num(n)}), ` ${T('gap_jobs')}`),
+      el('span', {class: 'gap-bar', 'aria-hidden': 'true'}, fill(n / of))),
+    el('p', {class: 'gap-says'}, el('span', {text: says}), button));
+  const own = (label, name, onclick) => el('button', {type: 'button', class: 'gap-own', 'aria-label': `${label}: ${name}`, onclick}, label);
+  $('#gaps-body').replaceChildren(
+    ...(langs.length ? [el('section', {'aria-labelledby': 'gaps-langs'}, el('h2', {id: 'gaps-langs', text: T('gaps_langs')}),
+      el('ul', {}, langs.map((g) => line(`lang:${g.code}`, capital(language(g.code)), gapTotal(g), most, languageSays(g),
+        own(T(g.have ? 'gap_level' : 'gap_speak'), language(g.code), () => speakIt(g.code)))))) ] : []),
+    ...(asked.length || have.length ? [el('section', {'aria-labelledby': 'gaps-asked'}, el('h2', {id: 'gaps-asked', text: T('gaps_asked')}),
+      el('ul', {}, asked.map((a) => line(`need:${a.id}`, a.name, a.ids.length, S.gaps.read,
+        T('gap_share', {p: Math.max(1, Math.round(100 * a.ids.length / S.gaps.read))}), own(T('gap_have'), a.name, () => haveIt(a.id))))),
+      have.length ? el('p', {class: 'gap-have'}, T('gap_had'), ' ', have.map((a) => el('button', {type: 'button', class: 'gap-drop',
+        'aria-label': T('gap_drop', {name: a.name}), onclick: () => haveIt(a.id, false)}, a.name, ' ', el('span', {'aria-hidden': 'true', text: '×'})))) : null,
+      el('p', {class: 'small', text: T('gaps_asked_p', {n: num(S.gaps.read)})})) ] : []));
+}
+
+// "464 scritte in francese; 5 lo chiedono (C1) e restano fuori dalla lista. Francia, Svizzera."
+function languageSays(g) {
+  const name = language(g.code);
+  const parts = [];
+  if (g.written.length) parts.push(T('gap_written', {n: num(g.written.length), lang: name}));
+  if (g.asked.length) parts.push(T(g.asked.length === 1 ? 'gap_asks_one' : 'gap_asks', {n: num(g.asked.length), level: g.level === 'native' ? T('level_native') : g.level}));
+  return `${parts.join(', ')}. ${g.countries.map(country).join(', ')}.`;
+}
+
+function chooseGap(key) {
+  S.filters.gap = S.filters.gap === key ? '' : key;
+  S.limit = PAGE;
+  renderResults();
+  if (S.filters.gap) { $('#gap-off').focus({preventScroll: true}); $('#gap-on').scrollIntoView({block: 'start', behavior: 'smooth'}); } else $('#gaps summary').focus();
+}
+
+// "I have it", and the way back from it.
+function haveIt(id, have = true) {
+  S.settings.has = (S.settings.has || []).filter((x) => x !== id).concat(have ? [id] : []);
+  if (S.filters.gap === `need:${id}`) S.filters.gap = '';
+  renderResults();
+  persist();
+  say(T(have ? 'gap_noted' : 'gap_dropped'));
+  ($('#gaps-asked ~ ul .gap-own') || $('#gaps summary')).focus();
+}
+
+// Said to be spoken: into the search's languages, where its level is chosen before searching again.
+function speakIt(code) {
+  if (!S.settings.languages.some((l) => l.code === code)) S.settings.languages.push({code, level: 'B2'});
+  renderReview();
+  show('review');
+  const at = S.settings.languages.findIndex((l) => l.code === code);
+  const field = $(`#lang-${at}`);
+  if (field) { field.scrollIntoView({block: 'center'}); field.focus({preventScroll: true}); }
 }
 
 /* ----------------------------------------------------------------- map */
@@ -1783,10 +1895,11 @@ async function forget() {
   try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
   await ask('forget');
   Object.assign(S, {letters: {}, letterLang: {}, signature: {}});
-  S.settings = {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], occupations: [], marks: {}};
+  S.settings = {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], has: [], occupations: [], marks: {}};
   S.countriesAll = false;
   S.choices = [];
-  Object.assign(S, {rows: [], everything: false, analysed: 0, here: new Set()});
+  Object.assign(S, {rows: [], everything: false, analysed: 0, here: new Set(), gaps: null});
+  Object.assign(S.filters, FILTERS_CLEAR, {sort: 'score'});
   S.saved = {};
   S.apps = {};
   S.visit = {seen: '', since: ''};
@@ -1872,6 +1985,7 @@ function wire() {
     });
   }
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
+  $('#gap-off').addEventListener('click', () => chooseGap(S.filters.gap));
   $('#no-results-btn').addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
   // On a phone the list comes first: the filters wait, closed, behind their button on the action bar.
   $('#filters').open = !window.matchMedia('(max-width: 560px)').matches;

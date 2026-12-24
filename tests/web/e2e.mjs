@@ -20,6 +20,7 @@
 //   - a search fetches the texts of jobs that do not fit, or a job opened stays without the text the feed has;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says;
+//   - "What you lack" does not count the jobs it then lists, or forgets what the person said they have or speak;
 //   - "where it pays to go" does not find a job by keyboard, share it, or lead to its search in the app;
 //   - the pages of jobs (lavoro/) have no openings, no styles, or no way on to the app;
 //   - the home page tells who reads Italian that it is in Italian, or does not tell the others.
@@ -318,6 +319,30 @@ const download = page.waitForEvent('download');
 await page.click('#dock-export');
 check((await download).suggestedFilename().endsWith('.csv'), 'Export did not download a CSV');
 
+// What would open more jobs: each number is as many jobs as it lists, and what the person has is taken off, and back.
+await page.waitForSelector('#gaps:not([hidden])', {timeout: 30000});
+await page.click('#gaps summary');
+const gapsRead = () => page.$$eval('#gaps .gap', (els) => els.map((e) => ({name: e.querySelector('.gap-name').textContent,
+  n: Number(e.querySelector('.gap-n b').textContent.replace(/\D/g, '')), bar: e.querySelector('.gap-bar i').getBoundingClientRect().width / e.querySelector('.gap-bar').clientWidth})));
+const gaps = await gapsRead();
+check(gaps.some((g) => g.name === 'French') && gaps.some((g) => g.name === 'Driving licence'), `what the CV lacks reads ${JSON.stringify(gaps)}`);
+check(gaps.every((g, i) => i === 0 || g.bar < 0.99), 'every bar of "What you lack" is full');
+await axe(page, 'what you lack, desktop');
+for (const [i, g] of gaps.entries()) {
+  await page.locator('#gaps .gap-open').nth(i).click();
+  check(await rowsIn() === g.n, `${g.name}: ${g.n} jobs counted, ${await rowsIn()} listed`);
+  check(await page.isVisible('#gap-on') && (await page.$eval('#gap-on-text', (e) => e.textContent)).includes(g.name), `nothing says that the list is only for ${g.name}`);
+  check(await page.evaluate(() => document.activeElement.id) === 'gap-off', 'the way back to all the jobs did not take focus');
+  await page.click('#gap-off');
+}
+check(await page.isHidden('#gap-on') && await page.$$eval('#jobs li', (els) => els.length) === shown, '"Back to all" did not bring the list back');
+await page.click('#gaps [aria-labelledby="gaps-asked"] .gap-own');
+check(!(await gapsRead()).some((g) => g.name === 'Driving licence'), 'what the person has is still among what they lack');
+check(await page.evaluate(() => JSON.parse(localStorage.getItem('jsa-web')).settings.has.includes('driving')), 'what the person has was not kept');
+await page.click('.gap-drop');
+check((await gapsRead()).some((g) => g.name === 'Driving licence'), 'taken back, it is not among what the person lacks');
+await page.click('#gaps summary');
+
 // An application, marked from the job: sent, then where it stands on a screen of its own, moved on, taken off, put back.
 const en = await page.evaluate(() => window.JSA_I18N.en);
 const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('jsa-web')));
@@ -443,6 +468,20 @@ if (chip) {
   const visit = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).visit, 'jsa-web');
   check(visit && visit.seen === '2026-12-08' && visit.since === '2026-12-01', `the visit kept is ${JSON.stringify(visit)}`);
 }
+
+// A language said to be spoken goes into the search, its level to be chosen. At B2 the jobs that ask for C1 are still out:
+// the line stays for those, and offers to change the level.
+await page.waitForSelector('#gaps:not([hidden])', {timeout: 30000});
+await page.click('#gaps summary');
+await page.click('#gaps .gap-own[aria-label$="French"]');
+check(await page.isVisible('#view-review') && await page.evaluate(() => /^lang-\d+$/.test(document.activeElement.id) && document.activeElement.value) === 'B2',
+  '"I speak it" does not lead to the level of that language');
+await page.click('#review-form button[type=submit]');
+await page.waitForSelector('#jobs[aria-busy="true"]', {state: 'attached', timeout: 30000}).catch(() => {});
+await page.waitForSelector('#jobs[aria-busy="false"] li', {timeout: 180000});
+await page.waitForSelector('#gaps:not([hidden])', {timeout: 30000});
+check(await page.$$eval('#gaps .gap-own[aria-label$="French"]', (e) => e.map((x) => x.textContent).join()) === en.gap_level,
+  'French, now spoken at B2, is still counted as a language the person does not speak');
 
 // After a reload the CV is gone, so a letter asks for it: read again, it fills the letter around what was written and
 // leaves the search as it was.

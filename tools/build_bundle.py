@@ -26,7 +26,7 @@ from jsa.mcp_tools import TOOLS  # noqa: E402
 from jsa.public_site import url  # noqa: E402
 
 REPO = "https://github.com/D0M3N1C0X/job-search-agent"
-DATA = ("market_titles.json", "esco/*")
+DATA = ("market_titles.json", "requirements.json", "esco/*")
 STAMP = (2026, 1, 1, 0, 0, 0)        # one date for every file: an unchanged server is unchanged bytes
 START = '''"""Starts Abroadway's server, which Claude Desktop then talks to. The code is in jsa/mcp.py."""
 

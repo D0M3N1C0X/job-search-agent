@@ -186,6 +186,11 @@
     </section>
 
     <div class="results-list">
+    <!-- What would open more jobs: languages, papers and tools, counted on the postings just read. -->
+    <details id="gaps" class="filters gaps" hidden>
+      <summary><span data-i18n="gaps_h">Che cosa ti manca</span> <span id="gaps-first" class="gaps-first"></span></summary>
+      <div id="gaps-body" class="gaps-body"></div>
+    </details>
     <details id="filters" class="filters">
       <summary><span data-i18n="filters">Filtri</span> <span id="filters-n" class="badge" hidden></span></summary>
       <form id="filter-form" class="filter-grid">
@@ -222,6 +227,10 @@
       </form>
     </details>
 
+    <div id="gap-on" class="gap-on" hidden>
+      <p id="gap-on-text"></p>
+      <button id="gap-off" class="btn btn-night" type="button" data-i18n="gap_off">Torna a tutte</button>
+    </div>
     <p id="shown" class="small" aria-live="polite"></p>
     <ol id="jobs" class="jobs" aria-busy="false"></ol>
     <div id="no-results" class="empty" hidden>

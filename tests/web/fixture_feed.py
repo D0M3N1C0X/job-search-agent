@@ -36,6 +36,8 @@ What we are looking for:
 - A clear way of writing and the patience to explain
 This posting was written by hand for a test: nobody is hiring, and there is nothing to answer to.
 """
+# One posting in four asks for a paper the test CV does not name: "What you lack" has it to count.
+LICENCE = "\nA driving licence is needed to visit the other offices."
 CITIES = {"IT": "Milano, Italia", "DE": "Berlin, Deutschland", "NL": "Amsterdam, Netherlands",
           "PL": "Kraków, Polska", "ES": "Madrid, España", "FR": "Paris, France"}
 
@@ -63,7 +65,7 @@ def build(out: Path, copies: int = 3) -> dict:
                 "country": country if shard != "remote" else "", "remote": remote, "source": "greenhouse",
                 "posted_at": f"2026-11-{1 + n % 28:02d}", "first_seen": "2026-12-08" if copy == 1 else "2026-11-01",
                 "verified": "2026-12-08",
-                "description": p["description"], "description_cut": False, "pay": pay,
+                "description": p["description"] + (LICENCE if i % 4 == 0 else ""), "description_cut": False, "pay": pay,
                 "fresh": {"age_days": 7 + n % 30, "label": "recent", "reopened": 0, "flags": []},
             })
     for i, (title, company) in enumerate(TRADES):

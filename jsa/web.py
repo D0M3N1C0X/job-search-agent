@@ -35,6 +35,7 @@ from .cvimport import UnreadableCV, parse, read_bytes, to_profile
 from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
+from .gaps import Gaps, Requirements
 from .letters import letter_docx, outline
 from .models import Job, Score, canonical
 from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, job_title, names_the_job, score_all
@@ -157,6 +158,9 @@ class Engine:
         self.low: list[str] = []            # read as far as it takes to know that they do not fit
         self.position = 0
         self._marks: Feedback | None = None
+        self.requirements = Requirements()
+        self._gaps: Gaps | None = None
+        self._gaps_left: list[str] = []
 
     # -------------------------------------------------------------- ESCO
 
@@ -225,6 +229,7 @@ class Engine:
             "years": int(self.cv.get("years_experience", 0) or 0),
             "city": _city(draft.location) if draft.location else "",
             "skills": _skills(draft.skills),
+            "has": sorted(self.requirements.named(text)),      # the papers and tools the CV names, anywhere in it
         }
         skills = [s for g in self.cv.get("skill_groups", {}).values() for s in g.get("items", [])]
         return {"ok": True, "how": how, "settings": settings,
@@ -281,6 +286,7 @@ class Engine:
         profile["years_experience"] = max(0, min(50, years))
         prefs["seniority_target"] = seniority_for(profile["years_experience"])
         profile["skills"] = _skills(settings.get("skills"))
+        profile["has"] = [str(x) for x in settings.get("has") or [] if isinstance(x, str)][:200]
         return profile
 
     def configure(self, settings: dict[str, Any]) -> dict[str, Any]:
@@ -401,6 +407,7 @@ class Engine:
         self.scores = {}
         self.low = []
         self.position = 0
+        self._gaps, self._gaps_left = None, []
 
     # ------------------------------------------------------------ score
 
@@ -498,6 +505,27 @@ class Engine:
             "mark": self.marks.get(job_id, {}).get("value", ""),
         }
 
+    def gaps(self, batch: int = 200) -> dict[str, Any]:
+        """What would open more jobs (jsa/gaps.py), counted over a finished search. Call until "done": then the
+        languages and the papers and tools, each with the postings behind its number, and the rows of those postings
+        the list leaves out."""
+        if self._gaps is None:
+            self._gaps = Gaps(self.requirements, {x["code"]: x["level"] for x in self.profile.get("languages", [])},
+                              self.profile["skills"], self.profile["has"])
+            self._gaps_left = list(self.scores)
+        for job_id in self._gaps_left[:max(1, batch)]:
+            best, posting = self.scores[job_id][0], self.postings[job_id]
+            if best.verdict != "reject":
+                self._gaps.shown(job_id, posting, str(best.breakdown.get("language", "")))
+            elif best.score >= REVIEW_AT:
+                self._gaps.set_aside(job_id, posting, best.breakdown.get("gates", []))
+        self._gaps_left = self._gaps_left[max(1, batch):]
+        if self._gaps_left:
+            return {"done": False}
+        languages = self._gaps.languages()
+        return {"done": True, "languages": languages, "asked": self._gaps.asked(self.ui), "read": self._gaps.read,
+                "rows": [self._row(i, self.scores[i][0]) for g in languages for i in g["asked"]]}
+
     def holds(self, job_ids: list[str]) -> list[str]:
         """Which of these postings the search has read: the page can open them, in the list or not."""
         return [i for i in job_ids if i in self.postings]
@@ -552,7 +580,7 @@ class Engine:
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
                    "configure", "shards", "load_feed", "texts_wanted", "texts_near", "load_texts", "score",
-                   "score_low", "results", "holds", "detail", "letter", "letter_file", "export"})
+                   "score_low", "results", "gaps", "holds", "detail", "letter", "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:

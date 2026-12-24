@@ -129,8 +129,8 @@ def privacy(lang: str) -> dict:
                     "l’app in Chromium, carica un CV con parole di controllo e fallisce se una richiesta esce dal "
                     "sito, se usa altro che una semplice lettura o se porta con sé una di quelle parole.",
                     "Se spunti «Ricorda le mie scelte su questo dispositivo», il browser conserva nella sua memoria "
-                    "locale ciò che hai confermato: mestieri, competenze, paesi, lavoro da remoto, lingue, anni di "
-                    "esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate, le "
+                    "locale ciò che hai confermato: mestieri, competenze, patenti, certificati e programmi che hai, paesi, "
+                    "lavoro da remoto, lingue, anni di esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate, le "
                     "candidature che segni (l’offerta, a che punto è e le date) e la "
                     "data dell’ultima lista di offerte che hai visto, per segnarti alla visita dopo quelle nuove. "
                     "Il CV non viene mai conservato. Senza quella spunta resta solo la "
@@ -222,7 +222,8 @@ def privacy(lang: str) -> dict:
                 "app in Chromium, drops a CV with marker words in it, and fails if any request leaves the site, does "
                 "anything but read, or carries one of those words.",
                 "If you tick “Remember my choices on this device”, the browser keeps in its local storage what you "
-                "confirmed: occupations, skills, countries, remote work, languages, years of experience, city, the "
+                "confirmed: occupations, skills, the licences, certificates and programs you have, countries, remote work, languages, "
+                "years of experience, city, the "
                 "postings you marked as more like this or not for me, filters, saved postings, the applications you mark (the "
                 "posting, where it stands and the dates), and the date of the last "
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves "

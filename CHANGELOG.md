@@ -9,6 +9,14 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **What you lack.** Above the list, the web app counts what would open more of the
+  jobs it just read: the languages, with the jobs written in each and those left out
+  because they ask for it, and the licences, certificates and programs the postings
+  keep naming that are not among your skills. Every number opens the jobs behind it.
+  "I speak it" adds the language to the search, "I have it" takes a line off, and can
+  be taken back. Three employers at least must ask for a thing, and a chain hiring
+  300 weighs as one that hires ten. `jsa/data/requirements.json` holds 75 papers and
+  tools in the words postings use for them; no model is asked, and nothing is sent.
 - **Where it pays to go.** A new page, in Italian and in English
   (`docs/dove/`, `docs/where/`): type your job, out of 119, and see which country
   to go to, with what the pay buys there compared with Italy, how many openings
@@ -76,6 +84,9 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **French read as Norwegian.** 182 French postings with few of the words the
+  language was told by, most of them in France and Switzerland, counted as written
+  in another language, so the pages and "written in" said the wrong thing.
 - **A CV is read as Italians write it.** Europass in its versions, dates before or
   after the job, "da marzo 2019 a oggi", two columns, headings with no colon, a city
   with its province: on 12 CVs the reader had never seen it now finds the name 12
