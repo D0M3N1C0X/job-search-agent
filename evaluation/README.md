@@ -125,10 +125,11 @@ language, and every miss.
 ## The same matcher, searched for 119 jobs
 
 The 119 jobs of [`relocation/where_jobs.json`](../relocation/where_jobs.json) were each typed in Italian into the web
-app's engine, as a person of five years' experience would, on the 85,452 postings of 24 December 2026. A posting counts
-as right when its title names the job, by the list that counts openings for "Where it pays to go", as that list was
-before the change, for both rows: 31,068 openings. It was written for another purpose and is short of synonyms, so "other jobs" holds many near ones ("Platform Engineer" for a software
-developer): the direction means more than the level.
+app's engine, for a person with four years of experience, Italian and English at B2, on the 85,452 postings of 24
+December 2026. A posting counts as right when its title names the job, by the list that counts openings for "Where it
+pays to go", as that list was before the change, for both rows: 31,068 openings. It was written for another purpose
+and is short of synonyms, so "other jobs" holds many near ones ("Platform Engineer" for a software developer): the
+direction means more than the level.
 
 | | shown | of these, the job itself | other jobs | the job itself, missed | missed because unknown |
 |---|---|---|---|---|---|
@@ -138,7 +139,7 @@ developer): the direction means more than the level.
 Most of what is still missed is left out on purpose: the posting asks for a language, an experience or a level the
 searcher did not declare. What changed, and what a reader should know was fitted to these postings:
 
-- some 1,157 titles joined the market list, in up to 14 languages, each under its ESCO occupation;
+- 1,157 titles joined the market list, in up to 14 languages, each under its ESCO occupation;
 - a word that names a job only when it stands alone ("Driver", "Nurse", "Admin", "Gärtner" as opposed to the company
   Gartner) counts only as a whole title or a whole part of one; the list is `alone` in `jsa/data/market_titles.json`;
 - a word most of whose uses in ESCO are other jobs' ("officer", "consultant") names none by itself;
