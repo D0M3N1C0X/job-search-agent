@@ -499,6 +499,10 @@ async function fromTitle(title, shown = title, only = '', go = false) {
       S.countriesAll = !S.settings.abroad;
     }
     const out = await ask('fromTitle', {title, settings: {...S.settings, ui: S.lang}});
+    // "Java developer": the language in the title is the first skill, in the place of the one an earlier title gave.
+    const kept = (S.settings.skills || []).filter((s) => !(S.titled || []).includes(s));
+    S.titled = out.skills.filter((s) => !kept.some((k) => k.toLowerCase() === s.toLowerCase()));
+    S.settings.skills = [...S.titled, ...kept];
     S.read = {titles: [shown], skills: 0, roles: 0, missing: []};
     offer(out.suggestions, only);
     say('');

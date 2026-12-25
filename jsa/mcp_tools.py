@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from . import stack
 from .feed import read_json_gz
 from .pay import Pay
 from .public_feed import PublicFeed
@@ -209,7 +210,8 @@ class Tools:
         level = detect_seniority(given["job"])
         engine.configure({
             "countries": countries, "remote": given.get("remote", "any") != "no", "occupations": codes, "ui": "en",
-            "languages": given.get("languages"), "skills": given.get("skills"),
+            # "Java developer": the language in the title is a skill, whether or not it is repeated among them.
+            "languages": given.get("languages"), "skills": [*(given.get("skills") or []), *stack.words_in(given["job"])],
             "years": given.get("years_experience", YEARS[level])})
         self._load(countries, asked)
         if self._unread:

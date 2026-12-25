@@ -164,9 +164,9 @@ const commands = {
     return {...read, suggestions: call('suggestions')};
   },
   async fromTitle({title, settings}) {
-    call('from_title', [title]);
+    const read = call('from_title', [title]);
     await ensureEsco(settings);
-    return {ok: true, suggestions: call('suggestions')};
+    return {ok: true, skills: read.skills, suggestions: call('suggestions')};
   },
   async find({title, settings}) {
     await ensureEsco(settings);

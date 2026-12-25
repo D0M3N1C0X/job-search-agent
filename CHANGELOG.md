@@ -124,6 +124,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **A developer sees jobs in the languages they write.** "Java Developer" and "Python
+  Developer" are one occupation in ESCO, and three tools in common (Docker, Git, AWS)
+  were full marks: of the first 20 results for a Python developer, 13 were in Java,
+  C# or other languages. A title that names languages the person does not list now
+  costs 30 points, a text that names only others 15; on six invented developers' CVs
+  the first 20 went from 4 to 13 such postings to none, and no posting in the person's
+  language scores less. "Java developer" typed with no CV starts from Java, a "Java
+  Developer" in a CV has it among the skills, and ".NET" keeps its dot. Between
+  equal scores, the posting that names more of the person's skills comes first.
 - **A busy moment no longer costs a search its texts.** A search asks the site for some
   150 files; one that is refused for a moment is asked again, twice, before the app
   says that some postings could not be read in full.
