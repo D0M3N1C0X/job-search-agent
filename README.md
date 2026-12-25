@@ -46,10 +46,10 @@ classification of occupations.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
-  <img alt="The web app on a phone in three steps: a board of real jobs before any CV, where in Europe the jobs that fit are (83 of 62,214 read) on a map that filters them, and one that scored 76 out of 100, with what speaks for it and where the application stands." src="docs/img/app-flow-light.webp">
+  <img alt="The web app on a phone, three screens for a Python developer: the 3,500 jobs that fit out of 89,242 read, best first; how many are in each country, on a map that filters them; and one in Budapest that scored 98 out of 100, with its pay, what that pay is worth in Italy, and what speaks for it." src="docs/img/app-flow-light.webp">
 </picture>
 
-<sub>A synthetic CV for an HR business partner in Milan, against the real feed of 22 December 2026.</sub>
+<sub>An invented Python developer in Milan who wants to move, against the real feed of 24 December 2026.</sub>
 
 **No CV, one question: where does my job pay to go?** [A page of its own](https://d0m3n1c0x.github.io/job-search-agent/where/)
 answers for 119 jobs in 30 countries, from what the pay buys there (Eurostat), tonight's openings and the language they are
