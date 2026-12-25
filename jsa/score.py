@@ -18,13 +18,14 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
+from . import stack
 from .models import Job, Score, canonical, fold_marks, normalize_title
 from .sources.ats import EUROPE, outside_europe_region
 
 if TYPE_CHECKING:
     from .feedback import Feedback
 
-SCORER_VERSION = "1.5.0"
+SCORER_VERSION = "1.6.0"
 
 # Points available per dimension. They sum to 100.
 WEIGHTS: dict[str, float] = {
@@ -34,6 +35,11 @@ WEIGHTS: dict[str, float] = {
     "location": 15,
     "seniority": 10,
 }
+
+# Off a developer's posting in languages the person does not list: enough, with the title and the skills full, to leave
+# the good matches when the title says so, and to come after the postings in the person's own language when the text does.
+LANGUAGE_IN_TITLE = 30.0
+LANGUAGE_IN_TEXT = 15.0
 
 PASS_AT = 70
 REVIEW_AT = 45
@@ -814,6 +820,25 @@ def penalty_rule(title_c: str, text: str, track: dict[str, Any],
     return penalty, detail
 
 
+def language_rule(job: Job, track: dict[str, Any], names_the_job: bool) -> tuple[float, list[str], str]:
+    """Points off a posting written in programming languages the person does not list: which ones, and where it says so.
+
+    `track["stack"]` has the person's languages, when they list any (see `stack.written_by`). A title that names others only
+    is another job, whatever tools the two share; a developer's posting that names others only in its text probably is."""
+    mine = track.get("stack")
+    if not mine:
+        return 0.0, [], ""
+    titled = stack.in_title(job.title)
+    if titled:
+        theirs = stack.others(titled, mine)
+        return (LANGUAGE_IN_TITLE, theirs, "title") if theirs else (0.0, [], "")
+    if names_the_job and track.get("writes_code"):
+        theirs = stack.others(stack.in_text(job.description or ""), mine)
+        if theirs:
+            return LANGUAGE_IN_TEXT, theirs, "text"
+    return 0.0, [], ""
+
+
 def verdict_for(final: int, *, gated: bool, names_another_job: bool, capped: bool,
                 turned_down: bool = False) -> str:
     """Gates reject; so does a title the track avoids, or a posting the person marked not for them;
@@ -853,6 +878,13 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     location_points, breakdown["location"] = location_rule(job, prefs)
     sen_points, breakdown["seniority"], capped = seniority_rule(job, profile)
     penalty, penalties = penalty_rule(title_c, text, track, prefs)
+    off, languages, where = language_rule(job, track, bool(breakdown["title"]["strong"] or breakdown["title"]["good"]))
+    if languages:
+        penalty += off
+        penalties = penalties or {"points": 0.0, "matched": []}
+        names = [stack.NAMES[k] for k in languages]
+        penalties = {**penalties, "points": round(penalties["points"] - off, 1), "matched": [*penalties["matched"], *names],
+                     "languages": names, "languages_in": where}
     if penalties:
         breakdown["penalties"] = penalties
     total = title_points + skill_points + domain_points + location_points + sen_points - penalty

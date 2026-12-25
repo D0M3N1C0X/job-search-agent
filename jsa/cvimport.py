@@ -557,11 +557,17 @@ def _languages_elsewhere(sections: dict[str, list[str]], draft: Draft) -> None:
                         _languages([piece], draft)
 
 
+def skill_name(text: str) -> str:
+    """A skill without the punctuation around it. The dot of ".NET" is its name, not a bullet."""
+    text = text.strip(" ,;:-–·").rstrip(" .,")
+    return text if re.match(r"\.[A-Za-z]", text) else text.lstrip(" .,")
+
+
 def _skills(lines: list[str], draft: Draft) -> None:
     for line in _unwrapped(lines):
         body = re.sub(r"^[A-Za-zÀ-ÿ &]{3,28}:\s*", "", BULLET.sub("", line))
         for piece in LIST.split(body):
-            piece = piece.strip(" .,")
+            piece = skill_name(piece)
             if 2 <= len(piece) <= 60:
                 draft.skills.append(piece)
 

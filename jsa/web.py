@@ -31,7 +31,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from .cvimport import UnreadableCV, parse, read_bytes, to_profile
+from . import stack
+from .cvimport import UnreadableCV, parse, read_bytes, skill_name, to_profile
 from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
@@ -114,7 +115,7 @@ def _skills(items: Any) -> list[str]:
     """Skills as keywords to look for: short phrases, at most MAX_SKILLS, no duplicates."""
     out: list[str] = []
     for item in items or []:
-        text = re.sub(r"\s+", " ", str(item)).strip(" .,;:-–·")
+        text = skill_name(re.sub(r"\s+", " ", str(item)))
         if 2 <= len(text) <= 40 and len(text.split()) <= 4 and text.lower() not in {o.lower() for o in out}:
             out.append(text)
     return out[:MAX_SKILLS]
@@ -230,7 +231,8 @@ class Engine:
             "languages": self.cv["languages"],
             "years": int(self.cv.get("years_experience", 0) or 0),
             "city": _city(draft.location) if draft.location else "",
-            "skills": _skills(draft.skills),
+            # A "Java Developer" who does not write "Java" among the skills has said it all the same.
+            "skills": _skills([*draft.skills, *(w for t in titles for w in stack.words_in(t))]),
             "has": sorted(self.requirements.named(text)),      # the papers and tools the CV names, anywhere in it
         }
         skills = [s for g in self.cv.get("skill_groups", {}).values() for s in g.get("items", [])]
@@ -240,10 +242,10 @@ class Engine:
                          "missing": [m for m in draft.missing if m not in ("name", "email", "phone", "location")]}}
 
     def from_title(self, title: str) -> dict[str, Any]:
-        """No CV at hand: a job title is enough to start from."""
+        """No CV at hand: a job title is enough to start from. The programming languages it names are the first skills."""
         self.cv, self.sender = base_profile(), {}
         self.cv["preferences"]["target_titles"] = [title.strip()[:120]]
-        return {"ok": True}
+        return {"ok": True, "skills": stack.words_in(title[:120])}
 
     def forget_cv(self) -> None:
         self.cv, self.sender = base_profile(), {}
@@ -325,6 +327,7 @@ class Engine:
                 track[wanted] = [k for k in track[wanted] if canonical(k) not in own]
             track["must_have_any"] = [*skills, *track["must_have_any"]]
             track["esco"]["skills_from_person"] = len(skills)
+            stack.onto(track, skills)
             tracks.append(track)
         return tracks
 
@@ -469,7 +472,12 @@ class Engine:
         With `everything`, the rejected ones that have a score are in it too."""
         rows = [self._row(job_id, ranked[0]) for job_id, ranked in self.scores.items()
                 if everything or ranked[0].verdict != "reject"]
-        rows.sort(key=lambda r: (-r["score"], r["company"].lower(), r["id"]))
+        # Three skills in common are full marks, so many postings share a score: the one that names more of the person's
+        # skills comes first, and only then the employer's name.
+        mine = set(self.profile.get("skills", []))
+        shared = {i: len(mine.intersection((ranked[0].breakdown.get("skills") or {}).get("must_have", [])))
+                  for i, ranked in self.scores.items() if ranked}
+        rows.sort(key=lambda r: (-r["score"], -shared[r["id"]], r["company"].lower(), r["id"]))
         return rows
 
     def _row(self, job_id: str, best: Any) -> dict[str, Any]:

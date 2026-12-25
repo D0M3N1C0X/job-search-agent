@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-from .. import config
+from .. import config, stack
 from ..esco import Esco, search_languages, suggest, track_for
 from ..store import Store
 from ..util import read_json, write_json
@@ -27,6 +27,8 @@ def add_tracks(cfg: config.Config, esco: Esco, codes: list[str]) -> tuple[list[d
     languages = search_languages(cfg.profile)
     base = cfg.tracks[0] if cfg.tracks else None
     made = [track_for(esco, [found], languages, base) for _, found in chosen if found is not None]
+    for track in made:
+        stack.onto(track, [s for g in cfg.profile.get("skill_groups", {}).values() for s in g.get("items", [])])
     path = cfg.home / "tracks.json"
     data = read_json(path)
     tracks = [t for t in data.get("tracks", []) if t.get("id") not in {m["id"] for m in made}]

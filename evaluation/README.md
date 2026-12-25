@@ -148,6 +148,24 @@ searcher did not declare. What changed, and what a reader should know was fitted
   a nurse in French, and goes to the nurse, so a Romanian care worker's posting written with that word is missed;
 - the employer's own name in a title is not part of the job.
 
+## Developers, and the language they write
+
+ESCO has one "software developer" for every language, so the matcher cannot tell a Java posting from a Python one. On
+25 December 2026 six invented developers (Python, Java, C#, JavaScript, PHP, embedded C++; 5 to 8 skills, English at C1) were
+each searched for in seven countries on the postings of the day before. The table counts, in the first 20 results, the
+postings that name programming languages and none of the person's, in the title or, when the title names none, in the text:
+
+| first 20 results in another language | Python | Java | C# | JavaScript | PHP | C++ |
+|---|---|---|---|---|---|---|
+| before | 13 | 8 | 9 | 4 | 7 | 12 |
+| after | **0** | **0** | **0** | **0** | **0** | **0** |
+
+The postings in the person's language are the same ones as before, with the same scores. Two limits. The languages are read
+by the list the rule uses (`jsa/stack.py`), so the zeros say that the rule does what it says, not that no such posting is
+left: a language missing from the list is missed by both. And one good match in five (330 of 1,574) names
+no language at all, or only others' in its text, and fits by everything else; those that name others lost 15 points and
+come after.
+
 # CVs
 
 `cvs.json` holds 40 invented CVs laid out the ways people in Italy write them: the old European form and the new

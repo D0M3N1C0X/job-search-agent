@@ -40,6 +40,12 @@ not worth preparing on autopilot.
 Penalties subtract 6 points per anti-keyword, 18 when it is in the title (where
 it names the job: *"Software Engineer, HR Tech"*), capped at 25.
 
+A programming language decides a developer's job more than the tools around it. When the track says which ones the
+person writes (`"stack": ["python", "javascript"]`, filled in from the skills of the CV), a title that names others only
+(*Java Developer*) costs 30 points, and in a developer's track (`"writes_code": true`) a text that names others only
+costs 15. A title or a text that names one of theirs costs nothing, and neither does anything to a person who lists no
+language. `jsa/stack.py` has the languages, and the frameworks that stand for them.
+
 Thresholds: **≥70 pass · 45–69 review · <45 reject.**
 
 ## Matching is word-boundary aware
