@@ -1,0 +1,364 @@
+{
+ "version": 1,
+ "generated": "2026-12-26",
+ "rates": {
+  "note": "ECB reference rates, 2026-12-26",
+  "eur_per": {
+   "AUD": 1.6412,
+   "BRL": 6.0418,
+   "CAD": 1.5362,
+   "CHF": 0.9249,
+   "CNY": 7.1433,
+   "CZK": 24.493,
+   "DKK": 7.4748,
+   "EUR": 1.0,
+   "GBP": 0.83718,
+   "HKD": 8.3825,
+   "HUF": 365.58,
+   "IDR": 19709.66,
+   "ILS": 3.5323,
+   "INR": 99.3505,
+   "ISK": 135.8,
+   "JPY": 173.21,
+   "KRW": 1427.52,
+   "MXN": 21.322,
+   "MYR": 4.4481,
+   "NOK": 10.664,
+   "NZD": 1.9855,
+   "PHP": 68.56,
+   "PLN": 4.4243,
+   "RON": 5.3489,
+   "SEK": 11.238,
+   "SGD": 1.3894,
+   "THB": 36.267,
+   "TRY": 55.1905,
+   "USD": 1.0695,
+   "ZAR": 18.9841
+  }
+ },
+ "boards": {
+  "ok": 880,
+  "empty": 9,
+  "error": 0
+ },
+ "postings": 92799,
+ "outside_europe": 46561,
+ "too_old": 3735,
+ "carried_over": 0,
+ "changes": {
+  "new": 93,
+  "seen": 143002,
+  "reopened": 10,
+  "closed": 520
+ },
+ "texts": {
+  "read": 3844,
+  "failed": 12,
+  "kept": 71294,
+  "files": 2260,
+  "with_text": 90367
+ },
+ "countries": {
+  "AD": {
+   "file": "jobs-AD.json.gz",
+   "jobs": 2,
+   "bytes": 600,
+   "with_pay": 0,
+   "with_text": 1
+  },
+  "AL": {
+   "file": "jobs-AL.json.gz",
+   "jobs": 53,
+   "bytes": 3532,
+   "with_pay": 2,
+   "with_text": 53
+  },
+  "AT": {
+   "file": "jobs-AT.json.gz",
+   "jobs": 2100,
+   "bytes": 129459,
+   "with_pay": 1558,
+   "with_text": 2061
+  },
+  "BA": {
+   "file": "jobs-BA.json.gz",
+   "jobs": 31,
+   "bytes": 2313,
+   "with_pay": 0,
+   "with_text": 31
+  },
+  "BE": {
+   "file": "jobs-BE.json.gz",
+   "jobs": 2357,
+   "bytes": 132974,
+   "with_pay": 254,
+   "with_text": 2267
+  },
+  "BG": {
+   "file": "jobs-BG.json.gz",
+   "jobs": 627,
+   "bytes": 37534,
+   "with_pay": 51,
+   "with_text": 609
+  },
+  "CH": {
+   "file": "jobs-CH.json.gz",
+   "jobs": 2547,
+   "bytes": 155126,
+   "with_pay": 84,
+   "with_text": 2440
+  },
+  "CY": {
+   "file": "jobs-CY.json.gz",
+   "jobs": 89,
+   "bytes": 6208,
+   "with_pay": 9,
+   "with_text": 89
+  },
+  "CZ": {
+   "file": "jobs-CZ.json.gz",
+   "jobs": 965,
+   "bytes": 64802,
+   "with_pay": 152,
+   "with_text": 939
+  },
+  "DE": {
+   "file": "jobs-DE.json.gz",
+   "jobs": 17094,
+   "bytes": 852283,
+   "with_pay": 1741,
+   "with_text": 16739
+  },
+  "DK": {
+   "file": "jobs-DK.json.gz",
+   "jobs": 1209,
+   "bytes": 74677,
+   "with_pay": 30,
+   "with_text": 1190
+  },
+  "EE": {
+   "file": "jobs-EE.json.gz",
+   "jobs": 106,
+   "bytes": 8405,
+   "with_pay": 26,
+   "with_text": 105
+  },
+  "ES": {
+   "file": "jobs-ES.json.gz",
+   "jobs": 6166,
+   "bytes": 358868,
+   "with_pay": 989,
+   "with_text": 5623
+  },
+  "FI": {
+   "file": "jobs-FI.json.gz",
+   "jobs": 1057,
+   "bytes": 60350,
+   "with_pay": 126,
+   "with_text": 1052
+  },
+  "FR": {
+   "file": "jobs-FR.json.gz",
+   "jobs": 20344,
+   "bytes": 1042019,
+   "with_pay": 1893,
+   "with_text": 19988
+  },
+  "GB": {
+   "file": "jobs-GB.json.gz",
+   "jobs": 12586,
+   "bytes": 620400,
+   "with_pay": 1730,
+   "with_text": 12349
+  },
+  "GR": {
+   "file": "jobs-GR.json.gz",
+   "jobs": 695,
+   "bytes": 38654,
+   "with_pay": 71,
+   "with_text": 681
+  },
+  "HR": {
+   "file": "jobs-HR.json.gz",
+   "jobs": 230,
+   "bytes": 14322,
+   "with_pay": 12,
+   "with_text": 211
+  },
+  "HU": {
+   "file": "jobs-HU.json.gz",
+   "jobs": 836,
+   "bytes": 49768,
+   "with_pay": 87,
+   "with_text": 818
+  },
+  "IE": {
+   "file": "jobs-IE.json.gz",
+   "jobs": 2111,
+   "bytes": 111192,
+   "with_pay": 216,
+   "with_text": 2058
+  },
+  "IS": {
+   "file": "jobs-IS.json.gz",
+   "jobs": 31,
+   "bytes": 2748,
+   "with_pay": 8,
+   "with_text": 29
+  },
+  "IT": {
+   "file": "jobs-IT.json.gz",
+   "jobs": 3864,
+   "bytes": 250048,
+   "with_pay": 1739,
+   "with_text": 3702
+  },
+  "LI": {
+   "file": "jobs-LI.json.gz",
+   "jobs": 32,
+   "bytes": 2268,
+   "with_pay": 0,
+   "with_text": 32
+  },
+  "LT": {
+   "file": "jobs-LT.json.gz",
+   "jobs": 320,
+   "bytes": 28662,
+   "with_pay": 275,
+   "with_text": 318
+  },
+  "LU": {
+   "file": "jobs-LU.json.gz",
+   "jobs": 496,
+   "bytes": 29315,
+   "with_pay": 7,
+   "with_text": 457
+  },
+  "LV": {
+   "file": "jobs-LV.json.gz",
+   "jobs": 147,
+   "bytes": 12834,
+   "with_pay": 100,
+   "with_text": 145
+  },
+  "MC": {
+   "file": "jobs-MC.json.gz",
+   "jobs": 27,
+   "bytes": 2541,
+   "with_pay": 4,
+   "with_text": 25
+  },
+  "MD": {
+   "file": "jobs-MD.json.gz",
+   "jobs": 21,
+   "bytes": 1740,
+   "with_pay": 0,
+   "with_text": 21
+  },
+  "ME": {
+   "file": "jobs-ME.json.gz",
+   "jobs": 3,
+   "bytes": 577,
+   "with_pay": 0,
+   "with_text": 3
+  },
+  "MK": {
+   "file": "jobs-MK.json.gz",
+   "jobs": 34,
+   "bytes": 2549,
+   "with_pay": 0,
+   "with_text": 34
+  },
+  "MT": {
+   "file": "jobs-MT.json.gz",
+   "jobs": 71,
+   "bytes": 5007,
+   "with_pay": 8,
+   "with_text": 67
+  },
+  "NL": {
+   "file": "jobs-NL.json.gz",
+   "jobs": 4256,
+   "bytes": 244352,
+   "with_pay": 1504,
+   "with_text": 4139
+  },
+  "NO": {
+   "file": "jobs-NO.json.gz",
+   "jobs": 878,
+   "bytes": 50633,
+   "with_pay": 8,
+   "with_text": 868
+  },
+  "PL": {
+   "file": "jobs-PL.json.gz",
+   "jobs": 3537,
+   "bytes": 212611,
+   "with_pay": 494,
+   "with_text": 3456
+  },
+  "PT": {
+   "file": "jobs-PT.json.gz",
+   "jobs": 1871,
+   "bytes": 95357,
+   "with_pay": 131,
+   "with_text": 1840
+  },
+  "RO": {
+   "file": "jobs-RO.json.gz",
+   "jobs": 1266,
+   "bytes": 67174,
+   "with_pay": 61,
+   "with_text": 1235
+  },
+  "RS": {
+   "file": "jobs-RS.json.gz",
+   "jobs": 281,
+   "bytes": 15734,
+   "with_pay": 4,
+   "with_text": 272
+  },
+  "SE": {
+   "file": "jobs-SE.json.gz",
+   "jobs": 3153,
+   "bytes": 163633,
+   "with_pay": 46,
+   "with_text": 3130
+  },
+  "SI": {
+   "file": "jobs-SI.json.gz",
+   "jobs": 114,
+   "bytes": 8709,
+   "with_pay": 58,
+   "with_text": 111
+  },
+  "SK": {
+   "file": "jobs-SK.json.gz",
+   "jobs": 360,
+   "bytes": 26763,
+   "with_pay": 173,
+   "with_text": 347
+  },
+  "SM": {
+   "file": "jobs-SM.json.gz",
+   "jobs": 1,
+   "bytes": 471,
+   "with_pay": 0,
+   "with_text": 1
+  },
+  "XK": {
+   "file": "jobs-XK.json.gz",
+   "jobs": 16,
+   "bytes": 1423,
+   "with_pay": 0,
+   "with_text": 16
+  },
+  "remote": {
+   "file": "jobs-remote.json.gz",
+   "jobs": 815,
+   "bytes": 50770,
+   "with_pay": 153,
+   "with_text": 815
+  }
+ }
+}
