@@ -1,6 +1,7 @@
 """What an offer's pay abroad is worth in Italy (jsa/worth.py), and the figures it reads (tools/pay_levels.py)."""
 
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -108,6 +109,38 @@ class Figures(unittest.TestCase):
         self.assertEqual(DATA["usual_year"], levels["year"])
         self.assertEqual(DATA["usual"], {c: {g: v["vs"] for g, v in x["groups"].items()}
                                          for c, x in levels["countries"].items() if c != HOME})
+
+    def test_a_countrys_average_is_counted_like_its_kinds_of_job(self):
+        """The home page and the guides give one figure for a country, the job pages one for a kind of job."""
+        levels = json.loads((ROOT / "relocation" / "pay_levels.json").read_text(encoding="utf-8"))
+        facts = json.loads((ROOT / "relocation" / "countries.json").read_text(encoding="utf-8"))["countries"]
+        for country, entry in facts.items():
+            level, mine = levels["countries"][country], entry["facts"]
+            self.assertEqual(mine["net_earnings"]["value"], level["all"]["net"])
+            self.assertEqual({mine[k]["year"] for k in ("net_earnings", "gross_earnings", "price_level")}, {levels["year"]})
+            if country == HOME:
+                continue
+            self.assertEqual(mine["vs_italy"]["value"], level["all"]["vs"])
+            # An average may pass every group by a little, where more people do the better paid jobs than in Italy.
+            groups = [g["vs"] for g in level["groups"].values()]
+            self.assertTrue(min(groups) <= level["all"]["vs"] <= max(groups) + 5, (country, level["all"]["vs"], groups))
+
+    def test_the_drawn_boards_give_the_same_figures(self):
+        """The README's cover and the card a shared link shows are drawn by hand: they must not fall behind the page."""
+        facts = json.loads((ROOT / "relocation" / "countries.json").read_text(encoding="utf-8"))["countries"]
+        cities = {"ZURICH": "CH", "AMSTERDAM": "NL", "BERLIN": "DE", "VIENNA": "AT", "PARIS": "FR", "MADRID": "ES", "LISBON": "PT"}
+        cover = (ROOT / "site-assets" / "cover.svg").read_text(encoding="utf-8")
+        lines: dict[str, str] = {}
+        for y, letter in re.findall(r'<text x="[\d.]+" y="(\d+)" font-size="38"[^>]*>([^<]*)</text>', cover):
+            lines[y] = lines.get(y, "") + letter
+        card = (ROOT / "docs" / "social-preview.html").read_text(encoding="utf-8")
+        rows = [re.sub(r"<[^>]+>", "", row) for row in re.findall(r'<div class="row[^>]*>.*</div>', card)]
+        for drawn, count in ((list(lines.values()), 6), (rows, 4)):
+            self.assertEqual(len(drawn), count)
+            for line in drawn:
+                city = re.match("[A-Z]+", line)[0]
+                value = facts[cities[city]]["facts"]["vs_italy"]["value"]
+                self.assertEqual(line, f"{city}{'−' if value < 0 else '+'}{abs(value)}%")
 
     def test_the_british_net_by_the_published_rules(self):
         # 20% above the allowance, 40% above 50,270; National Insurance 8% then 2%: 2026 to 2027, worked by hand.

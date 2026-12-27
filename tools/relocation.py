@@ -1,9 +1,16 @@
 """Country facts for moving abroad, from Eurostat, with a register of every check.
 
-    python3 tools/relocation.py
+    python3 tools/pay_levels.py && python3 tools/relocation.py
 
 Writes relocation/countries.json and relocation/SOURCES.md. Each figure carries
 its dataset, year and the date it was read; nothing is typed in by hand.
+
+Pay is the average of all full-time employees in relocation/pay_levels.json, and
+prices are of the same year: the figures by kind of job come from the same survey
+and the same steps, so a country's average and its jobs agree. Eurostat also
+publishes a newer "average worker" (earn_nt_net), but each country counts that one
+in its own way: for Germany it says 39% more than Italy, where the common survey
+says 22% and no kind of job passes 32%.
 
 A value is published only after it passes two checks, and every rejection is
 written to the register rather than dropped quietly:
@@ -46,25 +53,16 @@ COUNTRIES = {
     "LT": "Lituania", "IE": "Irlanda",
 }
 
+PAY = OUT / "pay_levels.json"
+# From tools/pay_levels.py: the key there, the label, and the series it stands on.
+FROM_PAY = {
+    "net_earnings": (("all", "net"), "Stipendio netto annuo medio, a tempo pieno, di una persona single (EUR)",
+                     "earn_ses_annual + earn_nt_net"),
+    "gross_earnings": (("all", "gross"), "Retribuzione lorda annua media, a tempo pieno (EUR)", "earn_ses_annual"),
+    "price_level": (("level",), "Livello dei prezzi al consumo (UE-27 = 100)", "prc_ppp_ind"),
+}
+
 INDICATORS = {
-    "net_earnings": {
-        "label": "Stipendio netto annuo, persona single con retribuzione media (EUR)",
-        "dataset": "earn_nt_net",
-        "filters": {"currency": "EUR", "estruct": "NET", "ecase": "P1_NCH_AW100"},
-        "decimals": 0,
-    },
-    "gross_earnings": {
-        "label": "Retribuzione lorda annua corrispondente (EUR)",
-        "dataset": "earn_nt_net",
-        "filters": {"currency": "EUR", "estruct": "GRS", "ecase": "P1_NCH_AW100"},
-        "decimals": 0,
-    },
-    "price_level": {
-        "label": "Livello dei prezzi al consumo (UE-27 = 100)",
-        "dataset": "prc_ppp_ind",
-        "filters": {"na_item": "PLI_EU27_2020", "ppp_cat": "A01"},
-        "decimals": 1,
-    },
     "housing_price_level": {
         "label": "Livello dei prezzi di casa, acqua, luce e gas (UE-27 = 100)",
         "dataset": "prc_ppp_ind",
@@ -126,7 +124,18 @@ def main() -> int:
     today = date.today()
     countries = {code: {"name": name, "facts": {}} for code, name in COUNTRIES.items()}
     register: list[str] = []
-    sources: list[str] = []
+    paid = json.loads(PAY.read_text(encoding="utf-8"))
+    sources: list[str] = [f"| {key} | `{dataset.replace(' + ', '`, `')}`, {paid['year']} | {paid['retrieved']} (read) | "
+                          "[PAY_LEVELS.md](PAY_LEVELS.md) |" for key, (_path, _label, dataset) in FROM_PAY.items()]
+    for code, entry in countries.items():
+        if code not in paid["countries"]:
+            register.append(f"| pay and prices | {code} | gap: see PAY_LEVELS.md |")
+            continue
+        for key, (path, label, dataset) in FROM_PAY.items():
+            value = paid["countries"][code]
+            for step in path:
+                value = value[step]
+            entry["facts"][key] = {"value": value, "year": paid["year"], "label": label, "source": f"Eurostat {dataset}"}
     for key, spec in INDICATORS.items():
         try:
             data, url, updated = series(spec["dataset"], spec["filters"])
@@ -165,9 +174,7 @@ def main() -> int:
                 "source": f"Eurostat {spec['dataset']}",
             }
 
-    # Derived: what the net salary buys, relative to Italy. Prices and pay are
-    # not always published for the same year; both years are kept on the figure.
-    italy = countries["IT"]["facts"]
+    # Derived: what the net salary buys, and how that compares with Italy.
     for entry in countries.values():
         facts = entry["facts"]
         net, pli = facts.get("net_earnings"), facts.get("price_level")
@@ -186,11 +193,10 @@ def main() -> int:
                 "source": "derivato: net_earnings / gross_earnings",
             }
     for code, entry in countries.items():
-        mine, ref = entry["facts"].get("real_net_earnings"), italy.get("real_net_earnings")
-        if mine and ref and code != "IT":
+        if code != "IT" and code in paid["countries"]:
             entry["facts"]["vs_italy"] = {
-                "value": round((mine["value"] / ref["value"] - 1) * 100),
-                "year": mine["year"],
+                "value": paid["countries"][code]["all"]["vs"],
+                "year": paid["year"],
                 "label": "Potere d'acquisto dello stipendio netto rispetto all'Italia (%)",
                 "source": "derivato: real_net_earnings / real_net_earnings(IT) − 1",
             }

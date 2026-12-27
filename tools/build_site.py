@@ -86,8 +86,9 @@ COPY = {
                 "Prezzi {prices}.",
         "pick": "Altra destinazione",
         "board_note": "Vale: quanto compri in più o in meno con lo stipendio netto medio del paese rispetto "
-                      "all'Italia, già tolti i prezzi. Lavoratore single con retribuzione media, Eurostat "
-                      "{year}. Lo stipendio non è tutto: {low} ha la disoccupazione più bassa, il {low_rate}.",
+                      "all'Italia, già tolti i prezzi. Stipendio medio a tempo pieno di chi vive solo, Eurostat {year}: "
+                      "l'ultimo anno in cui tutti i paesi hanno contato le paghe allo stesso modo. Lo stipendio non è "
+                      "tutto: {low} ha la disoccupazione più bassa, il {low_rate}.",
         "italian_lead": "offerte in Europa citano l'italiano.",
         "italian_body": "È la lingua che ti distingue. Le cerchiamo nelle bacheche di {companies} "
                         "aziende verificate, e te le mettiamo davanti per prime.",
@@ -95,8 +96,8 @@ COPY = {
         "countries_h": "Ogni paese, a parità di prezzi.",
         "countries_p": "Tocca un paese: sotto compaiono i suoi numeri, accanto a quelli dell'Italia.",
         "d_title": "{country}, nel dettaglio",
-        "d_src": "Eurostat: stipendi {y_pay}, prezzi {y_price}, disoccupazione {y_unemp}. "
-                 "Lavoratore single con retribuzione media.",
+        "d_src": "Eurostat: stipendi e prezzi {y_pay}, casa {y_house}, disoccupazione {y_unemp}. "
+                 "Stipendio medio a tempo pieno di chi vive solo.",
         "d_net": "Netto annuo", "d_gross": "Lordo annuo", "d_share": "Resta in tasca",
         "d_share_of": "del lordo", "d_prices": "Prezzi al consumo", "d_housing": "Casa e bollette",
         "d_unemp": "Disoccupazione", "d_vs_it": "rispetto all'Italia", "d_italy": "Italia: {v}",
@@ -159,8 +160,8 @@ COPY = {
                 "Prices {prices}.",
         "pick": "Another destination",
         "board_note": "Worth: how much more or less the country's average net salary buys than in Italy, "
-                      "prices already accounted for. Single worker on the average wage, Eurostat {year}. "
-                      "Pay is not everything: {low} has the lowest unemployment, {low_rate}.",
+                      "prices already accounted for. Average full-time pay of someone living alone, Eurostat {year}: "
+                      "the last year every country counted pay the same way. Pay is not everything: {low} has the lowest unemployment, {low_rate}.",
         "italian_lead": "postings across Europe mention Italian.",
         "italian_body": "The language that sets you apart. We look for it on the boards of {companies} "
                         "verified employers and put those roles first.",
@@ -168,8 +169,8 @@ COPY = {
         "countries_h": "Every country, at equal prices.",
         "countries_p": "Tap a country: its figures open below, next to Italy's.",
         "d_title": "{country}, in detail",
-        "d_src": "Eurostat: pay {y_pay}, prices {y_price}, unemployment {y_unemp}. "
-                 "Single worker on average pay.",
+        "d_src": "Eurostat: pay and prices {y_pay}, housing {y_house}, unemployment {y_unemp}. "
+                 "Average full-time pay of someone living alone.",
         "d_net": "Net per year", "d_gross": "Gross per year", "d_share": "Kept after tax",
         "d_share_of": "of gross", "d_prices": "Consumer prices", "d_housing": "Housing and bills",
         "d_unemp": "Unemployment", "d_vs_it": "compared with Italy", "d_italy": "Italy: {v}",
@@ -670,6 +671,7 @@ def country_rows(countries: dict, lang: str) -> list[dict]:
             "net": money(facts["net_earnings"]["value"], lang),
             "prices": pct((facts["price_level"]["value"] / italy["price_level"]["value"] - 1) * 100, lang),
             "unemployment": facts.get("unemployment", {}).get("value"),
+            "unemployment_year": facts.get("unemployment", {}).get("year"),
             "year": facts["vs_italy"]["year"],
         })
     rows.sort(key=lambda r: -r["vs_value"])
@@ -704,7 +706,7 @@ def country_details(countries: dict, catalogue: dict, guides: list[dict], lang: 
             companies=num(len(hiring), lang), roles=num(roles, lang))
         out[code] = {
             "title": c["d_title"].format(country=entry["name"] if lang == "it" else COUNTRY_EN.get(code, entry["name"])),
-            "src": c["d_src"].format(y_pay=f["net_earnings"]["year"], y_price=f["price_level"]["year"],
+            "src": c["d_src"].format(y_pay=f["net_earnings"]["year"], y_house=f["housing_price_level"]["year"],
                                      y_unemp=f["unemployment"]["year"]),
             "net": money(f["net_earnings"]["value"], lang),
             "net_it": c["d_italy"].format(v=money(italy["net_earnings"]["value"], lang)),
@@ -778,7 +780,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     def compact(net: str) -> str:
         return net.replace(" €", "€")
 
-    board = [by_code[code] for code in BOARD if code in by_code]
+    board = [r for r in rows if r["code"] in BOARD]  # in the order of the figures, like the tiles below
     width = {"city": max(len(city_of[r["code"]]) for r in board), "country": max(len(r["name"]) for r in board),
              "vs": max(len(r["vs"]) for r in board), "net": max(len(compact(r["net"])) for r in board),
              "prices": max(len(r["prices"]) for r in board)}
@@ -1037,6 +1039,7 @@ GUIDE_CSS = """
 .g-board .sign{padding:0 0 14px}
 .g-board .huge i{font-size:clamp(72px,9vw,120px)}
 .g-board p{margin:0;font-size:18px;color:var(--night-text)}
+.g-board .g-cap{font-size:13px;color:var(--night-muted)}
 .g-board .g-figs{padding:16px 0 0;border:0;border-top:1px solid var(--night3);border-radius:0}
 .g-sec{padding-top:56px}.g-jobs{padding-top:0;padding-bottom:64px}
 .g-sec h2{font-size:clamp(30px,3.6vw,46px)}
@@ -1120,11 +1123,12 @@ def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, c
     else:
         unemployment = plain_pct(row['unemployment'], 'it') if row['unemployment'] is not None else '–'
         visual = f"""<div class="g-board">
-    <div class="sign"><h2>Da Italia a {escape(name)}</h2><span>Eurostat {row['year']}, dati nazionali</span></div>
+    <div class="sign"><h2>Da Italia a {escape(name)}</h2><span>Eurostat, dati nazionali</span></div>
     <span class="fl huge{' neg' if row['neg'] else ''}" aria-hidden="true">{flaps(row['vs'], len(row['vs']))}</span>
     <p><span class="sr">{row['vs']} </span>di potere d’acquisto per lo stipendio netto medio, già tolti i prezzi.</p>
     <div class="g-figs"><div><span>Netto {escape(name)}</span><b>{row['net']}</b></div>
       <div><span>Prezzi</span><b>{row['prices']}</b></div><div><span>Disoccupazione</span><b>{unemployment}</b></div></div>
+    <p class="g-cap">Stipendi e prezzi {row['year']}, disoccupazione {row['unemployment_year'] or 'non pubblicata'}. Medie a tempo pieno, per chi vive solo.</p>
   </div>"""
     title = f"Trasferirsi in {name} da italiano: {NAME}"
     desc = (f"Registrazione, tasse, sanità, casa e banca per un italiano che va a lavorare in {name}, "

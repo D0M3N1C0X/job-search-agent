@@ -81,6 +81,14 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Changed
 
+- **One way to count pay, on every page.** The home page and the moving guides took
+  Eurostat's "average worker" of 2023, which each country counts in its own way, and
+  the pages by job the common survey of 2022: Germany was worth 39% more than Italy on
+  one and 10% to 32%, by job, on the others. A country's figure is now the average of
+  all full-time jobs in that same survey, with the same taxes and the same prices:
+  22% for Germany. Switzerland goes from 78% to 76%, the Netherlands from 49% to 38%,
+  France from 17% to 4%. The boards drawn on the cover and on the share card follow,
+  and a test keeps them in step.
 - **An English letter from an Italian CV.** The opening is a whole sentence ("I have
   7 years of experience as an accountant, now at ..."), with the job in the letter's
   language and a note to check it; lines still in the CV's language are marked, in
