@@ -26,6 +26,9 @@ const GUIDES = {AT: 'austria', BE: 'belgio', BG: 'bulgaria', CH: 'svizzera', CZ:
   HR: 'croazia', HU: 'ungheria', IE: 'irlanda', LT: 'lituania', LU: 'lussemburgo', LV: 'lettonia', NL: 'paesi-bassi', PL: 'polonia', PT: 'portogallo',
   RO: 'romania', SI: 'slovenia', SK: 'slovacchia'};
 const PAY_HOW = 'https://github.com/D0M3N1C0X/job-search-agent/blob/main/relocation/PAY_LEVELS.md';
+const ENDS = ['yes', 'no', 'none', 'me'];      // how an application closed: accepted, refused, never answered, given up
+const NOTE_MAX = 2000;
+const DATES_SHOWN = 5;          // of the dates to come, on the board of the applications
 const QUIET_DAYS = 10;          // days without a step before a nudge, as the desktop app has it (follow_up_days)
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'native'];
 const LANGUAGE_CODES = ['en', 'it', 'de', 'fr', 'es', 'pt', 'nl', 'pl', 'ro', 'cs', 'sk', 'hu', 'el', 'sv', 'da',
@@ -76,6 +79,8 @@ const ICONS = {
   back: 'M20 12H5M11 6l-6 6 6 6',
   fold: 'M6 9l6 6 6-6',
   lang: 'M4 5h16v11H10l-5 4v-4H4z',
+  date: 'M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4',
+  note: 'M5 4h14v16H5zM8.5 9h7M8.5 12.5h7M8.5 16h4',
   find: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
 };
 function icon(name, filled = false) {
@@ -116,9 +121,12 @@ const S = {
   // The feed's date the last time a list was shown here (seen), and the one before (since): a job first seen
   // after `since` is new to this device. Dates only, no job ids: the device learns no more than it already keeps.
   visit: {seen: '', since: ''},
-  // Where each application stands, by posting: {title, company, url, country, location, steps: [{s, d}]}. What the
-  // person marks and nothing else, on this device alone.
+  // Where each application stands, by posting: {title, company, url, country, location, steps: [{s, d}]}, and what the
+  // person writes about it (EXTRAS). What they mark and nothing else, on this device alone.
   apps: {}, undo: null,
+  tracking: new Set(),       // the applications whose notes and dates are open in the list
+  trackOpen: '',             // and the one in the opened job
+  unsaved: {},               // what was written about a job taken off the saved ones, for the tap that puts it back
   board: null, boardTurn: 0, boardCountry: '',
   // Letters being written, by language and posting, the language each was last read in, and who signs them: in
   // this page's memory, never on the device.
@@ -893,7 +901,7 @@ function renderLanguages() {
 
 // Applications live where the choices do: not remembering the one forgets the other, and that is said beforehand.
 function warnRemember() {
-  fieldError('#remember-warn', !$('#remember').checked && Object.keys(S.apps).length ? T('remember_apps') : '');
+  fieldError('#remember-warn', !$('#remember').checked && followed() ? T('remember_apps') : '');
 }
 
 function readReviewForm() {
@@ -1999,6 +2007,12 @@ function gateText(g) {
 /* -------------------------------------------------------- applications */
 // What the device keeps of a job the person saved or applied for: enough to name it and find it again.
 const jobRecord = (p) => ({title: p.title, company: p.company, url: safeUrl(p.url), country: p.country || '', location: p.location || ''});
+// What the person writes about a job they follow: a note, the next date and its time, how it ended.
+const EXTRAS = ['note', 'next', 'at', 'end'];
+const extras = (job) => Object.fromEntries(EXTRAS.filter((k) => job && job[k]).map((k) => [k, job[k]]));
+const trackOf = (id) => S.apps[id] || S.saved[id] || null;
+// The applications, and the jobs saved with something written about them: what there is to lose.
+const followed = () => Object.keys(S.apps).length + toSend().filter((id) => Object.keys(extras(S.saved[id])).length).length;
 const appOf = (id) => S.apps[id] || null;
 const lastStep = (app) => app.steps[app.steps.length - 1];
 const stageOf = (id) => (appOf(id) ? lastStep(appOf(id)).s : '');
@@ -2021,20 +2035,45 @@ function cleanApps(data) {
 }
 const cleanJob = (a) => {
   const text = (v) => String(v ?? '').slice(0, 300);
-  return {title: text(a.title), company: text(a.company), url: String(safeUrl(a.url)), country: /^[A-Z]{2}$/.test(a.country) ? a.country : '', location: text(a.location)};
+  const next = day10(a.next);
+  return {title: text(a.title), company: text(a.company), url: String(safeUrl(a.url)), country: /^[A-Z]{2}$/.test(a.country) ? a.country : '', location: text(a.location),
+    ...extras({note: String(a.note ?? '').slice(0, NOTE_MAX), next, at: next && /^\d{2}:\d{2}$/.test(a.at) ? a.at : '', end: ENDS.includes(a.end) ? a.end : ''})};
 };
 
 // The stage the person taps. The one it already has takes the last step back; an earlier or later one is the next step.
 function setStage(id, p, stage) {
   const app = appOf(id);
-  if (!app) S.apps[id] = {...jobRecord(p), steps: [{s: stage, d: today()}]};
-  else if (lastStep(app).s !== stage) app.steps.push({s: stage, d: today()});
+  if (app && lastStep(app).s === stage) { dropStep(id, app.steps.length - 1); return; }
+  if (app) app.steps.push({s: stage, d: today()});
   else {
-    app.steps.pop();
-    if (!app.steps.length) delete S.apps[id];
+    // The note goes with the application. The date does not: it was the day to send it by, and it is sent.
+    const {note} = S.saved[id] || {};
+    S.apps[id] = {...jobRecord(p), ...extras({note}), steps: [{s: stage, d: today()}]};
+    if (note) delete S.saved[id].note;
+  }
+  tidyDates(id);
+  persist();
+  renderNav();
+}
+
+// A step marked by mistake. With the last one the application goes, and what was written about the job stays with it, saved.
+function dropStep(id, at) {
+  const app = appOf(id);
+  app.steps.splice(at, 1);
+  if (app.steps.length) tidyDates(id);
+  else {
+    if (app.note) S.saved[id] = {...jobRecord(app), ...S.saved[id], note: app.note};
+    delete S.apps[id];
   }
   persist();
   renderNav();
+}
+
+// A new step answers the date that was waited for; what is over waits for none, and only what is over has an end.
+function tidyDates(id) {
+  const app = appOf(id), over = stageOf(id) === 'closed';
+  if (over || (app.next && app.next < today())) { delete app.next; delete app.at; }
+  if (!over) delete app.end;
 }
 
 function stagePicker(id, p) {
@@ -2043,7 +2082,66 @@ function stagePicker(id, p) {
     el('h3', {id: 'stages-h', text: T('stages_h')}),
     el('div', {class: 'stage-row'}, STAGES.map((stage) => el('button', {type: 'button', class: `stage st-${stage}`, 'data-tile': stage,
       'aria-pressed': String(stage === now), onclick: () => { setStage(id, p, stage); refreshDetail(id, stage); }}, T(`st_${stage}`)))),
-    el('p', {class: 'small', id: 'stage-say', role: 'status', text: now ? `${stageLine(id)}. ${T('stages_undo')}` : T('stages_help')}));
+    el('p', {class: 'small', id: 'stage-say', role: 'status', text: now ? `${stageLine(id)}. ${T('stages_undo')}` : T('stages_help')}),
+    trackOf(id) ? el('details', {class: 'stage-track', open: S.trackOpen === id || Boolean(trackOf(id).note || trackOf(id).next), ontoggle: (e) => { S.trackOpen = e.target.open ? id : ''; }},
+      el('summary', {text: T('track_open')}),
+      trackPanel(id, 'd', (redraw) => {
+        if (redraw) refreshDetail(id, stageOf(id) || 'save');
+        else if (stageOf(id)) $('#stage-say').textContent = `${stageLine(id)}. ${T('stages_undo')}`;
+      })) : null);
+}
+
+/* What the person writes about a job they follow: when each step was, the next date, how it ended, a note. Kept as it is
+   typed, with nothing to press. `changed(redraw)` tells the screen it stands in, and whether the stage is another one. */
+function trackPanel(id, where, changed) {
+  const job = trackOf(id), stage = stageOf(id) || 'save', key = (name) => `${where}-${name}-${id}`;
+  const keep = (field, value) => { if (value) job[field] = value; else delete job[field]; persist(); };
+  // A year being typed is a date already for the browser (0002, 0020, 0202): those are let through and never kept.
+  const real = (v) => day10(v) >= '2000-01-01' && day10(v) <= '2100-01-01';
+  const field = (name, label, input, cls) => el('div', {class: `t-field${cls ? ` ${cls}` : ''}`}, el('label', {for: key(name), text: label}), input);
+  const steps = stage === 'save' ? [] : job.steps.map((x, i) => field(`step${i}`, T(`on_${x.s}`, {date: ''}).trim(), el('span', {class: 't-row'},
+    el('input', {type: 'date', id: key(`step${i}`), value: x.d, max: today(),
+      onchange: (e) => { if (real(e.target.value) && e.target.value <= today()) { x.d = e.target.value; persist(); changed(); } },
+      onblur: (e) => { e.target.value = x.d; }}),
+    job.steps.length > 1 ? el('button', {type: 'button', class: 't-off', 'aria-label': `${T('remove')}: ${T(`st_${x.s}`)}`,
+      onclick: () => { dropStep(id, i); changed(true); }}, T('remove')) : null)));
+  const calendar = el('p', {class: 't-cal', hidden: !job.next},
+    el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: () => download(T('next_file'), 'text/calendar;charset=utf-8', `${icsLines(nextFacts(id)).join('\r\n')}\r\n`)},
+      icon('date'), T('remind_ics')),
+    el('a', {href: job.next ? googleDate(nextFacts(id)) : null, target: '_blank', rel: 'noopener noreferrer'}, T('remind_google'), el('span', {class: 'visually-hidden', text: ` ${T('new_tab_note')}`})));
+  const time = el('input', {type: 'time', id: key('at'), value: job.at || '', disabled: !job.next, onchange: (e) => { keep('at', e.target.value); dated(); }});
+  function dated() {
+    calendar.hidden = !job.next;
+    time.disabled = !job.next;
+    if (job.next) calendar.querySelector('a').href = googleDate(nextFacts(id));
+    else { delete job.at; time.value = ''; persist(); }
+    changed();
+  }
+  const next = stage === 'closed' ? null : el('div', {class: 't-next'},
+    field('next', T(`next_${stage}`), el('input', {type: 'date', id: key('next'), value: job.next || '',
+      onchange: (e) => { if (!e.target.value || real(e.target.value)) { keep('next', e.target.value); dated(); } },
+      onblur: (e) => { e.target.value = job.next || ''; }})),
+    field('at', T('track_time'), time), calendar);
+  const end = stage !== 'closed' ? null : field('end', T('end_q'), el('select', {id: key('end'), onchange: (e) => { keep('end', e.target.value); changed(); }},
+    ['', ...ENDS].map((x) => el('option', {value: x, selected: x === (job.end || '')}, T(`end_${x || 'any'}`)))));
+  const note = field('note', T('track_note'), el('textarea', {id: key('note'), rows: '3', maxlength: String(NOTE_MAX), placeholder: T('track_note_hint'),
+    'aria-describedby': key('here'), oninput: (e) => { keep('note', e.target.value); changed(); }}), 't-note');
+  note.querySelector('textarea').value = job.note || '';
+  return el('div', {class: 'track'}, steps.length ? el('div', {class: 't-steps'}, steps) : null, next, end, note,
+    el('p', {class: 'small', id: key('here'), text: T(S.remember ? 'track_here' : 'apps_not_kept')}));
+}
+
+// The next date as a calendar has it: an hour when it has a time, or else the whole day. The same job keeps the same
+// event: a date changed and added again moves the one already there.
+function nextFacts(id) {
+  const job = trackOf(id), plain = (iso) => iso.replace(/-/g, '');
+  const title = T('next_title', {what: T(`next_${stageOf(id) || 'save'}`), title: job.title, company: job.company});
+  const facts = {title, text: '', url: String(safeUrl(job.url)), uid: `job-${id.replace(/[^\w.-]+/g, '-')}`};
+  const end = new Date(`${job.next}T${job.at || '12:00'}:00Z`);          // the clock on the wall, whatever the zone
+  end.setTime(end.getTime() + (job.at ? 36e5 : 864e5));
+  const [last, clock] = end.toISOString().split('T');
+  return job.at ? {...facts, from: `${plain(job.next)}T${job.at.replace(':', '')}00`, to: `${plain(last)}T${clock.slice(0, 5).replace(':', '')}00`, alarms: ['-P1D', '-PT1H']}
+    : {...facts, from: plain(job.next), to: plain(last), alarms: ['-PT15H']};
 }
 
 // Back from the employer's page, the question is whether it was sent.
@@ -2076,13 +2174,16 @@ function renderApps() {
   const groups = [['offer', []], ['interview', []], ['reply', []], ['sent', []], ['save', toSend()], ['closed', []]];
   const by = Object.fromEntries(groups);
   for (const id of Object.keys(S.apps)) by[stageOf(id)].push(id);
-  // Longest without news first where news is awaited; the latest first where it is over.
+  // The nearest date first; then the longest without news, where news is awaited; the latest first where it is over.
+  const next = (id) => trackOf(id).next || '9999';
   for (const stage of STAGES) by[stage].sort((a, b) => (stage === 'closed' ? -1 : 1) * lastStep(S.apps[a]).d.localeCompare(lastStep(S.apps[b]).d));
+  for (const [, ids] of groups) ids.sort((a, b) => next(a).localeCompare(next(b)));
   const any = groups.some(([, ids]) => ids.length);
   $('#apps-device').textContent = T(any ? 'apps_device' : 'apps_none');
   $('#apps-remember').hidden = S.remember || !any;
-  $('#apps-sum').hidden = !any;
-  $('#apps-sum').classList.toggle('one', groups.filter(([, ids]) => ids.length).length === 1);   // a phone's list says it already
+  $('#apps-board').hidden = !any;
+  $('#apps-board').classList.toggle('one', groups.filter(([, ids]) => ids.length).length === 1);   // a phone's list says it already
+  renderDates();
   $('#apps-sum').replaceChildren(...['save', ...STAGES].map((stage) => el('li', {class: by[stage].length ? null : 'zero'},
     el('b', {}, flaps(by[stage].length)), el('span', {text: T(`many_${stage}`)}))));
   $('#apps-list').replaceChildren(...groups.filter(([, ids]) => ids.length).map(([stage, ids]) => el('section', {class: 'app-group', 'aria-labelledby': `g-${stage}`},
@@ -2095,12 +2196,60 @@ function renderApps() {
   $('#apps-export').hidden = !any;
 }
 
+// The dates to come, on the board, the nearest first: the day on the flaps, then who, then how long is left.
+function renderDates() {
+  const ids = [...Object.keys(S.apps), ...toSend()].filter((id) => trackOf(id).next >= today())
+    .sort((a, b) => whenOf(trackOf(a)).localeCompare(whenOf(trackOf(b)))).slice(0, DATES_SHOWN);
+  $('#apps-dates').hidden = !ids.length;
+  $('#apps-board').classList.toggle('dates', ids.length > 0);
+  $('#apps-dates ol').replaceChildren(...ids.map((id) => {
+    const job = trackOf(id);
+    return el('li', {}, el('button', {type: 'button', class: 'dep', onclick: () => openTrack(id)},
+      el('span', {class: 'dep-code', 'aria-hidden': 'true'}, [...dayMonth(job.next)].map((ch) => (ch === ' ' ? el('b') : el('i', {text: ch})))),
+      el('span', {class: 'dep-job'}, el('b', {text: T(`next_${stageOf(id) || 'save'}`)}), el('span', {text: [job.title, job.company].filter(Boolean).join(', ')})),
+      el('span', {class: 'dep-pay'}, el('b', {text: job.at || inDays(job.next)}), job.at ? el('span', {text: inDays(job.next)}) : null,
+        el('span', {class: 'visually-hidden', text: ` ${day(job.next)}`}))));
+  }));
+}
+const weekday = (iso) => new Intl.DateTimeFormat(locale(), {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${iso}T12:00:00Z`));
+const whenOf = (job) => `${job.next} ${job.at || '99:99'}`;
+const dayMonth = (iso) => new Intl.DateTimeFormat(locale(), {day: '2-digit', month: 'short', timeZone: 'UTC'}).formatToParts(new Date(`${iso}T12:00:00Z`))
+  .filter((x) => x.type === 'day' || x.type === 'month').map((x) => x.value.replace('.', '').slice(0, 3).toUpperCase()).join(' ');
+const inDays = (iso) => new Intl.RelativeTimeFormat(locale(), {numeric: 'auto'})
+  .format(Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today()}T12:00:00Z`)) / 864e5), 'day');
+
+// From the board to the application it names, with its notes and dates open.
+function openTrack(id) {
+  S.tracking.add(id);
+  renderApps();
+  const toggle = [...document.querySelectorAll('#apps-list .t-open')].find((x) => x.dataset.track === id);
+  if (!toggle) return;
+  toggle.closest('.app-row').scrollIntoView({block: 'start', behavior: window.matchMedia(STILL).matches ? 'auto' : 'smooth'});
+  toggle.focus({preventScroll: true});
+}
+
+// What is known of an application, under its name: the steps, how it ended, the next date, a word when nothing moves, the note.
+function appFacts(id, stage) {
+  const job = trackOf(id), late = job.next && job.next < today();
+  const quiet = ['sent', 'reply', 'interview'].includes(stage) && !job.next ? daysSince(lastStep(job).d) : 0;
+  const what = T(`next_${stage}`), date = job.next ? [weekday(job.next), job.at].filter(Boolean).join(', ') : '';
+  const steps = stage === 'save' ? '' : job.steps.map((x) => T(`on_${x.s}`, {date: day(x.d)})).join(' · ');
+  return [
+    steps ? el('p', {class: 'small', text: job.end ? `${steps}: ${T(`end_${job.end}`).toLocaleLowerCase(locale())}` : steps}) : null,
+    job.next && stage !== 'closed' ? el('p', {class: late ? 'quiet' : 'next'}, icon('date'),
+      el('span', {text: late ? T(stage === 'save' ? 'next_late_save' : 'next_late', {what, date}) : `${what}: ${date} (${inDays(job.next)})`})) : null,
+    quiet >= QUIET_DAYS ? el('p', {class: 'quiet'}, icon('letter'), el('span', {text: T('apps_quiet', {n: num(quiet)})})) : null,
+    job.note && !S.tracking.has(id) ? el('p', {class: 'noted'}, icon('note'), el('span', {text: job.note})) : null,
+  ].filter(Boolean);
+}
+
 function appRow(id, stage) {
-  const job = S.apps[id] || S.saved[id];
+  const job = trackOf(id), open = S.tracking.has(id), panelId = `track-${id}`;
   const where = [cityOf(job), job.country ? country(job.country) : (/remote/i.test(job.location) ? T('remote_europe') : '')].filter(Boolean).join(', ');
   const here = S.here.has(id) || S.rows.some((r) => r.id === id);
-  const quiet = ['sent', 'reply', 'interview'].includes(stage) ? daysSince(lastStep(job).d) : 0;
   const selectId = `stage-${id}`;
+  const facts = el('div', {class: 'app-facts'}, appFacts(id, stage));
+  const again = (selector) => { renderApps(); const node = document.getElementById(selectId); const to = node && (selector ? node.closest('.app-row').querySelector(selector) : node); if (to) to.focus(); };
   return el('li', {class: 'app-row'},
     el('div', {class: 'app-job'},
       // In tonight's list, the job opens here; otherwise its own page does.
@@ -2108,14 +2257,21 @@ function appRow(id, stage) {
         : job.url ? el('a', {class: 'open', href: safeUrl(job.url), target: '_blank', rel: 'noopener noreferrer'}, job.title, el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`}))
           : job.title),
       el('p', {class: 'meta'}, el('strong', {text: job.company}), where ? `, ${where}` : ''),
-      stage !== 'save' ? el('p', {class: 'small', text: S.apps[id].steps.map((x) => T(`on_${x.s}`, {date: day(x.d)})).join(' · ')}) : null,
-      quiet >= QUIET_DAYS ? el('p', {class: 'quiet'}, icon('letter'), el('span', {text: T('apps_quiet', {n: num(quiet)})})) : null),
+      facts),
     el('div', {class: 'app-do'},
       el('label', {for: selectId, class: 'visually-hidden', text: `${T('stages_h')}: ${job.title}`}),
-      el('select', {id: selectId, onchange: (e) => { setStage(id, job, e.target.value); renderApps(); const again = document.getElementById(selectId); if (again) again.focus(); }},
+      el('select', {id: selectId, onchange: (e) => { setStage(id, job, e.target.value); again(); }},
         stage === 'save' ? el('option', {value: '', selected: true}, T('many_save')) : null,
         STAGES.map((x) => el('option', {value: x, selected: x === stage}, T(`st_${x}`)))),
-      el('button', {type: 'button', class: 'app-off', 'aria-label': `${T('remove')}: ${job.title}`, onclick: () => removeApp(id)}, T('remove'))));
+      el('button', {type: 'button', class: 't-open', 'data-track': id, 'aria-expanded': String(open), 'aria-controls': open ? panelId : null,
+        'aria-label': `${T('track_open')}: ${job.title}`, onclick: () => { S.tracking[open ? 'delete' : 'add'](id); again('.t-open'); }}, T('track_open'), icon('fold')),
+      el('button', {type: 'button', class: 'app-off', 'aria-label': `${T('remove')}: ${job.title}`, onclick: () => removeApp(id)}, T('remove'))),
+    open ? el('div', {class: 'app-track', id: panelId}, trackPanel(id, 'a', (redraw) => {
+      if (redraw) { again('.t-open'); return; }
+      // Under the person's hands the row keeps its place: what it says changes, and the board with it.
+      facts.replaceChildren(...appFacts(id, stage));
+      renderDates();
+    })) : null);
 }
 
 function removeApp(id) {
@@ -2145,6 +2301,18 @@ function exportApps() {
   download(`abroadway-${today()}.json`, 'application/json', `${JSON.stringify(data, null, 2)}\n`);
 }
 
+// One job written about on two devices: what the first says holds, the second fills what is missing, and no note is lost.
+function both(first, second) {
+  const notes = [first.note, second.note].filter(Boolean);
+  const note = notes.length === 2 && notes[0].includes(notes[1]) ? notes[0] : notes.length === 2 && notes[1].includes(notes[0]) ? notes[1] : notes.join('\n\n');
+  const date = first.next ? first : second;
+  const end = first.end || (first.steps && lastStep(first).s === 'closed' ? second.end : '');
+  const {next, at} = first.steps && lastStep(first).s === 'closed' ? {} : date;
+  const job = {...first};
+  for (const k of EXTRAS) delete job[k];
+  return {...job, ...extras({note: note.slice(0, NOTE_MAX), next, at, end})};
+}
+
 async function importApps(file) {
   clearAlert();
   $('#apps-file').value = '';
@@ -2154,8 +2322,8 @@ async function importApps(file) {
     if (!data || data.app !== 'abroadway') throw new Error('not a copy');
     const apps = cleanApps(data.apps);
     // Where both know a job, the one with more steps has the news.
-    for (const [id, a] of Object.entries(apps)) if (!S.apps[id] || a.steps.length > S.apps[id].steps.length) S.apps[id] = a;
-    for (const [id, j] of Object.entries(data.saved || {})) if (j && j.title && !S.saved[id]) S.saved[id] = cleanJob(j);
+    for (const [id, a] of Object.entries(apps)) S.apps[id] = !S.apps[id] ? a : a.steps.length > S.apps[id].steps.length ? both(a, S.apps[id]) : both(S.apps[id], a);
+    for (const [id, j] of Object.entries(data.saved || {})) if (j && j.title) S.saved[id] = S.saved[id] ? both(S.saved[id], cleanJob(j)) : cleanJob(j);
     S.undo = null;
     persist();
     renderNav();
@@ -2492,8 +2660,10 @@ function setMark(id, p, value) {
 }
 
 function toggleSaved(id, p) {
-  if (S.saved[id]) delete S.saved[id];
-  else S.saved[id] = jobRecord(p);
+  if (S.saved[id]) {
+    S.unsaved[id] = extras(S.saved[id]);
+    delete S.saved[id];
+  } else S.saved[id] = {...jobRecord(p), ...S.unsaved[id]};
   persist();
   renderNav();
 }
@@ -2535,7 +2705,7 @@ function reminder() {
   first.setDate(first.getDate() + ((8 - first.getDay()) % 7 || 7));
   const day = [first.getFullYear(), first.getMonth() + 1, first.getDate()].map((n) => String(n).padStart(2, '0')).join('');
   return {
-    title: T('remind_title', {job}), text: T('remind_text'), from: `${day}T090000`, to: `${day}T091500`,
+    title: T('remind_title', {job}), text: T('remind_text'), from: `${day}T090000`, to: `${day}T091500`, rule: 'RRULE:FREQ=WEEKLY;BYDAY=MO', alarms: ['PT0M'],
     url: `${location.origin}${location.pathname}${S.remember || !job ? '' : `#${search}`}`,
   };
 }
@@ -2544,12 +2714,19 @@ function reminder() {
 function icsLines(facts) {
   const text = (v) => v.replace(/[\\;,]/g, '\\$&').replace(/\s+/g, ' ');
   const stamp = `${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
+  const timed = facts.from.includes('T'), value = timed ? '' : ';VALUE=DATE';
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Abroadway//Reminder//EN', 'BEGIN:VEVENT',
-    `UID:${stamp}-${Math.random().toString(36).slice(2, 12)}@abroadway`, `DTSTAMP:${stamp}`, `DTSTART:${facts.from}`, `DTEND:${facts.to}`, 'RRULE:FREQ=WEEKLY;BYDAY=MO',
-    `SUMMARY:${text(facts.title)}`, `DESCRIPTION:${text(`${facts.text} ${facts.url}`)}`, `URL:${facts.url}`, 'TRANSP:TRANSPARENT',
-    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(facts.title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR']
-    .flatMap(folded);
+    `UID:${facts.uid || `${stamp}-${Math.random().toString(36).slice(2, 12)}`}@abroadway`, `DTSTAMP:${stamp}`,
+    ...(facts.uid ? [`SEQUENCE:${Math.floor(Date.now() / 6e4)}`] : []),          // the later file wins over the one added before
+    `DTSTART${value}:${facts.from}`, `DTEND${value}:${facts.to}`, ...(facts.rule ? [facts.rule] : []),
+    `SUMMARY:${text(facts.title)}`, `DESCRIPTION:${text(calendarText(facts))}`, ...(facts.url ? [`URL:${facts.url}`] : []),
+    `TRANSP:${facts.rule || !timed ? 'TRANSPARENT' : 'OPAQUE'}`,
+    ...facts.alarms.flatMap((at) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(facts.title)}`, `TRIGGER:${at}`, 'END:VALARM']),
+    'END:VEVENT', 'END:VCALENDAR'].flatMap(folded);
 }
+const calendarText = (facts) => [facts.text, facts.url].filter(Boolean).join(' ');
+const googleDate = (facts) => `https://calendar.google.com/calendar/render?${new URLSearchParams({
+  action: 'TEMPLATE', text: facts.title, details: calendarText(facts), dates: `${facts.from}/${facts.to}`, ...(facts.rule ? {recur: facts.rule} : {})})}`;
 
 function folded(line) {
   const bytes = new TextEncoder();
@@ -2566,8 +2743,7 @@ function renderReminder() {
   $('#remind-note').hidden = false;
   $('#remind-note').textContent = T(S.remember ? 'remind_kept' : 'remind_job');
   $('#remind-google').replaceChildren(T('remind_google'), el('span', {class: 'visually-hidden', text: ` ${T('new_tab_note')}`}));
-  $('#remind-google').href = `https://calendar.google.com/calendar/render?${new URLSearchParams({
-    action: 'TEMPLATE', text: facts.title, details: `${facts.text} ${facts.url}`, dates: `${facts.from}/${facts.to}`, recur: 'RRULE:FREQ=WEEKLY;BYDAY=MO'})}`;
+  $('#remind-google').href = googleDate(facts);
 }
 
 async function exportTracks() {
@@ -2577,7 +2753,7 @@ async function exportTracks() {
 
 // The first tap says what would go with it when there are applications to lose; the second erases.
 async function askForget() {
-  const n = Object.keys(S.apps).length;
+  const n = followed();
   const button = $('#forget');
   if (n && button.dataset.i18n !== 'forget_sure') {
     button.dataset.i18n = 'forget_sure';

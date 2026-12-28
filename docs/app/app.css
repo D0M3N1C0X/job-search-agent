@@ -54,9 +54,9 @@ header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-botto
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);min-width:0}
 .brand svg{width:30px;height:30px;flex:none}
 .brand b{font-weight:750;font-stretch:78%;font-size:22px;letter-spacing:-.01em;white-space:nowrap}
-.brand .sub{font-size:14px;color:var(--muted);padding-left:10px;border-left:1px solid var(--line);white-space:nowrap}
+.brand .sub{font-size:14px;color:var(--body);padding-left:10px;border-left:1px solid var(--line);white-space:nowrap}
 @media (max-width:679px){.brand .sub{display:none}}
-select,input[type=text],input[type=search],input[type=number]{font:inherit;font-size:16px;color:var(--ink);
+select,input[type=text],input[type=search],input[type=number],input[type=date],input[type=time]{font:inherit;font-size:16px;color:var(--ink);
  background:var(--card);border:1px solid var(--field);border-radius:10px;min-height:44px;padding:8px 12px;max-width:100%}
 #lang{min-height:40px;font-size:14px;font-weight:600;border-radius:8px}
 .lang-code{display:none}
@@ -630,15 +630,19 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
 .description .none{padding:14px 16px;border-radius:10px;background:var(--card-2)}
 
 /* 4. applications: how many at each stage, on the board; then each one, what needs the person first */
-.apps-sum{list-style:none;margin:22px 0 0;padding:16px 20px;border-radius:18px;background:var(--board);border:1px solid var(--board-edge);color:var(--flap-ink);
- display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 12px}
+.apps-board{margin:22px 0 0;border-radius:18px;background:var(--board);border:1px solid var(--board-edge);color:var(--flap-ink);overflow:hidden}
+.apps-board :focus-visible{outline-color:var(--flap-ink)}
+.apps-sum{list-style:none;margin:0;padding:16px 20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 12px}
 .apps-sum b{display:flex;gap:3px;font-size:30px;font-weight:700;font-stretch:72%;line-height:1;font-variant-numeric:tabular-nums}
 .apps-sum i{display:grid;place-items:center;width:.86em;height:1.35em;border-radius:5px;font-style:normal;
  background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
 .apps-sum span{display:block;margin-top:8px;font-size:14px;font-weight:600;color:var(--night-ink);line-height:1.2}
+#apps-dates h2{margin:0;padding:14px 20px 10px;font-size:20px;border-top:1px solid var(--board-line)}
+#apps-dates .dep-code b{width:5px}
 .app-rows{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
-.app-row{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
-.app-job{min-width:0;flex:1 1 auto}
+.app-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 24px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.app-row{scroll-margin-top:84px}
+.app-job{min-width:0}
 .app-job h3{margin:0;font-size:18px;font-stretch:100%;line-height:1.3;overflow-wrap:anywhere}
 .app-job .small{margin:6px 0 0}
 .quiet{margin:8px 0 0;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--review)}
@@ -648,6 +652,36 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
 .app-off{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;
  text-decoration:underline;text-underline-offset:4px}
 .app-off:hover{color:var(--ink)}
+.next,.noted{margin:8px 0 0;display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.4;color:var(--ink)}
+.next{font-weight:650}
+.noted{color:var(--body)}
+.next svg,.noted svg{flex:none;width:17px;height:17px;margin-top:2px}
+.noted span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line}
+.t-open{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 12px;border:1px solid var(--field);border-radius:10px;
+ background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+.t-open:hover{border-color:var(--ink)}
+.t-open svg{width:16px;height:16px;transition:transform .2s ease}
+.t-open[aria-expanded=true] svg{transform:rotate(180deg)}
+
+/* What the person writes about an application: when each step was, the next date, how it ended, a note. */
+.app-track{grid-column:1/-1;padding-top:16px;border-top:1px solid var(--line)}
+.stage-track{margin-top:12px;border-top:1px solid var(--line)}
+.stage-track summary{cursor:pointer;font-weight:600;color:var(--link);min-height:44px;display:flex;align-items:center}
+.stage-track summary::before{content:'';width:8px;height:8px;margin:-4px 12px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s ease}
+.stage-track[open] summary::before{margin-top:4px;transform:rotate(225deg)}
+.track{display:grid;gap:16px}
+.track>.small{margin:-8px 0 0;color:var(--body)}
+.t-steps,.t-next{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px}
+.t-field{display:grid;gap:5px;justify-items:start;min-width:0}
+.t-field label{font-size:15px;font-weight:600}
+.t-row{display:flex;align-items:center;gap:2px}
+.t-off{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 10px;border:0;background:transparent;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.t-off:hover{color:var(--ink)}
+.t-cal{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.t-cal[hidden]{display:none}
+.t-cal .btn svg{width:18px;height:18px}
+.t-cal a{font-size:15px;font-weight:600;color:var(--link);min-height:44px;display:inline-flex;align-items:center}
+.t-note{justify-items:stretch}
 
 /* The letter: the parts to choose on one side, the sheet they make on the other. */
 textarea{font:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:var(--card);border:1px solid var(--field);border-radius:10px;
@@ -818,7 +852,13 @@ dialog.wide .close{z-index:2}
   .stage-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   .stage{padding:0;font-size:13px;font-stretch:80%}
   .apps-sum{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px}
-  .app-row{flex-direction:column;align-items:stretch}
+  .app-row{grid-template-columns:minmax(0,1fr)}
+  #apps-dates h2{padding:14px 16px 10px}
+  /* A step a line: what it was on the left, its day on the right. */
+  .t-steps{display:grid;gap:10px}
+  .t-steps .t-field{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .t-steps input{width:150px}
+  .t-next{gap:12px 10px}
   .app-do{justify-content:space-between}
   .job article{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"mark save" "body body" "trip trip" "says says" "also also";gap:0;padding:14px 16px}
   .job .mark{display:flex;align-items:center;gap:8px}
@@ -871,7 +911,8 @@ dialog.wide .close{z-index:2}
   .l-bar .tile{padding:0 10px}
   .reading .l-note{display:none}
   .wide:not(.reading) :is(.sheet,#l-count),.reading .l-parts{display:none}
-  .apps-sum .zero,.apps-sum.one{display:none}
+  .apps-sum .zero,.apps-board.one .apps-sum,.apps-board.one:not(.dates){display:none}
+  .apps-board.one #apps-dates h2{border-top:0}
   .dock-btn{min-width:0;padding:0 14px}
   .l-bar .tile{flex-direction:row;min-height:44px;width:auto}
   .quick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
@@ -900,7 +941,7 @@ dialog.wide .close{z-index:2}
 @media (forced-colors:active){
   header.top,.dock{-webkit-backdrop-filter:none;backdrop-filter:none}
   .summary,.dock,.job article,fieldset,.gaps,.f-rest,.empty,.marks-box,.choice,.score,.sum-chips li,.facts span,.tool-group,
-  .note,.badge,.sum-n i,.depart,.places,.place,.apps-sum,.apps-sum i,.dep-code i,.ticket,.stage,.app-row{border:1px solid CanvasText}
+  .note,.badge,.sum-n i,.depart,.places,.place,.apps-board,.apps-sum i,.dep-code i,.ticket,.stage,.app-row{border:1px solid CanvasText}
   .sum-n i,.apps-sum i,.dep-code i{background:Canvas;color:CanvasText}
   .dock-main,.dock-btn[aria-pressed=true],.btn[aria-pressed=true],.tile[aria-pressed=true],
   .place[aria-pressed=true],.stage[aria-pressed=true],.nav-apps[aria-pressed=true],.sum-chips .new button[aria-pressed=true]{border:2px solid Highlight}

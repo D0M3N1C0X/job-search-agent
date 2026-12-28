@@ -321,7 +321,13 @@
       <p data-i18n="apps_not_kept"></p>
       <button id="apps-keep" class="btn btn-night" type="button" data-i18n="apps_keep"></button>
     </div>
-    <ul id="apps-sum" class="apps-sum"></ul>
+    <div id="apps-board" class="apps-board" hidden>
+      <ul id="apps-sum" class="apps-sum"></ul>
+      <section id="apps-dates" aria-labelledby="h-dates" hidden>
+        <h2 id="h-dates" data-i18n="dates_h">Prossime date</h2>
+        <ol class="dep-rows"></ol>
+      </section>
+    </div>
     <div id="apps-undo" class="marks-box" role="status" hidden></div>
     <div id="apps-list"></div>
     <div class="actions">

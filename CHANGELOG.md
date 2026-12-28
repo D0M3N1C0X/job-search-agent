@@ -24,6 +24,13 @@ you set up by hand (profile, tracks, database) needs attention.
   that change something, a language can be one alone ("the postings in English") or
   the ones you know, and what would leave nothing is not offered. On a phone the line
   scrolls sideways, and "Filters" on the action bar opens them all.
+- **Applications with notes and dates.** Each job you follow now holds a note, the next
+  date (send by, interview, answer by), the day of every step, which you can correct,
+  and how it ended. The dates to come stand on the departure board, the nearest first,
+  and go to your calendar as a file or a link: the same job keeps the same event, so a
+  date you change moves it. A step marked by mistake comes off with one tap. All of it
+  is on your device alone and in the copy you download, and two copies are joined
+  without losing a note; the privacy page says so.
 - **What is new since your last visit comes first.** With "Remember my choices" on,
   the list opens with the jobs that were not there last time, under a heading with
   the date, and then the ones you had seen, each group best first. When there is

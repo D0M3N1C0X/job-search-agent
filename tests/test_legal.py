@@ -83,13 +83,18 @@ class TrueOfTheCode(unittest.TestCase):
             self.assertIn(tick, told)
         self.assertIn("remember: false", app)
 
-    def test_an_application_is_the_posting_its_stage_and_dates(self):
-        # What the person marks, and what names the posting: no note, no CV, no letter.
+    def test_an_application_is_the_posting_its_stage_dates_and_notes(self):
+        # What the person marks and writes, and what names the posting: no CV, no letter.
         app = text("app/app.js")
         self.assertIn("apps: S.apps,", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
         kept = re.search(r"const jobRecord = \(p\) => \(\{(.*?)\}\);", app).group(1)
         self.assertEqual(re.findall(r"(\w+): ", kept), ["title", "company", "url", "country", "location"])
-        self.assertIn("(the posting, where it stands and the dates)", legal.privacy("en")["sections"][2][1][2])
+        # Two dates and their hour, how it ended, and the note, which goes to nobody: not even to the calendar.
+        self.assertEqual(re.findall(r"'(\w+)'", re.search(r"const EXTRAS = \[(.*?)\];", app).group(1)), ["note", "next", "at", "end"])
+        self.assertIn("(the posting, where it stands, the dates and the notes you write)", legal.privacy("en")["sections"][2][1][2])
+        event = re.search(r"function nextFacts\(id\) \{(.*?)\n\}", app, re.S).group(1)
+        self.assertNotIn("note", event)
+        self.assertIn("never your notes", legal.privacy("en")["sections"][2][1][3])
 
     def test_the_visit_is_dates_only(self):
         # Besides the settings, the device keeps the feed's date at the last visit and the one before: never ids.
