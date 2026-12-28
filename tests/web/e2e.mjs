@@ -24,10 +24,10 @@
 //   - "where it pays to go" does not find a job by keyboard, share it, or lead to its search in the app;
 //   - the pages of jobs (lavoro/) have no openings, no styles, or no way on to the app;
 //   - the home page tells who reads Italian that it is in Italian, or does not tell the others.
-import { createServer } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { extname, join, normalize, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { serve } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -80,26 +80,7 @@ LANGUAGES
 English (native), Spanish (B1)
 `;
 
-const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.zip': 'application/zip',
-  '.gz': 'application/gzip', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/markdown'};
-
-// A static server like GitHub Pages: files as they are, .gz without Content-Encoding.
-const server = createServer(async (req, res) => {
-  try {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-    let file = join(SITE, path);
-    if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-    const body = await readFile(file);
-    res.writeHead(200, {'Content-Type': TYPES[extname(file)] || 'application/octet-stream'});
-    res.end(body);
-  } catch {
-    res.writeHead(404);
-    res.end('not found');
-  }
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const ORIGIN = `http://127.0.0.1:${server.address().port}`;
+const { server, origin: ORIGIN } = await serve(SITE);
 
 const problems = [];
 const check = (ok, what) => { if (!ok) problems.push(what); };

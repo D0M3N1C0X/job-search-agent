@@ -109,6 +109,23 @@ jobs:
             --count jsa-test
           NODE_PATH="$RUNNER_TEMP/webtools/node_modules" node tests/web/e2e.mjs "$RUNNER_TEMP/test-site"
 
+      # Firefox and Safari's engine, on every pull request that touches the app: a CV read, jobs found, a letter saved.
+      # Not on the way to publishing, where a browser that does not download would keep the night's jobs off the site.
+      - name: The same way in Firefox and Safari's engine
+        if: github.event_name == 'pull_request'
+        run: |
+          (cd "$RUNNER_TEMP/webtools" && npx playwright install --with-deps firefox webkit)
+          mkdir -p "$RUNNER_TEMP/screens"
+          NODE_PATH="$RUNNER_TEMP/webtools/node_modules" node tests/web/browsers.mjs "$RUNNER_TEMP/test-site" "$RUNNER_TEMP/screens"
+
+      - uses: actions/upload-artifact@v7
+        if: always() && github.event_name == 'pull_request'
+        with:
+          name: firefox-and-safari
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Build the site, with last night's feed
         env:
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
