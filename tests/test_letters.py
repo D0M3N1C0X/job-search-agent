@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 
 from jsa.docx import extract_text, xml_text
 from jsa.esco import COUNTRY_LANGUAGES, Esco
-from jsa.letter_words import COUNTRY, destination, employer, said_in, written_in
+from jsa.letter_words import COUNTRY, destination, employer, said_in, spoken, written_in
 from jsa.letters import (
     EMPTY_PHRASES,
     LANGUAGES,
@@ -216,6 +216,13 @@ class AcrossLanguages(unittest.TestCase):
         more = opening(cv, "en", "2026-12-24", self.esco)["text"]
         self.assertIn("as an HR Generalist and HR Business Partner, now", more)
         self.assertGreater(int(more.split()[2]), int(text.split()[2]))
+
+    def test_a_title_written_in_capitals_is_not_shouted(self):
+        for title, said in (("MULETTISTA", "mulettista"), ("HR BUSINESS PARTNER", "HR business partner"), ("OSS", "OSS"),
+                            ("JAVA DEVELOPER", "Java developer"), ("R&D MANAGER", "R&D manager"), ("Data Analyst", "Data Analyst")):
+            self.assertEqual(spoken(title), said)
+        cv = {"experience": [{"title": "MULETTISTA", "company": "Prova Srl", "start": "2019", "end": "present", "bullets": [{"text": "Carico di 40 camion al giorno"}]}]}
+        self.assertRegex(opening(cv, "it", "2026-12-24", self.esco)["text"], r"^Ho \d anni di esperienza come mulettista, oggi presso Prova Srl\.$")
 
     def test_a_kind_of_the_same_job_is_counted_and_not_named(self):
         cv = {"experience": [

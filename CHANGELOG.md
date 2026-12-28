@@ -174,6 +174,8 @@ you set up by hand (profile, tracks, database) needs attention.
   Partner" to who had been one for four, after five as an HR generalist. It now says "as
   an HR Generalist and HR Business Partner", and leaves out of the count a role that
   nobody can name in the letter's language.
+- **"Esperienza come MULETTISTA".** Many CVs write their roles in capitals, and the
+  letter repeated them so. It now says "mulettista" and "HR business partner".
 - **"S.p.A.." in a letter.** An employer whose name ends with a full stop no longer gets a second one.
 - **A developer sees jobs in the languages they write.** "Java Developer" and "Python
   Developer" are one occupation in ESCO, and three tools in common (Docker, Git, AWS)

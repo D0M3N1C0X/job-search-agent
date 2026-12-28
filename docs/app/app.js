@@ -577,7 +577,7 @@ function renderChoices() {
     const id = `occ-${i}`;
     // The name is the person's own word; the classification's is said below when it is another.
     const typed = Boolean(S.read && S.read.typed);
-    const titles = (c.titles || []).filter((t) => !typed || t !== c.own);
+    const titles = (c.titles || []).filter((t) => !typed || t.toLowerCase() !== (c.own || '').toLowerCase());
     const why = [c.own && c.own.toLowerCase() !== c.name.toLowerCase() ? T('occ_official', {name: c.name}) : '',
       titles.length ? T(typed ? 'occ_why_typed' : 'occ_why_titles', {list: titles.join(', ')}) : '',
       c.skills && c.skills.length ? T('occ_why_skills', {list: c.skills.slice(0, 4).join(', ')}) : ''].filter(Boolean).join(' · ');

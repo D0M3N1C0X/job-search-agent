@@ -21,7 +21,7 @@ from typing import Any
 from .cvimport import role_span, years_of_experience
 from .docx import Document
 from .esco import Esco
-from .letter_words import destination, employer, in_a_sentence, level_apart, said_in, written_in
+from .letter_words import destination, employer, in_a_sentence, level_apart, said_in, spoken, written_in
 from .models import canonical
 from .score import detect_language
 
@@ -315,7 +315,7 @@ def evidence(cv: dict[str, Any], posting: dict[str, Any], own: list[str], langua
             # A recent job says more than an old one, and a line with a figure says more than one without.
             points = 3 * len(hits) + min(common, 4) + (1 if re.search(r"\d", line) else 0) - min(r, 3) * 0.5
             found.append((-points, r, b, {
-                "line": line[:400], "title": str(role.get("title", "")), "company": employer(str(role.get("company", ""))),
+                "line": line[:400], "title": spoken(str(role.get("title", ""))), "company": employer(str(role.get("company", ""))),
                 "role": r, "skills": hits,
             }))
     best = [item for *_, item in sorted(found, key=lambda f: f[:3])][:EVIDENCE]

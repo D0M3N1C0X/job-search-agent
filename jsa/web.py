@@ -38,7 +38,7 @@ from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, title_key,
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .gaps import Gaps, Requirements
-from .letter_words import town
+from .letter_words import spoken, town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
 from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, detect_seniority, job_title, names_the_job, score_all
@@ -286,7 +286,7 @@ class Engine:
             return " ".join(word[:-1] if len(word) > 5 else word for word in key.split())
 
         names = {bare(name) for name in (*esco.labels(occupation), *esco.market_labels(occupation))}
-        return next((t.strip() for t in titles if len(t) <= 60 and bare(title_key(t)) in names), "")
+        return next((spoken(t.strip()) for t in titles if len(t) <= 60 and bare(title_key(t)) in names), "")
 
     def find(self, title: str, limit: int = 5) -> list[dict[str, Any]]:
         """Occupations a typed job title names, in any loaded language; labelled guesses when none does."""

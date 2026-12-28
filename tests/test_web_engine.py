@@ -158,10 +158,11 @@ class Occupations(EngineCase):
         engine = Engine(Path(__file__).resolve().parent.parent / "jsa" / "data" / "esco", self.feed, today="2026-12-08")
         engine.load_esco(["it", "en"])
         said = {}
-        for title in ("Mulettista", "Infermiera", "autista", "Cuoco presso Hotel Prova"):
+        for title in ("Mulettista", "Infermiera", "MULETTISTA", "autista", "Cuoco presso Hotel Prova"):
             engine.from_title(title)
             said[title] = [s["own"] for s in engine.suggestions()]
         self.assertEqual((said["Mulettista"][0], said["Infermiera"][0]), ("Mulettista", "Infermiera"))
+        self.assertEqual(said["MULETTISTA"][0], "mulettista", "a word in capitals is said, not shouted")
         self.assertEqual([own for own in said["autista"] if own], ["autista"], "two jobs with the same name")
         self.assertEqual(said["Cuoco presso Hotel Prova"][0], "", "a title that says more is not the job's name")
         self.assertEqual(engine.find("mulettista")[0]["own"], "mulettista")
