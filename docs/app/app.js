@@ -100,9 +100,11 @@ const S = {
   called: {},                // the jobs searched, by the classification's name: what the person calls them
   ready: false, build: {}, feed: null,
   remember: true,
-  settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], has: [], occupations: [], marks: {}},
+  // What the search starts from. No years: nobody has said how many, and no job is turned down for asking some.
+  settings: {countries: [], abroad: false, remote: true, languages: [], years: null, city: '', skills: [], has: [], occupations: [], marks: {}},
   choices: [],            // occupations offered in the review: {code, name, titles, skills, checked}
   read: null,             // what the CV gave, for the review
+  asked: '',              // the job just typed, while the engine looks up which one it is
   // The jobs of the list; `everything` when the ones that do not fit are in it too. How many were read, and which of
   // the saved and applied-for ones are among them.
   rows: [], everything: false, analysed: 0, here: new Set(), tracks: [], scoring: false,
@@ -120,6 +122,7 @@ const S = {
   // this page's memory, never on the device.
   letters: {}, letterLang: {}, signature: {},
   opener: null, runId: 0,
+  step: 0, arriving: false, // where the screen is in the browser's history; arriving from a link or a last visit, the results are the first
 };
 
 function pickLang() {
@@ -175,13 +178,14 @@ function saved() {
 function persist() {
   try {
     if (S.remember) localStorage.setItem(STORE, JSON.stringify(saved()));
-    else localStorage.setItem(STORE, JSON.stringify({v: 1, lang: S.lang}));
+    else localStorage.setItem(STORE, JSON.stringify({v: 1, lang: S.lang, remember: false}));
   } catch { /* private mode: nothing is kept, which is fine */ }
 }
 
 function restore() {
   try {
     const data = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (data && data.v === 1 && data.remember === false) S.remember = false;     // said once, it holds
     if (!data || data.v !== 1 || !data.remember || !data.settings) return false;
     Object.assign(S.settings, data.settings);
     S.countriesAll = !S.settings.countries.length && !S.settings.abroad;
@@ -218,8 +222,15 @@ function startEngine() {
   if (worker) return worker;
   worker = new Worker('worker.js', {type: 'module'});
   worker.onmessage = onEngine;
-  worker.onerror = (event) => fail(T('engine_failed', {msg: event.message || 'worker'}));
+  worker.onerror = (event) => engineFailed(event.message || 'worker');
   return worker;
+}
+
+// No engine, no search: whoever was waiting for one is told, on the first screen, rather than left to a board that turns.
+function engineFailed(msg) {
+  Object.assign(S, {asked: '', scoring: false, autostart: false});
+  if (S.view === 'results' && !S.analysed) show('start', 'instead');
+  fail(T('engine_failed', {msg}));
 }
 
 function onEngine(event) {
@@ -235,7 +246,7 @@ function onEngine(event) {
   } else if (m.type === 'partial' && m.id === S.runId) {
     S.rows = m.rows;
     S.analysed = m.scored;
-    renderResults(true);
+    inPlace(() => renderResults(true));
   }
 }
 
@@ -247,9 +258,10 @@ function onStatus(m) {
     say(T('engine_ready'));
     renderFoot();
     renderFeedNote();
-    if (S.autostart) { S.autostart = false; run(S.view === 'apps'); }
+    renderWhere();
+    if (S.autostart) { S.autostart = false; run(S.view !== 'results'); }
   } else if (m.stage === 'failed') {
-    fail(T('engine_failed', {msg: m.error}));
+    engineFailed(m.error);
   } else if (m.stage === 'loading') {
     say(T('engine_loading'));
   }
@@ -257,30 +269,59 @@ function onStatus(m) {
 
 function onProgress(m) {
   if (m.id !== S.runId) return;
-  const box = $('#progress-box');
-  box.hidden = false;
   renderWait();
-  if (m.stage === 'feed') {
-    $('#progress-label').textContent = T('loading_jobs');
-    $('#progress').removeAttribute('value');
-  } else {
-    $('#progress-label').textContent = T('scoring', {done: num(m.scored), total: num(m.total)});
-    $('#progress').max = Math.max(1, m.total);
-    $('#progress').value = m.scored;
-  }
+  if (m.stage === 'feed') progress(T('loading_jobs'));
+  else progress(T(m.stage === 'rest' ? 'scoring_rest' : 'scoring', {done: num(m.read), total: num(m.near)}), m.read, m.near);
 }
 
-// Nothing to show yet: the page says what is being read, and keeps back the controls that act on a list.
+// The line under the count, while the engine reads: how far it is, or only that it is at work.
+function progress(text, done = null, total = 1) {
+  $('#progress-label').textContent = text;
+  if (done === null) { $('#progress').removeAttribute('value'); return; }
+  $('#progress').max = Math.max(1, total);
+  $('#progress').value = done;
+}
+
+// While the engine reads, the progress takes the place of the summary's chips. Before the first job is found the page
+// says what is being read, keeps back the controls that act on a list, and the board turns.
 function renderWait() {
   const waiting = S.scoring && !S.rows.length;
   $('#view-results').classList.toggle('waiting', waiting);
+  $('#progress-box').hidden = !S.scoring;
+  $('#sum-chips').hidden = S.scoring;
   const note = $('#progress-note');
   note.hidden = !waiting || !S.feed || !S.feed.postings;
   note.textContent = note.hidden ? '' : T('waiting', {postings: num(S.feed.postings), boards: num((S.feed.boards || {}).ok || 0)});
+  turnGhosts(waiting && S.view === 'results');
+}
+
+// Three cards still to come, their flaps going through the countries being read.
+const STILL = '(prefers-reduced-motion: reduce)';
+let ghosts = 0;
+function turnGhosts(on) {
+  if (!on) { clearInterval(ghosts); ghosts = 0; return; }
+  const box = $('#ghosts');
+  if (!box.children.length) {
+    box.append(...[1, 2, 3].map(() => el('div', {class: 'ghost'}, el('i', {class: 'g-mark'}),
+      el('div', {class: 'g-body'}, el('i', {class: 'g-title'}), el('i', {class: 'g-line'})), el('div', {class: 'g-trip'}, codeFlaps('EU'), el('i', {class: 'g-place'}), el('i', {class: 'g-pay'})))));
+  }
+  if (ghosts || window.matchMedia(STILL).matches) return;
+  let turn = 0;
+  ghosts = setInterval(() => {
+    const read = hasFeed() ? (searched().length ? searched() : Object.keys(S.feed.countries).filter((c) => c !== 'remote')) : ['EU'];
+    const code = codeFlaps(read[turn % read.length]);
+    code.classList.add('turn');
+    box.children[turn % 3].querySelector('.dep-code').replaceWith(code);
+    turn += 1;
+  }, 240);
 }
 
 /* ------------------------------------------------------------ messages */
-function say(text) { $('#status').textContent = text; }
+// `quiet`: the page shows the same thing already; said to who listens to it, it takes no room.
+function say(text, quiet = S.view === 'results' && S.scoring) {
+  $('#status').classList.toggle('quiet', quiet);
+  $('#status').textContent = text;
+}
 function fail(text) {
   const box = $('#alert');
   box.textContent = text;
@@ -288,13 +329,56 @@ function fail(text) {
 }
 function clearAlert() { $('#alert').hidden = true; $('#alert').textContent = ''; }
 
-function show(view) {
-  for (const v of ['start', 'review', 'results', 'apps']) $(`#view-${v}`).hidden = v !== view;
+const VIEWS = ['start', 'review', 'results', 'apps'];
+const leftAt = {};              // how far down each screen was when it was left
+// `how`: '' is a step on from this screen, 'instead' takes its place, 'back' is where the browser's own button led.
+function show(view, how = '') {
+  const from = S.view;
+  if (from) leftAt[from] = window.scrollY;
+  for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
   S.view = view;
   $('#nav-apps').setAttribute('aria-pressed', String(view === 'apps'));
+  $('#view-' + view).classList.toggle('comes', Boolean(from) && from !== view);
+  if (how !== 'back' && view !== from) stepOn({view}, how === 'instead' || !from || S.arriving);
+  S.arriving = false;
+  if (view === 'start') renderWhere();
+  if (view !== 'results') turnGhosts(false);
   const heading = view === 'start' ? null : $(`#h-${view}`);
-  if (heading) heading.focus();
-  window.scrollTo(0, 0);
+  if (heading) heading.focus({preventScroll: true});
+  window.scrollTo(0, (how === 'back' && leftAt[view]) || 0);
+}
+
+/* ------------------------------------------------------------- history */
+// Every screen, and a job or the filters open over it, is a step of the browser's history: "back" on a phone closes the
+// job or goes to the screen before, and does not leave the app with the search in it.
+function stepOn(state, instead = false) {
+  S.step = instead ? S.step : S.step + 1;
+  history[instead ? 'replaceState' : 'pushState']({...state, n: S.step}, '');
+}
+
+function openOver(dialog) {
+  if (!dialog.open) dialog.showModal();
+  if ((history.state || {}).open !== dialog.id) stepOn({view: S.view, open: dialog.id}, Boolean((history.state || {}).open));
+}
+
+// Closed by hand: its step stays behind as one more of the screen under it, passed over on the way back.
+function closedOver(dialog) {
+  if ((history.state || {}).open === dialog.id) stepOn({view: S.view}, true);
+}
+
+function onHistory(event) {
+  const {view = 'start', open = '', n = 0} = event.state || {};
+  const back = n < S.step;
+  S.step = n;
+  const over = $('dialog[open]');
+  if (over && over.id !== open) { over.close(); if (view === S.view) return; }
+  if (view === S.view) { history[back ? 'back' : 'forward'](); return; }
+  // A list or a review no longer there, erased from the device in the meantime.
+  const gone = (view === 'results' && !S.analysed && !S.scoring) || (view === 'review' && !S.choices.length);
+  show(gone ? 'start' : view, 'back');
+  if (S.view === 'results') renderResults(S.scoring);
+  else if (S.view === 'apps') renderApps();
+  else if (S.view === 'review') renderReview();
 }
 
 /* ------------------------------------------------------------ language */
@@ -314,6 +398,7 @@ function applyLang() {
   renderFeedNote();
   renderBoard();
   renderNav();
+  renderWhere();
   if (S.view === 'review') renderReview();
   if (S.view === 'results') renderResults();
   if (S.view === 'apps') renderApps();
@@ -421,7 +506,7 @@ async function searchLike(p) {
   Object.assign(S.settings, {countries: [p.country], abroad: false});
   S.countriesAll = false;
   const trade = p.trade[S.lang] || p.trade.en;
-  await fromTitle(trade, p.title, trade);
+  await fromTitle(trade, {shown: p.title, only: trade});
 }
 
 // A link from "Dove ti conviene andare" (docs/dove/) names a job and a country, #job=...&to=DE: the search was asked for
@@ -435,19 +520,13 @@ async function fromLink(facts) {
   history.replaceState(null, '', location.pathname + location.search);
   startEngine();
   await facts;
+  S.arriving = true;
   if (S.feed && S.feed.countries && Object.hasOwn(S.feed.countries, to)) {
     Object.assign(S.settings, {countries: [to], abroad: false});
     S.countriesAll = false;
-    S.rows = [];
-    S.scoring = true;
-    $('#progress-box').hidden = false;
-    $('#progress-label').textContent = T('loading_jobs');
-    $('#progress').removeAttribute('value');
-    show('results');
-    renderResults();
-    await fromTitle(job, job, job, true);
+    await fromTitle(job, {only: job, go: 'always'});
   } else {
-    await fromTitle(job, job, job);
+    await fromTitle(job, {only: job});
   }
 }
 
@@ -462,7 +541,7 @@ function refusedAtSight(file) {
 }
 
 // On the first screen the job can be typed instead; a letter has no such field.
-const orTitle = (said) => `${said} ${T('cv_or_title')}`;
+const orTitle = (said) => (S.view === 'start' ? `${said} ${T('cv_or_title')}` : said);
 
 async function readFile(file) {
   clearAlert();
@@ -474,6 +553,8 @@ async function readFile(file) {
   try {
     const out = await ask('readCv', {name: file.name, data, settings: {ui: S.lang}}, [data.buffer]);
     if (!out.ok) { fail(orTitle(T(CV_REFUSED[out.reason] || 'cv_failed'))); say(''); return; }
+    // Added to a job typed: where, and the job itself, are what the person said, and stay. After another CV it starts afresh.
+    const before = S.view === 'results' && withoutCv() ? {...S.settings, choices: S.choices.filter((c) => c.checked)} : null;
     S.read = out.read;
     const keep = S.settings.marks;
     S.settings = {skills: [], ...out.settings, occupations: [], marks: keep || {}};
@@ -488,6 +569,7 @@ async function readFile(file) {
     // whole: start from all of it, ticked and in sight, rather than from an error on the button.
     S.countriesAll = !S.settings.countries.length && !S.settings.abroad;
     offer(out.suggestions);
+    if (before) addCv(before);
     say('');
     renderReview();
     show('review');
@@ -499,16 +581,61 @@ async function readFile(file) {
   }
 }
 
+// The search was made from a job typed. One from the last visit does not say: skills are the sign of a CV.
+const withoutCv = () => (S.read ? Boolean(S.read.typed) : !S.settings.skills.length);
+function addCv({countries, abroad, remote, choices, languages}) {
+  Object.assign(S.settings, {countries, abroad, remote});
+  S.countriesAll = !countries.length && !abroad;
+  S.settings.languages.push(...languages.filter((l) => !S.settings.languages.some((m) => m.code === l.code)));
+  // The CV's own suggestions are there to be ticked; what it knows of the job typed, titles and skills, goes with it.
+  const typed = new Map(choices.map((c) => [c.code, c]));
+  const read = S.choices.map((c) => (typed.has(c.code) ? {...c, own: typed.get(c.code).own || c.own, checked: true} : {...c, checked: false}));
+  S.choices = [...choices.filter((c) => !read.some((r) => r.code === c.code)), ...read].sort((a, b) => b.checked - a.checked);
+}
+
 // The lists of the countries weigh some four megabytes: they come while the person checks the review, and the search
 // finds them there. Not on a connection that asks to save data, where they wait for the search.
+const early = () => hasFeed() && !(navigator.connection && navigator.connection.saveData);
 function prepare() {
-  if (!hasFeed() || (navigator.connection && navigator.connection.saveData)) return;
+  if (!early()) return;
   ask('prepare', {settings: {...S.settings, countries: searched(), ui: S.lang}, feed: S.feed})
     .catch((e) => console.warn('prepare:', e.message));       // the search asks again, and says what is missing
 }
 
-async function fromTitle(title, shown = title, only = '', go = false) {
+/* Where to look, beside the job on the first screen. */
+function renderWhere() {
+  const pick = $('#title-where');
+  const {abroad, countries} = S.settings;
+  const known = Object.keys((S.feed && S.feed.countries) || {}).filter((code) => code !== 'remote')
+    .map((code) => [code, country(code)]).sort((a, b) => a[1].localeCompare(b[1], locale()));
+  const now = countries.length > 1 ? 'kept' : countries[0] || (abroad || (S.lang === 'it' && !S.countriesAll) ? 'abroad' : 'all');
+  pick.replaceChildren(...[S.lang === 'it' || abroad ? ['abroad', T(S.lang === 'it' ? 'board_all' : 'countries_abroad')] : null, ['all', T('countries_all')],
+    countries.length > 1 ? ['kept', whereSaid()] : null, ...known].filter(Boolean)
+    .map(([value, text]) => el('option', {value, selected: value === now}, text)));
+}
+
+function takeWhere() {
+  const where = $('#title-where').value;
+  if (where === 'kept') return;
+  S.settings.abroad = where === 'abroad';
+  S.countriesAll = where === 'all';
+  S.settings.countries = where.length === 2 ? [where] : [];
+}
+
+// The results at once, empty and at work, while the engine finds out which job was typed.
+function expect(title) {
+  Object.assign(S, {asked: title, rows: [], analysed: 0, everything: false, gaps: null, scoring: true, runId: -1, limit: PAGE});
+  S.filters.gap = '';
+  progress(T('loading_jobs'));
+  show('results');
+  renderResults();
+}
+
+// `shown`: the words to say back, when they are not the title. `only`: the occupation meant, when it is known. `go`:
+// straight to the jobs, 'always' or only when the title is 'exact', the name of an occupation. Otherwise the review asks.
+async function fromTitle(title, {shown = title, only = '', go = ''} = {}) {
   clearAlert();
+  if (go) expect(shown);
   say(T('looking'));
   try {
     // A title says nothing of where: the same start, everywhere, or everywhere but Italy for who reads in Italian.
@@ -516,32 +643,36 @@ async function fromTitle(title, shown = title, only = '', go = false) {
       S.settings.abroad = S.lang === 'it';
       S.countriesAll = !S.settings.abroad;
     }
-    const out = await ask('fromTitle', {title, settings: {...S.settings, ui: S.lang}});
+    // Bound for the results, the countries' lists set out at once.
+    const now = go && early();
+    const out = await ask('fromTitle', {title, settings: {...S.settings, countries: now ? searched() : S.settings.countries, ui: S.lang}, feed: now ? S.feed : null});
     // "Java developer": the language in the title is the first skill, in the place of the one an earlier title gave.
     const kept = (S.settings.skills || []).filter((s) => !(S.titled || []).includes(s));
     S.titled = out.skills.filter((s) => !kept.some((k) => k.toLowerCase() === s.toLowerCase()));
     S.settings.skills = [...S.titled, ...kept];
     S.read = {titles: [shown], skills: 0, roles: 0, missing: [], typed: true};
     offer(out.suggestions, only);
-    say('');
+    S.asked = '';
     renderReview();
     $('#occ-found').replaceChildren();
-    if (!out.suggestions.length) {
-      $('#read').append(el('p', {text: T('read_none_typed', {title: shown})}));
-      if (out.close.length) showFound(out.close);
-    }
-    if (go && occupationsChosen().length) {
-      $('#review-form').requestSubmit();
+    if (occupationsChosen().length && (go === 'always' || (go && out.exact))) {
+      search();
       return;
     }
     S.scoring = false;
-    $('#progress-box').hidden = true;
-    show('review');
+    say('');
+    if (!out.suggestions.length) {
+      $('#read').append(el('p', {text: T('read_none_typed', {title: shown})}));
+      if (out.close.length) showFound(out.close);
+    } else if (go) {
+      $('#read').append(el('p', {text: T('read_near_typed', {title: shown})}));
+    }
+    show('review', go ? 'instead' : '');
     prepare();
   } catch (e) {
+    S.asked = '';
     S.scoring = false;
-    $('#progress-box').hidden = true;
-    if (go) show('start');
+    if (go) show('start', 'instead');
     fail(T('error', {msg: e.message}));
   }
 }
@@ -562,7 +693,7 @@ function renderReview() {
   box.replaceChildren();
   // Who typed a job gave no CV: the page does not speak of one.
   for (const [at, key] of [['#h-review', 'review_h'], ['#skills-help', 'skills_help']]) {
-    $(at).dataset.i18n = read.typed ? `${key}_typed` : key;
+    $(at).dataset.i18n = read.typed || !S.read ? `${key}_typed` : key;
     $(at).textContent = T($(at).dataset.i18n);
   }
   if (!read.typed && read.titles && read.titles.length) {
@@ -574,7 +705,7 @@ function renderReview() {
   renderSkills();
   renderCountries();
   renderLanguages();
-  $('#years').value = S.settings.years || 0;
+  $('#years').value = S.settings.years ?? '';
   $('#city').value = S.settings.city || '';
   $('#remote').checked = S.settings.remote !== false;
   $('#remember').checked = S.remember;
@@ -752,15 +883,15 @@ function warnRemember() {
 }
 
 function readReviewForm() {
-  S.settings.years = Math.max(0, Math.min(50, parseInt($('#years').value, 10) || 0));
+  const years = parseInt($('#years').value, 10);
+  S.settings.years = Number.isNaN(years) ? null : Math.max(0, Math.min(50, years));
   S.settings.city = $('#city').value.trim();
   S.settings.remote = $('#remote').checked;
   S.remember = $('#remember').checked;
   S.settings.occupations = occupationsChosen();
 }
 
-function submitReview(e) {
-  e.preventDefault();
+function search() {
   readReviewForm();
   let bad = null;
   if (!S.settings.occupations.length) { fieldError('#occ-error', T('occ_pick')); bad = bad || '#occ-search'; }
@@ -801,16 +932,14 @@ async function run(behind = false) {
   S.limit = PAGE;
   S.marksChanged = 0;
   $('#marks-box').hidden = true;
-  $('#progress-box').hidden = false;
-  $('#progress-label').textContent = T('loading_jobs');
-  $('#progress').removeAttribute('value');
+  progress(T('loading_jobs'));
   if (!behind) show('results');
   renderResults();
   try {
     const out = await ask('run', {settings: {...S.settings, countries: searched(), ui: S.lang}, feed: S.feed, ids: Object.keys({...S.apps, ...S.saved})});
     if (S.runId !== id) return;
     S.scoring = false;
-    if (!out.ok) { $('#progress-box').hidden = true; renderResults(); fail(T('error', {msg: out.error})); return; }
+    if (!out.ok) { renderResults(); fail(T('error', {msg: out.error})); return; }
     S.rows = out.rows;
     S.tracks = out.tracks;
     S.called = Object.fromEntries(out.tracks.map((t) => [t.label, (S.choices.find((c) => c.code === t.code) || {}).own || t.label]));
@@ -823,18 +952,16 @@ async function run(behind = false) {
     if (out.unread) fail(T('texts_unread'));
     if (out.missing && out.missing.length) fail(T('feed_missing', {list: out.missing.map((c) => (c === 'remote' ? T('remote') : country(c))).join(', ')}));
     persist();
-    $('#progress-box').hidden = true;
-    renderResults();
+    inPlace(renderResults);
     const fresh = freshCount();
-    if (fresh) say(T('fresh_say', {n: num(fresh), date: day(S.visit.since)}));
+    if (fresh) say(T('fresh_say', {n: num(fresh), date: day(S.visit.since)}), true);
     // Now that the list is here, the applications in it open here too: drawn again unless one is being changed.
-    if (S.view === 'results') $('#h-results').focus();
+    if (S.view === 'results' && !$('#view-results').contains(document.activeElement)) $('#h-results').focus({preventScroll: true});
     else if (S.view === 'apps' && !$('#apps-list').contains(document.activeElement)) renderApps();
     if (S.filters.level === 'all') await readRest();
     if (S.runId === id || S.everything) await readGaps();
   } catch (e) {
     S.scoring = false;
-    $('#progress-box').hidden = true;
     renderResults();
     fail(T('error', {msg: e.message}));
   }
@@ -846,7 +973,6 @@ async function readRest() {
   const id = seq + 1;
   S.runId = id;
   S.scoring = true;
-  $('#progress-box').hidden = false;
   renderResults();
   try {
     const out = await ask('rest');
@@ -858,7 +984,6 @@ async function readRest() {
     fail(T('error', {msg: e.message}));
   }
   S.scoring = false;
-  $('#progress-box').hidden = true;
   renderResults();
 }
 
@@ -982,6 +1107,71 @@ function badge(node, n) {
 // A number on the board: a flap for each figure, and between the thousands only the mark.
 const flaps = (n) => [...num(n)].map((ch) => el('i', {class: /\d/.test(ch) ? null : 'mark', text: ch}));
 
+// The same on a board already there: the figures that change turn over, one after the other, and the rest stay still.
+function turnFlaps(node, text) {
+  const old = [...node.children];
+  node.replaceChildren(...[...text].map((ch, i, all) => {
+    const was = old[old.length - all.length + i];           // figures line up on the right
+    if (was && was.textContent === ch) { was.classList.remove('turn'); return was; }
+    const flap = el('i', {class: /\d/.test(ch) ? 'turn' : 'mark', text: ch});
+    flap.style.animationDelay = `${i * 50}ms`;
+    return flap;
+  }));
+}
+
+/* --------------------------------------------------- the search, said */
+const listed = (names) => (Intl.ListFormat ? new Intl.ListFormat(locale(), {type: 'conjunction'}).format(names) : names.join(', '));
+// "Germania e Francia", "Germania e altri 3".
+const few = (names, more) => (names.length <= 2 ? listed(names) : T(more, {first: names[0], n: num(names.length - 1)}));
+const whereSaid = () => (S.settings.abroad ? T('countries_abroad') : S.settings.countries.length ? few(S.settings.countries.map(country), 'where_more') : T('countries_all'));
+
+// The heading is the job; under it where, and what the person has said of themselves. What they have not is asked for
+// with a "+": each opens its part of the review.
+function renderSearch() {
+  const jobs = S.choices.filter((c) => c.checked).map((c) => capital(jobName(c)));
+  $('#h-results').textContent = S.asked ? capital(S.asked) : few(jobs, 'jobs_more') || T('results_h');
+  const {years, languages, skills} = S.settings;
+  const said = (l) => (l.level === 'native' ? language(l.code) : `${language(l.code)} ${l.level}`);
+  // Not yet, while the job is being looked up: the line still scrolls by keyboard.
+  const chip = (id, text, onclick, wanting = false) => el('li', {}, el('button', {type: 'button', id: `s-${id}`, class: wanting ? 'wanting' : null, 'aria-disabled': S.asked ? 'true' : null,
+    onclick: () => { if (!S.asked) onclick(); }},
+    wanting ? el('span', {'aria-hidden': 'true', text: '+ '}) : null, text));
+  const focused = document.activeElement && document.activeElement.closest('#search-line') ? document.activeElement.id : '';
+  $('#search-line').replaceChildren(...[
+    chip('where', whereSaid(), () => editAt('#country-list input:checked')),
+    chip('years', years == null ? T('years_label') : T(years ? (years === 1 ? 'years_one' : 'years_n') : 'years_none', {n: years}), () => editAt('#years'), years == null),
+    chip('languages', languages.length ? few(languages.map(said), 'languages_more') : T('languages_legend'), () => editAt('#language-add'), !languages.length),
+    // Skills come from a CV, or from who has added them by hand: without any, the CV is the short way.
+    skills.length ? chip('skills', T(skills.length === 1 ? 'skills_one' : 'skills_n', {n: num(skills.length)}), () => editAt('#skill-add')) : null,
+    withoutCv() ? chip('cv', T('your_cv'), () => $('#cv').click(), true) : null,
+  ].filter(Boolean));
+  $('#s-job').disabled = Boolean(S.asked);
+  if (focused && $(`#${focused}`)) $(`#${focused}`).focus({preventScroll: true});
+}
+
+function editAt(selector) {
+  renderReview();
+  show('review');
+  const field = $(selector);
+  if (field) { field.scrollIntoView({block: 'center'}); field.focus({preventScroll: true}); }
+}
+
+// Who typed a job has not seen the box that says what is kept here: it is said once, where it can be undone.
+function renderKept() {
+  const box = $('#kept');
+  box.hidden = S.scoring || !S.analysed || !S.read || !S.read.typed || Boolean(S.visit.since);
+  if (box.hidden) return;
+  $('#kept-text').textContent = T(S.remember ? 'kept' : 'not_kept');
+  $('#kept-btn').textContent = T(S.remember ? 'kept_stop' : 'kept_again');
+}
+
+function toggleKept() {
+  S.remember = !S.remember;
+  if (S.remember) turnVisit();
+  persist();
+  renderKept();
+}
+
 function renderFilters() {
   const f = S.filters;
   badge($('#filters-n'), activeFilters());
@@ -1006,15 +1196,21 @@ function renderFilters() {
 }
 
 function renderResults(partial = false) {
+  renderSearch();
   renderWait();
   renderFilters();
   const good = S.rows.filter((r) => r.verdict === 'pass').length;
   const review = S.rows.filter((r) => r.verdict === 'review').length;
   // The summary: how many are worth a look, out of how many read, and how fresh the feed is.
-  $('#summary').hidden = !S.analysed;
-  // The count on the board's flaps, one character to a flap; read aloud, it is still one number.
-  $('#results-count').replaceChildren(el('span', {class: 'sum-n'}, ...flaps(good + review)), ' ',
-    el('span', {text: T('sum_of', {total: num(S.analysed)})}));
+  $('#summary').hidden = !S.analysed && !S.scoring;
+  // The count on the board's flaps, one character to a flap; read aloud, it is still one number. Before there is one,
+  // three blank flaps turn.
+  const waiting = S.scoring && !S.rows.length;
+  const count = $('#results-count');
+  if (!count.children.length) count.append(el('span', {class: 'sum-n'}), ' ', el('span'));
+  if (waiting) count.firstElementChild.replaceChildren(...[0, 1, 2].map(() => el('i', {class: 'blank'})));
+  else turnFlaps(count.firstElementChild, num(good + review));
+  count.lastElementChild.textContent = waiting ? T('sum_waiting') : S.scoring ? T('sum_so_far') : T('sum_of', {total: num(S.analysed)});
   const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
     // New since the last visit: the one chip that does something, showing those alone or all again.
@@ -1053,7 +1249,25 @@ function renderResults(partial = false) {
   more.hidden = cards.length <= S.limit;
   more.textContent = T('more', {n: num(postings(cards.slice(S.limit, S.limit + PAGE)))});
   renderMarks();
+  renderKept();
   renderReminder();
+}
+
+// The list changes under who is reading it while the search goes on: the card at the top of the window stays there, and
+// the one with the focus keeps it.
+function inPlace(draw) {
+  const cards = [...document.querySelectorAll('#jobs .open')];
+  const top = $('.top').getBoundingClientRect().bottom;
+  const read = S.view === 'results' && window.scrollY > 0 && cards.length && cards[0].getBoundingClientRect().top < top
+    ? cards.find((b) => b.closest('.job').getBoundingClientRect().bottom > top) : null;
+  const at = read ? read.getBoundingClientRect().top : 0;
+  const focused = document.activeElement && document.activeElement.matches('#jobs .open') ? document.activeElement.dataset.id : '';
+  const cardOf = (id) => [...document.querySelectorAll('#jobs .open')].find((b) => b.dataset.id === id);
+  draw();
+  const still = read && cardOf(read.dataset.id);
+  if (still) window.scrollBy(0, still.getBoundingClientRect().top - at);
+  const again = focused && cardOf(focused);
+  if (again) again.focus({preventScroll: true});
 }
 
 /* ------------------------------------------------------- what you lack */
@@ -1169,7 +1383,8 @@ function renderPlaces() {
   // One country has nothing to compare: the map comes with the second.
   const known = new Set(S.rows.map((r) => r.country || REMOTE));
   const box = $('#places');
-  box.hidden = known.size < 2 && !chosen;
+  const waiting = S.scoring && !S.rows.length && hasFeed() && S.settings.countries.length !== 1;
+  box.hidden = known.size < 2 && !chosen && !waiting;
   $('#view-results').classList.toggle('has-map', !box.hidden);
   if (box.hidden) return;
   const n = Object.fromEntries(counts);
@@ -1178,6 +1393,7 @@ function renderPlaces() {
     'aria-pressed': String(code === chosen), onclick: () => choosePlace(code)}, el('span', {text: name}), ' ', el('b', {text: num(count)})));
   const shown = S.allPlaces ? counts : counts.slice(0, PLACES_FIRST);
   if (chosen && !shown.some(([code]) => code === chosen)) shown.push([chosen, n[chosen] || 0]);
+  $('#place-list').hidden = $('#map-say').hidden = waiting;
   $('#place-list').classList.toggle('all', Boolean(S.allPlaces));
   $('#place-list').replaceChildren(button('', T('places_all'), total), ...shown.map(([code, count]) => button(code, placeName(code), count)),
     ...(counts.length > PLACES_FIRST ? [el('li', {class: 'place-more'}, el('button', {type: 'button', class: 'place-toggle', 'aria-expanded': String(Boolean(S.allPlaces)),
@@ -1383,7 +1599,7 @@ function card(row, also = [], key = '') {
   const lines = [
     skills.length ? why('fits', 'why', [el('span', {class: 'why-what', text: T(row.own ? 'why_own' : 'why_trade')}), ` ${skills.join(', ')}`]) : null,
     foreign(row) && !asksLanguage ? why('lang', 'heed', T('why_written', {lang: language(foreign(row))})) : null,
-    row.years && (row.gate || {}).gate !== 'experience' ? why('stop', 'heed', T('gate_experience', {asked: row.years[0], have: row.years[1]})) : null,
+    row.years && (row.gate || {}).gate !== 'experience' ? why('stop', 'heed', T(row.years[1] == null ? 'gate_years' : 'gate_experience', {asked: row.years[0], have: row.years[1]})) : null,
     row.gate ? why('stop', 'stop', gateText(row.gate)) : null,
   ].filter(Boolean);
   return el('li', {class: `job${S.opened.has(row.id) ? ' opened' : ''}`},
@@ -1421,7 +1637,8 @@ function saveMark(row) {
 }
 
 /* -------------------------------------------------------------- detail */
-async function openDetail(id, opener, turning = false) {
+// `by`: which way it was turned to from another job, 0 when opened from the list.
+async function openDetail(id, opener, by = 0) {
   S.opener = opener;
   S.openerId = id;
   const d = await ask('detail', {id});
@@ -1436,7 +1653,7 @@ async function openDetail(id, opener, turning = false) {
     renderResults();
   }
   $('#d-body').replaceChildren(...detailView(id, d));
-  openDialog(d.posting, turning);
+  openDialog(d.posting, by);
   renderTurns(id);
 }
 
@@ -1458,21 +1675,24 @@ function turnTo(by) {
   if (!id) return;
   // The card has to be on the page by the time the person goes back to it.
   if (at >= S.limit) { S.limit = at + PAGE; renderResults(); }
-  openDetail(id, null, true);
+  openDetail(id, null, by);
 }
 
 // On a phone the job fills the screen, and its top bar stays while the text goes by: the employer, then, once the
 // title has gone, the title.
-function openDialog(p, turning = false) {
+function openDialog(p, by = 0) {
   const dialog = $('#detail');
   dialog.classList.remove('wide', 'reading');
   dialog.classList.add('sheet-job');
   $('#d-bar-in').replaceChildren(el('p', {class: 'd-bar-co', text: p.company}), el('p', {class: 'd-bar-title', 'aria-hidden': 'true', text: p.title}));
   $('#d-turns').hidden = true;
-  if (!dialog.open) dialog.showModal();
+  openOver(dialog);
   dialog.scrollTop = 0;
+  const body = $('#d-body');
+  body.classList.remove('next', 'prev');
+  if (by) { void body.offsetWidth; body.classList.add(by > 0 ? 'next' : 'prev'); }
   // Turning keeps the finger where it is; the title is said by the line beside the arrows.
-  const arrow = turning && document.activeElement && document.activeElement.closest('#d-turns');
+  const arrow = by && document.activeElement && document.activeElement.closest('#d-turns');
   if (!arrow) $('#d-title').focus();
 }
 
@@ -1531,7 +1751,7 @@ function reasons(b, row = {}) {
   else if (b.title && b.title.avoid && b.title.avoid.length) no.push(capital(T('another_job', {list: b.title.avoid.slice(0, 3).join(', ')})));
   const s = b.seniority;
   if (s && s.years_required && !(b.gates || []).some((g) => g.gate === 'experience')) {
-    (s.capped ? no : yes).push(T('r_years', {asked: s.years_required, have: s.years_profile}));
+    (s.capped ? no : yes).push(T(s.years_profile == null ? 'r_years_asked' : 'r_years', {asked: s.years_required, have: s.years_profile}));
   }
   const line = (name, text) => el('li', {class: name === 'stop' ? 'no' : 'yes'}, icon(name), el('span', {text}));
   return el('ul', {class: 'reasons'}, yes.map((t) => line('fits', t)), [...new Set(no)].map((t) => line('stop', t)));
@@ -1655,7 +1875,7 @@ function dims(b) {
   if (b.seniority) {
     const s = b.seniority;
     const level = T(`lvl_${s.detected}`);
-    let text = s.years_required ? T('sen_line', {level, asked: s.years_required, have: s.years_profile}) : T('sen_none', {level});
+    let text = s.years_required ? T(s.years_profile == null ? 'sen_asked' : 'sen_line', {level, asked: s.years_required, have: s.years_profile}) : T('sen_none', {level});
     if (s.capped) text += ` — ${T('sen_capped')}`;
     line('d_seniority', s, text);
   }
@@ -2298,7 +2518,7 @@ async function forget() {
   try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
   await ask('forget');
   Object.assign(S, {letters: {}, letterLang: {}, signature: {}});
-  S.settings = {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], has: [], occupations: [], marks: {}};
+  S.settings = {countries: [], abroad: false, remote: true, languages: [], years: null, city: '', skills: [], has: [], occupations: [], marks: {}};
   S.countriesAll = false;
   S.choices = [];
   Object.assign(S, {rows: [], everything: false, analysed: 0, here: new Set(), gaps: null});
@@ -2326,6 +2546,7 @@ async function loadFacts() {
   S.build = build || S.build;
   S.feed = feed || S.feed;
   renderFoot();
+  renderWhere();
 }
 
 function renderFoot() {
@@ -2359,11 +2580,13 @@ function wire() {
   $('#title-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = $('#title-input').value.trim();
-    if (title) fromTitle(title);
+    if (title) { takeWhere(); fromTitle(title, {go: 'exact'}); }
   });
-  $('#review-form').addEventListener('submit', submitReview);
+  $('#review-form').addEventListener('submit', (e) => { e.preventDefault(); search(); });
   $('#remember').addEventListener('change', warnRemember);
-  $('#review-back').addEventListener('click', () => show('start'));
+  $('#review-back').addEventListener('click', () => (S.step ? history.back() : show('start')));
+  $('#kept-btn').addEventListener('click', toggleKept);
+  $('#s-job').addEventListener('click', () => editAt('#occ-search'));
   $('#occ-find').addEventListener('click', findOccupation);
   $('#skill-add-btn').addEventListener('click', addSkill);
   $('#skill-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill(); } });
@@ -2405,7 +2628,7 @@ function wire() {
   $('#dock-filters').addEventListener('click', () => {
     if (window.matchMedia(PHONE).matches) {
       $('#f-sheet-body').append($('#filter-form'));
-      sheet.showModal();
+      openOver(sheet);
       $('#f-sheet-h').focus();
       return;
     }
@@ -2416,6 +2639,7 @@ function wire() {
   for (const id of ['#f-sheet-x', '#f-sheet-go']) $(id).addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
   sheet.addEventListener('close', () => {
+    closedOver(sheet);
     $('#filters').append($('#filter-form'));
     $('#dock-filters').focus({preventScroll: true});
     $('#shown').scrollIntoView({block: 'start'});
@@ -2461,6 +2685,7 @@ function wire() {
   dialog.addEventListener('scroll', () => dialog.classList.toggle('gone-by', dialog.scrollTop > 96), {passive: true});
   // Focus goes back to the job it came from: the same button, or the one drawn in its place after a change in the dialog.
   dialog.addEventListener('close', () => {
+    closedOver(dialog);
     // Drawn again first: the job just opened says so.
     if (S.view === 'apps') renderApps();
     else if (S.view === 'results') renderResults(S.scoring);
@@ -2480,6 +2705,8 @@ function wire() {
   }).observe(document.body, {childList: true, subtree: true});
 }
 
+history.scrollRestoration = 'manual';       // each screen is put back where it was left (show)
+window.addEventListener('popstate', onHistory);
 wire();
 applyLang();
 show('start');
@@ -2490,8 +2717,11 @@ renderNav();
 if ((linked().get('job') || '').trim()) {
   fromLink(facts);
 } else if (back) {
+  // The last search again: its board at once, and the jobs as soon as the engine has them.
   S.autostart = true;
+  S.arriving = true;
   startEngine();
+  expect('');
   say(T('welcome_back'));
 }
 })();

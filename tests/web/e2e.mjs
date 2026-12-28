@@ -97,6 +97,8 @@ async function newContext(options) {
 }
 
 async function axe(page, where) {
+  // As it stands, not on its way in: half faded, any text is pale.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
   await page.evaluate(axeSource);      // devtools evaluation: the page's CSP still holds for the page itself
   const result = await page.evaluate(() => window.axe.run(document, {
     runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']},
@@ -200,6 +202,7 @@ check(textFiles().size === fetchedTexts + 1, `opening one job fetched ${textFile
 const scores = await page.evaluate(() => ['#d-body .score .n', '.job:has([data-id="tr3NL"]) .score .n'].map((s) => document.querySelector(s).textContent));
 check(scores[0] === scores[1], `a job scores ${scores[1]} in the list and ${scores[0]} opened`);
 await page.keyboard.press('Escape');
+await page.waitForFunction(() => document.activeElement.matches('#jobs .open'));     // the page has put the focus back
 await page.fill('#f-search', '');
 await page.selectOption('#f-level', 'review');
 check(await rowsIn() === fitting && fitting < read, `of ${read} jobs read, ${fitting} fitted before asking for all and ${await rowsIn()} after`);
@@ -699,18 +702,25 @@ await desktop.close();
   await context.close();
 }
 
+// A job typed goes straight to its jobs when it is the name of one; else the review asks which was meant. What it was read as.
+async function answered(page) {
+  await page.waitForFunction(() => !document.querySelector('#view-review').hidden || (!document.querySelector('#view-results').hidden && !document.querySelector('#s-job').disabled), null, {timeout: 90000});
+  return page.evaluate(() => (document.querySelector('#view-review').hidden ? [document.querySelector('#h-results').textContent] : [...document.querySelectorAll('#occ-list .name')].map((e) => e.textContent)));
+}
+const found = (page) => page.waitForSelector('#view-results:not([hidden]) #jobs[aria-busy="false"] > .job', {timeout: 120000});
+
 // ------------------------------------------------------------------ a job typed in another language than the page's
 {
   const context = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
   const page = await context.newPage();
   const wrong = [];
   page.on('pageerror', (e) => wrong.push(String(e)));
+  await context.addInitScript(() => window.localStorage.clear());     // each title is a first visit
   const typed = async (title) => {
     await page.goto(`${ORIGIN}/app/`);
     await page.fill('#title-input', title);
     await page.click('#title-form button[type=submit]');
-    await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
-    return page.$$eval('#occ-list .name', (els) => els.map((e) => e.textContent));
+    return answered(page);
   };
   for (const title of ['Infermiere', 'Krankenschwester']) {
     const found = await typed(title);
@@ -720,7 +730,6 @@ await desktop.close();
   const names = new Set();
   context.on('request', (r) => { const m = /labels-(\w+)\.json/.exec(r.url()); if (m) names.add(m[1]); });
   await typed('Nurse');
-  await page.click('#review-form button[type=submit]');
   await page.waitForSelector('#jobs[aria-busy="false"] > li', {timeout: 120000});
   check(['de', 'fr', 'it', 'es', 'pl'].every((l) => names.has(l)), `all of Europe is searched knowing only these languages: ${[...names].join(', ')}`);
   check((await typed('infermeire zzz')).length === 0 && /infermeire zzz/.test(await page.$eval('#read', (e) => e.textContent)),
@@ -742,6 +751,98 @@ await desktop.close();
   check(!await page.isVisible('#occ-error'), 'the page still asks for a job after one was picked');
   check(await page.evaluate(() => document.activeElement.matches('#occ-list input:checked')), 'picking a job loses the keyboard\'s place');
   check(!wrong.length, `errors while looking a job up: ${wrong.join(' | ')}`);
+  await context.close();
+}
+
+// ------------------------------------------------------------------ a job typed, straight to its jobs; back is a step back
+{
+  const context = await newContext({...devices['iPhone 13'], locale: 'it-IT'});
+  const page = await context.newPage();
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  await page.goto(`${ORIGIN}/app/`);
+  check(await page.$eval('#title-where', (e) => e.value) === 'abroad', 'the Italian page does not start from abroad');
+  await page.fill('#title-input', 'Recruiter');
+  await page.click('#title-form button[type=submit]');
+  check(await page.isVisible('#view-results') && await page.isVisible('#ghosts'), 'a job typed does not show the board at once');
+  await axe(page, 'the wait for the jobs, phone');
+  await found(page);
+  const read = async (selector) => (await page.textContent(selector)).trim();
+  const chips = () => page.$$eval('#search-line li', (els) => els.map((e) => e.textContent));
+  check(await read('#h-results') === 'Recruiter' && (await chips())[0] === 'Tutta Europa tranne l’Italia', `"Recruiter" leads to "${await read('#h-results')}" in ${(await chips())[0]}`);
+  check((await chips()).every((c) => c && !/null|undefined/.test(c)), `the search is said as ${(await chips()).join(' | ')}`);
+  const many = await page.$$eval('#jobs .open', (els) => els.length);
+  // What the device keeps is said here, to who has not seen the box, and undone here.
+  const store = () => page.evaluate(() => JSON.parse(window.localStorage.getItem('jsa-web')));
+  check(await page.isVisible('#kept') && (await store()).settings.occupations.length === 1, 'the search is not kept, or not said to be');
+  await page.click('#kept-btn');
+  check(!(await store()).settings && (await store()).remember === false, `told not to keep the search, the device keeps ${JSON.stringify(await store())}`);
+  await page.reload();
+  check(!(await page.isVisible('#view-results')), 'a search not kept comes back');
+  await page.fill('#title-input', 'Recruiter');
+  await page.click('#title-form button[type=submit]');
+  await found(page);
+  check(!(await store()).settings, 'a "do not save it" was forgotten at the next visit');
+  await page.click('#kept-btn');
+  check(Boolean((await store()).settings), 'the search is not kept when asked to be');
+  // Back: the job closes, the filters close, then the first screen; forward, the list again.
+  await page.locator('#jobs .open').first().click();
+  await page.waitForSelector('#detail[open]');
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('#detail').open);
+  check(await page.isVisible('#view-results'), 'back from a job left the list');
+  await page.click('#dock-filters');
+  await page.waitForSelector('#filter-sheet[open]');
+  await page.goBack();
+  check(await page.waitForFunction(() => !document.querySelector('#filter-sheet').open && document.querySelector('#filters').contains(document.querySelector('#filter-form')), null, {timeout: 5000}).then(() => true, () => false),
+    'back from the filters left them open, or lost them');
+  // A job closed by its own button leaves no step that does nothing.
+  await page.locator('#jobs .open').first().click();
+  await page.waitForSelector('#detail[open]');
+  await page.click('#d-close');
+  await page.goBack();
+  await page.waitForSelector('#view-start:not([hidden])');
+  await page.goForward();
+  await page.waitForSelector('#view-results:not([hidden])');
+  check(await page.$$eval('#jobs .open', (els) => els.length) === many, 'forward to the list lost its jobs');
+  // What was not said is asked for with a "+": the years, then a CV, and the search stays the one typed.
+  await page.locator('#search-line button', {hasText: 'Anni di esperienza'}).click();
+  check(await page.evaluate(() => document.activeElement.id === 'years' && document.activeElement.value === ''), 'the years are not asked for, or come with a number nobody said');
+  await page.fill('#years', '5');
+  await page.click('#review-go');
+  await found(page);
+  check((await chips())[1] === '5 anni di esperienza', `five years are said as "${(await chips())[1]}"`);
+  await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from('Anna')});
+  await page.waitForSelector('#alert:not([hidden])', {timeout: 90000});
+  check(!/qui sotto/.test(await read('#alert')), `over the results, a CV refused sends to a field that is not there: "${await read('#alert')}"`);
+  await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(CV)});
+  await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+  const after = await page.evaluate(() => ({jobs: [...document.querySelectorAll('#occ-list input:checked + label .name')].map((e) => e.textContent).join(), abroad: document.querySelector('#country-abroad').checked}));
+  check(after.jobs === 'Recruiter' && after.abroad, `a CV added to a search changed it: ${JSON.stringify(after)}`);
+  // One country, chosen beside the job.
+  await page.goto(`${ORIGIN}/app/?lang=it`);
+  await page.evaluate(() => window.localStorage.clear());
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#title-where option[value="DE"]'));
+  await page.selectOption('#title-where', 'DE');
+  await page.fill('#title-input', 'Recruiter');
+  await page.keyboard.press('Enter');
+  await found(page);
+  check((await chips())[0] === 'Germania', `Germany chosen beside the job, the search is in "${(await chips())[0]}"`);
+  check(!wrong.length, `errors from a job typed to its jobs: ${wrong.join(' | ')}`);
+  await context.close();
+}
+
+// ------------------------------------------------------------------ the engine does not come: said, and nothing hangs
+{
+  const context = await newContext({locale: 'it-IT', viewport: {width: 1280, height: 900}});
+  await context.route(/\/app\/engine\.zip/, (route) => route.abort());
+  const page = await context.newPage();
+  await page.goto(`${ORIGIN}/app/`);
+  await page.fill('#title-input', 'Recruiter');
+  await page.click('#title-form button[type=submit]');
+  await page.waitForSelector('#alert:not([hidden])', {timeout: 90000});
+  check(await page.isVisible('#view-start') && await page.$eval('#title-input', (e) => e.value) === 'Recruiter', 'without its engine the page is left on a board that never fills');
   await context.close();
 }
 
@@ -767,7 +868,8 @@ await desktop.close();
   await many.goto(`${ORIGIN}/app/`);
   await many.fill('#title-input', 'Recruiter');
   await many.click('#title-form button[type=submit]');
-  await many.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+  await answered(many);
+  await many.click('#s-job');
   const named = await many.$eval('#occ-list li', (e) => [e.querySelector('.name').textContent, (e.querySelector('.why') || {}).textContent || '']);
   check(named[0] === 'Recruiter' && /^(nella classificazione europea|in the European classification): /.test(named[1]) && !/CV/.test(named[1]), `a typed "Recruiter" is offered as "${named.join('" with "')}"`);
   const spoken = await many.$$eval('#h-review, #read, #occupations, #skills', (els) => els.map((e) => e.innerText).join('\n'));
@@ -819,7 +921,8 @@ async function byTitle(options, where) {
   }
   await mobile.fill('#title-input', 'Recruiter');
   await mobile.click('#title-form button[type=submit]');
-  await mobile.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+  await answered(mobile);
+  await mobile.click('#s-job');
   await sideways('review');
   await axe(mobile, `review, ${where}`);
   // On a phone the button that goes on is in sight from the top of the page, and fields never make Safari zoom.

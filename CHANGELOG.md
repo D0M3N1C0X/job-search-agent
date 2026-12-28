@@ -9,6 +9,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **From a job to its openings in one step.** Type a job, choose where beside it, and
+  the board fills at once: the flaps turn while the lists come, and the first jobs are
+  there before the rest is read. The page that checks what was understood comes only
+  when the words name no occupation exactly. The search is said in one line above the
+  results: where, years, languages, skills. Each part opens where it is changed, and
+  what you have not said is asked for with a "+", a CV included, which then adds to the
+  search instead of replacing it.
+- **Back is a step back.** The browser's own button closes a job or the filters, then
+  goes to the screen before, and each list is where you left it.
 - **What is new since your last visit comes first.** With "Remember my choices" on,
   the list opens with the jobs that were not there last time, under a heading with
   the date, and then the ones you had seen, each group best first. When there is
@@ -193,6 +202,14 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **A job typed alone was read as a beginner's.** Who had not said their years of
+  experience counted as having none, and lost the postings that ask for some. On the
+  feed of 27 December an accountant saw 667 jobs instead of 853, a Python developer
+  2,413 instead of 3,519. Years nobody told now turn nothing down: a posting that asks
+  for three or more says so on its card, and the search line asks for yours.
+- **What the device keeps is said where you see it.** The search is saved so that you
+  find it again; a line under the results says so and turns it off with one tap, which
+  the next visits respect. The privacy page describes it as it is.
 - **"What you lack: English", said in English.** Whoever started from a job title alone
   was told that English would open more jobs, on the English page. The language you
   read the page in now counts as yours, until you say at which level you have it.

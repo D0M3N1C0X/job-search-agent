@@ -675,6 +675,12 @@ _UNPAID = re.compile(
 _UNPAID_WORDS = frozenset(("commission", "salary", "pay", "paid", "unpaid", "volunteer", "voluntary", "remuneration"))
 
 
+def _years(profile: dict[str, Any]) -> int | None:
+    """The person's years of experience; None when they never said, which is not the same as having none."""
+    told = profile.get("years_experience", 0)
+    return None if told is None else int(told)
+
+
 def check_gates(job: Job, profile: dict[str, Any], reading: Reading | None = None) -> list[Gate]:
     prefs = profile.get("preferences", {})
     reading = reading or Reading(job)
@@ -739,16 +745,15 @@ def check_gates(job: Job, profile: dict[str, Any], reading: Reading | None = Non
             failures.append(Gate("keyword", f"posting mentions '{term}'"))
 
     seniority = reading.level
-    years_have = int(profile.get("years_experience", 0))
+    years_have = _years(profile)
     if seniority in prefs.get("seniority_reject", []):
         failures.append(Gate("seniority", f"role reads as '{seniority}'"))
     elif (seniority == "intern" and "intern" not in prefs.get("seniority_target", ["junior", "mid"])
-          and years_have >= INTERN_UNTIL_YEARS):
+          and years_have is not None and years_have >= INTERN_UNTIL_YEARS):
         # Training is for who starts; nobody with years of work behind them is its audience.
         failures.append(Gate("seniority", f"an internship or an apprenticeship (profile: {years_have} years of experience)"))
 
-    stretch = reading.years - years_have
-    if stretch >= YEARS_REJECT_AT:
+    if years_have is not None and reading.years - years_have >= YEARS_REJECT_AT:
         failures.append(Gate(
             "experience",
             f"asks {reading.years} years (profile: {years_have})",
@@ -910,12 +915,14 @@ def seniority_rule(reading: Reading, profile: dict[str, Any]) -> tuple[float, di
     The third value is the cap: asking clearly more years than the profile has
     keeps a posting out of the passes whatever else it scores: it is read, not
     prepared. A text that states no years asks for those its title stands for.
+    Years the person never told count for nothing either way.
     """
     prefs = profile.get("preferences", {})
     seniority = reading.level
     targets = prefs.get("seniority_target", ["junior", "mid"])
     years_needed = reading.years
-    years_have = int(profile.get("years_experience", 0))
+    told = _years(profile)
+    years_have = max(years_needed, level_years(reading.job.title)) if told is None else told
     if seniority in targets:
         points = WEIGHTS["seniority"]
     else:
@@ -924,7 +931,7 @@ def seniority_rule(reading: Reading, profile: dict[str, Any]) -> tuple[float, di
     stretch = max(0, years_needed - years_have)
     points = max(0.0, points - min(6.0, 1.5 * stretch))
     detail = {"points": round(points, 1), "max": WEIGHTS["seniority"],
-              "detected": seniority, "years_required": years_needed, "years_profile": years_have}
+              "detected": seniority, "years_required": years_needed, "years_profile": told}
     above = 0 if years_needed else level_years(reading.job.title) - years_have
     return points, detail, max(stretch, above) >= YEARS_REVIEW_AT
 

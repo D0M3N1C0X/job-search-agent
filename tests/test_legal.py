@@ -72,6 +72,16 @@ class TrueOfTheCode(unittest.TestCase):
                      "more like this or not for me", "filters",
                      "the postings you saved and those you opened", "the applications you mark", "the date of the last", "The CV is never kept"):
             self.assertIn(word, notice)
+        # And how to turn it off, in the words of the page itself.
+        i18n = text("app/i18n.js")
+        for lang, no, tick in (("it", "Non salvarla", "Ricorda le mie scelte su questo dispositivo"),
+                               ("en", "Do not save it", "Remember my choices on this device")):
+            self.assertIn(f"kept_stop: '{no}'", i18n)
+            self.assertIn(f"remember: '{tick}'", i18n)
+            told = legal.privacy(lang)["sections"][2][1][2]
+            self.assertIn(no, told)
+            self.assertIn(tick, told)
+        self.assertIn("remember: false", app)
 
     def test_an_application_is_the_posting_its_stage_and_dates(self):
         # What the person marks, and what names the posting: no note, no CV, no letter.
