@@ -116,6 +116,11 @@ you set up by hand (profile, tracks, database) needs attention.
   reminder now use the person's word when it is a name of that job, and the review
   still says the official one below it. Who typed a job and gave no CV no longer reads
   "roles in the CV" and "taken from your CV" there.
+- **A job typed in Italian on the English page.** "Infermiere" found nothing there, and
+  the review opened empty without a word. A word that names no job in the languages at
+  hand is now looked up in Italian and then in German, French, Spanish, Portuguese,
+  Romanian, Polish and Dutch. When nothing answers, the page says so and offers the
+  closest names it knows: "infermeire" gets "infermiere".
 - **One job in nine towns takes one card.** The same title of the same employer in one
   country was a card for every town: 22 of a civil engineer's first 40 results, and
   half of a cook's 938. Now the best one leads and "Same job in 8 other places" opens

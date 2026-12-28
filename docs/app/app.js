@@ -504,7 +504,7 @@ function prepare() {
 
 async function fromTitle(title, shown = title, only = '', go = false) {
   clearAlert();
-  say(T('reading'));
+  say(T('looking'));
   try {
     // A title says nothing of where: the same start, everywhere, or everywhere but Italy for who reads in Italian.
     if (!S.settings.countries.length && !S.settings.abroad) {
@@ -520,6 +520,11 @@ async function fromTitle(title, shown = title, only = '', go = false) {
     offer(out.suggestions, only);
     say('');
     renderReview();
+    $('#occ-found').replaceChildren();
+    if (!out.suggestions.length) {
+      $('#read').append(el('p', {text: T('read_none_typed', {title: shown})}));
+      if (out.close.length) showFound(out.close);
+    }
     if (go && occupationsChosen().length) {
       $('#review-form').requestSubmit();
       return;
@@ -614,7 +619,20 @@ async function findOccupation() {
   const out = $('#occ-found');
   if (!title) return;
   readReviewForm();
-  const found = await ask('find', {title, settings: {...S.settings, ui: S.lang}});
+  out.replaceChildren(el('p', {class: 'small', text: T('looking')}));
+  let found;
+  try {
+    found = await ask('find', {title, settings: {...S.settings, ui: S.lang}});
+  } catch (e) {
+    out.replaceChildren();
+    fail(T('error', {msg: e.message}));
+    return;
+  }
+  showFound(found);
+}
+
+function showFound(found) {
+  const out = $('#occ-found');
   out.replaceChildren();
   if (!found.length) { out.append(el('p', {class: 'small', text: T('occ_none')})); return; }
   out.append(el('p', {class: 'small', text: found[0].exact ? T('occ_found') : T('occ_guess')}),
