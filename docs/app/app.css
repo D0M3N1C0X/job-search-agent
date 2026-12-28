@@ -76,6 +76,7 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .lede{font-size:clamp(16px,1.6vw,19px);color:var(--body);max-width:640px;margin:14px 0 0;text-wrap:pretty}
 .small{font-size:14px;color:var(--muted);margin:6px 0;text-wrap:pretty}
 .status{min-height:1.5em;margin:12px 0 0;font-size:14px;color:var(--muted)}
+.status.quiet{overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .alert{overflow-wrap:anywhere;margin:12px 0;padding:12px 16px;border-radius:10px;background:var(--error-bg);color:var(--error);
  border:1px solid var(--error-line);font-weight:600}
 .field-error{color:var(--error);font-weight:600;margin:8px 0 0}
@@ -166,6 +167,7 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .title-form{margin-top:0}
 .title-form h2{margin-top:26px}
 .title-form label{display:block;margin-bottom:6px;font-weight:600}
+.title-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px) auto}
 
 /* 2. review */
 #view-review{max-width:880px}
@@ -286,15 +288,71 @@ legend + *{clear:both}
 .sum-chips .new button[aria-pressed=true]{box-shadow:0 0 0 2px var(--board),0 0 0 4px var(--accent)}
 .sum-chips .new button[aria-pressed=true]::before{content:"";width:5px;height:10px;margin:-3px 1px 0 1px;
  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.progress-box{margin-top:16px;max-width:560px}
-.progress-box label{display:block;font-size:14px;color:var(--body);margin-bottom:4px}
-progress{width:100%;height:12px;accent-color:var(--link)}
-.progress-note{margin:14px 0 0;font-size:14px;color:var(--night-text);text-wrap:pretty}
-/* Nothing found yet: the wait is the board's, and what acts on a list stays away until there is one. */
+/* A figure that changes turns over; before there is one, blank flaps turn. */
+.sum-n .turn,.dep-code.turn i{animation:flap .34s cubic-bezier(.2,.75,.25,1) both;transform-origin:50% 0}
+.dep-code.turn i:nth-child(2){animation-delay:.07s}
+.sum-n .blank{width:.82em;animation:riffle 1.05s cubic-bezier(.3,.6,.3,1) infinite;transform-origin:50% 0}
+.sum-n .blank:nth-child(2){animation-delay:.12s}
+.sum-n .blank:nth-child(3){animation-delay:.24s}
+@keyframes riffle{0%{transform:rotateX(-88deg);opacity:.4}38%,100%{transform:none;opacity:1}}
+/* How far the reading is, in the place the chips take when it is over: the list under it does not move. */
+.progress-box{display:flex;align-items:center;gap:14px;min-height:29px;margin-top:14px}
+.progress-label{flex:none;font-size:14px;font-weight:600;color:var(--night-text);font-variant-numeric:tabular-nums}
+progress{-webkit-appearance:none;appearance:none;flex:1 1 0;min-width:0;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--board-2)}
+progress::-webkit-progress-bar{background:var(--board-2)}
+progress::-webkit-progress-value{background:var(--accent);border-radius:4px;transition:inline-size .3s linear}
+progress::-moz-progress-bar{background:var(--accent);border-radius:4px}
+progress:not([value]){background:linear-gradient(90deg,var(--board-2) 0 30%,var(--accent) 45% 55%,var(--board-2) 70% 100%) 100% 0/300% 100%;animation:reading 1.6s linear infinite}
+progress:not([value])::-webkit-progress-bar{background:transparent}
+@keyframes reading{to{background-position:-50% 0}}
+.progress-note{margin:14px 0 0;font-size:14px;color:var(--muted);max-width:640px;text-wrap:pretty}
+/* Nothing found yet: the cards to come, and what acts on a list stays away until there is one. */
 .waiting .filters,.waiting .dock,.waiting .tools{display:none}
-.waiting .progress-box{max-width:640px;margin-top:20px;padding:20px 20px 22px;border-radius:18px;background:var(--board);border:1px solid var(--board-edge)}
-.waiting .progress-box label{margin-bottom:12px;font-size:20px;font-weight:750;font-stretch:78%;line-height:1.25;color:var(--flap-ink);font-variant-numeric:tabular-nums}
-.waiting progress{accent-color:var(--accent)}
+.ghosts{display:none}
+.waiting .ghosts{display:grid;gap:12px;margin-top:16px}
+.ghost{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px 20px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ghost:nth-child(2){opacity:.7}
+.ghost:nth-child(3){opacity:.4}
+.ghost > i,.g-body i,.g-trip > i{display:block;border-radius:6px;background:var(--card-2)}
+.g-mark{height:64px;grid-row:1 / 3}
+.g-body{display:grid;gap:10px;align-content:start}
+.g-title{height:22px;width:62%}
+.g-line{height:14px;width:34%}
+.g-trip{display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:10px;background:var(--card-2)}
+.g-trip > i{background:var(--line)}
+.g-place{height:16px;width:30%}
+.g-pay{height:16px;width:18%;margin-left:auto}
+.h-line{display:flex;align-items:center;gap:10px}
+.h-line h1{margin-top:0;min-width:0;overflow-wrap:anywhere}
+.results-head{margin-top:14px}
+.edit{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer;
+ -webkit-tap-highlight-color:transparent}
+.edit:hover{background:var(--card-2);color:var(--ink)}
+.edit svg{width:22px;height:22px}
+.edit:disabled{opacity:.4;cursor:default;background:none}
+/* The search, said under its job: each part opens where it is changed, and what is missing is asked for with a "+". */
+.search-line{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.search-line button{font:inherit;font-size:14px;font-weight:650;min-height:36px;padding:0 13px;border-radius:8px;border:1px solid var(--field);background:var(--card);color:var(--ink);
+ cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:border-color .15s ease,background-color .15s ease}
+.search-line button:hover{border-color:var(--ink)}
+.search-line .wanting{border-style:dashed;color:var(--link)}
+.search-line button[aria-disabled]{cursor:default;border-color:var(--field);color:var(--muted)}
+.kept{margin:12px 0 0;font-size:14px;color:var(--body);text-wrap:pretty}
+.kept button{font:inherit;font-weight:650;margin:-10px 0;padding:10px 4px;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* One screen after another: the heading turns over like a flap, the rest comes up under it. */
+.comes{animation:comes .22s ease-out}
+.comes > h1:first-child,.comes .h-line h1{animation:flap .38s cubic-bezier(.2,.75,.25,1) both;transform-origin:50% 0}
+@keyframes comes{from{opacity:0}}
+/* What opens over the page comes up from under it; from one job to the next, from the side it was turned to. */
+dialog[open]{animation:rises .24s cubic-bezier(.2,.75,.25,1)}
+dialog[open]::backdrop{animation:comes .24s ease-out}
+@keyframes rises{from{opacity:0;transform:translateY(28px)}}
+/* Moved with "left": a transform would take the bar fixed at the bottom of a phone along. */
+#d-body.next,#d-body.prev{position:relative;animation:from-right .2s ease-out}
+#d-body.prev{animation-name:from-left}
+.dialog-inner{overflow-x:clip}
+@keyframes from-right{from{opacity:0;left:24px}}
+@keyframes from-left{from{opacity:0;left:-24px}}
 .marks-box{margin-top:16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;
  gap:12px;align-items:center;flex-wrap:wrap}
 .marks-box p{margin:0;flex:1 1 240px}
@@ -663,6 +721,21 @@ dialog.wide .close{z-index:2}
   .title-form h2{margin:22px 0 8px;font-size:20px}
   .title-form label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .row{flex-wrap:nowrap}
+  /* The job on a line of its own; where, and the button, under it. */
+  .title-row{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .title-row input{grid-column:1 / -1}
+  .search-line{flex-wrap:nowrap;overflow-x:auto;margin:10px -16px 0;padding:2px 16px;gap:6px;scrollbar-width:none}
+  .search-line::-webkit-scrollbar{display:none}
+  .search-line li{flex:none}
+  .search-line button{min-height:44px}
+  .status.quiet{position:absolute}
+  .results-head{margin-top:6px}
+  /* While nothing is found there is no country to choose from: the map waits too. */
+  .waiting .places{display:none}
+  .waiting.has-map .summary{border-radius:18px;border-bottom:1px solid var(--board-edge)}
+  .ghost{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 16px}
+  .g-mark{height:30px;width:96px;grid-row:auto}
+  .progress-box{min-height:28px;margin-top:12px}
   .row input{flex:1 1 0;min-width:0}
   /* The review: the button that goes on is always in sight. */
   .review-actions{position:sticky;bottom:0;z-index:5;flex-wrap:nowrap;margin:20px -16px 0;padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--glass);
@@ -672,7 +745,7 @@ dialog.wide .close{z-index:2}
   .skill-list li{padding:0 0 0 12px;gap:0}
   .skill-list button{min-width:40px;min-height:44px}
   /* The results: the count, the countries and what is missing in half a screen, then the jobs. */
-  #h-results{margin-top:8px;font-size:32px}
+  #h-results{font-size:32px}
   .summary{margin-top:12px;padding:14px 16px 12px}
   .has-map .summary{border-radius:18px 18px 0 0;border-bottom:0}
   .has-map .places{margin-top:0;padding:10px 16px;border-radius:0 0 18px 18px;border-top:1px solid var(--board-line)}

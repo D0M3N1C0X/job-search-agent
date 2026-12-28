@@ -42,8 +42,8 @@ from .gaps import Gaps, Requirements, speaks
 from .letter_words import spoken, town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
-from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, Reading, Sift, could_reach, detect_seniority, job_title, names_the_job,
-                    score_all)
+from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, YEARS_REVIEW_AT, Reading, Sift, could_reach, detect_seniority,
+                    job_title, names_the_job, score_all)
 from .sources.ats import EUROPE
 from .words import WordIndex
 from .worth import usual, worth
@@ -83,9 +83,12 @@ def base_profile() -> dict[str, Any]:
     }
 
 
-def seniority_for(years: int) -> list[str]:
+def seniority_for(years: int | None) -> list[str]:
     """The levels a person with these years of experience is read against. "mid" stays in them for good: it is also what
-    a title that names no level is read as, and a cook's or a nurse's never does."""
+    a title that names no level is read as, and a cook's or a nurse's never does. Of who never said how many years they
+    have, only training and running the place are less likely."""
+    if years is None:
+        return ["junior", "mid", "senior"]
     if years < 2:
         return ["intern", "junior"]
     if years < 5:
@@ -93,6 +96,12 @@ def seniority_for(years: int) -> list[str]:
     if years < 10:
         return ["mid", "senior"]
     return ["mid", "senior", "head"]
+
+
+def _years_asked(level: dict[str, Any]) -> list[int | None] | None:
+    """[asked, the person's], when a posting asks for more years of experience than they have, or never told."""
+    asked, have = level.get("years_required", 0), level.get("years_profile", 0)
+    return [asked, have] if asked > (YEARS_REVIEW_AT - 1 if have is None else have) else None
 
 
 def _city(location: str) -> str:
@@ -213,6 +222,7 @@ class Engine:
         self.scores: dict[str, Any] = {}
         self.low: list[str] = []            # read as far as it takes to know that they do not fit
         self.position = 0
+        self._read = 0                      # how many of them were read in full
         self._marks: Feedback | None = None
         self.requirements = Requirements()
         self._gaps: Gaps | None = None
@@ -360,11 +370,13 @@ class Engine:
         city = str(settings.get("city") or "").strip()[:60]
         prefs["locations_preferred"] = [city] if city else []
         profile["languages"] = _languages(settings.get("languages"))
+        # A job title alone says nothing of the years behind it: "years" is then missing or null, and no posting is
+        # turned down for asking some.
         try:
-            years = int(settings.get("years") or 0)
+            years = int(settings["years"]) if settings.get("years") not in (None, "") else None
         except (TypeError, ValueError):
             years = 0
-        profile["years_experience"] = max(0, min(50, years))
+        profile["years_experience"] = None if years is None else max(0, min(50, years))
         prefs["seniority_target"] = seniority_for(profile["years_experience"])
         profile["skills"] = _skills(settings.get("skills"))
         profile["has"] = [str(x) for x in settings.get("has") or [] if isinstance(x, str)][:200]
@@ -528,7 +540,7 @@ class Engine:
         self._plan = None
         self.scores = {}
         self.low = []
-        self.position = 0
+        self.position = self._read = 0
         self._gaps, self._gaps_left = None, []
 
     @property
@@ -609,7 +621,8 @@ class Engine:
 
     def score(self, batch: int = 500) -> dict[str, Any]:
         """Score the next `batch` postings. Call until "done"; the page shows "scored" of "total" meanwhile. A batch ends
-        with the last posting whose title names the occupation, and "named" says so: time to fetch `texts_near`.
+        with the last posting whose title names the occupation, and "named" says so: time to fetch `texts_near`. How far
+        the work is, "read" of "near" says: the postings to be read in full, which are what takes the time.
 
         All of Europe is forty thousand postings, and nearly all of them are other jobs: those are set aside as soon as
         their title and skills show that they cannot reach the list. `score_low` gives them their score if asked."""
@@ -627,13 +640,15 @@ class Engine:
                 self.low.append(job_id)
                 continue
             read += 1
+            self._read += 1
             ranked = self._score(job_id, REVIEW_AT)
             if ranked:
                 self.scores[job_id] = ranked
             else:
                 self.low.append(job_id)
+        near = named + (len(order) - named if within is None else len(within.difference(self.plan.named)))
         return {"done": self.position >= len(order), "scored": self.position, "total": len(order),
-                "named": self.position >= named}
+                "read": self._read, "near": max(near, self._read), "named": self.position >= named}
 
     def score_low(self, batch: int = 500) -> dict[str, Any]:
         """The full score of the next postings `score` set aside, for whoever asks to see those too."""
@@ -690,9 +705,9 @@ class Engine:
             "own": bool(own),
             "gate": next(iter(gates), None),
             "written": self._foreign(p, str(best.breakdown.get("language", ""))),
-            # Asked for more years than the person has, where it is no gate: said on the card all the same.
-            "years": [level["years_required"], level["years_profile"]]
-                     if level.get("years_required", 0) > level.get("years_profile", 0) else None,
+            # Asked for more years than the person has, where it is no gate: said on the card all the same. Of who never
+            # said how many they have, the years that would have stood in a beginner's way.
+            "years": _years_asked(level),
             # The Italian pay that buys the same, for an offer abroad that states its own.
             "worth": worth(p.get("country", ""), pay.get("annual_low_eur"), pay.get("annual_high_eur"),
                            pay.get("basis") or "") if pay else None,

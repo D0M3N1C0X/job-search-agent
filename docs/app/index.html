@@ -51,8 +51,9 @@
       <form id="title-form" class="title-form">
         <h2 data-i18n="no_cv">Non hai il CV a portata di mano?</h2>
         <label for="title-input" data-i18n="title_label">Scrivi il mestiere che cerchi</label>
-        <div class="row">
-          <input id="title-input" type="text" maxlength="120" autocomplete="off" data-i18n-ph="title_ph" required>
+        <div class="row title-row">
+          <input id="title-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search" data-i18n-ph="title_ph" required>
+          <select id="title-where" data-i18n-aria="where_label" aria-label="Dove"></select>
           <button class="btn btn-night" type="submit" data-i18n="title_go">Cerca</button>
         </div>
       </form>
@@ -157,14 +158,18 @@
   <!-- 3. Results -->
   <section id="view-results" aria-labelledby="h-results" hidden>
     <div class="results-head">
-      <h1 id="h-results" tabindex="-1" data-i18n="results_h">Offerte per te</h1>
-      <div id="progress-box" class="progress-box" hidden>
-        <label for="progress" id="progress-label"></label>
-        <progress id="progress" max="1" value="0"></progress>
-        <p id="progress-note" class="progress-note"></p>
+      <div class="h-line">
+        <h1 id="h-results" tabindex="-1">Offerte per te</h1>
+        <button id="s-job" class="edit" type="button" data-i18n-aria="change_job" aria-label="Cambia mestiere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3"/></svg></button>
       </div>
+      <!-- What is being searched, and the way to change each part of it. -->
+      <ul id="search-line" class="search-line" aria-label="La tua ricerca" data-i18n-aria="search_line"></ul>
       <div id="summary" class="summary" hidden>
         <p id="results-count" class="sum-main"></p>
+        <div id="progress-box" class="progress-box" hidden>
+          <progress id="progress" max="1" value="0" aria-labelledby="progress-label"></progress>
+          <span id="progress-label" class="progress-label"></span>
+        </div>
         <ul id="sum-chips" class="sum-chips"></ul>
       </div>
     </div>
@@ -230,11 +235,16 @@
       </form>
     </details>
 
+    <!-- The first time a search is kept here: said, with the way out of it. -->
+    <p id="kept" class="kept" hidden><span id="kept-text"></span> <button id="kept-btn" type="button"></button></p>
     <div id="gap-on" class="gap-on" hidden>
       <p id="gap-on-text"></p>
       <button id="gap-off" class="btn btn-night" type="button" data-i18n="gap_off">Torna a tutte</button>
     </div>
     <p id="shown" class="small" aria-live="polite"></p>
+    <!-- While nothing is found yet: cards to come, their flaps going through the countries (app.js, turnGhosts). -->
+    <div id="ghosts" class="ghosts" aria-hidden="true"></div>
+    <p id="progress-note" class="progress-note" hidden></p>
     <ol id="jobs" class="jobs" aria-busy="false"></ol>
     <div id="no-results" class="empty" hidden>
       <p id="no-results-text"></p>

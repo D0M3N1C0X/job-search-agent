@@ -111,7 +111,7 @@ def privacy(lang: str) -> dict:
             "sections": [
                 ("In breve", [("ul", [
                     "Il CV resta sul tuo dispositivo: lo legge il programma che gira nella pagina, non un server.",
-                    "Se lo chiedi tu, il dispositivo ricorda le scelte che hai confermato. Il CV mai.",
+                    "Il dispositivo ricorda la tua ricerca, per ritrovarla con le offerte nuove: si spegne con un tocco. Il CV mai.",
                     "Il sito non usa cookie e non ti segue su altri siti.",
                     "Le visite si contano in forma aggregata, per pagina e paese, senza conservare il tuo indirizzo IP.",
                 ])]),
@@ -128,13 +128,14 @@ def privacy(lang: str) -> dict:
                     f"Non è solo una promessa: a ogni modifica del codice {a(E2E, 'una prova automatica')} apre "
                     "l’app in Chromium, carica un CV con parole di controllo e fallisce se una richiesta esce dal "
                     "sito, se usa altro che una semplice lettura o se porta con sé una di quelle parole.",
-                    "Se spunti «Ricorda le mie scelte su questo dispositivo», il browser conserva nella sua memoria "
-                    "locale ciò che hai confermato: mestieri, competenze, patenti, certificati e programmi che hai, paesi, "
+                    "Perché tu ritrovi la ricerca, con le offerte nuove in cima, il browser conserva nella sua memoria "
+                    "locale ciò che hai scritto o confermato: mestieri, competenze, patenti, certificati e programmi che hai, paesi, "
                     "lavoro da remoto, lingue, anni di esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate e quelle aperte, le "
                     "candidature che segni (l’offerta, a che punto è e le date) e la "
                     "data dell’ultima lista di offerte che hai visto, per segnarti alla visita dopo quelle nuove. "
-                    "Il CV non viene mai conservato. Senza quella spunta resta solo la "
-                    "lingua della pagina. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
+                    "Il CV non viene mai conservato. L’app lo dice sotto i risultati e lo spegni lì, con «Non salvarla», o "
+                    "nella schermata della ricerca, togliendo la spunta a «Ricorda le mie scelte su questo dispositivo»: "
+                    "restano solo la lingua della pagina e il fatto che hai detto di no. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
                     "con il pulsante nell’app o svuotando i dati del sito nel browser. «Scarica una copia» salva offerte e "
                     "candidature in un file sul tuo computer o telefono, che resta tuo.",
                     "Il promemoria settimanale è un file per il calendario creato dal tuo dispositivo: noi non sappiamo che "
@@ -209,7 +210,7 @@ def privacy(lang: str) -> dict:
         "sections": [
             ("In short", [("ul", [
                 "Your CV stays on your device: the program running in the page reads it, not a server.",
-                "If you ask, your device remembers the choices you confirmed. Never the CV.",
+                "Your device remembers your search, to bring it back with the new jobs: one tap turns it off. Never the CV.",
                 "The site uses no cookies and does not follow you to other sites.",
                 "Visits are counted in aggregate, by page and country, without keeping your IP address.",
             ])]),
@@ -226,12 +227,14 @@ def privacy(lang: str) -> dict:
                 f"That is checked, not promised: on every change to the code {a(E2E, 'an automated test')} opens the "
                 "app in Chromium, drops a CV with marker words in it, and fails if any request leaves the site, does "
                 "anything but read, or carries one of those words.",
-                "If you tick “Remember my choices on this device”, the browser keeps in its local storage what you "
-                "confirmed: occupations, skills, the licences, certificates and programs you have, countries, remote work, languages, "
+                "So that you find your search again, with the new jobs first, the browser keeps in its local storage what you "
+                "typed or confirmed: occupations, skills, the licences, certificates and programs you have, countries, remote work, languages, "
                 "years of experience, city, the "
                 "postings you marked as more like this or not for me, filters, the postings you saved and those you opened, the applications you mark (the "
                 "posting, where it stands and the dates), and the date of the last "
-                "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves "
+                "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. The app says so under the results, and you turn it "
+                "off there, with “Do not save it”, or on the search screen, by unticking “Remember my choices on this "
+                "device”: only the page’s language and your no are kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
                 "in your browser. “Download a copy” saves your postings and applications to a file on your own device.",
                 "The weekly reminder is a calendar file your device makes: we do not know that it exists. “Open in Google Calendar” "

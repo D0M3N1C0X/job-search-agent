@@ -103,8 +103,12 @@ async function journey(name, form, options) {
     check((await page.$eval('#l-sheet', (e) => e.innerText)).includes('Conosco i vostri frutteti.'), 'the letter does not show what was written');
     await narrow('sheet');
     await saved(() => page.click('#l-docx'), /\.docx$/);
+    // Back is a step back: it closes the job, and the list is where it was.
+    await page.goBack();
+    await page.waitForFunction(() => !document.querySelector('#detail').open && !document.querySelector('#view-results').hidden, null, {timeout: 20000});
     await page.goto(`${origin}/app/`);
-    await page.waitForSelector('#board-rows .dep', {timeout: 20000});
+    // A search kept from the visit before opens on its results.
+    await page.waitForSelector('#jobs .job', {timeout: 120000});
     const kept = await page.evaluate(() => Object.values({...localStorage}).map((v) => Object.keys(JSON.parse(v).saved || {}).length));
     check(kept.includes(1), `one job was saved, and after a reload the browser holds ${kept}`);
   } catch (error) {

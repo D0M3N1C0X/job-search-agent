@@ -62,7 +62,7 @@ def _matched(score: Score) -> list[str]:
 
 def _gap(score: Score, lang: str) -> str:
     seniority = score.breakdown.get("seniority", {})
-    asked, have = seniority.get("years_required", 0), seniority.get("years_profile", 0)
+    asked, have = seniority.get("years_required") or 0, seniority.get("years_profile") or 0
     level = seniority.get("detected", "")
     if asked and asked > have + 1:
         return ({"en": f"The posting asks for around {asked} years and I have {have}; "

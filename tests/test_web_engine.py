@@ -279,6 +279,19 @@ class Scoring(EngineCase):
         self.ready(countries=["IT", "DE"], languages=[{"code": "de", "level": "C1"}])
         self.assertEqual({r["id"]: r["written"] for r in self.everything()}["j5"], "")
 
+    def test_years_never_told_turn_no_posting_down(self):
+        asks = "HR policy, labour law and employee relations. At least 8 years of experience in a similar role."
+        (self.feed / "jobs-DE.json.gz").write_bytes(gzip.compress(json.dumps({"generated": "2026-12-08", "jobs": [
+            posting(5, "HR Advisor", "DE", asks, location="Berlin, Germany")]}).encode()))
+        self.ready(countries=["DE"], years=0)
+        beginner = {r["id"]: r for r in self.everything()}["j5"]
+        self.assertEqual((beginner["verdict"], beginner["gates"]), ("reject", ["experience"]))
+        for unknown in (None, ""):
+            self.ready(countries=["DE"], years=unknown)
+            row = {r["id"]: r for r in self.everything()}["j5"]
+            self.assertNotEqual(row["verdict"], "reject")
+            self.assertEqual((row["gates"], row["years"]), ([], [8, None]))        # and the card says what it asks
+
     def test_the_detail_explains_the_score(self):
         self.ready()
         detail = self.engine.detail("j1")
@@ -536,6 +549,9 @@ class TextsApart(EngineCase):
         while not steps or not steps[-1]["done"]:
             steps.append(self.engine.score(10))
         self.assertEqual([(s["scored"], s["named"], s["done"]) for s in steps], [(3, True, False), (4, True, True)])
+        # How far the work is: the postings read in full, of those to read. It never goes past the end.
+        self.assertTrue(all(s["read"] <= s["near"] <= s["total"] for s in steps), steps)
+        self.assertEqual(steps[-1]["read"], steps[-1]["near"])
         self.assertEqual(self.engine.order[-1], "j2")
 
     def test_a_job_opened_wants_its_own_file_whatever_its_title(self):
@@ -635,6 +651,7 @@ class WhatIsMissing(EngineCase):
 
 class Settings(unittest.TestCase):
     def test_years_set_the_levels_read_against(self):
+        self.assertEqual(seniority_for(None), ["junior", "mid", "senior"])
         self.assertEqual(seniority_for(0), ["intern", "junior"])
         self.assertEqual(seniority_for(2), ["junior", "mid"])
         self.assertEqual(seniority_for(5), ["mid", "senior"])

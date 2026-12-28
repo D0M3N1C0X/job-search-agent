@@ -175,6 +175,14 @@ async function fetchTexts(wanted) {
   return failed.concat(here.length ? call('load_texts', [here]).missing : []);
 }
 
+// The files a search of these countries reads, on their way while the job is still being looked up. Nobody waits for
+// them here: the search joins each download, and says which one failed.
+function ahead(settings, feed) {
+  const files = (feed && feed.countries) || {};
+  for (const lang of call('languages_for', [settings])) bring(`esco/labels-${lang}.json.gz`, `/esco/labels-${lang}.json.gz`).catch(() => {});
+  ensureFeed(call('shards', [Object.keys(files), settings]), files);
+}
+
 const commands = {
   async readCv({name, data, settings}) {
     const read = call('read_cv', [name], data);
@@ -183,12 +191,15 @@ const commands = {
     await ensureReading(merged);
     return {...read, suggestions: call('suggestions')};
   },
-  async fromTitle({title, settings}) {
+  async fromTitle({title, settings, feed}) {
+    if (feed) ahead(settings, feed);
     const read = call('from_title', [title]);
     await ensureReading(settings);
     const close = call('find', [title]);
     const suggestions = await inOtherLanguages(settings, () => call('suggestions'));
-    return {ok: true, skills: read.skills, suggestions, close: suggestions.length ? [] : close};
+    // The title is an occupation's own name, in a language at hand: there is nothing to ask before searching.
+    const exact = call('find', [title]).some((f) => f.exact);
+    return {ok: true, skills: read.skills, suggestions, exact, close: suggestions.length ? [] : close};
   },
   async find({title, settings}) {
     await ensureReading(settings);
@@ -223,7 +234,7 @@ const commands = {
     const started = performance.now();
     while (!step.done) {
       step = call('score', [200]);
-      post({type: 'progress', id, stage: 'score', scored: step.scored, total: step.total});
+      post({type: 'progress', id, stage: 'score', read: step.read, near: step.near});
       // The likeliest jobs come first, so the first results are shown at once, then again every few seconds.
       if (!step.done && (shownAt === 0 || performance.now() - shownAt > 4000)) {
         shownAt = performance.now();
@@ -245,7 +256,7 @@ const commands = {
     let step = {done: false};
     while (!step.done) {
       step = call('score_low', [400]);
-      post({type: 'progress', id, stage: 'score', scored: step.scored, total: step.total});
+      post({type: 'progress', id, stage: 'rest', read: step.scored, near: step.total});
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
     return {rows: call('results', [true])};
