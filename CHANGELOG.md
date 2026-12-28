@@ -74,7 +74,7 @@ you set up by hand (profile, tracks, database) needs attention.
   in: shops, clinics, hotels and factories beside the offices, and companies that
   look for Italian speakers. Two employers that had moved to another system are
   read from the new one, and three boards that no longer answered are gone. The
-  catalogue now has 889.
+  catalogue reached 889.
 
 - **A CV in the format you have.** LibreOffice's `.odt`, `.rtf` from WordPad or
   TextEdit, and the `.doc` that Word wrote until 2003 are read like a `.docx`, in the
@@ -157,6 +157,9 @@ you set up by hand (profile, tracks, database) needs attention.
   from a job in many more of the ways Europe writes it, and is no good match for who has years behind them. "Senior", "Head
   of" or "Director" in a title counts as years asked for when the text states none, so someone at the start sees those as
   a stretch.
+- **Open applications told from vacancies in more languages.** A posting that is not
+  a vacancy but an open application is marked "always open"; 130 more are now, most of
+  them Norwegian, Swedish, Finnish, Danish and French, out of 462 on 92,659 postings.
 - **"S.p.A.." in a letter.** An employer whose name ends with a full stop no longer gets a second one.
 - **A developer sees jobs in the languages they write.** "Java Developer" and "Python
   Developer" are one occupation in ESCO, and three tools in common (Docker, Git, AWS)

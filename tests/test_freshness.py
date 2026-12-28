@@ -30,11 +30,21 @@ class Age(unittest.TestCase):
 class Flags(unittest.TestCase):
     def test_evergreen_postings_in_several_languages(self):
         for title in ["Talent Pool - People Team", "Initiativbewerbung", "Candidatura spontanea",
-                      "Candidature spontanée", "Open sollicitatie"]:
+                      "Candidature spontanée", "Open sollicitatie", "Åpen søknad - ASKO VEST - Sjåfør",
+                      "Uopfordret ansøgning: Tekniker", "Avoin hakemus asiakaspalvelutehtäviin",
+                      "Spontansökan till Orkla Foods Sverige i Eslöv", "Directeur adjoint - Vivier Alpes F/H",
+                      "Candidatura Espontânea", "Spontane sollicitatie", "Future Opportunity: Service Designer",
+                      "Register your interest: Account Executive", "Unsolicited - Junior Lawyer"]:
             with self.subTest(title=title):
                 self.assertIn("evergreen", signals(job(title=title))["flags"])
         stated = "This is an evergreen role: there is no current vacancy, we review applications monthly."
         self.assertIn("evergreen", signals(job(description=stated))["flags"])
+
+    def test_a_job_about_initiatives_or_talent_is_a_vacancy(self):
+        for title in ["Strategic Initiatives Manager", "Talent Acquisition Partner", "Head of Talent",
+                      "Senior Manager, Programs - New Initiatives", "Application Support Engineer"]:
+            with self.subTest(title=title):
+                self.assertEqual(signals(job(title=title))["flags"], [])
 
     def test_a_talent_community_footer_on_a_real_vacancy_is_not_a_pool(self):
         footer = "Not the right fit? Join our talent community for future opportunities."
