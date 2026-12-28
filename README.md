@@ -260,9 +260,9 @@ countries you chose and lists them best first, with the reason for each score. I
 made for people in Italy who want to work abroad: a CV from there starts from all of
 Europe but Italy, one from anywhere else from all of it. A map of Europe beside the
 list counts the jobs that fit in each country; a tap on one shows those alone, with
-the guide to moving there. Filters for remote and pay, "more like this" and "not for me",
-and the list as a CSV. Italian and English, keyboard and screen
-reader friendly, usable on a phone.
+the guide to moving there. Filters for country, pay, language and work mode that say
+how many jobs each choice leaves, "more like this" and "not for me", and the list as a
+CSV. Italian and English, keyboard and screen reader friendly, usable on a phone.
 
 **Something to look at before you give anything.** The first screen is a board of
 real postings from the night's feed, one per employer and per kind of work, those

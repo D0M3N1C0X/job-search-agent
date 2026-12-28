@@ -276,8 +276,9 @@ class Scoring(EngineCase):
         self.assertEqual((rows["j5"]["written"], rows["j5"]["years"]), ("de", [5, 3]))
         self.assertEqual((rows["j1"]["written"], rows["j1"]["years"]), ("", None))       # in English, which the CV names
         self.assertEqual(rows["j6"]["written"], "")                                      # a title alone says nothing
+        self.assertEqual([rows[i]["language"] for i in ("j5", "j1", "j6")], ["de", "en", ""])      # known or not
         self.ready(countries=["IT", "DE"], languages=[{"code": "de", "level": "C1"}])
-        self.assertEqual({r["id"]: r["written"] for r in self.everything()}["j5"], "")
+        self.assertEqual({r["id"]: (r["language"], r["written"]) for r in self.everything()}["j5"], ("de", ""))
 
     def test_years_never_told_turn_no_posting_down(self):
         asks = "HR policy, labour law and employee relations. At least 8 years of experience in a similar role."

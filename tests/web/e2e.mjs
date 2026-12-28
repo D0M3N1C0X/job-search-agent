@@ -188,6 +188,8 @@ check(await page.$eval('#alert', (e) => e.hidden), `after the search the page sa
 const read = await page.$eval('#results-count', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
 const rowsIn = () => page.$eval('#shown', (e) => Number(e.textContent.split(' of ')[1].replace(/\D/g, '')));
 const fitting = await rowsIn();
+await page.click('#f-more');
+check(await page.getAttribute('#f-more', 'aria-expanded') === 'true' && await page.isVisible('#f-search'), '"More filters" did not open them');
 await page.selectOption('#f-level', 'all');
 await page.waitForFunction((n) => document.querySelector('#jobs').getAttribute('aria-busy') === 'false'
   && Number(document.querySelector('#shown').textContent.split(' of ')[1].replace(/\D/g, '')) === n, read, {timeout: 120000});
@@ -202,7 +204,8 @@ check(textFiles().size === fetchedTexts + 1, `opening one job fetched ${textFile
 const scores = await page.evaluate(() => ['#d-body .score .n', '.job:has([data-id="tr3NL"]) .score .n'].map((s) => document.querySelector(s).textContent));
 check(scores[0] === scores[1], `a job scores ${scores[1]} in the list and ${scores[0]} opened`);
 await page.keyboard.press('Escape');
-await page.waitForFunction(() => document.activeElement.matches('#jobs .open'));     // the page has put the focus back
+// The browser gives the focus back at once, the page a moment later, when it draws the list again: only then may one type.
+await page.waitForFunction(() => !(window.history.state || {}).open && document.activeElement.matches('#jobs .open'));
 await page.fill('#f-search', '');
 await page.selectOption('#f-level', 'review');
 check(await rowsIn() === fitting && fitting < read, `of ${read} jobs read, ${fitting} fitted before asking for all and ${await rowsIn()} after`);
@@ -390,9 +393,10 @@ check(await page.$$eval('#jobs > .job', (els) => els.length) === shown && !(awai
 await page.click('#dock-saved');
 await page.click('#dock-saved');
 check(await page.$$eval('#jobs > .job', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
-await page.$eval('#filters', (e) => { e.open = false; });
+await page.click('#f-more');
+check(!(await page.isVisible('#f-search')), '"More filters", pressed again, did not close them');
 await page.click('#dock-filters');
-check(await page.$eval('#filters', (e) => e.open && document.activeElement === e.querySelector('summary')),
+check(await page.isVisible('#f-search') && await page.evaluate(() => document.activeElement.id) === 'f-country',
   'Filters did not open the filters and move focus to them');
 const download = page.waitForEvent('download');
 await page.click('#dock-export');
@@ -636,6 +640,44 @@ check(await page.$$eval('#jobs .job .trip', (els) => els.every((e) => e.dataset.
 check(await page.$eval('.land.on', (e) => e.dataset.code) === 'ES', 'Spain is not marked on the map');
 await page.click('#place-list [data-place="ES"]');
 check(await listed() === whole, 'Spain, pressed again, did not bring the whole list back');
+// Beside each choice of a filter, the jobs it would leave: chosen, the list has that many, also with another filter on.
+const choices = (sel) => page.$$eval(`${sel} option`, (els) => els.slice(1).map((e) => [e.value, Number((/\((\d+)\)$/.exec(e.textContent) || [])[1])]));
+let tried = 0;
+for (const also of ['', 'stated']) {
+  if (also) await page.selectOption('#f-pay', also);
+  const start = await listed();
+  for (const sel of ['#f-country', '#f-pay', '#f-lang', '#f-mode']) {
+    const [was, options] = [await page.inputValue(sel), await choices(sel)];
+    check(options.length > 0 && options.every(([, n]) => n > 0 && n <= whole), `${sel} offers ${JSON.stringify(options)}`);
+    for (const [value, n] of options.slice(0, 4)) {
+      await page.selectOption(sel, value);
+      check(await listed() === n, `${sel} promised ${n} jobs for "${value}" and the list has ${await listed()}`);
+      tried += 1;
+    }
+    await page.selectOption(sel, was);
+    check(await listed() === start, `${sel}, put back, did not bring the list back`);
+  }
+}
+check(tried > 12, `only ${tried} choices of the filters were tried`);
+check(await page.$eval('#f-pay', (e) => e.classList.contains('on')) && await page.$$eval('#jobs .job', (els) => els.every((e) => !e.querySelector('.pay.none'))),
+  'with "pay stated" chosen, a job without it is listed, or the filter does not show as on');
+await axe(page, 'results with a filter on, desktop');
+await page.click('#f-clear');
+check(await listed() === whole && !(await page.isVisible('#f-clear')), 'Clear did not bring the whole list back');
+// Filters kept by a version that had two controls for the pay still hold; what is not a filter is left out.
+await page.evaluate((key) => {
+  const data = JSON.parse(localStorage.getItem(key));
+  data.filters = {level: 'review', country: 7, mode: '', occ: '', minPay: '30000', search: '', pay: true, saved: false, fresh: true, gap: 'lang:fr', other: 'x', sort: 'pay'};
+  localStorage.setItem(key, JSON.stringify(data));
+}, 'jsa-web');
+await page.reload();
+await page.waitForSelector('#jobs li', {timeout: 120000});
+await page.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+check((await Promise.all(['#f-pay', '#f-country', '#f-sort'].map((s) => page.inputValue(s)))).join() === '30000,,pay' && !(await page.isVisible('#gap-on')),
+  'filters kept by an older version are not read as they were');
+check(!('other' in (await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).filters, 'jsa-web'))), 'what is not a filter is kept among them');
+await page.click('#f-clear');
+await page.selectOption('#f-sort', 'score');
 
 // Erasing asks once more when applications would go, then leaves nothing; a copy brings them back, a wrong file nothing.
 await page.click('#forget');

@@ -194,54 +194,62 @@
       <button id="rescore" class="btn btn-night" type="button" data-i18n="rescore">Ricalcola</button>
     </div>
     <!-- What would open more jobs: languages, papers and tools, counted on the postings just read. -->
-    <details id="gaps" class="filters gaps" hidden>
+    <details id="gaps" class="gaps" hidden>
       <summary><span data-i18n="gaps_h">Che cosa ti manca</span> <span id="gaps-first" class="gaps-first"></span></summary>
       <div id="gaps-body" class="gaps-body"></div>
     </details>
-    <details id="filters" class="filters">
-      <summary><span data-i18n="filters">Filtri</span> <span id="filters-n" class="badge" hidden></span></summary>
-      <form id="filter-form" class="filter-grid">
-        <label id="f-level-box"><span data-i18n="f_level">Quali</span>
-          <select id="f-level">
-            <option value="review" data-i18n="f_level_review"></option>
-            <option value="good" data-i18n="f_level_good"></option>
-            <option value="all" data-i18n="f_level_all"></option>
-          </select>
-        </label>
-        <label><span data-i18n="f_country">Paese</span><select id="f-country"></select></label>
-        <label><span data-i18n="f_mode">Modalità</span>
-          <select id="f-mode">
-            <option value="" data-i18n="f_mode_any"></option>
-            <option value="remote" data-i18n="f_mode_remote"></option>
-            <option value="flex" data-i18n="f_mode_flex"></option>
-          </select>
-        </label>
-        <label id="f-occ-box"><span data-i18n="f_occ">Mestiere</span><select id="f-occ"></select></label>
-        <label><span data-i18n="f_min_pay">Lordo annuo minimo (€)</span><input id="f-min-pay" type="number" min="0" step="1000" inputmode="numeric"></label>
-        <label><span data-i18n="f_search">Cerca</span><input id="f-search" type="search" maxlength="80"></label>
-        <label><span data-i18n="f_sort">Ordina per</span>
-          <select id="f-sort">
-            <option value="score" data-i18n="sort_score"></option>
-            <option value="new" data-i18n="sort_new"></option>
-            <option value="pay" data-i18n="sort_pay"></option>
-            <option value="worth" data-i18n="sort_worth"></option>
-          </select>
-        </label>
-        <div class="checks">
-          <label class="check"><input id="f-pay" type="checkbox"> <span data-i18n="f_pay"></span></label>
-          <label class="check"><input id="f-saved" type="checkbox"> <span data-i18n="f_saved"></span></label>
-          <label class="check" id="f-new-box" hidden><input id="f-new" type="checkbox"> <span data-i18n="f_new"></span></label>
+    <!-- What narrows the list, in one line: each says what it holds and the list answers at once. On a phone the same
+         form is also a sheet, behind "Filters" on the action bar (app.js). -->
+    <div id="filters" class="filters">
+      <form id="filter-form" data-i18n-aria="filters" aria-label="Filtri">
+        <div class="f-row">
+          <div class="f-picks">
+          <label><span data-i18n="f_country">Paese</span><select id="f-country"></select></label>
+          <label><span data-i18n="f_pay">Lordo annuo</span><select id="f-pay"></select></label>
+          <label><span data-i18n="f_lang">Lingua dell’annuncio</span><select id="f-lang"></select></label>
+          <label><span data-i18n="f_mode">Modalità</span><select id="f-mode"></select></label>
+          </div>
+          <div class="f-tail">
+          <button id="f-more" class="f-more" type="button" aria-expanded="false" aria-controls="f-rest"><span data-i18n="f_more">Altri filtri</span>
+            <span id="filters-n" class="badge" hidden></span></button>
+          <button id="f-clear" class="f-clear" type="button" data-i18n="f_clear" hidden>Azzera</button>
+          <label class="f-order"><span data-i18n="f_sort">Ordina per</span>
+            <select id="f-sort">
+              <option value="score" data-i18n="sort_score"></option>
+              <option value="new" data-i18n="sort_new"></option>
+              <option value="pay" data-i18n="sort_pay"></option>
+              <option value="worth" data-i18n="sort_worth"></option>
+            </select>
+          </label>
+          </div>
+        </div>
+        <div id="f-rest" class="f-rest" hidden>
+          <label id="f-level-box"><span data-i18n="f_level">Quali</span>
+            <select id="f-level">
+              <option value="review" data-i18n="f_level_review"></option>
+              <option value="good" data-i18n="f_level_good"></option>
+              <option value="all" data-i18n="f_level_all"></option>
+            </select>
+          </label>
+          <label id="f-occ-box"><span data-i18n="f_occ">Mestiere</span><select id="f-occ"></select></label>
+          <label><span data-i18n="f_search">Cerca</span><input id="f-search" type="search" maxlength="80"></label>
+          <div class="checks">
+            <label class="check"><input id="f-saved" type="checkbox"> <span data-i18n="f_saved"></span></label>
+            <label class="check" id="f-new-box" hidden><input id="f-new" type="checkbox"> <span data-i18n="f_new"></span></label>
+          </div>
         </div>
       </form>
-    </details>
+    </div>
 
-    <!-- The first time a search is kept here: said, with the way out of it. -->
-    <p id="kept" class="kept" hidden><span id="kept-text"></span> <button id="kept-btn" type="button"></button></p>
     <div id="gap-on" class="gap-on" hidden>
       <p id="gap-on-text"></p>
       <button id="gap-off" class="btn btn-night" type="button" data-i18n="gap_off">Torna a tutte</button>
     </div>
-    <p id="shown" class="small" aria-live="polite"></p>
+    <!-- How many the list shows; and the first time a search is kept here, that it is, with the way out of it. -->
+    <div class="list-line">
+      <p id="shown" class="small" aria-live="polite"></p>
+      <p id="kept" class="kept" hidden><span id="kept-text"></span> <button id="kept-btn" type="button"></button></p>
+    </div>
     <!-- While nothing is found yet: cards to come, their flaps going through the countries (app.js, turnGhosts). -->
     <div id="ghosts" class="ghosts" aria-hidden="true"></div>
     <p id="progress-note" class="progress-note" hidden></p>

@@ -55,6 +55,7 @@ header.top{position:sticky;top:0;z-index:10;background:var(--glass);border-botto
 .brand svg{width:30px;height:30px;flex:none}
 .brand b{font-weight:750;font-stretch:78%;font-size:22px;letter-spacing:-.01em;white-space:nowrap}
 .brand .sub{font-size:14px;color:var(--muted);padding-left:10px;border-left:1px solid var(--line);white-space:nowrap}
+@media (max-width:679px){.brand .sub{display:none}}
 select,input[type=text],input[type=search],input[type=number]{font:inherit;font-size:16px;color:var(--ink);
  background:var(--card);border:1px solid var(--field);border-radius:10px;min-height:44px;padding:8px 12px;max-width:100%}
 #lang{min-height:40px;font-size:14px;font-weight:600;border-radius:8px}
@@ -307,7 +308,7 @@ progress:not([value])::-webkit-progress-bar{background:transparent}
 @keyframes reading{to{background-position:-50% 0}}
 .progress-note{margin:14px 0 0;font-size:14px;color:var(--muted);max-width:640px;text-wrap:pretty}
 /* Nothing found yet: the cards to come, and what acts on a list stays away until there is one. */
-.waiting .filters,.waiting .dock,.waiting .tools{display:none}
+.waiting :is(.filters,.gaps),.waiting .dock,.waiting .tools{display:none}
 .ghosts{display:none}
 .waiting .ghosts{display:grid;gap:12px;margin-top:16px}
 .ghost{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px 20px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
@@ -337,7 +338,9 @@ progress:not([value])::-webkit-progress-bar{background:transparent}
 .search-line button:hover{border-color:var(--ink)}
 .search-line .wanting{border-style:dashed;color:var(--link)}
 .search-line button[aria-disabled]{cursor:default;border-color:var(--field);color:var(--muted)}
-.kept{margin:12px 0 0;font-size:14px;color:var(--body);text-wrap:pretty}
+.list-line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 20px;margin-top:12px}
+.list-line p{margin:0}
+.kept{font-size:14px;color:var(--body);text-wrap:pretty}
 .kept button{font:inherit;font-weight:650;margin:-10px 0;padding:10px 4px;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 /* One screen after another: the heading turns over like a flap, the rest comes up under it. */
 .comes{animation:comes .22s ease-out}
@@ -356,16 +359,15 @@ dialog[open]::backdrop{animation:comes .24s ease-out}
 .marks-box{margin-top:16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;
  gap:12px;align-items:center;flex-wrap:wrap}
 .marks-box p{margin:0;flex:1 1 240px}
-.filters{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px}
-.filters:not([open]){padding-bottom:4px}
-.filters summary{cursor:pointer;font-weight:800;font-stretch:85%;font-size:18px;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none}
-.filters summary::-webkit-details-marker{display:none}
-.filters summary::after{content:"";width:8px;height:8px;margin:0 6px 0 auto;border-right:2px solid currentColor;
+.gaps{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px 16px}
+.gaps:not([open]){padding-bottom:4px}
+.gaps summary{flex-wrap:wrap;cursor:pointer;font-weight:800;font-stretch:85%;font-size:18px;min-height:48px;display:flex;align-items:center;gap:8px;list-style:none}
+.gaps summary::-webkit-details-marker{display:none}
+.gaps summary::after{content:"";width:8px;height:8px;margin:0 6px 0 auto;border-right:2px solid currentColor;
  border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s ease}
-.filters[open] summary::after{transform:translateY(2px) rotate(-135deg)}
-.filters[open] summary{margin-bottom:4px}
+.gaps[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.gaps[open] summary{margin-bottom:4px}
 /* What would open more jobs: a line each, the bar as long as its share. The line lists its jobs. */
-.gaps summary{flex-wrap:wrap}
 .gaps-first{flex:1 1 0;min-width:0;font-size:15px;font-weight:500;font-stretch:100%;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gaps[open] .gaps-first{visibility:hidden}
 .gaps-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
@@ -395,10 +397,29 @@ dialog[open]::backdrop{animation:comes .24s ease-out}
 .gap-on p{margin:0;font-weight:600;line-height:1.35}
 .gap-on .btn{flex:none;width:auto;margin:0}
 @media (max-width:999px){.gap-own{min-height:44px;margin:-10px 0 -12px auto}.gap-drop{min-height:44px}}
-.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;align-items:end}
-.filter-grid > label:not(.check){display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--body)}
-.filter-grid select,.filter-grid input[type=number],.filter-grid input[type=search]{width:100%}
-@media (min-width:720px){#f-level-box{grid-column:span 2}}
+/* The filters in one line, each saying what it holds; the ones on are filled in. The order stands apart, at the end. */
+.filters{margin-top:16px}
+.f-row,.f-picks,.f-tail{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.f-tail{flex:1 1 auto}
+.f-row label{display:block;position:relative;min-width:0}
+.f-row label > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.f-row select{field-sizing:content;max-width:210px;font-size:15px;font-weight:600;padding:8px 10px;text-overflow:ellipsis;cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
+.f-row select:hover,.f-more:hover{border-color:var(--ink)}
+.f-row select.on{background:var(--chosen);border-color:var(--ink)}
+.f-tail .f-order{margin-left:auto}
+.f-order select{max-width:250px;border-color:transparent;background-color:transparent}
+/* Where the four do not fit in a line, the rest follows them instead of starting one more. */
+@media (max-width:719px),(min-width:1000px) and (max-width:1199px){.f-picks,.f-tail{display:contents}}
+.f-more,.f-clear{font:inherit;font-size:15px;font-weight:600;min-height:44px;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.f-more{display:inline-flex;align-items:center;gap:8px;padding:0 14px;border:1px solid var(--field);background:var(--card);color:var(--ink)}
+.f-more::after{content:"";width:7px;height:7px;margin:-4px 2px 0 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .2s ease}
+.f-more[aria-expanded=true]::after{margin-top:4px;transform:rotate(-135deg)}
+.f-clear{padding:0 8px;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:4px}
+.f-clear:hover{color:var(--ink)}
+.f-rest{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 16px;align-items:end;margin-top:10px;padding:14px 16px 6px;
+ border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.f-rest > label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--body)}
+.f-rest :is(select,input[type=search]){width:100%}
 .checks{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:0 28px}
 .jobs{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
 /* A job's card: the score, the job, then as on the board where it goes and what it pays, then why it fits. */
@@ -694,6 +715,16 @@ dialog.wide .close{z-index:2}
 .f-sheet-head h2{margin:0}
 .f-sheet-head h2:focus{outline:none}
 .f-sheet-head .close{position:static;float:none}
+/* In the sheet the same form is a list: a filter to a line, what it is on the left and what it holds on the right. */
+.f-sheet :is(.f-row,.f-picks,.f-tail,.f-rest){display:block;margin:0;padding:0;border:0;background:none}
+.f-sheet label:not(.check):has(select){display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line);
+ font-size:16px;font-weight:500;color:var(--body)}
+.f-sheet .f-row label > span{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+.f-sheet label:not(.check) select{flex:0 1 auto;width:auto;min-width:0;max-width:74%;field-sizing:content;font-weight:650;text-align-last:right;border-color:transparent;background-color:transparent}
+.f-sheet label:not(.check) select.on{background:var(--chosen);border-color:var(--ink)}
+.f-sheet :is(.f-more,.f-clear){display:none}
+.f-sheet label:has(#f-search){margin-top:14px;font-size:16px;font-weight:500}
+.f-sheet .checks{margin-top:6px}
 .f-sheet-body{flex:1 1 auto;overflow-y:auto;padding:14px 16px 16px;overscroll-behavior:contain}
 .f-sheet-foot{border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .f-sheet-foot .btn-accent{flex:1 1 0}
@@ -758,10 +789,15 @@ dialog.wide .close{z-index:2}
   .place-list:not(.all){margin-right:-16px;padding-right:16px}
   .place-list.all{grid-column:1 / -1;margin-top:10px}
   .map-land{margin:10px -16px 0}
-  .filters{margin-top:12px}
-  #filters{display:none}
+  .gaps,.filters{margin-top:12px}
+  /* The line goes on past the edge of the phone, and is moved with a finger. */
+  .filters .f-row{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:2px 16px;gap:6px;scrollbar-width:none}
+  .filters .f-row::-webkit-scrollbar{display:none}
+  .filters .f-row :is(label,button){flex:none}
+  .f-row select{font-size:16px;max-width:200px}
   .gap-on{margin-top:12px}
-  #shown{margin:14px 0 0}
+  /* With no filter on, the board above has said how many. */
+  #shown.all{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .jobs{margin-top:8px}
   .nav-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .dep{grid-template-columns:auto minmax(0,1fr);align-items:start;padding:11px 16px}
@@ -836,8 +872,6 @@ dialog.wide .close{z-index:2}
   .reading .l-note{display:none}
   .wide:not(.reading) :is(.sheet,#l-count),.reading .l-parts{display:none}
   .apps-sum .zero,.apps-sum.one{display:none}
-  .f-sheet .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .f-sheet :is(#f-level-box,#f-occ-box,label:has(#f-sort)){grid-column:1 / -1}
   .dock-btn{min-width:0;padding:0 14px}
   .l-bar .tile{flex-direction:row;min-height:44px;width:auto}
   .quick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
@@ -865,7 +899,7 @@ dialog.wide .close{z-index:2}
 }
 @media (forced-colors:active){
   header.top,.dock{-webkit-backdrop-filter:none;backdrop-filter:none}
-  .summary,.dock,.job article,fieldset,.filters,.empty,.marks-box,.choice,.score,.sum-chips li,.facts span,.tool-group,
+  .summary,.dock,.job article,fieldset,.gaps,.f-rest,.empty,.marks-box,.choice,.score,.sum-chips li,.facts span,.tool-group,
   .note,.badge,.sum-n i,.depart,.places,.place,.apps-sum,.apps-sum i,.dep-code i,.ticket,.stage,.app-row{border:1px solid CanvasText}
   .sum-n i,.apps-sum i,.dep-code i{background:Canvas;color:CanvasText}
   .dock-main,.dock-btn[aria-pressed=true],.btn[aria-pressed=true],.tile[aria-pressed=true],
