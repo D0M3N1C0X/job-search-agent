@@ -258,6 +258,8 @@ def opening(cv: dict[str, Any], language: str, today: str, esco: Esco | None = N
             text = f"I have {'a year' if years == 1 else f'{years} years'} of experience as {_a(name)}{',' if at else ''}{at}."
         else:
             text = f"I {'work' if now else 'have worked'} as {_a(name)}{f' at {company}' if company else ''}."
+    if text.endswith(".."):                                 # "S.p.A." brings its own full stop
+        text = text[:-1]
     return {"text": text, "role": index, "title": title, "said_title": name, "title_foreign": foreign,
             "from": tongue if foreign else ""}
 

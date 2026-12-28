@@ -150,7 +150,7 @@ NURSE = {"experience": [
         {"text": "Assistenza a 14 pazienti per turno"}, {"text": "Formazione di due colleghi neoassunti"}]},
     {"title": "Infermiera", "company": "RSA Prova", "start": "01/2019", "end": "02/2022", "bullets": [
         {"text": "Somministrazione delle terapie e medicazioni"}]},
-    {"title": "Gestore clienti privati", "company": "Banca Prova", "start": "2012", "end": "2014", "bullets": [
+    {"title": "Referente clienti privati", "company": "Banca Prova", "start": "2012", "end": "2014", "bullets": [
         {"text": "Consulenza su mutui e prestiti"}]},
 ]}
 
@@ -180,7 +180,7 @@ class AcrossLanguages(unittest.TestCase):
             ("Impiegata contabile", "en", "accounts clerk"), ("Tirocinante data analyst", "en", "trainee data analyst"),
             ("Senior Data Analyst", "en", "Senior Data Analyst"), ("Nurse", "it", "infermiere"),
             ("Cameriera ai piani", "it", "cameriera ai piani"),
-            ("Medico in formazione specialistica", "en", ""), ("Gestore clienti privati", "en", ""), ("", "en", ""),
+            ("Medico in formazione specialistica", "en", ""), ("Referente clienti privati", "en", ""), ("", "en", ""),
         ):
             with self.subTest(title=title, language=language):
                 self.assertEqual(said_in(self.esco, title, language), said)
@@ -206,10 +206,14 @@ class AcrossLanguages(unittest.TestCase):
         self.assertEqual(opening(cv, "en", "2026-12-24", self.esco)["text"], "I have 8 years of experience as an accountant, most recently at Alfa.")
 
     def test_an_opening_without_dates_or_with_a_title_no_one_can_say(self):
-        cv = {"experience": [{"title": "Gestore clienti privati", "company": "Banca Prova", "bullets": [{"text": "Consulenza su mutui e prestiti"}]}]}
+        cv = {"experience": [{"title": "Referente clienti privati", "company": "Banca Prova", "bullets": [{"text": "Consulenza su mutui e prestiti"}]}]}
         said = opening(cv, "en", "2026-12-24", self.esco)
         self.assertEqual((said["title_foreign"], said["from"]), (True, "it"))
         self.assertEqual(opening(cv, "en", "2026-12-24", self.esco, "account manager")["text"], "I have worked as an account manager at Banca Prova.")
+        for language, says in (("en", "now at Fabbrica Esempio S.p.A."), ("it", "oggi presso Fabbrica Esempio S.p.A.")):
+            cv = {**NURSE, "experience": [{**NURSE["experience"][0], "company": "Fabbrica Esempio S.p.A."}]}
+            text = opening(cv, language, "2026-12-24", self.esco)["text"]
+            self.assertTrue(text.endswith(says), f"one full stop, not two: {text}")
         self.assertIsNone(opening({"experience": [{"title": "", "company": "Alfa"}]}, "en", "2026-12-24", self.esco))
         self.assertIsNone(opening({}, "en", "2026-12-24"))
 
