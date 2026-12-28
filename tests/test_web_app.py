@@ -310,7 +310,7 @@ class Markup(unittest.TestCase):
         guard = worker.index("self.fetch = ")
         self.assertLess(guard, worker.index("import("), "the guard must come before the engine is imported")
         for name in ("XMLHttpRequest", "'WebSocket', 'EventSource', 'WebTransport'"):
-            self.assertIn(name, worker[:worker.index("const loadedEsco")])
+            self.assertIn(name, worker[:worker.index("const coming")])
 
     def test_posting_text_is_never_read_as_html(self):
         # A posting's title, company and description come from strangers' job boards: they reach the page

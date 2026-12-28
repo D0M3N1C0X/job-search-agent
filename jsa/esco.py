@@ -126,7 +126,10 @@ _JOINING = frozenset(
 
 def _bare(key: str) -> str:
     """A title key without its joining words; whole when nothing else is left."""
-    return " ".join(w for w in key.split() if w not in _JOINING) or key
+    words = key.split()
+    if _JOINING.isdisjoint(words):            # nearly all of them, and there are hundreds of thousands
+        return " ".join(words) if words else key
+    return " ".join([w for w in words if w not in _JOINING]) or key
 
 
 # How an Italian job said of a man ends, and of a woman. ESCO gives most Italian names in the first form alone.
@@ -219,6 +222,7 @@ class Esco:
         self._word_names: dict[str, list[str]] = {}
         self._jobs: dict[str, set[str]] = {}        # of each name, the word that is the job
         self._opens: dict[str, bool] = {}           # whether a name's language puts the job first
+        self._longest: dict[str, int] = {}          # how many words the longest name that opens with this one has
         self._skills: dict[str, set[int]] | None = None
         self._skill_worth: dict[int, float] | None = None
         self._by_uuid = {o.uuid: o.index for o in self.occupations}
@@ -308,17 +312,25 @@ class Esco:
         """Every name, as compared, with its occupations: (occupation, preferred somewhere, from the market list)."""
         if self._titles is None:
             index: dict[str, list[tuple[int, bool, bool]]] = {}
+            words_of: dict[str, list[str]] = {}       # a name comes back in many languages and for many occupations
 
             def add(written: str, lang: str, occ: int, preferred: bool, market: bool) -> None:
+                first = lang in _JOB_FIRST
                 for name in (written, *(_said_of_a_woman(written) if lang == "it" else ())):
                     key = _bare(name)
-                    words = key.split()
-                    if len(key) < 3 or len(words) > TITLE_MAX_WORDS:
+                    entries = index.get(key)
+                    if entries is None:
+                        words = key.split()
+                        if len(key) < 3 or len(words) > TITLE_MAX_WORDS:
+                            continue
+                        words_of[key] = words
+                        self._jobs[key] = {words[0 if first else -1]}
+                        self._opens[key] = first
+                        index[key] = [(occ, preferred, market)]
+                        self._longest[words[0]] = max(len(words), self._longest.get(words[0], 0))
                         continue
-                    first = lang in _JOB_FIRST
-                    self._jobs.setdefault(key, set()).add(words[0 if first else -1])
-                    self._opens[key] = self._opens.get(key, True) and first
-                    entries = index.setdefault(key, [])
+                    self._jobs[key].add(words_of[key][0 if first else -1])
+                    self._opens[key] = self._opens[key] and first
                     for i, (o, p, m) in enumerate(entries):
                         if o == occ:
                             entries[i] = (o, p or preferred, m or market)
@@ -335,10 +347,15 @@ class Esco:
             # How many occupations each word names, and the names that have it: from ESCO only.
             df: dict[str, set[int]] = {}
             for key, entries in index.items():
-                for word in set(key.split()):
-                    self._word_names.setdefault(word, []).append(key)
-                    df.setdefault(word, set()).update(occ for occ, _, _ in entries)
-            self._word_df = {word: len(occs) for word, occs in df.items()}
+                occs = [occ for occ, _, _ in entries]
+                for word in set(words_of[key]):
+                    if word in df:
+                        self._word_names[word].append(key)
+                        df[word].update(occs)
+                    else:
+                        self._word_names[word] = [key]
+                        df[word] = set(occs)
+            self._word_df = {word: len(named) for word, named in df.items()}
             for code, by_language in self.market.items():
                 found = self.find(code)
                 if found is None:
@@ -362,10 +379,13 @@ class Esco:
         """
         words = _bare(title_key(title)).split()
         index = self._title_index()
-        for n in range(min(len(words), TITLE_MAX_WORDS), 0, -1):
+        longest = [self._longest.get(word, 0) for word in words]        # no name to look up where none opens
+        for n in range(min(len(words), max(longest, default=0)), 0, -1):
             found: list[Match] = []
             aside: set[int] = set()      # occupations named by words that only say what kind of job it is
             for start in range(len(words) - n + 1):
+                if longest[start] < n:
+                    continue
                 phrase = " ".join(words[start:start + n])
                 generic = n == 1 and self._word_df.get(phrase, 0) >= GENERIC_TITLE_WORD
                 entries = index.get(phrase, [])

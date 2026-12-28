@@ -6,8 +6,8 @@ from pathlib import Path
 
 from jsa.models import Job, canonical
 from jsa.score import (
-    Sift, _alternation, _matches, check_gates, detect_language, detect_seniority, domain_rule, explain, level_years,
-    names_the_job, required_years, score_all, score_job, skills_rule, title_parts, title_rule,
+    Sift, _alternation, _matches, check_gates, detect_language, detect_seniority, domain_rule, explain, job_title,
+    level_years, names_the_job, required_years, score_all, score_job, skills_rule, title_parts, title_rule,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -287,6 +287,14 @@ class TestFloor(unittest.TestCase):
                     self.assertTrue(all(s.verdict == "reject" or s.score < floor for s in full), (posting.title, floor))
         self.assertGreater(kept, 3)
         self.assertEqual(score_all(self.POSTINGS[3], PROFILE, TRACKS, floor=45), [])
+
+    def test_what_is_out_of_reach_would_get_no_score_either(self):
+        sift = Sift(TRACKS)
+        said = [sift.out_of_reach(45, job_title(p.title), canonical(p.text())) for p in self.POSTINGS]
+        self.assertEqual(said, [False, False, True, True, False])
+        for posting, out in zip(self.POSTINGS, said, strict=True):
+            if out:
+                self.assertEqual(score_all(posting, PROFILE, TRACKS, floor=45), [])
 
 
 class TestTheWordAlone(unittest.TestCase):

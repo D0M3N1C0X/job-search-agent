@@ -658,7 +658,7 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
 # tested, and read, on its own.
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=1 << 17)
 def job_title(title: str) -> str:
     """A posting's title as the title rule reads it."""
     return normalize_title(one_gender(title or ""))
@@ -994,6 +994,11 @@ class Sift:
         for terms, most in lists:
             points += min(most, sum(worth for word in words & terms.keys() for rest, worth in terms[word] if rest <= words))
         return points + 1e-6
+
+    def out_of_reach(self, floor: int, title_c: str, text: str) -> bool:
+        """Whether a posting stays under `floor` on every track with full marks for its place and its level."""
+        rest = WEIGHTS["location"] + WEIGHTS["seniority"]
+        return all(round(rest + self.most(i, title_c, text)) < floor for i in range(len(self.tracks)))
 
 
 def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], start: float) -> bool:

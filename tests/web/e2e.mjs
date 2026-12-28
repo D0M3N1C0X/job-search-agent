@@ -157,6 +157,10 @@ await page.check('#country-abroad');
 check(await ticked() === 'country-abroad', `back to all of Europe but Italy, the search reads "${await ticked()}"`);
 const languages = await page.$$eval('#language-list .name', (els) => els.map((e) => e.textContent));
 check(languages.length === 3, `three languages expected from the CV, read: ${languages}`);
+// What the search will need comes meanwhile: with the button still to press, the countries' lists are here.
+const lists = () => requests.filter((r) => /\/feed\/jobs-/.test(r.url)).map((r) => r.url);
+for (let i = 0; i < 100 && lists().length < 2; i += 1) await page.waitForTimeout(100);
+check(lists().length > 1, `${lists().length} countries' lists were fetched while the review was being read`);
 const skills = await page.$$eval('#skill-list li:not(.none)', (els) => els.length);
 check(skills === 5, `five skills expected from the CV, read ${skills}`);
 await page.click('#review-form button[type=submit]');
@@ -170,6 +174,7 @@ check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FI
 const shown = await page.$$eval('#jobs li', (els) => els.length);
 check(shown > 0, 'no job shown');
 check(await page.$$eval('#f-country option', (els) => els.length > 3 && !els.some((e) => e.value === 'IT')), 'all of Europe but Italy lists jobs in Italy, or in too few countries');
+check(new Set(lists()).size === lists().length, 'a country\'s list was fetched twice, for the review and for the search');
 // The texts the lists leave out are fetched for the jobs whose title fits, and for those alone.
 const textFiles = () => new Set(requests.filter((r) => /\/feed\/texts\/\d+\.json\.gz/.test(r.url)).map((r) => r.url));
 const allTextFiles = (await readdir(join(SITE, 'app/feed/texts'))).length;

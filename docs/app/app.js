@@ -482,11 +482,20 @@ async function readFile(file) {
     say('');
     renderReview();
     show('review');
+    prepare();
   } catch (e) {
     fail(T('error', {msg: e.message}));
   } finally {
     $('#cv').value = '';
   }
+}
+
+// The lists of the countries weigh some four megabytes: they come while the person checks the review, and the search
+// finds them there. Not on a connection that asks to save data, where they wait for the search.
+function prepare() {
+  if (!hasFeed() || (navigator.connection && navigator.connection.saveData)) return;
+  ask('prepare', {settings: {...S.settings, countries: searched(), ui: S.lang}, feed: S.feed})
+    .catch((e) => console.warn('prepare:', e.message));       // the search asks again, and says what is missing
 }
 
 async function fromTitle(title, shown = title, only = '', go = false) {
@@ -514,6 +523,7 @@ async function fromTitle(title, shown = title, only = '', go = false) {
     S.scoring = false;
     $('#progress-box').hidden = true;
     show('review');
+    prepare();
   } catch (e) {
     S.scoring = false;
     $('#progress-box').hidden = true;

@@ -116,6 +116,12 @@ you set up by hand (profile, tracks, database) needs attention.
   job: a guard in Tata, Hungary, is no nanny ("tata" in Italian).
   `evaluation/README.md` has the figures, what was fitted to these postings and what
   is still wrong.
+- **The results are there sooner.** The lists of the countries come while you check
+  what the CV said, not after the button, and a second search finds them read: on a
+  simulated phone at 9 megabits a second, with twelve seconds spent on the review, the
+  first jobs show 5 seconds after the button instead of 14, and the whole list 24
+  instead of 38. The same jobs with the same scores. A connection that asks to save
+  data still waits for the button.
 - **The same search takes less time.** A list of a thousand titles was hashed again for
   every posting; it is now recognised. On 93,116 postings scoring takes about a fifth
   less, with the same results.

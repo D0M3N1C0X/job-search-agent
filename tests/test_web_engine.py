@@ -279,6 +279,21 @@ class Feed(EngineCase):
         (self.feed / "jobs-IT.json.gz").write_text(json.dumps({"jobs": FEED["IT"]}), encoding="utf-8")
         self.assertEqual(self.engine.load_feed(["IT"])["postings"], 3)
 
+    def test_a_shard_is_read_once_and_again_when_it_is_written_again(self):
+        self.assertTrue(self.engine.read_shard("IT"))
+        self.assertFalse(self.engine.read_shard("FR"))
+        with mock.patch.object(web, "read_json_gz", side_effect=AssertionError("read twice")):
+            self.assertEqual(self.engine.load_feed(["IT"])["postings"], 3)
+        body = json.dumps({"generated": "2026-12-09", "jobs": FEED["IT"][:1]}).encode()
+        (self.feed / "jobs-IT.json.gz").write_bytes(gzip.compress(body))
+        loaded = self.engine.load_feed(["IT"])
+        self.assertEqual((loaded["postings"], loaded["generated"]), (1, "2026-12-09"))
+
+    def test_the_shards_of_a_search_not_made_yet(self):
+        self.engine.configure({"countries": ["DE"], "remote": False})
+        self.assertEqual(self.engine.shards(["IT", "DE", "remote"], {"countries": ["IT"], "remote": True}), ["IT", "remote"])
+        self.assertEqual(self.engine.shards(["IT", "DE", "remote"]), ["DE"])
+
     def test_newest_postings_are_scored_first(self):
         self.engine.load_feed(["IT", "remote"])
         self.assertEqual(self.engine.order, ["j4", "j3", "j2", "j1"])
@@ -427,6 +442,14 @@ class TextsApart(EngineCase):
         self.assertGreater(after["score"], before)
         self.assertEqual(after["row"], next(r for r in self.engine.results(True) if r["id"] == "j1"))
         self.assertEqual(self.engine.texts_wanted(), [], "what is here is not fetched again")
+
+    def test_the_next_search_starts_without_the_texts_of_the_last(self):
+        # The lists are read once and kept: what one search fetched must not change what the next one finds.
+        self.engine.load_texts([7, 8])
+        self.engine.load_feed(["IT"])
+        self.assertEqual(self.engine.texts_wanted(), [7])
+        self.assertEqual(self.engine.postings["j2"]["description"], "")
+        self.assertTrue(self.engine.postings["j3"]["description"], "a text that came with the list stays")
 
     def test_a_file_that_is_not_there_or_not_a_file_of_texts_is_reported(self):
         self.write("texts/3", {"jobs": []})
