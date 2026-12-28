@@ -645,10 +645,12 @@ function addChoice(f) {
   const room = occupationsChosen().length < MAX_OCCUPATIONS;
   if (existing) existing.checked = existing.checked || room;
   else S.choices.push({...f, titles: [], skills: [], checked: room});
-  if (!room) fieldError('#occ-error', T('occ_max'));
+  fieldError('#occ-error', room || existing?.checked ? '' : T('occ_max'));
   $('#occ-found').replaceChildren();
   $('#occ-search').value = '';
   renderChoices();
+  // The button pressed is gone: the keyboard goes on from the job it added.
+  $(`#occ-${S.choices.findIndex((c) => c.code === f.code)}`).focus();
 }
 
 function renderSkills() {
