@@ -271,8 +271,9 @@ its occupation and its country.
 
 **The applications, on your device alone.** Save a job, mark it as sent, answered,
 at interview, offered or closed; one screen lists them all, what needs you first,
-with a word when ten days pass with no news. There is no account: a file you
-download carries them to another device.
+with a word when ten days pass with no news. Each one holds your notes and its next
+date, which stands on the departure board and goes to your calendar with one tap.
+There is no account: a file you download carries them to another device.
 
 **What a pay is worth back home.** An offer that states its pay also says the Italian
 gross that buys the same: what that country's tax and contributions leave, how its

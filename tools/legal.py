@@ -131,7 +131,7 @@ def privacy(lang: str) -> dict:
                     "Perché tu ritrovi la ricerca, con le offerte nuove in cima, il browser conserva nella sua memoria "
                     "locale ciò che hai scritto o confermato: mestieri, competenze, patenti, certificati e programmi che hai, paesi, "
                     "lavoro da remoto, lingue, anni di esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate e quelle aperte, le "
-                    "candidature che segni (l’offerta, a che punto è e le date) e la "
+                    "candidature che segni (l’offerta, a che punto è, le date e le note che scrivi) e la "
                     "data dell’ultima lista di offerte che hai visto, per segnarti alla visita dopo quelle nuove. "
                     "Il CV non viene mai conservato. L’app lo dice sotto i risultati e lo spegni lì, con «Non salvarla», o "
                     "nella schermata della ricerca, togliendo la spunta a «Ricorda le mie scelte su questo dispositivo»: "
@@ -139,8 +139,9 @@ def privacy(lang: str) -> dict:
                     "con il pulsante nell’app o svuotando i dati del sito nel browser. «Scarica una copia» salva offerte e "
                     "candidature in un file sul tuo computer o telefono, che resta tuo.",
                     "Il promemoria settimanale è un file per il calendario creato dal tuo dispositivo: noi non sappiamo che "
-                    "esiste. «Apri in Google Calendar» apre una pagina di Google con il nome del mestiere e il link nel suo "
-                    "indirizzo, e Google li riceve secondo la sua informativa, solo se premi quel pulsante.",
+                    "esiste. Lo stesso vale per la data di una candidatura, come un colloquio. «Apri in Google Calendar» apre una "
+                    "pagina di Google con quei dati nel suo indirizzo (il mestiere e il link, oppure l’offerta, l’azienda e la data, "
+                    "mai le note), e Google li riceve secondo la sua informativa, solo se premi quel pulsante.",
                     "Se scrivi una lettera di presentazione nell’app, il testo, le righe del CV, il nome e i contatti "
                     "restano nella pagina finché è aperta: non vengono conservati né inviati. Il file Word lo crea il "
                     "browser. «Traducile con il browser», dove il browser lo offre, traduce le righe sul dispositivo: chi "
@@ -231,15 +232,16 @@ def privacy(lang: str) -> dict:
                 "typed or confirmed: occupations, skills, the licences, certificates and programs you have, countries, remote work, languages, "
                 "years of experience, city, the "
                 "postings you marked as more like this or not for me, filters, the postings you saved and those you opened, the applications you mark (the "
-                "posting, where it stands and the dates), and the date of the last "
+                "posting, where it stands, the dates and the notes you write), and the date of the last "
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. The app says so under the results, and you turn it "
                 "off there, with “Do not save it”, or on the search screen, by unticking “Remember my choices on this "
                 "device”: only the page’s language and your no are kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
                 "in your browser. “Download a copy” saves your postings and applications to a file on your own device.",
-                "The weekly reminder is a calendar file your device makes: we do not know that it exists. “Open in Google Calendar” "
-                "opens a page of Google’s with the job’s name and the link in its address, and Google receives them under its own "
-                "privacy notice, only if you press it.",
+                "The weekly reminder is a calendar file your device makes: we do not know that it exists. So is the date of an "
+                "application, such as an interview. “Open in Google Calendar” opens a page of Google’s with those facts in its "
+                "address (the job’s name and the link, or the posting, the company and the date, never your notes), and Google "
+                "receives them under its own privacy notice, only if you press it.",
                 "If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts "
                 "stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. "
                 "“Translate them with the browser”, where a browser offers it, translates the lines on the device: whoever "
