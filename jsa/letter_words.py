@@ -116,8 +116,22 @@ _NAMES = frozenset("""java javascript python ruby php android salesforce oracle 
     english italian german french spanish dutch portuguese polish russian chinese arabic european""".split())
 
 
+# What stays in capitals when a title written all in capitals is put as one says it.
+_INITIALS = frozenset("""hr it oss asa rspp aspp plc cnc qa ux ui bi sap erp crm seo sem hse qhse ehs cad bim gis sql php ios ai
+    ceo cfo cto coo pmo pr uk eu usa ip tv ict nlp b2b b2c""".split())
+
+
+def spoken(title: str) -> str:
+    """'HR BUSINESS PARTNER', as many CVs write a role, is 'HR business partner'. Any other title is as it was."""
+    if not title.isupper() or len(title) < 5:              # "OSS", "RSPP", "CEO"
+        return title
+    return re.sub(r"\b\w&\w\b|[^\W_]+", lambda w: w[0] if "&" in w[0] or w[0].lower() in _INITIALS else
+                  w[0].capitalize() if w[0].lower() in _NAMES else w[0].lower(), title)
+
+
 def in_a_sentence(title: str) -> str:
     """'Hair stylist' as it stands inside a sentence, 'hair stylist'; 'Data Analyst' and 'HR manager' as they are."""
+    title = spoken(title)
     first, _, rest = title.partition(" ")
     plain = first[1:] == first[1:].lower() and rest == rest.lower() and first.lower() not in _NAMES
     return title[:1].lower() + title[1:] if plain else title

@@ -765,7 +765,6 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     hint = ('<p class="wrap langhint" id="langhint" lang="en" hidden>This page is in Italian. '
             '<a href="index.en.html" hreflang="en">Read it in English</a></p>\n') if lang == "it" else ""
     companies = catalogue["companies"]
-    n_companies = len(companies)
     n_italian = sum(e.get("italian", 0) for e in companies)
     top_italian = sorted((e for e in companies if e.get("italian")), key=lambda e: -e["italian"])[:6]
     rows = country_rows(countries, lang)
@@ -774,7 +773,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
     italy_net = money(countries["countries"]["IT"]["facts"]["net_earnings"]["value"], lang)
     year = first["year"]
     lowest = min((r for r in rows if r["unemployment"] is not None), key=lambda r: r["unemployment"])
-    fmt = {"companies": n_companies}
+    fmt = {"companies": num(len(companies), lang)}
     city_of = CITY[lang]
 
     def compact(net: str) -> str:
@@ -949,7 +948,7 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
   <div class="wrap italian">
     <div>
       <span class="fl huge" aria-hidden="true">{italian}</span>
-      <span class="lead"><span class="sr">{n_italian} </span>{escape(c['italian_lead'])}</span>
+      <span class="lead"><span class="sr">{num(n_italian, lang)} </span>{escape(c['italian_lead'])}</span>
     </div>
     <div>
       <p>{escape(c['italian_body'].format(**fmt))}</p>

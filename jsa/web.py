@@ -27,17 +27,18 @@ from __future__ import annotations
 import base64
 import json
 import re
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 from . import stack
 from .cvimport import UnreadableCV, parse, read_bytes, skill_name, to_profile
-from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, track_for
+from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, title_key, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .gaps import Gaps, Requirements
-from .letter_words import town
+from .letter_words import spoken, town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
 from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, detect_seniority, job_title, names_the_job, score_all
@@ -138,6 +139,14 @@ def _job(posting: dict[str, Any]) -> Job:
     return job
 
 
+@dataclass(frozen=True, slots=True)
+class _Shard:
+    """A feed file as read: which writing of it, when the feed was made, its postings."""
+    stamp: tuple[int, int]
+    generated: str
+    jobs: list[dict[str, Any]]
+
+
 class Engine:
     def __init__(self, esco_dir: str | Path, feed_dir: str | Path, today: str | None = None):
         self.esco_dir = Path(esco_dir)
@@ -153,6 +162,8 @@ class Engine:
         self.tracks: list[dict[str, Any]] = []
         self.marks: dict[str, dict[str, str]] = {}
         self.postings: dict[str, dict[str, Any]] = {}
+        self._shards: dict[str, _Shard] = {}        # the feed files read
+        self._lent: list[dict[str, Any]] = []       # the postings given a text by `load_texts`, for this search alone
         self.order: list[str] = []
         self.named: set[str] = set()      # the postings whose title names an occupation searched
         self.sift = Sift([])
@@ -256,11 +267,26 @@ class Engine:
         """The occupations the CV (or the typed title) points to, best first, each with the words that earned it."""
         if self.esco is None:
             return []
-        out = []
+        out: list[dict[str, Any]] = []
         for s in suggest(self.esco, self.cv, limit=limit):
-            out.append({**self._occupation(s.occupation), "score": s.score,
-                        "titles": list(dict.fromkeys(title for title, _ in s.titles))[:3], "skills": s.skills[:6]})
+            titles = list(dict.fromkeys(title for title, _ in s.titles))
+            own = self._own_name(s.occupation, titles)
+            # "Autista" is a van's driver and a lorry's: the word goes to the first, or the two would read the same.
+            out.append({**self._occupation(s.occupation), "score": s.score, "own": "" if any(o["own"] == own for o in out) else own,
+                        "titles": titles[:3], "skills": s.skills[:6]})
         return out
+
+    def _own_name(self, occupation: int, titles: list[str]) -> str:
+        """The person's own word for the occupation, when it is one of its names and nothing else: "mulettista", where
+        the classification says "operatore di carrelli elevatori a forcella"."""
+        esco = self._loaded()
+
+        def bare(key: str) -> str:
+            """Without the last letter of its words: "infermiera" is said of the same job as "infermiere"."""
+            return " ".join(word[:-1] if len(word) > 5 else word for word in key.split())
+
+        names = {bare(name) for name in (*esco.labels(occupation), *esco.market_labels(occupation))}
+        return next((spoken(t.strip()) for t in titles if len(t) <= 60 and bare(title_key(t)) in names), "")
 
     def find(self, title: str, limit: int = 5) -> list[dict[str, Any]]:
         """Occupations a typed job title names, in any loaded language; labelled guesses when none does."""
@@ -270,7 +296,7 @@ class Engine:
         exact = bool(matches)
         matches = matches or self.esco.guess(title[:120])
         seen = list(dict.fromkeys(m.occupation for m in matches))
-        return [{**self._occupation(o), "exact": exact} for o in seen[:limit]]
+        return [{**self._occupation(o), "own": self._own_name(o, [title]), "exact": exact} for o in seen[:limit]]
 
     # ---------------------------------------------------------- settings
 
@@ -331,9 +357,9 @@ class Engine:
             tracks.append(track)
         return tracks
 
-    def shards(self, available: list[str]) -> list[str]:
+    def shards(self, available: list[str], settings: dict[str, Any] | None = None) -> list[str]:
         """The feed files to fetch for these settings: the chosen countries' and, when remote is fine, remote."""
-        prefs = self.profile.get("preferences", {})
+        prefs = (self.profile if settings is None else self._scoring_profile(settings)).get("preferences", {})
         wanted = list(prefs.get("countries_allowed") or [])
         if not wanted:
             wanted = [s for s in available if s != "remote"]
@@ -343,20 +369,39 @@ class Engine:
 
     # ------------------------------------------------------------- feed
 
+    def read_shard(self, shard: str) -> bool:
+        """Read a shard the worker wrote into `feed_dir`, once: the page asks for them while the person is still
+        checking what the CV said, and a second search finds them read. A file written again is read again."""
+        path = self.feed_dir / f"jobs-{shard}.json.gz"
+        try:
+            stat = path.stat()
+        except OSError:
+            return False
+        stamp = stat.st_mtime_ns, stat.st_size
+        if shard not in self._shards or self._shards[shard].stamp != stamp:
+            self._shards.pop(shard, None)
+            data = read_json_gz(path)
+            if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+                return False
+            self._shards[shard] = _Shard(stamp, str(data.get("generated", "")),
+                                         [p for p in data["jobs"] if isinstance(p, dict) and p.get("id")])
+        return True
+
     def load_feed(self, shards: list[str]) -> dict[str, Any]:
-        """Read the shards the worker wrote into `feed_dir`. A shard that cannot be read is reported, not hidden."""
+        """The postings of these shards, to be searched. A shard that cannot be read is reported, not hidden."""
         self.postings = {}
+        for posting in self._lent:         # a search reads the same texts whatever was searched before it
+            posting["description"], posting["description_cut"] = "", False
+        self._lent = []
         missing: list[str] = []
         generated = ""
         for shard in shards:
-            data = read_json_gz(self.feed_dir / f"jobs-{shard}.json.gz")
-            if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+            if not self.read_shard(shard):
                 missing.append(shard)
                 continue
-            generated = max(generated, str(data.get("generated", "")))
-            for posting in data["jobs"]:
-                if isinstance(posting, dict) and posting.get("id"):
-                    self.postings.setdefault(str(posting["id"]), posting)
+            generated = max(generated, self._shards[shard].generated)
+            for posting in self._shards[shard].jobs:
+                self.postings.setdefault(str(posting["id"]), posting)
         self.restart()
         return {"ok": not missing, "postings": len(self.postings), "missing": missing, "generated": generated}
 
@@ -396,6 +441,7 @@ class Engine:
                 if posting is None or posting.get("description") or not isinstance(row, dict) or not row.get("text"):
                     continue
                 posting["description"], posting["description_cut"] = str(row["text"]), bool(row.get("cut"))
+                self._lent.append(posting)
                 read += 1
                 if job_id in self.scores:
                     self.scores[job_id] = self._score(job_id)
@@ -427,6 +473,10 @@ class Engine:
         """The rules' score, and what they cannot know: a posting that got into the list by its text alone, while its
         title names a job ESCO knows and that has nothing to do with the ones searched, is that job."""
         posting = self.postings[job_id]
+        if floor and self._marks is None:        # the person's own marks can lift a posting above what its words give
+            text = canonical("\n".join(str(posting.get(k, "")) for k in ("title", "company", "location", "description")))
+            if self.sift.out_of_reach(floor, job_title(str(posting.get("title", ""))), text):
+                return []
         ranked = score_all(_job(posting), self.profile, self.tracks, self._marks, floor, self.sift if floor else None)
         if ranked and ranked[0].score >= REVIEW_AT and job_id not in self.named and self.esco and self.nearness:
             other = self.nearness.another(job_title(str(posting.get("title", ""))))
@@ -623,7 +673,7 @@ class Engine:
 
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
-                   "configure", "shards", "load_feed", "texts_wanted", "texts_near", "load_texts", "score",
+                   "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near", "load_texts", "score",
                    "score_low", "results", "gaps", "holds", "detail", "letter", "letter_line", "letter_opening",
                    "letter_file", "export"})
 

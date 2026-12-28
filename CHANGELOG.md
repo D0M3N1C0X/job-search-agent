@@ -65,11 +65,16 @@ you set up by hand (profile, tracks, database) needs attention.
   country guides and "Where it pays to go" lead to them, and the sitemap gives
   them the day of the feed. `tools/build_jobs.py` decides what there is,
   `tools/jobs_page.py` writes it.
+- **The countries with the fewest postings.** 112 more employers, each board read
+  live before it went in: 1,001 in all, and some 4,400 more postings. Cyprus and
+  Malta double, Lithuania gains half as much again, Latvia, Slovenia, Estonia,
+  Iceland, Finland and Greece between a sixth and two fifths. 2,400 employers were
+  looked up by name; `catalogue/candidates/thin_countries.txt` says what stayed out.
 - **More employers across Europe.** 90 more, each board read live before it went
   in: shops, clinics, hotels and factories beside the offices, and companies that
   look for Italian speakers. Two employers that had moved to another system are
   read from the new one, and three boards that no longer answered are gone. The
-  catalogue now has 889.
+  catalogue reached 889.
 
 - **A CV in the format you have.** LibreOffice's `.odt`, `.rtf` from WordPad or
   TextEdit, and the `.doc` that Word wrote until 2003 are read like a `.docx`, in the
@@ -106,6 +111,16 @@ you set up by hand (profile, tracks, database) needs attention.
   of a small phone instead of 6.4. Fields no longer make Safari zoom the page. On a
   computer the screens stay as they were, with the job title field beside the CV and
   the countries folded. The browser test walks all of it on a phone, light and dark.
+- **Your own word for your job.** Who writes "mulettista" read "operatore di carrelli
+  elevatori a forcella", the classification's name for it. The review, the list and the
+  reminder now use the person's word when it is a name of that job, and the review
+  still says the official one below it. Who typed a job and gave no CV no longer reads
+  "roles in the CV" and "taken from your CV" there.
+- **One job in nine towns takes one card.** The same title of the same employer in one
+  country was a card for every town: 22 of a civil engineer's first 40 results, and
+  half of a cook's 938. Now the best one leads and "Same job in 8 other places" opens
+  the others, each with its own pay where it differs and its own posting. What you
+  saved or applied to keeps its own card.
 - **A search finds more of its own job and less of the others'.** The 119 jobs of
   "Where it pays to go", each searched on the 85,452 postings of 24 December: the
   postings of the job itself that the app shows go from 20,943 to 24,191, those of
@@ -116,6 +131,12 @@ you set up by hand (profile, tracks, database) needs attention.
   job: a guard in Tata, Hungary, is no nanny ("tata" in Italian).
   `evaluation/README.md` has the figures, what was fitted to these postings and what
   is still wrong.
+- **The results are there sooner.** The lists of the countries come while you check
+  what the CV said, not after the button, and a second search finds them read: on a
+  simulated phone at 9 megabits a second, with twelve seconds spent on the review, the
+  first jobs show 5 seconds after the button instead of 14, and the whole list 24
+  instead of 38. The same jobs with the same scores. A connection that asks to save
+  data still waits for the button.
 - **The same search takes less time.** A list of a thousand titles was hashed again for
   every posting; it is now recognised. On 93,116 postings scoring takes about a fifth
   less, with the same results.
@@ -129,9 +150,33 @@ you set up by hand (profile, tracks, database) needs attention.
   expert, nor a chef de rang a cook.
 - **The median pay of a job leaves out part-time ones** written as if they were a
   year's.
+- **Tried in Firefox and Safari's engine too.** Every pull request that touches the app walks from a CV to a saved letter
+  in both, on a desktop and on a phone, besides the full test in Chromium.
 
 ### Fixed
 
+- **More trades lead to their own jobs.** Sixty-three invented people of 60 trades were searched for on the 92,659
+  postings of 27 December and their first results read. A PLC programmer got Java jobs, a wind turbine technician 926
+  postings for mechanics, a head of engineering a theatre technician's, an anti-money-laundering analyst nothing: each now
+  gets their own. The matcher knows 1,400 more titles, and 34,753 of those postings name no job it knows, from 41,078.
+  On the 119 jobs of "Where it pays to go" the app shows 28,481 postings of the job itself, from 26,055, and 23,810 of other
+  jobs, from 25,472.
+  A CV title of two jobs ("Massaggiatrice e operatrice spa") is read as both, "Technicien·ne" as one word, and a
+  Salesforce developer no longer gets React jobs for the JavaScript in their CV.
+- **Apprenticeships and senior posts at their own level.** An apprenticeship, a student's job or a summer one is told
+  from a job in many more of the ways Europe writes it, and is no good match for who has years behind them. "Senior", "Head
+  of" or "Director" in a title counts as years asked for when the text states none, so someone at the start sees those as
+  a stretch.
+- **Open applications told from vacancies in more languages.** A posting that is not
+  a vacancy but an open application is marked "always open"; 130 more are now, most of
+  them Norwegian, Swedish, Finnish, Danish and French, out of 462 on 92,659 postings.
+- **Years said of the job they were.** A letter gave nine years as an "HR Business
+  Partner" to who had been one for four, after five as an HR generalist. It now says "as
+  an HR Generalist and HR Business Partner", and leaves out of the count a role that
+  nobody can name in the letter's language.
+- **"Esperienza come MULETTISTA".** Many CVs write their roles in capitals, and the
+  letter repeated them so. It now says "mulettista" and "HR business partner".
+- **"S.p.A.." in a letter.** An employer whose name ends with a full stop no longer gets a second one.
 - **A developer sees jobs in the languages they write.** "Java Developer" and "Python
   Developer" are one occupation in ESCO, and three tools in common (Docker, Git, AWS)
   were full marks: of the first 20 results for a Python developer, 13 were in Java,

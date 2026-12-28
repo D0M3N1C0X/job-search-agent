@@ -29,11 +29,13 @@ REPOSTED_AT = 2          # back on the board at least this many times
 # body only an explicit statement counts: "join our talent community" in a footer
 # is on half the real vacancies in Europe.
 _EVERGREEN_TITLE = re.compile(
-    r"talent (?:pool|community|network|pipeline)|general application|open application|speculative application|"
-    r"spontaneous application|unsolicited application|future (?:opportunities|openings|vacancies|roles)|"
-    r"initiativbewerbung|blindbewerbung|talentpool|candidatura spontanea|autocandidatura|"
-    r"candidature spontanée|candidature spontanee|candidatura espontánea|candidatura espontanea|"
-    r"aplikacja spontaniczna|open sollicitatie",
+    r"talent[ -]?(?:pool|community|network|pipeline)\b|(?:general|open|initiative) application|"
+    r"\b(?:speculative|unsolicited|spontaneous)\b|future (?:career )?(?:opportunit|openings|vacancies|roles)|"
+    r"expressions? of interest|register your interest|"
+    r"initiative?bewerbung|\binitiativ (?:bewerben|legal)\b|blindbewerbung|spontanbewerbung|"
+    r"(?:candidatura|autocandidatura) spontanea|autocandidatura|candidatures? spontan[ée]es?|\bvivier\b|"
+    r"candidatura espont[áaâ]nea|aplikacja spontaniczna|(?:open|spontane) sollicitatie|open solliciteren|"
+    r"åpen søknad|åben ansøgning|\buopfordret\b|spontan(?:an)?sökan|öppen ansökan|avoin (?:hakemus|haku)\b",
     re.I,
 )
 _EVERGREEN_TEXT = re.compile(

@@ -1,0 +1,152 @@
+# The countries with the fewest postings, December 2026: the Baltics, the Nordics,
+# the Balkans, Malta, Cyprus, Luxembourg, Austria, Switzerland, Czechia, Slovakia,
+# Hungary, Greece, Ireland; then Romania, Bulgaria, Portugal, Poland and Spain. Some
+# 2,400 employers known to hire there were looked up by name on the job-board systems
+# everyone shares; a board under a name is not yet that employer's, so each was read
+# and its jobs compared with what the company does.
+# Left out: boards whose newest posting is over a year old (Coolbet, Frequentis,
+# Ekleft, OGD, Reversinglabs), boards of demo postings under a big name (Palfinger,
+# REWE Austria), namesakes (a "Maxima" and a "Lunar" that are not the shops and the
+# bank), test work paid by the task (Testlio) and staffing (SDL HR Services).
+## AT
+Deloitte Österreich | smartrecruiters:DeloitteAT
+ecosio | greenhouse:ecosio
+Eversports | greenhouse:eversports
+PlanRadar | greenhouse:planradar
+Qualysoft | lever:qualysoft
+Sportradar | smartrecruiters:Sportradar
+## BA
+Symphony.is | lever:symphony@eu
+## BE
+Tomra | smartrecruiters:Tomra
+Vandemoortele | smartrecruiters:Vandemoortele
+## BG
+Baringa | greenhouse:baringa
+Playtech | smartrecruiters:Playtech
+## CH
+Avaloq | smartrecruiters:Avaloq1
+Auterion | greenhouse:auterion
+Benchling | ashby:benchling
+Grape Health | lever:grape-health@eu
+Ledgy | greenhouse:ledgy
+Oviva | ashby:oviva
+Sobi | smartrecruiters:Sobi
+Synechron | smartrecruiters:Synechron
+## CY
+Easybrain | lever:easybrain
+Exinity | smartrecruiters:Exinity
+FxPro | greenhouse:fxpro
+Libertex Europe | workable:libertex-europe
+Scorewarrior | ashby:scorewarrior
+Soft2Bet | greenhouse:soft2bet
+Wheely | greenhouse:wheely
+## CZ
+2K Czech | greenhouse:2kczech
+Ataccama | lever:ataccama
+Bloomreach | greenhouse:bloomreach
+Filevine | lever:filevine
+Keboola | lever:keboola
+Phrase | ashby:phrase
+SolarWinds | greenhouse:solarwinds
+## DE
+FINN | lever:finn
+Wemolo | ashby:wemolo
+## DK
+Everfield | ashby:everfield
+Netcompany | smartrecruiters:Netcompany1
+Trustpilot | greenhouse:trustpilot
+## EE
+Bondora | ashby:bondora
+Xolo | workable:xolo-careers
+## ES
+Indie Campers | greenhouse:indiecampers
+Red Points | smartrecruiters:RedPoints1
+## FI
+Housemarque | greenhouse:housemarque
+Hoxhunt | ashby:hoxhunt
+ICEYE | ashby:iceye
+Konecranes | smartrecruiters:Konecranes
+RELEX Solutions | greenhouse:relex
+Sievo | ashby:sievo
+Smartly.io | greenhouse:smartlyio
+Solita | greenhouse:solita
+Supercell | ashby:supercell
+## FR
+Coface | smartrecruiters:Coface
+Genesis AI | ashby:genesis
+SFEIR | lever:sfeir
+## GB
+bet365 | smartrecruiters:Bet3651
+Boku | greenhouse:boku
+Control Risks | workable:control-risks-6
+Flo Health | greenhouse:flohealth
+Hitachi Solutions | smartrecruiters:HitachiSolutions
+Laminar Projects | lever:laminarprojects
+Symphony | greenhouse:symphony
+## GR
+Causaly | ashby:causaly
+Kiefer | ashby:kiefer
+Pricefox | greenhouse:pricefox
+## HR
+Microblink | greenhouse:microblink
+Minka | workable:minka-1
+## HU
+Supercharge | lever:supercharge@eu
+## IE
+CarTrawler | lever:cartrawler
+Version 1 | smartrecruiters:Version1
+Workhuman | ashby:workhuman
+## LT
+Architus | workable:architus
+Civitta | lever:Civitta
+Eneba | ashby:eneba
+EPSO-G | smartrecruiters:EPSOG
+Everwest | workable:everwest
+Ignitis Group | smartrecruiters:Ignitisgroup
+Inventi | workable:inventi
+JYSK Baltics | smartrecruiters:JYSKBaltics
+Modus Mobility | workable:modus-mobility
+NFQ | lever:nfq
+Ovoko | ashby:ovoko
+Softeta | workable:softeta
+## LU
+IQ-EQ | smartrecruiters:IQEQ
+Kronospan | smartrecruiters:Kronospan
+Ocorian | smartrecruiters:Ocorian
+## LV
+Betby | workable:betby
+Kinetics | workable:kineticsbeauty
+## MT
+Betsson Group | greenhouse:betsson
+Fyorin | smartrecruiters:Fyorin
+OKX | greenhouse:okx
+Tipico | smartrecruiters:Tipico
+## NL
+ASM | greenhouse:asm
+Boskalis | smartrecruiters:Boskalis
+## NO
+Bekk | lever:bekk
+Nscale | greenhouse:nscaleoperationsukltd
+## PL
+CD PROJEKT RED | smartrecruiters:CDProjektRed
+Droids On Roids | greenhouse:droidsonroids
+Larian Studios | lever:larian
+ZnanyLekarz | ashby:znanylekarz
+## RO
+Accesa | smartrecruiters:Accesa
+## RS
+BlueCat Networks | lever:bluecatnetworks
+Nordeus | greenhouse:nordeus
+## SE
+Epidemic Sound | ashby:epidemic-sound
+Gelato | ashby:gelato
+NCC | smartrecruiters:NCC
+Truecaller | greenhouse:truecaller
+Trustly | ashby:trustly
+## SI
+Outfit7 | greenhouse:outfit7
+Planet Labs | greenhouse:planetlabs
+## SK
+Klarstein | greenhouse:berlinbrands
+Playson | ashby:playson
+Wincent | ashby:wincent

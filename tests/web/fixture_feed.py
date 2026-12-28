@@ -83,12 +83,23 @@ def build(out: Path, copies: int = 3) -> dict:
                 "description": TRADE_TEXT.format(title=title, company=company, trade=title.lower()), "description_cut": False, "pay": pay,
                 "fresh": {"age_days": 7, "label": "recent", "reopened": 0, "flags": []},
             })
+    # One job in three towns: the list gives it one card. The title carries the town, as employers write it.
+    partner = next(p for p in postings if "HR Business Partner" in p["title"])
+    for j, town in enumerate(("Hamburg", "Köln", "Leipzig")):
+        shards["DE"].append({
+            "id": f"hb{j}", "company": "Drei Städte Werke", "title": f"HR Business Partner (m/w/d) - {town}", "url": f"https://jobs.example.org/towns/{j}",
+            "location": f"{town}, Deutschland", "country": "DE", "remote": "onsite", "source": "lever", "posted_at": "2026-12-01",
+            "first_seen": "2026-11-01", "verified": "2026-12-08", "description": partner["description"], "description_cut": False, "pay": None,
+            "fresh": {"age_days": 7, "label": "recent", "reopened": 0, "flags": []},
+        })
     out.mkdir(parents=True, exist_ok=True)
-    # Every other posting has its text apart, as most of the real feed does: similar titles together, a few to a file.
+    # Every other posting has its text apart, as most of the real feed does: similar titles together, a few to a file. The
+    # trades have files of their own, which an HR search has no reason to fetch.
     apart = sorted((p for items in shards.values() for p in items if int(p["id"][-1:], 36) % 2), key=lambda p: (p["title"], p["id"]))
     (out / "texts").mkdir(exist_ok=True)
-    for file, start in enumerate(range(0, len(apart), TEXTS_PER_FILE)):
-        block = apart[start:start + TEXTS_PER_FILE]
+    kinds = [[p for p in apart if p["id"].startswith("tr") is trade] for trade in (False, True)]
+    blocks = [kind[start:start + TEXTS_PER_FILE] for kind in kinds for start in range(0, len(kind), TEXTS_PER_FILE)]
+    for file, block in enumerate(blocks):
         write_json_gz(out / "texts" / f"{file}.json.gz", {"version": 1, "generated": "2026-12-08", "texts": {
             p["id"]: {"text": p["description"], "cut": False} for p in block}})
         for p in block:

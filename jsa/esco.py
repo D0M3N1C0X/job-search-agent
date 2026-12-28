@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from .feed import read_json_gz
-from .models import canonical, normalize_title
+from .models import canonical, normalize_title, one_gender
 
 DATA_DIR = Path(__file__).resolve().parent / "data" / "esco"
 # Titles as postings write them that ESCO lacks ("HR Advisor"), by ESCO code: jsa/data/market_titles.json.
@@ -126,7 +126,10 @@ _JOINING = frozenset(
 
 def _bare(key: str) -> str:
     """A title key without its joining words; whole when nothing else is left."""
-    return " ".join(w for w in key.split() if w not in _JOINING) or key
+    words = key.split()
+    if _JOINING.isdisjoint(words):            # nearly all of them, and there are hundreds of thousands
+        return " ".join(words) if words else key
+    return " ".join([w for w in words if w not in _JOINING]) or key
 
 
 # How an Italian job said of a man ends, and of a woman. ESCO gives most Italian names in the first form alone.
@@ -153,7 +156,7 @@ def _said_of_a_woman(key: str) -> list[str]:
 
 def title_key(text: str) -> str:
     """The form both a job title and an occupation's name take before they are compared."""
-    return " ".join(_SENIORITY.sub(" ", _GENDER.sub(" ", normalize_title(text).replace("/", " "))).split())
+    return " ".join(_SENIORITY.sub(" ", _GENDER.sub(" ", normalize_title(one_gender(text)).replace("/", " "))).split())
 
 
 @dataclass(frozen=True)
@@ -219,6 +222,7 @@ class Esco:
         self._word_names: dict[str, list[str]] = {}
         self._jobs: dict[str, set[str]] = {}        # of each name, the word that is the job
         self._opens: dict[str, bool] = {}           # whether a name's language puts the job first
+        self._longest: dict[str, int] = {}          # how many words the longest name that opens with this one has
         self._skills: dict[str, set[int]] | None = None
         self._skill_worth: dict[int, float] | None = None
         self._by_uuid = {o.uuid: o.index for o in self.occupations}
@@ -308,17 +312,25 @@ class Esco:
         """Every name, as compared, with its occupations: (occupation, preferred somewhere, from the market list)."""
         if self._titles is None:
             index: dict[str, list[tuple[int, bool, bool]]] = {}
+            words_of: dict[str, list[str]] = {}       # a name comes back in many languages and for many occupations
 
             def add(written: str, lang: str, occ: int, preferred: bool, market: bool) -> None:
+                first = lang in _JOB_FIRST
                 for name in (written, *(_said_of_a_woman(written) if lang == "it" else ())):
                     key = _bare(name)
-                    words = key.split()
-                    if len(key) < 3 or len(words) > TITLE_MAX_WORDS:
+                    entries = index.get(key)
+                    if entries is None:
+                        words = key.split()
+                        if len(key) < 3 or len(words) > TITLE_MAX_WORDS:
+                            continue
+                        words_of[key] = words
+                        self._jobs[key] = {words[0 if first else -1]}
+                        self._opens[key] = first
+                        index[key] = [(occ, preferred, market)]
+                        self._longest[words[0]] = max(len(words), self._longest.get(words[0], 0))
                         continue
-                    first = lang in _JOB_FIRST
-                    self._jobs.setdefault(key, set()).add(words[0 if first else -1])
-                    self._opens[key] = self._opens.get(key, True) and first
-                    entries = index.setdefault(key, [])
+                    self._jobs[key].add(words_of[key][0 if first else -1])
+                    self._opens[key] = self._opens[key] and first
                     for i, (o, p, m) in enumerate(entries):
                         if o == occ:
                             entries[i] = (o, p or preferred, m or market)
@@ -335,10 +347,15 @@ class Esco:
             # How many occupations each word names, and the names that have it: from ESCO only.
             df: dict[str, set[int]] = {}
             for key, entries in index.items():
-                for word in set(key.split()):
-                    self._word_names.setdefault(word, []).append(key)
-                    df.setdefault(word, set()).update(occ for occ, _, _ in entries)
-            self._word_df = {word: len(occs) for word, occs in df.items()}
+                occs = [occ for occ, _, _ in entries]
+                for word in set(words_of[key]):
+                    if word in df:
+                        self._word_names[word].append(key)
+                        df[word].update(occs)
+                    else:
+                        self._word_names[word] = [key]
+                        df[word] = set(occs)
+            self._word_df = {word: len(named) for word, named in df.items()}
             for code, by_language in self.market.items():
                 found = self.find(code)
                 if found is None:
@@ -362,10 +379,13 @@ class Esco:
         """
         words = _bare(title_key(title)).split()
         index = self._title_index()
-        for n in range(min(len(words), TITLE_MAX_WORDS), 0, -1):
+        longest = [self._longest.get(word, 0) for word in words]        # no name to look up where none opens
+        for n in range(min(len(words), max(longest, default=0)), 0, -1):
             found: list[Match] = []
             aside: set[int] = set()      # occupations named by words that only say what kind of job it is
             for start in range(len(words) - n + 1):
+                if longest[start] < n:
+                    continue
                 phrase = " ".join(words[start:start + n])
                 generic = n == 1 and self._word_df.get(phrase, 0) >= GENERIC_TITLE_WORD
                 entries = index.get(phrase, [])
@@ -530,6 +550,31 @@ def _cv_text(profile: dict[str, Any]) -> str:
     return canonical(" \n ".join(parts))
 
 
+# What a job is made of, in the words its names and a CV use: a few skills of any laboratory are also those of the
+# footwear quality technician, and who never named a shoe is not one.
+_MATERIALS = tuple(re.compile(p, re.I) for p in (
+    r"footwear|shoe|calzatur|scarp", r"leather|pellett|pelle\b|tann(?:ing|er)|conci(?:a|ator)", r"textile|tessil|tessut",
+    r"tobacco|tabacc", r"clothing|garment|apparel|abbigliament|sartor", r"fish(?:ery|ing)|aquacultur|pesc[ah]|acquacoltur"))
+
+
+def _never_named(esco: Esco, occupation: int, cv: str) -> bool:
+    """Whether the occupation works a material that the CV never names."""
+    name = esco.name(occupation, "en")
+    return any(m.search(name) and not m.search(cv) for m in _MATERIALS)
+
+
+_AND = re.compile(r"\s*[/,+&]\s*|\s+(?:e|ed|and|et|y|und|en|och|og|i)\s+", re.I)
+
+
+def _readings(esco: Esco, title: str) -> list[Match]:
+    """The occupations a CV's title names. One that joins two jobs is read as the two of them: the longest name in
+    "Massaggiatrice e operatrice spa" is the spa attendant's, and alone it would hide the masseur."""
+    each = [esco.classify(part) for part in _AND.split(title.strip()) if part]
+    if len(each) == 2 and all(each):
+        return list({m.occupation: m for matches in reversed(each) for m in matches[:2]}.values())
+    return esco.classify(title)[:3]
+
+
 def suggest(esco: Esco, profile: dict[str, Any], limit: int = 8) -> list[Suggestion]:
     """The occupations a CV points to, best first, each with the titles and skills that earned it.
 
@@ -543,18 +588,19 @@ def suggest(esco: Esco, profile: dict[str, Any], limit: int = 8) -> list[Suggest
     found: dict[int, Suggestion] = {}
     title_points: dict[int, float] = {}
     for title, weight in _cv_titles(profile):
-        for match in (esco.classify(title) or esco.guess(title))[:3]:   # a guess counts half
+        for match in _readings(esco, title) or esco.guess(title)[:3]:   # a guess counts half
             points = weight * match.confidence * match.standing
             title_points[match.occupation] = title_points.get(match.occupation, 0.0) + points
             found.setdefault(match.occupation, Suggestion(match.occupation, 0.0)).titles.append((title, match.label))
-    names_of = esco.skills_named(_cv_text(profile))
+    cv = _cv_text(profile)
+    names_of = esco.skills_named(cv)
     named = set(names_of)
     for occ in esco.occupations:
         essential = named.intersection(occ.essential)
         optional = named.intersection(occ.optional) - essential
         skill_share = min(1.0, (2 * len(essential) + len(optional)) / 8)
         title_share = min(1.0, title_points.get(occ.index, 0.0))
-        if not title_share and len(essential) + len(optional) < 3:
+        if not title_share and len(essential) + len(optional) < 3 or _never_named(esco, occ.index, cv):
             continue
         entry = found.setdefault(occ.index, Suggestion(occ.index, 0.0))
         entry.score = round(0.65 * title_share + 0.35 * skill_share, 3)
@@ -579,10 +625,21 @@ KIND_OF, NEAR_IN_GROUP, NEAR, ANOTHER = 0.3, 0.1, 0.5, 0.1
 # not the financial analyst for an accountant (0.09).
 FOREIGN = 0.05
 
-# Two families ESCO makes one: it files the sales manager under the marketing manager and gives them the same skills.
-# Who looks for one job is not looking for the other. The category manager stays near both.
-_APART = (frozenset(("1221.4", "1221.3.2.1", "1221.3.2.1.4")),                          # commerce, sales, sales online
-          frozenset(("1221.3", "1221.3.2", "1221.3.3", "1221.5", "2432.5")))            # marketing, promotion, communities
+# Families ESCO makes one: it files the sales manager under the marketing manager and gives them the same skills, the area
+# sales manager among the shop managers, and who looks for laundered money among the accountants. Who looks for one job is
+# not looking for the other. The category manager stays near both of the first two. A code with a star stands for all the
+# codes below it too.
+_APART = (
+    (("1221.4", "1221.3.2.1", "1221.3.2.1.4"),                          # commerce, sales, sales online
+     ("1221.3", "1221.3.2", "1221.3.3", "1221.5", "2432.5")),           # marketing, promotion, communities
+    (("1420.6",), ("1420.1*", "1420.2*", "1420.4*", "1420.5*")),      # an area's sales, a shop
+    (("2411.1.9",), ("2411.1", "2411.1.1", "2411.1.2", "2411.1.4", "2411.1.5", "2411.1.7", "2411.1.8",
+                     "2411.1.12")),                                      # money laundering and fraud, the accounts
+)
+
+# ISCO's groups of the jobs it files nowhere else: the radiographer is there with the occupational therapist, the project
+# manager with the security manager. Being filed together says nothing of two jobs in these.
+_LEFTOVERS = ("9", "3435")
 
 # Work only who holds the licence may do, by ISCO group: the care worker's skills are half the nurse's, the nurse's job is
 # still not theirs. Doctors of both groups are one. Who has a licence sees the jobs next to it as anyone does.
@@ -594,10 +651,12 @@ _LICENSED = {"2211": "doctor", "2212": "doctor", "2221": "nurse", "2222": "midwi
 # by itself: "architect" is in 17 names, 4 of buildings. It counts when the title has nothing else (`score.title_parts`).
 SAYS_LITTLE_IN, SAYS_LITTLE_SHARE = 12, 0.35
 
-# Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs.
-_NO_NAME = frozenset(("apprentice", "ayudante", "conseiller", "conseillere", "development engineer", "engineering manager",
-                      "field engineer", "mozo", "obsluha", "sen", "service manager", "system engineer", "team manager",
-                      "technical support", "tournant"))
+# Names ESCO gives an occupation that name no job, or a hundred: any of them would fill the list with other jobs. ESCO's
+# "steward" and "hôtesse" fly; the postings' wash dishes and stand at a shop's door.
+_NO_NAME = frozenset(("apprentice", "ayudante", "azafata", "commander", "conseiller", "conseillere",
+                      "development engineer", "engineering manager", "field engineer", "hostess", "hotesse",
+                      "import", "ingenieur", "mozo", "obsluha", "patron", "sen", "service manager", "speaker",
+                      "steward", "system engineer", "team manager", "technical support", "tournant"))
 
 # Words ESCO lists among the further names of a skill ("scale" is a drawing's) that any posting has. Chosen by hand among
 # the commonest in 11,600 texts of the feed of 22 December 2026: "data" is in half of them, "scale" in a third. Two of
@@ -627,13 +686,18 @@ _GOES_ON = {"chef": ("chef de", "chef d", "chef du", "chef des", "chef cheffe de
             "maitre": ("maitre chocolatier", "maitre d oeuvre", "maitre d ouvrage", "maitre de conference")}
 
 
+def _in_family(code: str, family: tuple[str, ...]) -> bool:
+    return any(code == c.rstrip("*") or (c.endswith("*") and code.startswith(f"{c[:-1]}.")) for c in family)
+
+
 def _alike(esco: Esco, occupations: list[int]) -> list[float]:
     """The work each occupation shares with the nearest of these, none where ESCO's skills say more than the job does."""
     alike = [max(row) for row in zip(*(esco.alike(o) for o in occupations), strict=True)]
     codes = {esco.occupations[o].code for o in occupations}
-    for one, other in (_APART, _APART[::-1]):
-        if codes & one and not codes & other:
-            alike = [0.0 if esco.occupations[o].code in other else share for o, share in enumerate(alike)]
+    for pair in _APART:
+        for one, other in (pair, pair[::-1]):
+            if any(_in_family(c, one) for c in codes) and not any(_in_family(c, other) for c in codes):
+                alike = [0.0 if _in_family(esco.occupations[o].code, other) else share for o, share in enumerate(alike)]
     held = {None, *(_LICENSED.get(code[:4]) for code in codes)}
     return [share if _LICENSED.get(esco.occupations[o].code[:4]) in held else 0.0 for o, share in enumerate(alike)]
 
@@ -650,7 +714,8 @@ def _track_titles(esco: Esco, occupations: list[int], langs: list[str]) -> dict[
     alike = _alike(esco, occupations)
     below = {c for o in occupations for c in esco.children(o) if alike[c] >= KIND_OF}
     own = list(dict.fromkeys([*occupations, *sorted(below)]))
-    group = {s for o in occupations for s in [*esco.siblings(o), *esco.children(o)]}
+    group = {s for o in occupations for s in [*esco.siblings(o), *esco.children(o)]
+             if not esco.occupations[o].isco.endswith(_LEFTOVERS)}
     near = [o for o in range(len(alike)) if o not in own and alike[o] >= (NEAR_IN_GROUP if o in group else NEAR)]
     rank = {**dict.fromkeys(near, 1), **dict.fromkeys(own, 0)}
 

@@ -81,6 +81,19 @@ def canonical(value: str | None) -> str:
     return _WS.sub(" ", _NOT_WORD.sub(" ", value.lower())).strip()
 
 
+# How a posting adds the other gender to a word: "Chargé(e)", "Infirmier·ère", "Techniker:in", "Impiegato/a". Taken
+# away, the title has the words the occupation's name has.
+_BOTH_GENDERS = re.compile(
+    r"(?<=[^\W\d_]{2})(?:\(-?(?:{e})\)|(?:[·•∙.:*_]|/-?)(?:{e})(?![^\W\d_])(?:[·•∙.]s\b)?|-(?:{long})(?![^\W\d_]))"
+    .replace("{long}", "ère|ière|trice|euse|innen")
+    .replace("{e}", "e|ne|se|le|te|ve|fe|ffe|ère|ere|ière|iere|trice|rice|euse|in|innen|r|n|a|o|as|os|ora|ă|ka"), re.I)
+
+
+def one_gender(title: str) -> str:
+    """A title without the endings that add the other gender: "Technicien·ne" is "Technicien"."""
+    return _BOTH_GENDERS.sub("", title)
+
+
 def normalize_title(title: str | None) -> str:
     """Strip the boilerplate that makes the same role look like two roles."""
     t = canonical(title)

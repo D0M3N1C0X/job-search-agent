@@ -110,6 +110,16 @@ class SeniorityRule(unittest.TestCase):
         self.assertEqual(points, WEIGHTS["seniority"] - 6.0)
         self.assertTrue(capped)
 
+    def test_a_senior_title_is_read_not_prepared_by_who_has_just_started(self):
+        senior = job(title="Senior HR Specialist")
+        beginner = {"years_experience": 1, "preferences": {"seniority_target": ["intern", "junior"]}}
+        self.assertTrue(seniority_rule(senior, beginner)[2])
+        self.assertEqual(seniority_rule(senior, beginner)[1]["years_required"], 0)      # the text states none: none is claimed
+        self.assertFalse(seniority_rule(senior, {**beginner, "years_experience": 4})[2])
+        self.assertFalse(seniority_rule(job(title="(Senior) HR Specialist"), beginner)[2])
+        stated = job(title="Senior HR Specialist", description="At least 2 years of experience in HR.")
+        self.assertFalse(seniority_rule(stated, beginner)[2])                           # its own figure comes first
+
 
 class Verdict(unittest.TestCase):
     def test_thresholds_gates_avoid_and_cap(self):

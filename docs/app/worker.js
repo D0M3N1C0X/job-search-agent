@@ -55,9 +55,7 @@ for (const name of ['WebSocket', 'EventSource', 'WebTransport']) {
 let py = null;         // Pyodide
 let call = null;       // the Python dispatcher: call(method, json) -> json
 let build = {};
-const loadedEsco = new Set();
-const loadedFeed = new Set();
-const loadedTexts = new Set();
+const coming = new Map();   // where a file goes -> its download, begun or done
 
 const post = (msg) => self.postMessage(msg);
 const status = (stage, extra = {}) => post({type: 'status', stage, ...extra});
@@ -70,9 +68,22 @@ async function bytes(path) {
 
 const v = (path) => `${path}?v=${encodeURIComponent(build.id || '')}`;
 
+// A file of the site, written where the engine reads it. Each comes once, however often it is asked for: a search joins
+// the downloads that the review began. One that failed is asked for again the next time.
+function bring(path, to) {
+  if (!coming.has(to)) {
+    const download = bytes(v(path)).then((data) => { py.FS.writeFile(to, data); });
+    coming.set(to, download);
+    download.catch(() => coming.delete(to));
+  }
+  return coming.get(to);
+}
+
 async function start() {
   status('loading');
   build = await (await self.fetch(new URL('build.json', BASE), {cache: 'no-store'})).json();
+  const names = Promise.all(['index.json', 'core.json.gz'].map(async (name) => [name, await bytes(v(`esco/${name}`))]));
+  names.catch(() => {});       // said below, where it is awaited
   const [{loadPyodide}, engineZip] = await Promise.all([
     import(new URL(v('pyodide/pyodide.mjs'), BASE).href),
     bytes(v('engine.zip')),
@@ -81,11 +92,14 @@ async function start() {
   py.unpackArchive(engineZip, 'zip', {extractDir: '/engine'});
   py.FS.mkdirTree('/esco');
   py.FS.mkdirTree('/feed/texts');
-  await Promise.all(['index.json', 'core.json.gz'].map(async (name) =>
-    py.FS.writeFile(`/esco/${name}`, await bytes(v(`esco/${name}`)))));
+  for (const [name, data] of await names) py.FS.writeFile(`/esco/${name}`, data);
   const feedIndex = await feedIndexOrNull();
+  // Python looks for forgotten objects each time some hundreds are made. Here a hundred thousand postings and names are
+  // made and all are kept: looking less often builds the index of the names in two thirds of the time.
   py.runPython(`
+import gc
 import sys
+gc.set_threshold(100_000, 20, 100)
 sys.path.insert(0, "/engine")
 from jsa.web import Engine, dispatch
 engine = Engine("/esco", "/feed")
@@ -114,24 +128,14 @@ async function feedIndexOrNull() {
 
 async function ensureEsco(settings) {
   const langs = call('languages_for', [settings]);
-  const missing = langs.filter((lang) => !loadedEsco.has(lang));
-  await Promise.all(missing.map(async (lang) => {
-    py.FS.writeFile(`/esco/labels-${lang}.json.gz`, await bytes(v(`esco/labels-${lang}.json.gz`)));
-    loadedEsco.add(lang);
-  }));
+  await Promise.all(langs.map((lang) => bring(`esco/labels-${lang}.json.gz`, `/esco/labels-${lang}.json.gz`)));
   return call('load_esco', [langs]);
 }
 
 async function ensureFeed(shards, files) {
   const failed = [];
-  await Promise.all(shards.filter((s) => !loadedFeed.has(s)).map(async (shard) => {
-    try {
-      py.FS.writeFile(`/feed/jobs-${shard}.json.gz`, await bytes(v(`feed/${files[shard].file}`)));
-      loadedFeed.add(shard);
-    } catch {
-      failed.push(shard);
-    }
-  }));
+  await Promise.all(shards.map((shard) =>
+    bring(`feed/${files[shard].file}`, `/feed/jobs-${shard}.json.gz`).catch(() => { failed.push(shard); })));
   return failed;
 }
 
@@ -143,14 +147,8 @@ async function readTexts(ids = null) {
 
 async function fetchTexts(wanted) {
   const failed = [];
-  await Promise.all(wanted.filter((n) => !loadedTexts.has(n)).map(async (n) => {
-    try {
-      py.FS.writeFile(`/feed/texts/${n}.json.gz`, await bytes(v(`feed/texts/${n}.json.gz`)));
-      loadedTexts.add(n);
-    } catch {
-      failed.push(n);
-    }
-  }));
+  await Promise.all(wanted.map((n) =>
+    bring(`feed/texts/${n}.json.gz`, `/feed/texts/${n}.json.gz`).catch(() => { failed.push(n); })));
   const here = wanted.filter((n) => !failed.includes(n));
   return failed.concat(here.length ? call('load_texts', [here]).missing : []);
 }
@@ -171,6 +169,17 @@ const commands = {
   async find({title, settings}) {
     await ensureEsco(settings);
     return call('find', [title]);
+  },
+  // What the search will need, while the person checks what the CV said: the names of the jobs in the languages of the
+  // countries, then the countries' lists, each read as it comes, so that whatever is asked meanwhile waits for one.
+  async prepare({settings, feed}) {
+    await ensureEsco(settings);
+    const shards = call('shards', [Object.keys((feed && feed.countries) || {}), settings]);
+    const failed = await Promise.all(shards.map(async (shard) => {
+      const missing = await ensureFeed([shard], feed.countries);
+      return missing.length || !call('read_shard', [shard]);
+    }));
+    return {files: shards.length, missing: failed.filter(Boolean).length};
   },
   async run({settings, feed, ids}, id) {
     await ensureEsco(settings);

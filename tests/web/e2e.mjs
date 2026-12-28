@@ -24,10 +24,10 @@
 //   - "where it pays to go" does not find a job by keyboard, share it, or lead to its search in the app;
 //   - the pages of jobs (lavoro/) have no openings, no styles, or no way on to the app;
 //   - the home page tells who reads Italian that it is in Italian, or does not tell the others.
-import { createServer } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { extname, join, normalize, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { serve } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
@@ -80,26 +80,7 @@ LANGUAGES
 English (native), Spanish (B1)
 `;
 
-const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
-  '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.zip': 'application/zip',
-  '.gz': 'application/gzip', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.md': 'text/markdown'};
-
-// A static server like GitHub Pages: files as they are, .gz without Content-Encoding.
-const server = createServer(async (req, res) => {
-  try {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-    let file = join(SITE, path);
-    if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-    const body = await readFile(file);
-    res.writeHead(200, {'Content-Type': TYPES[extname(file)] || 'application/octet-stream'});
-    res.end(body);
-  } catch {
-    res.writeHead(404);
-    res.end('not found');
-  }
-});
-await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const ORIGIN = `http://127.0.0.1:${server.address().port}`;
+const { server, origin: ORIGIN } = await serve(SITE);
 
 const problems = [];
 const check = (ok, what) => { if (!ok) problems.push(what); };
@@ -176,6 +157,10 @@ await page.check('#country-abroad');
 check(await ticked() === 'country-abroad', `back to all of Europe but Italy, the search reads "${await ticked()}"`);
 const languages = await page.$$eval('#language-list .name', (els) => els.map((e) => e.textContent));
 check(languages.length === 3, `three languages expected from the CV, read: ${languages}`);
+// What the search will need comes meanwhile: with the button still to press, the countries' lists are here.
+const lists = () => requests.filter((r) => /\/feed\/jobs-/.test(r.url)).map((r) => r.url);
+for (let i = 0; i < 100 && lists().length < 2; i += 1) await page.waitForTimeout(100);
+check(lists().length > 1, `${lists().length} countries' lists were fetched while the review was being read`);
 const skills = await page.$$eval('#skill-list li:not(.none)', (els) => els.length);
 check(skills === 5, `five skills expected from the CV, read ${skills}`);
 await page.click('#review-form button[type=submit]');
@@ -186,9 +171,10 @@ const doneAt = Date.now() - started;
 const good = await page.$$eval('#jobs .s-pass', (els) => els.length);
 check(good > 0, 'not one good match for an HR business partner among the HR postings of the test feed');
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
-const shown = await page.$$eval('#jobs li', (els) => els.length);
+const shown = await page.$$eval('#jobs > li', (els) => els.length);
 check(shown > 0, 'no job shown');
 check(await page.$$eval('#f-country option', (els) => els.length > 3 && !els.some((e) => e.value === 'IT')), 'all of Europe but Italy lists jobs in Italy, or in too few countries');
+check(new Set(lists()).size === lists().length, 'a country\'s list was fetched twice, for the review and for the search');
 // The texts the lists leave out are fetched for the jobs whose title fits, and for those alone.
 const textFiles = () => new Set(requests.filter((r) => /\/feed\/texts\/\d+\.json\.gz/.test(r.url)).map((r) => r.url));
 const allTextFiles = (await readdir(join(SITE, 'app/feed/texts'))).length;
@@ -242,6 +228,24 @@ for (const [sel, said] of [['.job:has(.like)', /Net, after tax[^]*€[\d,]+[^]*P
   await page.keyboard.press('Escape');
 }
 check(await page.$$eval('#jobs .why', (els) => els.length) > 0, 'no card says which skills it shares with the person');
+// The same job in several towns is one card; the others open from it, and their count is in the line below the list.
+const towns = page.locator('#jobs .also').first();
+await towns.locator('.also-btn').click();
+check(await towns.locator('.also-btn').getAttribute('aria-expanded') === 'true' && await towns.locator('.town').first().isVisible(), 'the other towns of a job did not open');
+const alike = await page.$$eval('#jobs .job', (els) => els.map((e) => [e.querySelector('.meta strong'), e.querySelector('.where strong'), e.querySelector('.open')]
+  .map((x) => x.textContent).join(' / ')));
+check(new Set(alike).size === alike.length, `the same job takes two cards: ${alike.find((x, i) => alike.indexOf(x) !== i)}`);
+const inCards = await page.evaluate(() => document.querySelectorAll('#jobs > li, #jobs .town').length);
+check((await page.textContent('#shown')).startsWith(`Showing ${inCards} of `), `"${await page.textContent('#shown')}" with ${inCards} jobs in the cards`);
+const town = towns.locator('.town').first();
+const townId = await town.getAttribute('data-id');
+await town.click();
+await page.waitForSelector('dialog#detail[open]');
+await axe(page, 'a job of another town, desktop');
+await page.keyboard.press('Escape');
+check(await page.evaluate(() => document.activeElement.dataset.id) === townId, 'focus did not return to the town');
+await towns.locator('.also-btn').click();
+check(await towns.locator('.town').first().isHidden(), 'the other towns did not close');
 await axe(page, 'results, desktop');
 
 // The job dialog: opens on Enter, takes focus, closes on Escape, gives focus back.
@@ -343,17 +347,17 @@ check(!(await page.$eval('#summary', (e) => e.hidden)) && /^\d/.test(summary), `
 await page.click('#dock-saved');
 check(await page.$eval('#dock-saved', (e) => e.getAttribute('aria-pressed')) === 'true', 'Saved did not show as pressed');
 check(await page.$eval('#f-saved', (e) => e.checked), 'Saved did not tick "saved only" in the filters');
-check(await page.$$eval('#jobs li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
+check(await page.$$eval('#jobs > li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
   'with nothing saved, "saved only" still lists jobs');
 check(await page.$eval('#no-results-text', (e) => e.textContent === window.JSA_I18N.en.no_saved),
   'with nothing saved, the empty list does not say how to save a job');
 check(await page.$eval('#filters-n', (e) => !e.hidden && e.textContent.startsWith('1')), 'the filters do not show one filter on');
 await page.click('#no-results-btn');
-check(await page.$$eval('#jobs li', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
+check(await page.$$eval('#jobs > li', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
   '"Show all jobs" did not bring the list back');
 await page.click('#dock-saved');
 await page.click('#dock-saved');
-check(await page.$$eval('#jobs li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
+check(await page.$$eval('#jobs > li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
 await page.$eval('#filters', (e) => { e.open = false; });
 await page.click('#dock-filters');
 check(await page.$eval('#filters', (e) => e.open && document.activeElement === e.querySelector('summary')),
@@ -388,7 +392,7 @@ for (const [i, g] of gaps.entries()) {
   check(await page.evaluate(() => document.activeElement.id) === 'gap-off', 'the way back to all the jobs did not take focus');
   await page.click('#gap-off');
 }
-check(await page.isHidden('#gap-on') && await page.$$eval('#jobs li', (els) => els.length) === shown, '"Back to all" did not bring the list back');
+check(await page.isHidden('#gap-on') && await page.$$eval('#jobs > li', (els) => els.length) === shown, '"Back to all" did not bring the list back');
 await page.click('#gaps [aria-labelledby="gaps-asked"] .gap-own');
 check(!(await gapsRead()).some((g) => g.name === 'Driving licence'), 'what the person has is still among what they lack');
 check(await page.evaluate(() => JSON.parse(localStorage.getItem('jsa-web')).settings.has.includes('driving')), 'what the person has was not kept');
@@ -683,6 +687,10 @@ await desktop.close();
   await many.fill('#title-input', 'Recruiter');
   await many.click('#title-form button[type=submit]');
   await many.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+  const named = await many.$eval('#occ-list li', (e) => [e.querySelector('.name').textContent, (e.querySelector('.why') || {}).textContent || '']);
+  check(named[0] === 'Recruiter' && /^(nella classificazione europea|in the European classification): /.test(named[1]) && !/CV/.test(named[1]), `a typed "Recruiter" is offered as "${named.join('" with "')}"`);
+  const spoken = await many.$$eval('#h-review, #read, #occupations, #skills', (els) => els.map((e) => e.innerText).join('\n'));
+  check(!/\bCV\b/.test(spoken), `the review speaks of a CV to who typed a job: "${(spoken.match(/.*\bCV\b.*/) || [])[0]}"`);
   const codes = () => many.$$eval('#country-list input[value]:not([id])', (els) => els.map((e) => e.value));
   check((await codes()).length === 6 && (await codes()).every((c) => more.includes(c)), `the review starts from ${await codes()}, not from the six countries with most jobs`);
   await many.click('#country-more');

@@ -71,6 +71,7 @@ const ICONS = {
   stop: 'M12 3l10 18H2zM12 10v5M12 18h.01',
   letter: 'M3 6h18v12H3zM3 7l9 7 9-7',
   back: 'M20 12H5M11 6l-6 6 6 6',
+  fold: 'M6 9l6 6 6-6',
   find: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
 };
 function icon(name, filled = false) {
@@ -91,6 +92,8 @@ const day10 = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).sli
 /* ------------------------------------------------------------- state */
 const S = {
   lang: pickLang(),
+  unfolded: new Set(),       // the cards whose other towns are open
+  called: {},                // the jobs searched, by the classification's name: what the person calls them
   ready: false, build: {}, feed: null,
   remember: true,
   settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], has: [], occupations: [], marks: {}},
@@ -161,7 +164,8 @@ function saved() {
   const {countries, abroad, remote, languages, years, city, skills, has, occupations, marks} = S.settings;
   return {v: 1, lang: S.lang, remember: true, filters: {...S.filters, gap: ''}, saved: S.saved, apps: S.apps, visit: S.visit,
     settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, has, occupations, marks},
-    names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
+    names: Object.fromEntries(S.choices.filter((c) => c.checked).map((c) => [c.code, c.name])),
+    own: Object.fromEntries(S.choices.filter((c) => c.checked && c.own).map((c) => [c.code, c.own]))};
 }
 
 function persist() {
@@ -183,7 +187,7 @@ function restore() {
     S.apps = cleanApps(data.apps);
     const visit = data.visit || {};
     S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
-    S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, checked: true, titles: [], skills: []}));
+    S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, own: (data.own || {})[code] || '', checked: true, titles: [], skills: []}));
     return S.settings.occupations && S.settings.occupations.length > 0;
   } catch {
     return false;
@@ -482,11 +486,20 @@ async function readFile(file) {
     say('');
     renderReview();
     show('review');
+    prepare();
   } catch (e) {
     fail(T('error', {msg: e.message}));
   } finally {
     $('#cv').value = '';
   }
+}
+
+// The lists of the countries weigh some four megabytes: they come while the person checks the review, and the search
+// finds them there. Not on a connection that asks to save data, where they wait for the search.
+function prepare() {
+  if (!hasFeed() || (navigator.connection && navigator.connection.saveData)) return;
+  ask('prepare', {settings: {...S.settings, countries: searched(), ui: S.lang}, feed: S.feed})
+    .catch((e) => console.warn('prepare:', e.message));       // the search asks again, and says what is missing
 }
 
 async function fromTitle(title, shown = title, only = '', go = false) {
@@ -503,7 +516,7 @@ async function fromTitle(title, shown = title, only = '', go = false) {
     const kept = (S.settings.skills || []).filter((s) => !(S.titled || []).includes(s));
     S.titled = out.skills.filter((s) => !kept.some((k) => k.toLowerCase() === s.toLowerCase()));
     S.settings.skills = [...S.titled, ...kept];
-    S.read = {titles: [shown], skills: 0, roles: 0, missing: []};
+    S.read = {titles: [shown], skills: 0, roles: 0, missing: [], typed: true};
     offer(out.suggestions, only);
     say('');
     renderReview();
@@ -514,6 +527,7 @@ async function fromTitle(title, shown = title, only = '', go = false) {
     S.scoring = false;
     $('#progress-box').hidden = true;
     show('review');
+    prepare();
   } catch (e) {
     S.scoring = false;
     $('#progress-box').hidden = true;
@@ -536,9 +550,14 @@ function renderReview() {
   const read = S.read || {titles: [], missing: []};
   const box = $('#read');
   box.replaceChildren();
-  if (read.titles && read.titles.length) {
+  // Who typed a job gave no CV: the page does not speak of one.
+  for (const [at, key] of [['#h-review', 'review_h'], ['#skills-help', 'skills_help']]) {
+    $(at).dataset.i18n = read.typed ? `${key}_typed` : key;
+    $(at).textContent = T($(at).dataset.i18n);
+  }
+  if (!read.typed && read.titles && read.titles.length) {
     box.append(el('h2', {text: T('read_titles')}), el('ul', {class: 'tags'}, read.titles.map((t) => el('li', {text: t}))));
-  } else if (S.read) {
+  } else if (S.read && !read.typed) {
     box.append(el('p', {class: 'small', text: T('read_none')}));
   }
   renderChoices();
@@ -556,7 +575,11 @@ function renderChoices() {
   const list = $('#occ-list');
   list.replaceChildren(...S.choices.map((c, i) => {
     const id = `occ-${i}`;
-    const why = [c.titles && c.titles.length ? T('occ_why_titles', {list: c.titles.join(', ')}) : '',
+    // The name is the person's own word; the classification's is said below when it is another.
+    const typed = Boolean(S.read && S.read.typed);
+    const titles = (c.titles || []).filter((t) => !typed || t.toLowerCase() !== (c.own || '').toLowerCase());
+    const why = [c.own && c.own.toLowerCase() !== c.name.toLowerCase() ? T('occ_official', {name: c.name}) : '',
+      titles.length ? T(typed ? 'occ_why_typed' : 'occ_why_titles', {list: titles.join(', ')}) : '',
       c.skills && c.skills.length ? T('occ_why_skills', {list: c.skills.slice(0, 4).join(', ')}) : ''].filter(Boolean).join(' · ');
     const input = el('input', {type: 'checkbox', id, checked: c.checked, 'aria-describedby': why ? `${id}-why` : null,
       onchange: (e) => {
@@ -569,10 +592,14 @@ function renderChoices() {
         fieldError('#occ-error', '');
       }});
     return el('li', {class: 'choice'}, input,
-      el('label', {for: id}, el('span', {class: 'name', text: capital(c.name)}), el('span', {class: 'code', text: ` ${c.code}`})),
+      el('label', {for: id}, el('span', {class: 'name', text: capital(jobName(c))}), el('span', {class: 'code', text: ` ${c.code}`})),
       why ? el('p', {id: `${id}-why`, class: 'small why', text: why}) : null);
   }));
 }
+
+// What the person calls the job, or else what the classification does.
+const jobName = (c) => c.own || c.name;
+const called = (label) => S.called[label] || label;
 
 function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
@@ -592,7 +619,7 @@ async function findOccupation() {
   if (!found.length) { out.append(el('p', {class: 'small', text: T('occ_none')})); return; }
   out.append(el('p', {class: 'small', text: found[0].exact ? T('occ_found') : T('occ_guess')}),
     el('ul', {class: 'found'}, found.map((f) => el('li', {},
-      el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: () => addChoice(f)}, `+ ${capital(f.name)} (${f.code})`)))));
+      el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: () => addChoice(f)}, `+ ${capital(jobName(f))} (${f.code})`)))));
 }
 
 function addChoice(f) {
@@ -761,6 +788,7 @@ async function run(behind = false) {
     if (!out.ok) { $('#progress-box').hidden = true; renderResults(); fail(T('error', {msg: out.error})); return; }
     S.rows = out.rows;
     S.tracks = out.tracks;
+    S.called = Object.fromEntries(out.tracks.map((t) => [t.label, (S.choices.find((c) => c.code === t.code) || {}).own || t.label]));
     S.analysed = out.total;
     S.here = new Set(out.here);
     for (const t of out.tracks) {
@@ -886,6 +914,36 @@ function spread(rows) {
   return rows.map((r, i) => [r, turn[i], i]).sort((a, b) => b[0].score - a[0].score || a[1] - b[1] || a[2] - b[2]).map(([r]) => r);
 }
 
+// One job in nine towns takes one card. The same employer, country and title, whatever town or "(m/w/d)" the title
+// carries: in another country the pay and the language change, and with them the choice.
+const NOT_THE_JOB = new Set(['m', 'w', 'f', 'h', 'd', 'x', 'k', 'v', 'div', 'gn', 'nb']);
+function jobKey(r) {
+  let title = r.title.toLowerCase();
+  const town = String(r.location || '').toLowerCase().split(/[,(#/;]/)[0].trim();
+  if (town.length > 2) title = title.split(town).join(' ');
+  const words = title.split(/[^\p{L}\p{N}+#]+/u).filter((w) => w && !NOT_THE_JOB.has(w));
+  return [r.company, r.country, ...words].join('\u0000');
+}
+
+// The cards of a list, in its order: the first posting of a job leads, the others open from its card. One the person has
+// saved or applied to is never folded away.
+function oneCardEach(rows) {
+  const cards = new Map();
+  const out = [];
+  for (const row of rows) {
+    const key = jobKey(row);
+    const lead = cards.get(key);
+    if (lead && !S.saved[row.id] && !appOf(row.id)) lead.also.push(row);
+    else {
+      const one = {key, row, also: []};
+      if (!lead) cards.set(key, one);
+      out.push(one);
+    }
+  }
+  return out;
+}
+const postings = (cards) => cards.reduce((n, c) => n + 1 + c.also.length, 0);
+
 function activeFilters() {
   const f = S.filters;          // the gap is not counted: its own bar above the list says it, and clears it
   return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved, f.fresh].filter(Boolean).length;
@@ -919,7 +977,7 @@ function renderFilters() {
   const occBox = $('#f-occ-box');
   occBox.hidden = S.tracks.length < 2;
   $('#f-occ').replaceChildren(el('option', {value: ''}, T('f_any')),
-    ...S.tracks.map((t, i) => el('option', {value: String(i), selected: String(i) === f.occ}, capital(t.label))));
+    ...S.tracks.map((t, i) => el('option', {value: String(i), selected: String(i) === f.occ}, capital(called(t.label)))));
 }
 
 function renderResults(partial = false) {
@@ -947,15 +1005,16 @@ function renderResults(partial = false) {
   else if (!S.scoring) say('');
   $('#jobs').setAttribute('aria-busy', S.scoring ? 'true' : 'false');
   const rows = filtered();
-  const shown = rows.slice(0, S.limit);
-  $('#jobs').replaceChildren(...shown.map(card));
+  const cards = oneCardEach(rows);
+  const shown = cards.slice(0, S.limit);
+  $('#jobs').replaceChildren(...shown.map((c) => card(c.row, c.also, c.key)));
   $('#no-results').hidden = rows.length > 0 || S.scoring;
   if (!rows.length && !S.scoring) renderEmpty();
   $('#f-sheet-go').textContent = !rows.length ? T('f_go_none') : T(rows.length === 1 ? 'f_go_one' : 'f_go', {n: num(rows.length)});
-  $('#shown').textContent = rows.length ? T('shown', {shown: num(shown.length), total: num(rows.length)}) : '';
+  $('#shown').textContent = rows.length ? T('shown', {shown: num(postings(shown)), total: num(rows.length)}) : '';
   const more = $('#more');
-  more.hidden = rows.length <= S.limit;
-  more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
+  more.hidden = cards.length <= S.limit;
+  more.textContent = T('more', {n: num(postings(cards.slice(S.limit, S.limit + PAGE)))});
   renderMarks();
   renderReminder();
 }
@@ -1246,9 +1305,28 @@ function whereParts(row, how = true) {
   return {name, line: [place, mode && !said && (row.country || mode !== 'remote') ? T(mode).toLowerCase() : ''].filter(Boolean).join(' · ')};
 }
 
-function card(row) {
+// The other towns of the same job, behind one button on its card; each opens its own posting.
+function towns(row, also, key) {
+  const pay = (payParts(row) || {}).amount;
+  // How it is worked is said only where it is not as on the card.
+  const at = (r) => { const where = whereParts(r, r.remote !== row.remote); return where.line || where.name; };
+  const list = also.map((r) => ({r, at: at(r), pay: (payParts(r) || {}).amount}))
+    .sort((a, b) => a.at.localeCompare(b.at, locale()));
+  const box = el('ul', {class: 'towns', id: `also-${row.id}`, hidden: !S.unfolded.has(key)}, list.map(({r, at: town, pay: own}) => el('li', {},
+    el('button', {type: 'button', class: 'town', 'data-id': r.id, onclick: (e) => openDetail(r.id, e.currentTarget)}, town,
+      own && own !== pay ? el('span', {text: ` ${own}`}) : null))));
+  const button = el('button', {type: 'button', class: 'also-btn', 'aria-controls': box.id, 'aria-expanded': String(!box.hidden),
+    onclick: (e) => {
+      box.hidden = !box.hidden;
+      S.unfolded[box.hidden ? 'delete' : 'add'](key);
+      e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
+    }}, icon('fold'), el('span', {text: T(also.length === 1 ? 'also_one' : 'also', {n: num(also.length)})}));
+  return el('div', {class: 'also'}, button, box);
+}
+
+function card(row, also = [], key = '') {
   // Quiet beside the employer: when, and for which occupation. A chip is kept for what should stop the eye.
-  const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : ''].filter(Boolean);
+  const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: called(S.tracks[row.track].label)}) : ''].filter(Boolean);
   const stage = stageOf(row.id);
   const facts = [stage ? stageLine(row.id) : S.saved[row.id] ? T('saved_badge') : '', ...(row.flags || []).map((f) => T(`flag_${f}`))].filter(Boolean);
   const titleId = `t-${row.id}`;
@@ -1270,7 +1348,8 @@ function card(row) {
         el('p', {class: 'where'}, el('strong', {text: where.name || where.line}), where.name && where.line ? el('span', {text: where.line}) : null),
         pay ? el('p', {class: 'pay'}, el('strong', {text: pay.amount}), el('span', {text: pay.unit}),
           row.worth ? el('span', {class: 'like', text: T('worth_card', {amount: ends(row.worth.low, row.worth.high)})}) : null)
-          : el('p', {class: 'pay none'}, el('span', {text: T('fact_pay_none')})))));
+          : el('p', {class: 'pay none'}, el('span', {text: T('fact_pay_none')}))),
+      also.length ? towns(row, also, key) : null));
 }
 
 /* -------------------------------------------------------------- detail */
@@ -1382,9 +1461,9 @@ function detailView(id, d) {
     worthView(p, d),
     el('div', {class: 'd-grid'},
       el('details', {class: 'd-why', open: wide}, el('summary', {}, el('h3', {text: T('why', {score: d.score})})),
-        S.tracks.length > 1 ? el('p', {class: 'small', text: T('why_track', {name: d.track})}) : null,
+        S.tracks.length > 1 ? el('p', {class: 'small', text: T('why_track', {name: called(d.track)})}) : null,
         el('ul', {class: 'dims'}, dims(d.breakdown)),
-        d.others && d.others.length ? el('p', {class: 'small', text: T('others', {list: d.others.map((o) => `${o.track} ${o.score}`).join(', ')})}) : null,
+        d.others && d.others.length ? el('p', {class: 'small', text: T('others', {list: d.others.map((o) => `${called(o.track)} ${o.score}`).join(', ')})}) : null,
         el('p', {class: 'small source', text: sourceLine(p)})),
       textView(p, S.settings.skills || [])),
   ].filter(Boolean);
@@ -2053,7 +2132,7 @@ function exportCsv() {
 // made here, or the same facts in a link to Google's. The link opens the search again: with the choices this device keeps,
 // or else with the job, and the country when it is one.
 function reminder() {
-  const job = S.choices.filter((c) => c.checked).map((c) => c.name)[0] || '';
+  const job = S.choices.filter((c) => c.checked).map(jobName)[0] || '';
   const countries = S.settings.countries;
   const search = new URLSearchParams({job, ...(countries.length === 1 ? {to: countries[0]} : {})});
   const first = new Date();
