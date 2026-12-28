@@ -183,8 +183,22 @@ the first results of each were read. What was wrong, and is now a rule or a titl
 - "Technicien·ne" and "Consultor/a", read as two words wherever the scorer did not do the reading.
 
 Some 1,400 titles joined the market list, the most frequent of those the feed's postings carry and the matcher did not
-know. Postings whose title names no occupation went from 41,078 to 34,621 of 92,659. Many of those left name none to a
+know. Postings whose title names no occupation went from 41,078 to 34,753 of 92,659. Many of those left name none to a
 person either ("Supervisor", "Join our growing team", "Werkstudent").
+
+The 119 jobs of the section above were searched for again, on the postings of 27 December:
+
+| | shown | of these, the job itself | other jobs | the job itself, missed | missed because unknown |
+|---|---|---|---|---|---|
+| before | 51,527 | 26,055 | 25,472 | 11,164 | 3,245 |
+| after | 52,291 | **28,481** | 23,810 | 9,376 | 1,013 |
+
+What is right was judged for both rows by the list published with this change, less the last titles added that night. It is
+longer than the one used on 24 December, so the two tables cannot be compared. Each row reads the titles with its own
+code, which now joins "Technicien·ne" into one word: that is why the openings are 37,219 in the first row and 37,857 in the
+second. Shop assistants gained most: of some 4,400 openings, 1,429 were missed and 442 are now. Reading the four jobs
+that got more postings of others found one title in the wrong place, the French vehicle inspectors ("contrôleur technique
+automobile") among the mechanics: it was taken out, and that job searched again.
 
 ## Developers, and the language they write
 

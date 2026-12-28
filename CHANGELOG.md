@@ -137,7 +137,9 @@ you set up by hand (profile, tracks, database) needs attention.
 - **More trades lead to their own jobs.** Sixty-three invented people of 60 trades were searched for on the 92,659
   postings of 27 December and their first results read. A PLC programmer got Java jobs, a wind turbine technician 926
   postings for mechanics, a head of engineering a theatre technician's, an anti-money-laundering analyst nothing: each now
-  gets their own. The matcher knows 1,400 more titles, and 34,621 of those postings name no job it knows, from 41,078.
+  gets their own. The matcher knows 1,400 more titles, and 34,753 of those postings name no job it knows, from 41,078.
+  On the 119 jobs of "Where it pays to go" the app shows 28,481 postings of the job itself, from 26,055, and 23,810 of other
+  jobs, from 25,472.
   A CV title of two jobs ("Massaggiatrice e operatrice spa") is read as both, "Technicien·ne" as one word, and a
   Salesforce developer no longer gets React jobs for the JavaScript in their CV.
 - **Apprenticeships and senior posts at their own level.** An apprenticeship, a student's job or a summer one is told

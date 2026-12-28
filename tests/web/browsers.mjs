@@ -49,7 +49,8 @@ async function journey(name, form, options) {
   const narrow = async (view) => {
     const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     check(content <= screen, `${view} is ${content}px wide on a screen of ${screen}px`);
-    if (SHOTS) await page.screenshot({path: join(SHOTS, `${name}-${form}-${view}.png`)});
+    // The caret stays as it is: Playwright hides it with a style of its own, which the page's policy refuses in WebKit.
+    if (SHOTS) await page.screenshot({path: join(SHOTS, `${name}-${form}-${view}.png`), caret: 'initial'});
   };
   const saved = async (press, pattern) => {
     const [file] = await Promise.all([page.waitForEvent('download', {timeout: 20000}), press()]);
@@ -97,7 +98,7 @@ async function journey(name, form, options) {
     check(kept.includes(1), `one job was saved, and after a reload the browser holds ${kept}`);
   } catch (error) {
     check(false, `stopped after ${Date.now() - started} ms: ${String(error).split('\n')[0]}`);
-    if (SHOTS) await page.screenshot({path: join(SHOTS, `${name}-${form}-stopped.png`)}).catch(() => {});
+    if (SHOTS) await page.screenshot({path: join(SHOTS, `${name}-${form}-stopped.png`), caret: 'initial'}).catch(() => {});
   }
   console.log(where, JSON.stringify(times));
   await browser.close();

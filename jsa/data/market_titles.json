@@ -500,7 +500,7 @@
       "it": ["meccanico", "meccanico auto", "autoriparatore", "meccatronico"],
       "en": ["mechanic", "vehicle mechanic", "car mechanic", "service mechanic", "workshop mechanic"],
       "de": ["kfz-mechatroniker", "kfz-mechatronikerin", "kfz-mechaniker", "mechaniker", "mechanikerin", "land- und baumaschinenmechatroniker", "baumaschinenmechatroniker", "land- und baumaschinenmechatronikerin", "kfz techniker", "kfz diagnosetechniker", "kfz-servicetechniker"],
-      "fr": ["mécanicien", "mécanicienne", "mécanicien poids lourds", "mécanicien automobile", "mécanicien pl", "mécanicien vl", "mécanicien automobile et poids lourds", "mécanicien engins", "technicien atelier automobile", "technicien service atelier", "contrôleur technique automobile", "contrôleur technique VL"],
+      "fr": ["mécanicien", "mécanicienne", "mécanicien poids lourds", "mécanicien automobile", "mécanicien pl", "mécanicien vl", "mécanicien automobile et poids lourds", "mécanicien engins", "technicien atelier automobile", "technicien service atelier"],
       "es": ["mecánico", "mecánica", "mecánico de automóviles", "mecánico de vehículos", "mecánica de vehículos", "mecánico industrial de vehículos"],
       "nl": ["automonteur", "monteur bedrijfswagens"],
       "pl": ["mechanik samochodowy"]
