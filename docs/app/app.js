@@ -1331,8 +1331,7 @@ function renderResults(partial = false) {
     items.unshift(el('li', {class: 'job-group new'}, el('h2', {text: T(fresher === 1 ? 'group_new_one' : 'group_new', {n: num(fresher), date})})));
   }
   $('#jobs').replaceChildren(...items);
-  $('#no-results').hidden = rows.length > 0 || S.scoring;
-  if (!rows.length && !S.scoring) renderEmpty();
+  renderEmpty(rows.length);
   $('#f-sheet-go').textContent = !rows.length ? T('f_go_none') : T(rows.length === 1 ? 'f_go_one' : 'f_go', {n: num(rows.length)});
   $('#shown').classList.toggle('all', !activeFilters() && !S.filters.gap);
   $('#shown').textContent = rows.length ? T('shown', {shown: num(postings(shown)), total: num(rows.length)}) : '';
@@ -1590,20 +1589,47 @@ function toggleFresh() {
   if (chip) chip.focus();
 }
 
-function renderEmpty() {
+// Under a list that holds nothing, or next to nothing in the countries asked for: what to do about it.
+const FEW = 5;
+
+function renderEmpty(found) {
   const f = S.filters;
-  let text = 'no_results', action = 'f_reset';
-  if (f.saved && !Object.keys(S.saved).length) [text, action] = ['no_saved', 'show_all'];
+  const plain = !activeFilters() && !f.gap;
+  const here = plain && S.analysed > 0 && S.settings.countries.length > 0;
+  const box = $('#no-results');
+  box.hidden = S.scoring || found > (here ? FEW : 0);
+  // Nothing found and nothing narrowing it: the filters have nothing to act on.
+  $('#view-results').classList.toggle('nothing', !S.scoring && !found && plain);
+  if (box.hidden) return;
+  let text = 'no_results', action = 'f_reset', other = '';
+  if (found) [text, action] = ['few_here', 'wider'];
+  else if (f.saved && !Object.keys(S.saved).length) [text, action] = ['no_saved', 'show_all'];
   else if (!S.analysed) [text, action] = ['no_results', 'change'];
-  else if (!activeFilters()) [text, action] = ['no_results_none', 'show_rejected'];
-  $('#no-results-text').textContent = T(text);
-  const button = $('#no-results-btn');
-  button.dataset.action = action;
-  button.textContent = T(action);
+  else if (here) [text, action, other] = ['no_results_here', 'wider', 'show_rejected'];
+  else if (plain) [text, action] = ['no_results_none', 'show_rejected'];
+  $('#no-results-text').textContent = T(text, {where: whereSaid()});
+  for (const [id, does] of [['#no-results-btn', action], ['#no-results-other', other]]) {
+    const button = $(id);
+    button.hidden = !does;
+    button.dataset.action = does;
+    button.textContent = does ? T(does) : '';
+  }
+}
+
+// The same search in every country, without going back to the start. Italy stays out of it for who reads in Italian,
+// unless it was one of the countries asked for.
+function widen() {
+  S.settings.abroad = S.lang === 'it' && !S.settings.countries.includes(HOME);
+  S.countriesAll = !S.settings.abroad;
+  S.settings.countries = [];
+  persist();
+  run();
+  $('#h-results').focus();
 }
 
 function emptyAction(action) {
   if (action === 'change') { renderReview(); show('review'); return; }
+  if (action === 'wider') { widen(); return; }
   if (action === 'show_all') S.filters.saved = false;
   else if (action === 'show_rejected') S.filters.level = 'all';
   else Object.assign(S.filters, FILTERS_CLEAR);
@@ -3022,7 +3048,7 @@ function wire() {
   }
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
   $('#gap-off').addEventListener('click', () => chooseGap(S.filters.gap));
-  $('#no-results-btn').addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
+  for (const id of ['#no-results-btn', '#no-results-other']) $(id).addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
   $('#more').addEventListener('click', () => {
     const next = document.querySelectorAll('#jobs > .job').length;
     S.limit += PAGE;

@@ -24,6 +24,10 @@ you set up by hand (profile, tracks, database) needs attention.
   that change something, a language can be one alone ("the postings in English") or
   the ones you know, and what would leave nothing is not offered. On a phone the line
   scrolls sideways, and "Filters" on the action bar opens them all.
+- **Nothing here, look everywhere.** When the countries asked for hold no job that
+  fits, or five at most, the list says so, naming them, and one press runs the same
+  search over all of Europe. With nothing found, the filters and the action bar step
+  aside: they had nothing to act on.
 - **Applications with notes and dates.** Each job you follow now holds a note, the next
   date (send by, interview, answer by), the day of every step, which you can correct,
   and how it ended. The dates to come stand on the departure board, the nearest first,

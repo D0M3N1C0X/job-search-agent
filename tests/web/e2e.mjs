@@ -976,6 +976,28 @@ const found = (page) => page.waitForSelector('#view-results:not([hidden]) #jobs[
   await page.keyboard.press('Enter');
   await found(page);
   check((await chips())[0] === 'Germania', `Germany chosen beside the job, the search is in "${(await chips())[0]}"`);
+  // A job few there look for, and one nobody does: the page says where it looked, and the same search goes to all of
+  // Europe in one press.
+  for (const [title, none] of [['Infermiere', false], ['Cuoco', true]]) {
+    await page.goto(`${ORIGIN}/app/?lang=it`);
+    await page.evaluate(() => window.localStorage.clear());
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#title-where option[value="DE"]'));
+    await page.selectOption('#title-where', 'DE');
+    await page.fill('#title-input', title);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#no-results:not([hidden])', {timeout: 90000});
+    const here = await page.$$eval('#jobs .open', (els) => els.length);
+    check((here === 0) === none && (await read('#no-results-text')).startsWith('Germania: ') && await read('#no-results-btn') === 'Cerca in tutta Europa'
+      && await page.isVisible('#no-results-other') === none, `${title}, ${here} in Germany, and the page says: "${await read('#no-results')}"`);
+    check(await page.isVisible('#filters') !== none && await page.isVisible('#dock') !== none, `${title}, ${here} in Germany: the filters are ${none ? 'offered on nothing' : 'gone'}`);
+    await page.click('#no-results-btn');
+    check(await page.evaluate(() => document.activeElement.id) === 'h-results', 'the button gone, the focus went with it');
+    await page.waitForFunction(() => document.querySelector('#jobs').getAttribute('aria-busy') === 'false', null, {timeout: 90000});
+    check((await chips())[0] === 'Tutta Europa tranne l’Italia' && (await read('#h-results')) === title, `widened, the search is "${await read('#h-results')}" in "${(await chips())[0]}"`);
+    check(none || await page.$$eval('#jobs .open', (els) => els.length) > here, `${title}: all of Europe holds no more than Germany`);
+    check(!(await page.isVisible('#no-results')) || await read('#no-results-btn') !== 'Cerca in tutta Europa', 'everywhere searched, the page offers to search everywhere');
+  }
   check(!wrong.length, `errors from a job typed to its jobs: ${wrong.join(' | ')}`);
   await context.close();
 }
