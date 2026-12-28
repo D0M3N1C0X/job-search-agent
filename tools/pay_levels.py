@@ -11,6 +11,9 @@ pay, so the comparison stands on Eurostat instead, in three steps that anyone ca
    Eurostat publishes, joined by straight lines;
 3. the net divided by the country's price level, next to the same sum for Italy.
 
+The same three steps at the average pay of all full-time employees give each country's one figure ("all"), for the home
+page and the moving guides (tools/relocation.py): a country's average and its kinds of job are counted the same way.
+
 Everything is of 2022, the survey's latest round. Newer wages and taxes exist, but not for every country, and the
 series they come from changes level between 2023 and 2024 (Italy's average wage rises by 13% in a year while Germany's
 falls by 7%), so mixing years would compare definitions rather than countries.
@@ -97,9 +100,9 @@ def british_net(gross: float) -> float:
     return gross - tax - insurance
 
 
-def estimate(salaries: dict[str, dict[str, float]], taxes: dict[str, Points],
-             prices: dict[str, float]) -> tuple[dict[str, Any], list[str]]:
-    """The table by country, and the register of what is missing."""
+def estimate(salaries: dict[str, dict[str, float]], taxes: dict[str, Points], prices: dict[str, float],
+             average: dict[str, float]) -> tuple[dict[str, Any], list[str]]:
+    """The table by country, and the register of what is missing. `average`: the pay of all full-time employees."""
     out: dict[str, Any] = {}
     register = []
     series = (("pay by occupation", salaries), ("net wages", taxes), ("price level", prices))
@@ -108,6 +111,12 @@ def estimate(salaries: dict[str, dict[str, float]], taxes: dict[str, Points],
         if lacking:
             register.append(f"| {country} | left out: Eurostat has no {' and no '.join(lacking)} |")
             continue
+
+        def figure(mine: float, italy: float, country: str = country) -> dict[str, int]:
+            net, at_home = net_at(mine, taxes[country]), net_at(italy, taxes["IT"])
+            worth = net / prices[country] * prices["IT"]
+            return {"net": int(round(net, -2)), "worth": int(round(worth, -2)), "vs": round((worth / at_home - 1) * 100)}
+
         groups = {}
         for group in GROUPS:
             read_as = STAND_IN.get(group, group)
@@ -115,10 +124,10 @@ def estimate(salaries: dict[str, dict[str, float]], taxes: dict[str, Points],
             if mine is None or italy is None:
                 register.append(f"| {country} | group {group}: not published |")
                 continue
-            net, at_home = net_at(mine, taxes[country]), net_at(italy, taxes["IT"])
-            worth = net / prices[country] * prices["IT"]
-            groups[group] = {"net": int(round(net, -2)), "worth": int(round(worth, -2)), "vs": round((worth / at_home - 1) * 100)}
-        out[country] = {"prices": round((prices[country] / prices["IT"] - 1) * 100), "groups": groups}
+            groups[group] = figure(mine, italy)
+        out[country] = {"prices": round((prices[country] / prices["IT"] - 1) * 100), "level": prices[country],
+                        "all": {"gross": int(round(average[country], -2)), **figure(average[country], average["IT"])},
+                        "groups": groups}
     return out, register
 
 
@@ -169,7 +178,7 @@ def main() -> int:
     pounds = float(next(iter(rate["value"].values())))
 
     countries, register = estimate(salaries, {c: years[YEAR] for c, years in curves.items() if YEAR in years},
-                                   {c: years[YEAR] for c, years in prices.items() if YEAR in years})
+                                   {c: years[YEAR] for c, years in prices.items() if YEAR in years}, full_time)
     prices_year = max(prices[HOME])
     abroad, unknown = {}, []
     for country in COUNTRIES:
@@ -205,7 +214,7 @@ def main() -> int:
         "# What a job is worth abroad: sources and checks", "",
         f"Read from Eurostat on {date.today().isoformat()} with `python3 tools/pay_levels.py`, which explains the three steps "
         f"from these series to the figures. `pay_levels.json` is what a kind of job is worth in each country, all of {YEAR}: the "
-        "page that shows it is `docs/dove/`. `jsa/data/pay_abroad.json` is for one offer that states its pay (`jsa/worth.py`): "
+        "page that shows it is `docs/dove/`; its `all` is the average of every job, for the home page and the guides. That average can pass every group by a little (France: 4% against 1% at most), where more people do the better paid jobs than in Italy. `jsa/data/pay_abroad.json` is for one offer that states its pay (`jsa/worth.py`): "
         f"the taxes of {abroad[HOME]['year']}, or of the last year published ({', '.join(older)}), and the prices of "
         f"{prices_year}.", "",
         "| Series | Dataset | Updated by Eurostat | Query |", "|---|---|---|---|",

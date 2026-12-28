@@ -1,6 +1,6 @@
 # What a job is worth abroad: sources and checks
 
-Read from Eurostat on 2026-12-24 with `python3 tools/pay_levels.py`, which explains the three steps from these series to the figures. `pay_levels.json` is what a kind of job is worth in each country, all of 2022: the page that shows it is `docs/dove/`. `jsa/data/pay_abroad.json` is for one offer that states its pay (`jsa/worth.py`): the taxes of 2025, or of the last year published (CH 2023, IS 2023, NO 2023), and the prices of 2024.
+Read from Eurostat on 2026-12-27 with `python3 tools/pay_levels.py`, which explains the three steps from these series to the figures. `pay_levels.json` is what a kind of job is worth in each country, all of 2022: the page that shows it is `docs/dove/`; its `all` is the average of every job, for the home page and the guides. That average can pass every group by a little (France: 4% against 1% at most), where more people do the better paid jobs than in Italy. `jsa/data/pay_abroad.json` is for one offer that states its pay (`jsa/worth.py`): the taxes of 2025, or of the last year published (CH 2023, IS 2023, NO 2023), and the prices of 2024.
 
 | Series | Dataset | Updated by Eurostat | Query |
 |---|---|---|---|
