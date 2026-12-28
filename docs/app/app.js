@@ -41,7 +41,9 @@ const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', sma
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
 const PHONE = '(max-width: 560px)';
 const OPENED_KEPT = 500;      // of the jobs opened, the last ones are remembered
-const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false, gap: ''};
+const FILTERS_CLEAR = {level: 'review', country: '', pay: '', lang: '', mode: '', occ: '', search: '', saved: false, fresh: false, gap: ''};
+// The least a year an offer may pay, as the filter lists it: only the steps that would leave some offers out are shown.
+const PAY_STEPS = [20000, 25000, 30000, 35000, 40000, 50000, 60000, 80000, 100000, 150000];
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
   italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
   finnish: 'fi', greek: 'el', norwegian: 'no', japanese: 'ja', chinese: 'zh', mandarin: 'zh', korean: 'ko',
@@ -182,6 +184,16 @@ function persist() {
   } catch { /* private mode: nothing is kept, which is fine */ }
 }
 
+// The filters as this version has them, whatever kept them. "New only" is for the visit it was ticked in, and a number of
+// "What you lack" for the search it was counted on: the next visit starts from the whole list.
+function cleanFilters(kept) {
+  const old = kept || {};
+  const f = {...FILTERS_CLEAR, sort: 'score'};
+  for (const [key, usual] of Object.entries(f)) if (typeof old[key] === typeof usual) f[key] = old[key];
+  if (old.minPay || old.pay === true) f.pay = String(old.minPay || 'stated');     // two controls until December 2026, one since
+  return Object.assign(f, {fresh: false, gap: ''});
+}
+
 function restore() {
   try {
     const data = JSON.parse(localStorage.getItem(STORE) || 'null');
@@ -189,8 +201,7 @@ function restore() {
     if (!data || data.v !== 1 || !data.remember || !data.settings) return false;
     Object.assign(S.settings, data.settings);
     S.countriesAll = !S.settings.countries.length && !S.settings.abroad;
-    // "New only" is for the visit it was ticked in: the next one starts from the whole list.
-    Object.assign(S.filters, data.filters || {}, {fresh: false});
+    S.filters = cleanFilters(data.filters);
     S.saved = data.saved || {};
     S.apps = cleanApps(data.apps);
     const visit = data.visit || {};
@@ -635,7 +646,10 @@ function expect(title) {
 // straight to the jobs, 'always' or only when the title is 'exact', the name of an occupation. Otherwise the review asks.
 async function fromTitle(title, {shown = title, only = '', go = ''} = {}) {
   clearAlert();
-  if (go) expect(shown);
+  if (go) {
+    Object.assign(S.filters, FILTERS_CLEAR);        // another job: what narrowed the list before it would only hide some
+    expect(shown);
+  }
   say(T('looking'));
   try {
     // A title says nothing of where: the same start, everywhere, or everywhere but Italy for who reads in Italian.
@@ -941,6 +955,9 @@ async function run(behind = false) {
     S.scoring = false;
     if (!out.ok) { renderResults(); fail(T('error', {msg: out.error})); return; }
     S.rows = out.rows;
+    // The job filter holds a place in the list of jobs: with other jobs in it, it would point at another one.
+    const same = !S.tracks.length || S.tracks.map((t) => t.code).join() === out.tracks.map((t) => t.code).join();
+    if (!same || !out.tracks[S.filters.occ]) S.filters.occ = '';
     S.tracks = out.tracks;
     S.called = Object.fromEntries(out.tracks.map((t) => [t.label, (S.choices.find((c) => c.code === t.code) || {}).own || t.label]));
     S.analysed = out.total;
@@ -1020,33 +1037,40 @@ function payOf(row) {
   return {low: p.annual_low_eur, high: p.annual_high_eur};
 }
 
+const topPay = (row) => { const p = payOf(row) || {}; return p.high || p.low || 0; };
+
 // What an offer pays at Italian prices and taxes: an offer in Italy is its own measure.
 const worthOf = (row) => (row.country === HOME ? payOf(row) : row.worth) || {};
 
-function filtered(f = S.filters) {
-  const min = parseInt(f.minPay, 10) || 0;
+// Whether a job passes the filters: one test for the list, and for the numbers beside each choice of a filter.
+function passes(f, gap = null) {
+  const min = parseInt(f.pay, 10) || 0;
   const q = f.search.trim().toLowerCase();
-  // The jobs behind a number of "What you lack": the list's, and those it leaves out for a language alone.
-  const gap = f.gap ? gapIds(f.gap) : null;
-  const known = gap ? new Set(S.rows.map((r) => r.id)) : null;
-  const rows = (gap ? [...S.rows, ...S.gaps.rows.filter((r) => !known.has(r.id))] : S.rows).filter((r) => {
+  return (r) => {
     if (gap && !gap.has(r.id)) return false;
     if (f.level === 'good' && r.score < 70) return false;
-    if (f.level === 'review' && !gap && (r.verdict === 'reject')) return false;
+    if (f.level === 'review' && !gap && r.verdict === 'reject') return false;
     if (f.country && (f.country === 'remote' ? r.country : r.country !== f.country)) return false;
     if (f.mode === 'remote' && r.remote !== 'remote') return false;
     if (f.mode === 'flex' && !['remote', 'hybrid'].includes(r.remote)) return false;
+    if (f.lang && (f.lang === 'known' ? foreign(r) : r.language !== f.lang)) return false;
     if (f.occ !== '' && String(r.track) !== f.occ) return false;
-    const pay = payOf(r);
-    if (f.pay && !pay) return false;
-    if (min && !(pay && (pay.high || pay.low || 0) >= min)) return false;
+    if (f.pay && !payOf(r)) return false;
+    if (min && topPay(r) < min) return false;
     if (f.saved && !S.saved[r.id]) return false;
     if (f.fresh && !isNew(r)) return false;
     if (q && !`${r.title} ${r.company}`.toLowerCase().includes(q)) return false;
     return true;
-  });
+  };
+}
+
+function filtered(f = S.filters) {
+  // The jobs behind a number of "What you lack": the list's, and those it leaves out for a language alone.
+  const gap = f.gap ? gapIds(f.gap) : null;
+  const known = gap ? new Set(S.rows.map((r) => r.id)) : null;
+  const rows = (gap ? [...S.rows, ...S.gaps.rows.filter((r) => !known.has(r.id))] : S.rows).filter(passes(f, gap));
   if (f.sort === 'new') rows.sort((a, b) => String(b.posted || b.verified).localeCompare(String(a.posted || a.verified)) || b.score - a.score);
-  if (f.sort === 'pay') rows.sort((a, b) => ((payOf(b) || {}).high || (payOf(b) || {}).low || 0) - ((payOf(a) || {}).high || (payOf(a) || {}).low || 0) || b.score - a.score);
+  if (f.sort === 'pay') rows.sort((a, b) => topPay(b) - topPay(a) || b.score - a.score);
   if (f.sort === 'worth') rows.sort((a, b) => (worthOf(b).high || worthOf(b).low || 0) - (worthOf(a).high || worthOf(a).low || 0) || b.score - a.score);
   return ['new', 'pay', 'worth'].includes(f.sort) ? rows : spread(rows);
 }
@@ -1094,10 +1118,10 @@ function oneCardEach(rows) {
 }
 const postings = (cards) => cards.reduce((n, c) => n + 1 + c.also.length, 0);
 
-function activeFilters() {
-  const f = S.filters;          // the gap is not counted: its own bar above the list says it, and clears it
-  return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved, f.fresh].filter(Boolean).length;
-}
+// How many filters are on: all of them, or those out of sight behind "More filters". The gap is not counted: its own bar
+// above the list says it, and clears it.
+const hiddenFilters = (f = S.filters) => [f.level !== 'review', f.occ !== '', f.search.trim(), f.saved, f.fresh].filter(Boolean).length;
+const activeFilters = (f = S.filters) => [f.country, f.pay, f.lang, f.mode].filter(Boolean).length + hiddenFilters(f);
 
 function badge(node, n) {
   node.hidden = !n;
@@ -1172,27 +1196,79 @@ function toggleKept() {
   renderKept();
 }
 
+// The choices of a filter, each with the jobs it would leave: [value, text, jobs]. What would leave none is not offered,
+// unless it is the one chosen. The list grows while the search goes on, and must not move under who has it open.
+function fillFilter(selector, chosen, any, choices) {
+  const box = $(selector);
+  box.classList.toggle('on', chosen !== '');
+  if (S.scoring && document.activeElement === box) return;
+  const options = [['', any], ...choices.filter(([value, , n]) => n || value === chosen).map(([value, text, n]) => [value, `${text} (${num(n)})`])];
+  const now = [...box.options].map((o) => [o.value, o.textContent]);
+  if (JSON.stringify(now) !== JSON.stringify(options)) box.replaceChildren(...options.map(([value, text]) => el('option', {value}, text)));
+  box.value = chosen;
+}
+
 function renderFilters() {
   const f = S.filters;
-  badge($('#filters-n'), activeFilters());
+  badge($('#filters-n'), hiddenFilters());
   badge($('#dock-filters-n'), activeFilters());
+  $('#f-clear').hidden = !activeFilters();
+  // Beside each choice, the jobs it would leave with the other filters as they are.
+  const others = (key) => filtered({...f, [key]: ''});
+  const tally = (rows, of) => { const n = new Map(); for (const r of rows) n.set(of(r), (n.get(of(r)) || 0) + 1); return n; };
+  const byName = (list) => list.sort((a, b) => a[1].localeCompare(b[1], locale()));
+
+  const countries = tally(others('country'), (r) => r.country || 'remote');
+  if (f.country && !countries.has(f.country)) countries.set(f.country, 0);
+  fillFilter('#f-country', f.country, T('f_country_any'), byName([...countries.keys()].map((c) => [c, c === 'remote' ? T('remote') : country(c), countries.get(c)])));
+
+  const stated = others('pay').filter(payOf);
+  const above = (least) => stated.filter((r) => topPay(r) >= least).length;
+  const steps = [];
+  for (const least of [...new Set([...PAY_STEPS, parseInt(f.pay, 10) || PAY_STEPS[0]])].sort((a, b) => a - b)) {
+    const n = above(least);
+    if (String(least) === f.pay || (n < (steps.length ? steps[steps.length - 1][2] : stated.length))) steps.push([String(least), T('f_pay_from', {pay: euros(least)}), n]);
+  }
+  fillFilter('#f-pay', f.pay, T('f_pay_any'), [['stated', T('f_pay_stated'), stated.length], ...steps]);
+
+  // The language a posting is written in: the ones the person reads together, then each one.
+  const written = others('lang');
+  const tongues = tally(written.filter((r) => r.language), (r) => r.language);
+  if (f.lang && f.lang !== 'known' && !tongues.has(f.lang)) tongues.set(f.lang, 0);
+  const read = written.filter((r) => !foreign(r)).length;
+  fillFilter('#f-lang', f.lang, T('f_lang_any'), [
+    ...((S.settings.languages.length && read < written.length) || f.lang === 'known' ? [['known', T('f_lang_known'), read]] : []),
+    ...[...tongues].map(([code, n]) => [code, capital(language(code)), n]).sort((a, b) => b[2] - a[2])]);
+
+  const modes = tally(others('mode'), (r) => r.remote);
+  const remote = modes.get('remote') || 0;
+  const hybrid = modes.get('hybrid') || 0;
+  fillFilter('#f-mode', f.mode, T('f_mode_any'), [['remote', T('f_mode_remote'), remote], ['flex', T('f_mode_flex'), hybrid || f.mode === 'flex' ? remote + hybrid : 0]]);
+
+  const jobs = tally(others('occ'), (r) => String(r.track));
+  $('#f-occ-box').hidden = S.tracks.length < 2;
+  fillFilter('#f-occ', f.occ, T('f_any'), S.tracks.map((t, i) => [String(i), capital(called(t.label)), jobs.get(String(i)) || 0]));
+
   $('#f-level').value = f.level;
-  $('#f-mode').value = f.mode;
   $('#f-sort').value = f.sort;
-  $('#f-min-pay').value = f.minPay;
-  $('#f-search').value = f.search;
-  $('#f-pay').checked = f.pay;
+  if ($('#f-search').value !== f.search) $('#f-search').value = f.search;
   $('#f-saved').checked = f.saved;
   $('#f-new').checked = f.fresh;
   $('#f-new-box').hidden = !freshCount() && !f.fresh;
   $('#dock-saved').setAttribute('aria-pressed', String(f.saved));
-  const countries = [...new Set(S.rows.map((r) => r.country || 'remote'))].sort((a, b) => country(a).localeCompare(country(b), locale()));
-  $('#f-country').replaceChildren(el('option', {value: ''}, T('f_any')),
-    ...countries.map((c) => el('option', {value: c, selected: c === f.country}, c === 'remote' ? T('remote') : country(c))));
-  const occBox = $('#f-occ-box');
-  occBox.hidden = S.tracks.length < 2;
-  $('#f-occ').replaceChildren(el('option', {value: ''}, T('f_any')),
-    ...S.tracks.map((t, i) => el('option', {value: String(i), selected: String(i) === f.occ}, capital(called(t.label)))));
+}
+
+// The filters behind "More filters": under the line, or on a phone all together in the sheet.
+function moreFilters(open) {
+  $('#f-rest').hidden = !open;
+  $('#f-more').setAttribute('aria-expanded', String(open));
+}
+
+function clearFilters() {
+  Object.assign(S.filters, FILTERS_CLEAR);
+  S.limit = PAGE;
+  renderResults();
+  persist();
 }
 
 function renderResults(partial = false) {
@@ -1244,6 +1320,7 @@ function renderResults(partial = false) {
   $('#no-results').hidden = rows.length > 0 || S.scoring;
   if (!rows.length && !S.scoring) renderEmpty();
   $('#f-sheet-go').textContent = !rows.length ? T('f_go_none') : T(rows.length === 1 ? 'f_go_one' : 'f_go', {n: num(rows.length)});
+  $('#shown').classList.toggle('all', !activeFilters() && !S.filters.gap);
   $('#shown').textContent = rows.length ? T('shown', {shown: num(postings(shown)), total: num(rows.length)}) : '';
   const more = $('#more');
   more.hidden = cards.length <= S.limit;
@@ -2598,9 +2675,9 @@ function wire() {
     if (rows.length) rows[rows.length - 1].focus();
   });
   const filters = {
-    '#f-level': ['level', 'value'], '#f-country': ['country', 'value'], '#f-mode': ['mode', 'value'], '#f-occ': ['occ', 'value'],
-    '#f-min-pay': ['minPay', 'value'], '#f-search': ['search', 'value'], '#f-sort': ['sort', 'value'],
-    '#f-pay': ['pay', 'checked'], '#f-saved': ['saved', 'checked'], '#f-new': ['fresh', 'checked'],
+    '#f-country': ['country', 'value'], '#f-pay': ['pay', 'value'], '#f-lang': ['lang', 'value'], '#f-mode': ['mode', 'value'],
+    '#f-sort': ['sort', 'value'], '#f-level': ['level', 'value'], '#f-occ': ['occ', 'value'], '#f-search': ['search', 'value'],
+    '#f-saved': ['saved', 'checked'], '#f-new': ['fresh', 'checked'],
   };
   for (const [sel, [key, prop]] of Object.entries(filters)) {
     $(sel).addEventListener(prop === 'checked' ? 'change' : 'input', (e) => {
@@ -2614,8 +2691,6 @@ function wire() {
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
   $('#gap-off').addEventListener('click', () => chooseGap(S.filters.gap));
   $('#no-results-btn').addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
-  // On a phone the list comes first: the filters are a sheet, behind their button on the action bar.
-  $('#filters').open = !window.matchMedia(PHONE).matches;
   $('#more').addEventListener('click', () => {
     const next = document.querySelectorAll('#jobs > .job').length;
     S.limit += PAGE;
@@ -2623,33 +2698,36 @@ function wire() {
     const first = document.querySelectorAll('#jobs .open')[next];
     if (first) first.focus();
   });
-  // The action bar: the filters panel, saved only, the CSV, as the controls above do them.
+  // Every filter at once. On a phone they are a sheet over the list, the same form moved into it; elsewhere they open
+  // under their line, and the action bar goes up to them.
   const sheet = $('#filter-sheet');
-  $('#dock-filters').addEventListener('click', () => {
-    if (window.matchMedia(PHONE).matches) {
-      $('#f-sheet-body').append($('#filter-form'));
-      openOver(sheet);
-      $('#f-sheet-h').focus();
-      return;
-    }
-    const box = $('#filters');
-    box.open = true;
-    box.querySelector('summary').focus();
+  const openSheet = (e) => {
+    sheet.dataset.from = `#${e.currentTarget.id}`;
+    $('#f-sheet-body').append($('#filter-form'));
+    moreFilters(true);
+    openOver(sheet);
+    $('#f-sheet-h').focus();
+  };
+  const phone = () => window.matchMedia(PHONE).matches;
+  $('#f-more').addEventListener('click', (e) => (phone() ? openSheet(e) : moreFilters($('#f-rest').hidden)));
+  $('#f-clear').addEventListener('click', () => { clearFilters(); $('#f-country').focus({preventScroll: true}); });
+  $('#dock-filters').addEventListener('click', (e) => {
+    if (phone()) { openSheet(e); return; }
+    moreFilters(true);
+    $('#f-country').focus();
   });
+  // Numbers held still while a choice was open over a search under way (fillFilter): brought up to date after it.
+  $('#filter-form').addEventListener('focusout', () => { if (S.scoring) setTimeout(renderFilters); });
   for (const id of ['#f-sheet-x', '#f-sheet-go']) $(id).addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
   sheet.addEventListener('close', () => {
     closedOver(sheet);
     $('#filters').append($('#filter-form'));
-    $('#dock-filters').focus({preventScroll: true});
+    moreFilters(false);
+    $(sheet.dataset.from).focus({preventScroll: true});
     $('#shown').scrollIntoView({block: 'start'});
   });
-  $('#f-sheet-reset').addEventListener('click', () => {
-    Object.assign(S.filters, FILTERS_CLEAR);
-    S.limit = PAGE;
-    renderResults();
-    persist();
-  });
+  $('#f-sheet-reset').addEventListener('click', clearFilters);
   $('#dock-saved').addEventListener('click', () => {
     S.filters.saved = !S.filters.saved;
     S.limit = PAGE;

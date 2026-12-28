@@ -18,6 +18,12 @@ you set up by hand (profile, tracks, database) needs attention.
   search instead of replacing it.
 - **Back is a step back.** The browser's own button closes a job or the filters, then
   goes to the screen before, and each list is where you left it.
+- **Filters that answer at once.** Country, pay, language of the posting and work mode
+  are one line above the list, and beside each choice stands the number of jobs it
+  would leave, counted with the other filters as they are. A pay is picked from steps
+  that change something, a language can be one alone ("the postings in English") or
+  the ones you know, and what would leave nothing is not offered. On a phone the line
+  scrolls sideways, and "Filters" on the action bar opens them all.
 - **What is new since your last visit comes first.** With "Remember my choices" on,
   the list opens with the jobs that were not there last time, under a heading with
   the date, and then the ones you had seen, each group best first. When there is

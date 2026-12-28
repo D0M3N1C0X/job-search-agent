@@ -704,6 +704,7 @@ class Engine:
             "skills": (own or hits)[:4],
             "own": bool(own),
             "gate": next(iter(gates), None),
+            "language": self._written(p, str(best.breakdown.get("language", ""))),
             "written": self._foreign(p, str(best.breakdown.get("language", ""))),
             # Asked for more years than the person has, where it is no gate: said on the card all the same. Of who never
             # said how many they have, the years that would have stood in a beginner's way.
@@ -714,11 +715,17 @@ class Engine:
             "mark": self.marks.get(job_id, {}).get("value", ""),
         }
 
+    @staticmethod
+    def _written(posting: dict[str, Any], language: str) -> str:
+        """The language a posting is written in. Of one without its text only the title is known, which says nothing:
+        half of Europe's titles are English."""
+        return language if posting.get("description") and language in LANGUAGES else ""
+
     def _foreign(self, posting: dict[str, Any], language: str) -> str:
-        """The language a posting is written in, when the person does not speak it: they should know before opening it.
-        Of a posting without its text only the title is known, which says nothing: half of Europe's titles are English."""
+        """The same, when the person does not speak it: they should know before opening it."""
         levels = {x["code"]: x["level"] for x in self.profile.get("languages", [])}
-        return language if posting.get("description") and language in LANGUAGES and not speaks(levels.get(language, "")) else ""
+        written = self._written(posting, language)
+        return written if written and not speaks(levels.get(written, "")) else ""
 
     def gaps(self, batch: int = 200) -> dict[str, Any]:
         """What would open more jobs (jsa/gaps.py), counted over a finished search. Call until "done": then the
