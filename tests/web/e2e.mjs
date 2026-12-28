@@ -232,7 +232,7 @@ const cards = await page.$$eval('#jobs .job', (els) => els.map((e) => ({where: e
   paid: !e.querySelector('.pay.none'), like: (e.querySelector('.like') || {textContent: ''}).textContent})));
 const unsaid = cards.filter((c) => c.paid !== Boolean(c.like) && !(c.where === 'Italy' && !c.like) && !/Europe/.test(c.where));
 check(cards.some((c) => c.like) && !unsaid.length, `a card says "${(unsaid[0] || {}).like}" of a job in ${(unsaid[0] || {}).where}, paid: ${(unsaid[0] || {}).paid}`);
-check(cards.every((c) => !c.like || /^like €[\d,–€]+ in Italy$/.test(c.like)), `a card compares pay as "${(cards.find((c) => c.like) || {}).like}"`);
+check(cards.every((c) => !c.like || /^worth €[\d,–€]+ in Italy$/.test(c.like)), `a card compares pay as "${(cards.find((c) => c.like) || {}).like}"`);
 for (const [sel, said] of [['.job:has(.like)', /Net, after tax[^]*€[\d,]+[^]*Prices[^]*[+-]?\d+%[^]*buys the same in Italy[^]*€[\d,]+/],
   ['.job:has(.pay.none)', /does not state its pay[^]*\d+% (more|less) than in Italy[^]*Eurostat/]]) {
   await page.locator(`#jobs ${sel} .open`).first().click();

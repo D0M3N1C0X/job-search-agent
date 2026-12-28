@@ -46,10 +46,10 @@ classification of occupations.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
-  <img alt="The web app on a phone in three steps: a board of real jobs before any CV, where in Europe the jobs that fit are (83 of 62,214 read) on a map that filters them, and one that scored 76 out of 100, with what speaks for it and where the application stands." src="docs/img/app-flow-light.webp">
+  <img alt="The web app on a phone, three screens for a Python developer: the 3,500 jobs that fit out of 89,242 read, best first; how many are in each country, on a map that filters them; and one in Budapest that scored 98 out of 100, with its pay, what that pay is worth in Italy, and what speaks for it." src="docs/img/app-flow-light.webp">
 </picture>
 
-<sub>A synthetic CV for an HR business partner in Milan, against the real feed of 22 December 2026.</sub>
+<sub>An invented Python developer in Milan who wants to move, against the real feed of 24 December 2026.</sub>
 
 **No CV, one question: where does my job pay to go?** [A page of its own](https://d0m3n1c0x.github.io/job-search-agent/where/)
 answers for 119 jobs in 30 countries, from what the pay buys there (Eurostat), tonight's openings and the language they are
@@ -95,10 +95,10 @@ flowchart LR
 - **One posting in five is still read without its text** (17,258 of 93,116): the lists of SmartRecruiters and Workday
   leave it out, so those are scored on title and place alone and never called a good match. The nightly feed reads the
   missing texts a share at a time, and the app fetches those of the jobs whose title fits or comes near.
-- **Pay is stated on few postings**: 11,617 of 93,116 (12%), more in Austria (67%), where the law asks for it, than in Germany (8%) or France (7%). Nothing is estimated to fill the gap.
+- **Pay is stated on few postings**: 11,617 of 93,116 (12%), more in Austria (67%), where the law asks for it, than in Germany (8%) or France (7%). The others show the average for that kind of job in that country, and say it is one.
 - **Coverage is uneven**: 20,412 postings in France, 3,547 in Poland, 2,566 in Switzerland.
 - **German apprenticeship titles** (Ausbildungsberufe) are not in ESCO, so the matcher names 0 of 6.
-- **No email alerts yet**: the web app marks the jobs that are new since your last visit, from a date kept on your device. An email needs the project's own address first, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
+- **No email alerts yet**: the web app marks the jobs that are new since your last visit, from a date kept on your device, and puts a weekly reminder in your calendar. An email needs the project's own address first, and the [privacy notice](https://d0m3n1c0x.github.io/job-search-agent/privacy.en.html) will say what it keeps before it exists.
 
 ### Why an HR advisor built it
 
@@ -277,10 +277,20 @@ at interview, offered or closed; one screen lists them all, what needs you first
 with a word when ten days pass with no news. There is no account: a file you
 download carries them to another device.
 
+**What a pay is worth back home.** An offer that states its pay also says the Italian
+gross that buys the same: what that country's tax and contributions leave, how its
+prices compare, and the way back, step by step, for 31 countries. The sources are in
+[`relocation/PAY_LEVELS.md`](relocation/PAY_LEVELS.md). It is worked out for someone
+who lives alone, without children.
+
 **What would open more jobs.** The app counts it on the postings it just read:
 the languages they are written in or ask for, and the licences, certificates and
 programs they keep naming that you have not said you have. Each number lists the
 jobs behind it.
+
+**A reason to come back, without leaving an address.** The jobs new since your last
+visit are marked, and one press puts a reminder in your calendar every Monday, with
+the link that opens the same search.
 
 **A cover letter for any posting, without a server or a language model.** The app
 offers the lines of your CV closest to the posting as sentences to choose and
