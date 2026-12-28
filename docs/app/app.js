@@ -71,6 +71,7 @@ const ICONS = {
   stop: 'M12 3l10 18H2zM12 10v5M12 18h.01',
   letter: 'M3 6h18v12H3zM3 7l9 7 9-7',
   back: 'M20 12H5M11 6l-6 6 6 6',
+  fold: 'M6 9l6 6 6-6',
   find: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
 };
 function icon(name, filled = false) {
@@ -91,6 +92,7 @@ const day10 = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).sli
 /* ------------------------------------------------------------- state */
 const S = {
   lang: pickLang(),
+  unfolded: new Set(),       // the cards whose other towns are open
   ready: false, build: {}, feed: null,
   remember: true,
   settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], has: [], occupations: [], marks: {}},
@@ -896,6 +898,36 @@ function spread(rows) {
   return rows.map((r, i) => [r, turn[i], i]).sort((a, b) => b[0].score - a[0].score || a[1] - b[1] || a[2] - b[2]).map(([r]) => r);
 }
 
+// One job in nine towns takes one card. The same employer, country and title, whatever town or "(m/w/d)" the title
+// carries: in another country the pay and the language change, and with them the choice.
+const NOT_THE_JOB = new Set(['m', 'w', 'f', 'h', 'd', 'x', 'k', 'v', 'div', 'gn', 'nb']);
+function jobKey(r) {
+  let title = r.title.toLowerCase();
+  const town = String(r.location || '').toLowerCase().split(/[,(#/;]/)[0].trim();
+  if (town.length > 2) title = title.split(town).join(' ');
+  const words = title.split(/[^\p{L}\p{N}+#]+/u).filter((w) => w && !NOT_THE_JOB.has(w));
+  return [r.company, r.country, ...words].join('\u0000');
+}
+
+// The cards of a list, in its order: the first posting of a job leads, the others open from its card. One the person has
+// saved or applied to is never folded away.
+function oneCardEach(rows) {
+  const cards = new Map();
+  const out = [];
+  for (const row of rows) {
+    const key = jobKey(row);
+    const lead = cards.get(key);
+    if (lead && !S.saved[row.id] && !appOf(row.id)) lead.also.push(row);
+    else {
+      const one = {key, row, also: []};
+      if (!lead) cards.set(key, one);
+      out.push(one);
+    }
+  }
+  return out;
+}
+const postings = (cards) => cards.reduce((n, c) => n + 1 + c.also.length, 0);
+
 function activeFilters() {
   const f = S.filters;          // the gap is not counted: its own bar above the list says it, and clears it
   return [f.level !== 'review', f.country, f.mode, f.occ !== '', f.minPay, f.search.trim(), f.pay, f.saved, f.fresh].filter(Boolean).length;
@@ -957,15 +989,16 @@ function renderResults(partial = false) {
   else if (!S.scoring) say('');
   $('#jobs').setAttribute('aria-busy', S.scoring ? 'true' : 'false');
   const rows = filtered();
-  const shown = rows.slice(0, S.limit);
-  $('#jobs').replaceChildren(...shown.map(card));
+  const cards = oneCardEach(rows);
+  const shown = cards.slice(0, S.limit);
+  $('#jobs').replaceChildren(...shown.map((c) => card(c.row, c.also, c.key)));
   $('#no-results').hidden = rows.length > 0 || S.scoring;
   if (!rows.length && !S.scoring) renderEmpty();
   $('#f-sheet-go').textContent = !rows.length ? T('f_go_none') : T(rows.length === 1 ? 'f_go_one' : 'f_go', {n: num(rows.length)});
-  $('#shown').textContent = rows.length ? T('shown', {shown: num(shown.length), total: num(rows.length)}) : '';
+  $('#shown').textContent = rows.length ? T('shown', {shown: num(postings(shown)), total: num(rows.length)}) : '';
   const more = $('#more');
-  more.hidden = rows.length <= S.limit;
-  more.textContent = T('more', {n: num(Math.min(PAGE, rows.length - S.limit))});
+  more.hidden = cards.length <= S.limit;
+  more.textContent = T('more', {n: num(postings(cards.slice(S.limit, S.limit + PAGE)))});
   renderMarks();
   renderReminder();
 }
@@ -1256,7 +1289,26 @@ function whereParts(row, how = true) {
   return {name, line: [place, mode && !said && (row.country || mode !== 'remote') ? T(mode).toLowerCase() : ''].filter(Boolean).join(' · ')};
 }
 
-function card(row) {
+// The other towns of the same job, behind one button on its card; each opens its own posting.
+function towns(row, also, key) {
+  const pay = (payParts(row) || {}).amount;
+  // How it is worked is said only where it is not as on the card.
+  const at = (r) => { const where = whereParts(r, r.remote !== row.remote); return where.line || where.name; };
+  const list = also.map((r) => ({r, at: at(r), pay: (payParts(r) || {}).amount}))
+    .sort((a, b) => a.at.localeCompare(b.at, locale()));
+  const box = el('ul', {class: 'towns', id: `also-${row.id}`, hidden: !S.unfolded.has(key)}, list.map(({r, at: town, pay: own}) => el('li', {},
+    el('button', {type: 'button', class: 'town', 'data-id': r.id, onclick: (e) => openDetail(r.id, e.currentTarget)}, town,
+      own && own !== pay ? el('span', {text: ` ${own}`}) : null))));
+  const button = el('button', {type: 'button', class: 'also-btn', 'aria-controls': box.id, 'aria-expanded': String(!box.hidden),
+    onclick: (e) => {
+      box.hidden = !box.hidden;
+      S.unfolded[box.hidden ? 'delete' : 'add'](key);
+      e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
+    }}, icon('fold'), el('span', {text: T(also.length === 1 ? 'also_one' : 'also', {n: num(also.length)})}));
+  return el('div', {class: 'also'}, button, box);
+}
+
+function card(row, also = [], key = '') {
   // Quiet beside the employer: when, and for which occupation. A chip is kept for what should stop the eye.
   const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : ''].filter(Boolean);
   const stage = stageOf(row.id);
@@ -1280,7 +1332,8 @@ function card(row) {
         el('p', {class: 'where'}, el('strong', {text: where.name || where.line}), where.name && where.line ? el('span', {text: where.line}) : null),
         pay ? el('p', {class: 'pay'}, el('strong', {text: pay.amount}), el('span', {text: pay.unit}),
           row.worth ? el('span', {class: 'like', text: T('worth_card', {amount: ends(row.worth.low, row.worth.high)})}) : null)
-          : el('p', {class: 'pay none'}, el('span', {text: T('fact_pay_none')})))));
+          : el('p', {class: 'pay none'}, el('span', {text: T('fact_pay_none')}))),
+      also.length ? towns(row, also, key) : null));
 }
 
 /* -------------------------------------------------------------- detail */

@@ -111,6 +111,11 @@ you set up by hand (profile, tracks, database) needs attention.
   of a small phone instead of 6.4. Fields no longer make Safari zoom the page. On a
   computer the screens stay as they were, with the job title field beside the CV and
   the countries folded. The browser test walks all of it on a phone, light and dark.
+- **One job in nine towns takes one card.** The same title of the same employer in one
+  country was a card for every town: 22 of a civil engineer's first 40 results, and
+  half of a cook's 938. Now the best one leads and "Same job in 8 other places" opens
+  the others, each with its own pay where it differs and its own posting. What you
+  saved or applied to keeps its own card.
 - **A search finds more of its own job and less of the others'.** The 119 jobs of
   "Where it pays to go", each searched on the 85,452 postings of 24 December: the
   postings of the job itself that the app shows go from 20,943 to 24,191, those of

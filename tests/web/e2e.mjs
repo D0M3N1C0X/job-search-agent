@@ -171,7 +171,7 @@ const doneAt = Date.now() - started;
 const good = await page.$$eval('#jobs .s-pass', (els) => els.length);
 check(good > 0, 'not one good match for an HR business partner among the HR postings of the test feed');
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
-const shown = await page.$$eval('#jobs li', (els) => els.length);
+const shown = await page.$$eval('#jobs > li', (els) => els.length);
 check(shown > 0, 'no job shown');
 check(await page.$$eval('#f-country option', (els) => els.length > 3 && !els.some((e) => e.value === 'IT')), 'all of Europe but Italy lists jobs in Italy, or in too few countries');
 check(new Set(lists()).size === lists().length, 'a country\'s list was fetched twice, for the review and for the search');
@@ -228,6 +228,24 @@ for (const [sel, said] of [['.job:has(.like)', /Net, after tax[^]*€[\d,]+[^]*P
   await page.keyboard.press('Escape');
 }
 check(await page.$$eval('#jobs .why', (els) => els.length) > 0, 'no card says which skills it shares with the person');
+// The same job in several towns is one card; the others open from it, and their count is in the line below the list.
+const towns = page.locator('#jobs .also').first();
+await towns.locator('.also-btn').click();
+check(await towns.locator('.also-btn').getAttribute('aria-expanded') === 'true' && await towns.locator('.town').first().isVisible(), 'the other towns of a job did not open');
+const alike = await page.$$eval('#jobs .job', (els) => els.map((e) => [e.querySelector('.meta strong'), e.querySelector('.where strong'), e.querySelector('.open')]
+  .map((x) => x.textContent).join(' / ')));
+check(new Set(alike).size === alike.length, `the same job takes two cards: ${alike.find((x, i) => alike.indexOf(x) !== i)}`);
+const inCards = await page.evaluate(() => document.querySelectorAll('#jobs > li, #jobs .town').length);
+check((await page.textContent('#shown')).startsWith(`Showing ${inCards} of `), `"${await page.textContent('#shown')}" with ${inCards} jobs in the cards`);
+const town = towns.locator('.town').first();
+const townId = await town.getAttribute('data-id');
+await town.click();
+await page.waitForSelector('dialog#detail[open]');
+await axe(page, 'a job of another town, desktop');
+await page.keyboard.press('Escape');
+check(await page.evaluate(() => document.activeElement.dataset.id) === townId, 'focus did not return to the town');
+await towns.locator('.also-btn').click();
+check(await towns.locator('.town').first().isHidden(), 'the other towns did not close');
 await axe(page, 'results, desktop');
 
 // The job dialog: opens on Enter, takes focus, closes on Escape, gives focus back.
@@ -329,17 +347,17 @@ check(!(await page.$eval('#summary', (e) => e.hidden)) && /^\d/.test(summary), `
 await page.click('#dock-saved');
 check(await page.$eval('#dock-saved', (e) => e.getAttribute('aria-pressed')) === 'true', 'Saved did not show as pressed');
 check(await page.$eval('#f-saved', (e) => e.checked), 'Saved did not tick "saved only" in the filters');
-check(await page.$$eval('#jobs li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
+check(await page.$$eval('#jobs > li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
   'with nothing saved, "saved only" still lists jobs');
 check(await page.$eval('#no-results-text', (e) => e.textContent === window.JSA_I18N.en.no_saved),
   'with nothing saved, the empty list does not say how to save a job');
 check(await page.$eval('#filters-n', (e) => !e.hidden && e.textContent.startsWith('1')), 'the filters do not show one filter on');
 await page.click('#no-results-btn');
-check(await page.$$eval('#jobs li', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
+check(await page.$$eval('#jobs > li', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
   '"Show all jobs" did not bring the list back');
 await page.click('#dock-saved');
 await page.click('#dock-saved');
-check(await page.$$eval('#jobs li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
+check(await page.$$eval('#jobs > li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
 await page.$eval('#filters', (e) => { e.open = false; });
 await page.click('#dock-filters');
 check(await page.$eval('#filters', (e) => e.open && document.activeElement === e.querySelector('summary')),
@@ -374,7 +392,7 @@ for (const [i, g] of gaps.entries()) {
   check(await page.evaluate(() => document.activeElement.id) === 'gap-off', 'the way back to all the jobs did not take focus');
   await page.click('#gap-off');
 }
-check(await page.isHidden('#gap-on') && await page.$$eval('#jobs li', (els) => els.length) === shown, '"Back to all" did not bring the list back');
+check(await page.isHidden('#gap-on') && await page.$$eval('#jobs > li', (els) => els.length) === shown, '"Back to all" did not bring the list back');
 await page.click('#gaps [aria-labelledby="gaps-asked"] .gap-own');
 check(!(await gapsRead()).some((g) => g.name === 'Driving licence'), 'what the person has is still among what they lack');
 check(await page.evaluate(() => JSON.parse(localStorage.getItem('jsa-web')).settings.has.includes('driving')), 'what the person has was not kept');

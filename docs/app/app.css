@@ -343,7 +343,7 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .checks{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:0 28px}
 .jobs{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
 /* A job's card: the score, the job and why it fits, then, ruled off as on a ticket, where it goes and what it pays. */
-.job article{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-areas:"score body" ". trip";
+.job article{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-areas:"score body" ". trip" ". also";
  gap:4px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 16px 16px}
 .job .score{grid-area:score}
 .job .body{grid-area:body;min-width:0}
@@ -356,6 +356,20 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .pay{align-items:flex-end;text-align:right}
 .pay strong{font-size:20px;font-weight:800;font-stretch:78%;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .pay .like{color:var(--body);font-weight:600}
+.also{grid-area:also;min-width:0}
+/* Over the title's button, which covers the card. */
+.also-btn,.town{position:relative;z-index:1;font:inherit;cursor:pointer}
+.also-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:6px 0 -4px -6px;padding:0 6px;border:0;border-radius:8px;background:none;
+ color:var(--link);font-size:14px;font-weight:600;text-align:left}
+.also-btn svg{flex:none;width:16px;height:16px}
+.also-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.also-btn:hover{color:var(--ink)}
+.also-btn:focus-visible,.town:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.towns{list-style:none;margin:8px 0 2px;padding:3px;display:flex;flex-wrap:wrap;gap:8px;max-height:232px;overflow:auto;overscroll-behavior:contain;position:relative;z-index:1}
+.towns[hidden]{display:none}
+.town{min-height:36px;padding:0 12px;border:1px solid var(--field);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;text-align:left}
+.town:hover{border-color:var(--ink)}
+.town span{color:var(--muted);font-weight:500}
 .why,.stop{margin:8px 0 0;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--body)}
 .stop{margin-top:6px;color:var(--review)}
 .why svg,.stop svg{flex:none;width:16px;height:16px;margin-top:1px}
@@ -661,8 +675,10 @@ dialog.wide .close{z-index:2}
   .apps-sum{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px}
   .app-row{flex-direction:column;align-items:stretch}
   .app-do{justify-content:space-between}
-  .job article{grid-template-columns:minmax(0,1fr);grid-template-areas:"score" "body" "trip";gap:8px;padding:14px 16px}
+  .job article{grid-template-columns:minmax(0,1fr);grid-template-areas:"score" "body" "trip" "also";gap:8px;padding:14px 16px}
   .job .trip{gap:12px;margin-top:4px;padding-top:10px}
+  .also-btn,.town{min-height:44px}
+  .also-btn{margin:0 0 -6px -6px}
   .job .score{flex-direction:row;align-items:baseline;justify-self:start;gap:6px;min-height:0;padding:4px 12px 4px 10px;border-radius:8px}
   .job .score .n{font-size:22px}
   .job .score .v{font-size:13px;margin:0}
