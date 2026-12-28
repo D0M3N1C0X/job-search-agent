@@ -262,6 +262,22 @@ class Scoring(EngineCase):
         self.assertEqual(rows["j1"]["skills"], ["Employee relations", "Labour law"])
         self.assertEqual(rows["j2"]["skills"], [])
         self.assertTrue(all(len(r["skills"]) <= 4 and r["gate"] is None for r in rows.values()))
+        self.assertTrue(rows["j1"]["own"])          # they are the person's, not only the occupation's
+        self.assertFalse(rows["j2"]["own"])
+
+    def test_a_row_says_a_language_not_spoken_and_the_years_asked(self):
+        german = ("Wir suchen eine Fachkraft für die Personalabteilung mit mindestens 5 Jahren Berufserfahrung. "
+                  "Sie arbeiten eng mit der Geschäftsführung zusammen und kennen das Arbeitsrecht. HR policy, labour law.")
+        jobs = [posting(5, "HR Advisor", "DE", german, location="Berlin, Germany"),
+                posting(6, "HR Advisor", "DE", "", location="Berlin, Germany")]
+        (self.feed / "jobs-DE.json.gz").write_bytes(gzip.compress(json.dumps({"generated": "2026-12-08", "jobs": jobs}).encode()))
+        self.ready(countries=["IT", "DE"])
+        rows = {r["id"]: r for r in self.everything()}
+        self.assertEqual((rows["j5"]["written"], rows["j5"]["years"]), ("de", [5, 3]))
+        self.assertEqual((rows["j1"]["written"], rows["j1"]["years"]), ("", None))       # in English, which the CV names
+        self.assertEqual(rows["j6"]["written"], "")                                      # a title alone says nothing
+        self.ready(countries=["IT", "DE"], languages=[{"code": "de", "level": "C1"}])
+        self.assertEqual({r["id"]: r["written"] for r in self.everything()}["j5"], "")
 
     def test_the_detail_explains_the_score(self):
         self.ready()

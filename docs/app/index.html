@@ -319,7 +319,14 @@
   <div class="dialog-inner">
     <div class="d-bar">
       <div id="d-bar-in" class="d-bar-in"></div>
-      <button id="d-close" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+      <div class="d-end">
+        <div id="d-turns" class="d-turns" role="group" aria-label="Altre offerte" data-i18n-aria="turns" hidden>
+          <button id="d-prev" type="button" data-i18n-aria="turn_prev" aria-label="Offerta precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span id="d-at" aria-live="polite"></span>
+          <button id="d-next" type="button" data-i18n-aria="turn_next" aria-label="Offerta successiva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <button id="d-close" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+      </div>
     </div>
     <div id="d-body"></div>
   </div>

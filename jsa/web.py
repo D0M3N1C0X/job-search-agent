@@ -38,11 +38,11 @@ from .cvimport import UnreadableCV, parse, read_bytes, skill_name, to_profile
 from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, title_key, track_for
 from .feed import read_json_gz
 from .feedback import POINTS, VALUES, Feedback
-from .gaps import Gaps, Requirements
+from .gaps import Gaps, Requirements, speaks
 from .letter_words import spoken, town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
-from .score import (CEFR, REVIEW_AT, SCORER_VERSION, Reading, Sift, could_reach, detect_seniority, job_title, names_the_job,
+from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, Reading, Sift, could_reach, detect_seniority, job_title, names_the_job,
                     score_all)
 from .sources.ats import EUROPE
 from .words import WordIndex
@@ -664,6 +664,7 @@ class Engine:
         mine = set(self.profile.get("skills", []))
         own = [s for s in hits if s in mine]
         gates = best.breakdown.get("gates", [])
+        level = best.breakdown.get("seniority") or {}
         return {
             "id": job_id,
             "title": p.get("title", ""),
@@ -686,12 +687,23 @@ class Engine:
             # Why it fits and what stands in the way, as the card says it: the person's skills the posting names
             # (or, when it names none, the occupation's), and the first gate the posting puts up.
             "skills": (own or hits)[:4],
+            "own": bool(own),
             "gate": next(iter(gates), None),
+            "written": self._foreign(p, str(best.breakdown.get("language", ""))),
+            # Asked for more years than the person has, where it is no gate: said on the card all the same.
+            "years": [level["years_required"], level["years_profile"]]
+                     if level.get("years_required", 0) > level.get("years_profile", 0) else None,
             # The Italian pay that buys the same, for an offer abroad that states its own.
             "worth": worth(p.get("country", ""), pay.get("annual_low_eur"), pay.get("annual_high_eur"),
                            pay.get("basis") or "") if pay else None,
             "mark": self.marks.get(job_id, {}).get("value", ""),
         }
+
+    def _foreign(self, posting: dict[str, Any], language: str) -> str:
+        """The language a posting is written in, when the person does not speak it: they should know before opening it.
+        Of a posting without its text only the title is known, which says nothing: half of Europe's titles are English."""
+        levels = {x["code"]: x["level"] for x in self.profile.get("languages", [])}
+        return language if posting.get("description") and language in LANGUAGES and not speaks(levels.get(language, "")) else ""
 
     def gaps(self, batch: int = 200) -> dict[str, Any]:
         """What would open more jobs (jsa/gaps.py), counted over a finished search. Call until "done": then the

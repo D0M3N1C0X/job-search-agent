@@ -40,6 +40,14 @@ This posting was written by hand for a test: nobody is hiring, and there is noth
 # What a posting says of its employer, which the letter shows to whoever writes one.
 EMPLOYER = " was founded in 1998 and runs forty sites across Europe."
 LICENCE = "\nA driving licence is needed to visit the other offices."
+FRENCH_TEXT = """Les Ateliers Nordlune n'existent pas : cette annonce a été écrite pour un essai et personne ne recrute.
+Vos missions :
+- Vous conseillez les responsables sur toutes les questions du personnel et vous accompagnez les changements
+- Vous préparez avec la direction les besoins en recrutement de chaque équipe
+Votre profil :
+- Une expérience en employee relations et en workforce planning
+- Le goût du travail avec les autres et une langue claire
+"""
 CITIES = {"IT": "Milano, Italia", "DE": "Berlin, Deutschland", "NL": "Amsterdam, Netherlands",
           "PL": "Kraków, Polska", "ES": "Madrid, España", "FR": "Paris, France"}
 
@@ -92,6 +100,13 @@ def build(out: Path, copies: int = 3) -> dict:
             "first_seen": "2026-11-01", "verified": "2026-12-08", "description": partner["description"], "description_cut": False, "pay": None,
             "fresh": {"age_days": 7, "label": "recent", "reopened": 0, "flags": []},
         })
+    # One posting in French, a language the test CV does not name: its card says so.
+    shards["FR"].append({
+        "id": "fr0", "company": "Ateliers Nordlune", "title": "HR Business Partner", "url": "https://jobs.example.org/french",
+        "location": CITIES["FR"], "country": "FR", "remote": "onsite", "source": "lever", "posted_at": "2026-12-01",
+        "first_seen": "2026-11-01", "verified": "2026-12-08", "description": FRENCH_TEXT, "description_cut": False, "pay": None,
+        "fresh": {"age_days": 7, "label": "recent", "reopened": 0, "flags": []},
+    })
     out.mkdir(parents=True, exist_ok=True)
     # Every other posting has its text apart, as most of the real feed does: similar titles together, a few to a file. The
     # trades have files of their own, which an HR search has no reason to fetch.

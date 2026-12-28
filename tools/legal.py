@@ -30,7 +30,7 @@ from jsa import public_site  # noqa: E402
 
 CONTACT = ""                         # the public address, e.g. privacy@<the Abroadway domain>
 CONTACT_MISSING = "[indirizzo email da definire]"
-UPDATED = {"it": "24 dicembre 2026", "en": "24 December 2026"}
+UPDATED = {"it": "28 dicembre 2026", "en": "28 December 2026"}
 OWNER = "Domenico Perroni"
 REPO = "https://github.com/D0M3N1C0X/job-search-agent"
 E2E = f"{REPO}/blob/main/tests/web/e2e.mjs"
@@ -130,7 +130,7 @@ def privacy(lang: str) -> dict:
                     "sito, se usa altro che una semplice lettura o se porta con sé una di quelle parole.",
                     "Se spunti «Ricorda le mie scelte su questo dispositivo», il browser conserva nella sua memoria "
                     "locale ciò che hai confermato: mestieri, competenze, patenti, certificati e programmi che hai, paesi, "
-                    "lavoro da remoto, lingue, anni di esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate, le "
+                    "lavoro da remoto, lingue, anni di esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate e quelle aperte, le "
                     "candidature che segni (l’offerta, a che punto è e le date) e la "
                     "data dell’ultima lista di offerte che hai visto, per segnarti alla visita dopo quelle nuove. "
                     "Il CV non viene mai conservato. Senza quella spunta resta solo la "
@@ -229,7 +229,7 @@ def privacy(lang: str) -> dict:
                 "If you tick “Remember my choices on this device”, the browser keeps in its local storage what you "
                 "confirmed: occupations, skills, the licences, certificates and programs you have, countries, remote work, languages, "
                 "years of experience, city, the "
-                "postings you marked as more like this or not for me, filters, saved postings, the applications you mark (the "
+                "postings you marked as more like this or not for me, filters, the postings you saved and those you opened, the applications you mark (the "
                 "posting, where it stands and the dates), and the date of the last "
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. Without the tick only the page’s language is kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "

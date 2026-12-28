@@ -9,6 +9,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **What is new since your last visit comes first.** With "Remember my choices" on,
+  the list opens with the jobs that were not there last time, under a heading with
+  the date, and then the ones you had seen, each group best first. When there is
+  nothing new, the board says so.
+- **From one job to the next.** An opened job has Previous and Next, in the list's
+  order, also on the arrow keys. Closing it takes you back to the card of the job you
+  read last, which from then on says "opened already". A bookmark on every card saves
+  a job without opening it. What you opened is kept only on the device, with the rest
+  of your choices, and the privacy page says so.
 - **What a pay abroad is worth in Italy.** An offer that states its pay also says
   the Italian gross that buys the same, on its card and, opened, step by step: what
   that country's tax and contributions leave, how its prices compare, and the way
@@ -86,6 +95,12 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Changed
 
+- **Cards that read at a glance.** Where a job is and what it pays now share one strip,
+  with the country's code on two flaps of the departure board, the town, the pay and
+  what it is worth in Italy. Below, a line each: which of your skills the posting
+  names, the language it is written in when it is not one of yours, more years asked
+  than you have, and what may rule you out. Titles as long as a paragraph stop at
+  three lines.
 - **Less waiting, and hardly any for another filter.** The web app read every posting
   of the lists to find the few of your job, and read them all again when you changed
   the years, a language or a country. Now each posting's words are put in an index
@@ -178,6 +193,9 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **"What you lack: English", said in English.** Whoever started from a job title alone
+  was told that English would open more jobs, on the English page. The language you
+  read the page in now counts as yours, until you say at which level you have it.
 - **All of Europe, on the English page, was a search in English.** The page starts there
   with every country, which was kept as an empty list: the titles in the countries' own
   languages were not known, each country lost points as "outside the targets", and remote

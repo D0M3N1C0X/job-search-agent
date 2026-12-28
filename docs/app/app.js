@@ -40,6 +40,7 @@ const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', sma
   teamtailor: 'Teamtailor'};
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
 const PHONE = '(max-width: 560px)';
+const OPENED_KEPT = 500;      // of the jobs opened, the last ones are remembered
 const FILTERS_CLEAR = {level: 'review', country: '', mode: '', occ: '', minPay: '', search: '', pay: false, saved: false, fresh: false, gap: ''};
 const ENGLISH_NAMES = {english: 'en', german: 'de', french: 'fr', dutch: 'nl', polish: 'pl', spanish: 'es',
   italian: 'it', portuguese: 'pt', swedish: 'sv', danish: 'da', czech: 'cs', hungarian: 'hu', romanian: 'ro',
@@ -72,6 +73,7 @@ const ICONS = {
   letter: 'M3 6h18v12H3zM3 7l9 7 9-7',
   back: 'M20 12H5M11 6l-6 6 6 6',
   fold: 'M6 9l6 6 6-6',
+  lang: 'M4 5h16v11H10l-5 4v-4H4z',
   find: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
 };
 function icon(name, filled = false) {
@@ -93,6 +95,8 @@ const day10 = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).sli
 const S = {
   lang: pickLang(),
   unfolded: new Set(),       // the cards whose other towns are open
+  opened: new Set(),         // the jobs the person has opened, kept with the search: a card says so
+  order: [],                 // the list's jobs in its order, for going from one to the next
   called: {},                // the jobs searched, by the classification's name: what the person calls them
   ready: false, build: {}, feed: null,
   remember: true,
@@ -162,7 +166,7 @@ const language = (code) => {
 /* ------------------------------------------------------------- saving */
 function saved() {
   const {countries, abroad, remote, languages, years, city, skills, has, occupations, marks} = S.settings;
-  return {v: 1, lang: S.lang, remember: true, filters: {...S.filters, gap: ''}, saved: S.saved, apps: S.apps, visit: S.visit,
+  return {v: 1, lang: S.lang, remember: true, filters: {...S.filters, gap: ''}, saved: S.saved, apps: S.apps, visit: S.visit, opened: [...S.opened].slice(-OPENED_KEPT),
     settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, has, occupations, marks},
     names: Object.fromEntries(S.choices.filter((c) => c.checked).map((c) => [c.code, c.name])),
     own: Object.fromEntries(S.choices.filter((c) => c.checked && c.own).map((c) => [c.code, c.own]))};
@@ -187,6 +191,7 @@ function restore() {
     S.apps = cleanApps(data.apps);
     const visit = data.visit || {};
     S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
+    S.opened = new Set((Array.isArray(data.opened) ? data.opened : []).map(String).slice(-OPENED_KEPT));
     S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, own: (data.own || {})[code] || '', checked: true, titles: [], skills: []}));
     return S.settings.occupations && S.settings.occupations.length > 0;
   } catch {
@@ -358,7 +363,7 @@ function renderBoard(turn = false) {
     const pay = payParts(r);
     const place = [cityOf(r), country(r.country)].filter(Boolean).join(', ');
     return el('li', {class: turn ? 'turn' : null}, el('button', {type: 'button', class: 'dep', 'data-id': r.id, onclick: (e) => openBoardJob(r, e.currentTarget)},
-      el('span', {class: 'dep-code', 'aria-hidden': 'true'}, [...r.country].map((ch) => el('i', {text: ch}))),
+      codeFlaps(r.country),
       el('span', {class: 'dep-job'}, el('b', {text: r.title}), el('span', {text: `${r.company}, ${place}`})),
       el('span', {class: 'dep-pay'}, pay ? [el('b', {text: pay.amount}), el('span', {text: pay.unit})] : el('span', {text: T('board_no_pay')}))));
   }));
@@ -1012,11 +1017,12 @@ function renderResults(partial = false) {
     el('span', {text: T('sum_of', {total: num(S.analysed)})}));
   const fresh = S.scoring ? 0 : freshCount();
   $('#sum-chips').replaceChildren(...[
-    good ? el('li', {class: 'good', text: T(good === 1 ? 'sum_good_one' : 'sum_good', {n: num(good)})}) : null,
-    review ? el('li', {class: 'review', text: T('sum_review', {n: num(review)})}) : null,
     // New since the last visit: the one chip that does something, showing those alone or all again.
     fresh ? el('li', {class: 'new'}, el('button', {type: 'button', 'aria-pressed': String(S.filters.fresh), onclick: toggleFresh},
-      T(fresh === 1 ? 'sum_new_one' : 'sum_new', {n: num(fresh), date: day(S.visit.since)}))) : null,
+      T(fresh === 1 ? 'sum_new_one' : 'sum_new', {n: num(fresh), date: day(S.visit.since)})))
+      : S.visit.since && !S.scoring && S.analysed ? el('li', {text: T('sum_none_new', {date: day(S.visit.since)})}) : null,
+    good ? el('li', {class: 'good', text: T(good === 1 ? 'sum_good_one' : 'sum_good', {n: num(good)})}) : null,
+    review ? el('li', {class: 'review', text: T('sum_review', {n: num(review)})}) : null,
     S.feed && S.feed.generated ? el('li', {text: T('sum_feed', {date: day(S.feed.generated)})}) : null,
   ].filter(Boolean));
   renderPlaces();
@@ -1025,9 +1031,20 @@ function renderResults(partial = false) {
   else if (!S.scoring) say('');
   $('#jobs').setAttribute('aria-busy', S.scoring ? 'true' : 'false');
   const rows = filtered();
-  const cards = oneCardEach(rows);
+  const fresher = rows.filter(isNew).length;
+  // Back after some days, what is new comes first. An order the person chose, or the new ones alone, stays as it is.
+  const apart = fresher > 0 && fresher < rows.length && S.filters.sort === 'score' && !S.filters.fresh;
+  const cards = oneCardEach(apart ? [...rows.filter(isNew), ...rows.filter((r) => !isNew(r))] : rows);
   const shown = cards.slice(0, S.limit);
-  $('#jobs').replaceChildren(...shown.map((c) => card(c.row, c.also, c.key)));
+  S.order = cards.map((c) => c.row.id);
+  const items = shown.map((c) => card(c.row, c.also, c.key));
+  if (apart) {
+    const before = shown.findIndex((c) => !isNew(c.row));
+    const date = day(S.visit.since);
+    if (before >= 0) items.splice(before, 0, el('li', {class: 'job-group'}, el('h2', {text: T('group_before', {date})})));
+    items.unshift(el('li', {class: 'job-group new'}, el('h2', {text: T(fresher === 1 ? 'group_new_one' : 'group_new', {n: num(fresher), date})})));
+  }
+  $('#jobs').replaceChildren(...items);
   $('#no-results').hidden = rows.length > 0 || S.scoring;
   if (!rows.length && !S.scoring) renderEmpty();
   $('#f-sheet-go').textContent = !rows.length ? T('f_go_none') : T(rows.length === 1 ? 'f_go_one' : 'f_go', {n: num(rows.length)});
@@ -1041,7 +1058,10 @@ function renderResults(partial = false) {
 
 /* ------------------------------------------------------- what you lack */
 const GAPS_ASKED = 5;
-const gapLanguages = () => (S.gaps ? S.gaps.languages : []);
+// Whoever reads this page in a language has it, unless they said at which level and it was not enough.
+const readsPage = (code) => code === S.lang && !S.settings.languages.some((l) => l.code === code);
+const foreign = (row) => (row.written && !readsPage(row.written) ? row.written : '');
+const gapLanguages = () => (S.gaps ? S.gaps.languages.filter((g) => !readsPage(g.code)) : []);
 const gapAsked = (have = false) => (S.gaps ? S.gaps.asked.filter((a) => (S.settings.has || []).includes(a.id) === have) : []);
 const gapTotal = (g) => g.written.length + g.asked.length;
 
@@ -1322,8 +1342,12 @@ function whereParts(row, how = true) {
   // "Stockholm, Stockholm" is said once.
   const place = parts.filter((x, i) => x.trim() !== (parts[i - 1] || '').trim()).join(', ');
   const said = mode && new RegExp(`\\b(${mode}|${T(mode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'i').test(place);
-  return {name, line: [place, mode && !said && (row.country || mode !== 'remote') ? T(mode).toLowerCase() : ''].filter(Boolean).join(' · ')};
+  const worked = mode && !said && (row.country || mode !== 'remote') ? T(mode).toLowerCase() : '';
+  return {name, place, worked, line: [place, worked].filter(Boolean).join(' · ')};
 }
+
+// The destination as the board writes it: the country's code on two flaps. Its name is always beside it.
+const codeFlaps = (code) => el('span', {class: 'dep-code', 'aria-hidden': 'true'}, [...(code || 'EU')].map((ch) => el('i', {text: ch})));
 
 // The other towns of the same job, behind one button on its card; each opens its own posting.
 function towns(row, also, key) {
@@ -1345,39 +1369,66 @@ function towns(row, also, key) {
 }
 
 function card(row, also = [], key = '') {
-  // Quiet beside the employer: when, and for which occupation. A chip is kept for what should stop the eye.
-  const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: called(S.tracks[row.track].label)}) : ''].filter(Boolean);
-  const stage = stageOf(row.id);
-  const facts = [stage ? stageLine(row.id) : S.saved[row.id] ? T('saved_badge') : '', ...(row.flags || []).map((f) => T(`flag_${f}`))].filter(Boolean);
+  // Quiet beside the employer: when, for which occupation, and whether it was opened already.
+  const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: called(S.tracks[row.track].label)}) : '',
+    S.opened.has(row.id) ? T('opened_badge') : ''].filter(Boolean);
+  const facts = [stageOf(row.id) ? stageLine(row.id) : '', ...(row.flags || []).map((f) => T(`flag_${f}`))].filter(Boolean);
   const titleId = `t-${row.id}`;
   const pay = payParts(row);
   const where = whereParts(row);
   const skills = row.skills || [];
-  return el('li', {class: 'job'},
+  const asksLanguage = (row.gate || {}).gate === 'language';
+  const why = (name, cls, text) => el('li', {class: cls}, icon(name), el('span', {}, text));
+  // Why it fits and what stands in the way, a line each.
+  const lines = [
+    skills.length ? why('fits', 'why', [el('span', {class: 'why-what', text: T(row.own ? 'why_own' : 'why_trade')}), ` ${skills.join(', ')}`]) : null,
+    foreign(row) && !asksLanguage ? why('lang', 'heed', T('why_written', {lang: language(foreign(row))})) : null,
+    row.years && (row.gate || {}).gate !== 'experience' ? why('stop', 'heed', T('gate_experience', {asked: row.years[0], have: row.years[1]})) : null,
+    row.gate ? why('stop', 'stop', gateText(row.gate)) : null,
+  ].filter(Boolean);
+  return el('li', {class: `job${S.opened.has(row.id) ? ' opened' : ''}`},
     el('article', {'aria-labelledby': titleId},
-      el('p', {class: `score s-${row.verdict}`}, el('span', {class: 'n', text: String(row.score)}), el('span', {class: 'v', text: T(VERDICT[row.verdict])})),
+      el('div', {class: 'mark'},
+        el('p', {class: `score s-${row.verdict}`}, el('span', {class: 'n', text: String(row.score)}), el('span', {class: 'v', text: T(VERDICT[row.verdict])})),
+        isNew(row) ? el('p', {class: 'new', text: T('new_badge')}) : null),
       el('div', {class: 'body'},
         el('h2', {id: titleId}, el('button', {type: 'button', class: 'open', 'data-id': row.id, onclick: (e) => openDetail(row.id, e.currentTarget)}, row.title)),
-        el('p', {class: 'meta'}, el('strong', {text: row.company}), about.map((a) => el('span', {text: a}))),
-        skills.length ? el('p', {class: 'why'}, icon('fits'), el('span', {}, el('span', {class: 'visually-hidden', text: `${T('why_label')} `}),
-          skills.join(', '))) : null,
-        row.gate ? el('p', {class: 'stop'}, icon('stop'), el('span', {text: gateText(row.gate)})) : null,
-        facts.length || isNew(row) ? el('p', {class: 'facts'}, isNew(row) ? el('span', {class: 'new', text: T('new_badge')}) : null,
-          facts.map((f) => el('span', {text: f}))) : null),
-      el('div', {class: 'trip'},
-        el('p', {class: 'where'}, el('strong', {text: where.name || where.line}), where.name && where.line ? el('span', {text: where.line}) : null),
-        pay ? el('p', {class: 'pay'}, el('strong', {text: pay.amount}), el('span', {text: pay.unit}),
+        el('p', {class: 'meta'}, el('strong', {text: row.company}), about.map((a) => el('span', {text: a})))),
+      saveMark(row),
+      el('div', {class: `trip${pay ? ' paid' : ''}`, 'data-country': row.country || 'remote'},
+        codeFlaps(row.country),
+        el('p', {class: 'where'}, el('strong', {text: where.place || where.name}),
+          el('span', {text: [where.place ? where.name : '', where.worked].filter(Boolean).join(', ')})),
+        pay ? el('p', {class: 'pay'}, el('span', {class: 'sum'}, el('strong', {text: pay.amount}), ' ', el('span', {text: pay.unit})),
           row.worth ? el('span', {class: 'like', text: T('worth_card', {amount: ends(row.worth.low, row.worth.high)})}) : null)
           : el('p', {class: 'pay none'}, el('span', {text: T('fact_pay_none')}))),
+      lines.length || facts.length ? el('div', {class: 'says'}, lines.length ? el('ul', {class: 'lines'}, lines) : null,
+        facts.length ? el('p', {class: 'facts'}, facts.map((f) => el('span', {text: f}))) : null) : null,
       also.length ? towns(row, also, key) : null));
 }
 
+// Saved from the list, without opening the job.
+function saveMark(row) {
+  const on = Boolean(S.saved[row.id]);
+  return el('button', {type: 'button', class: 'save-mark', 'aria-pressed': String(on), 'aria-label': `${T('save')}: ${row.title}, ${row.company}`,
+    onclick: (e) => {
+      toggleSaved(row.id, row);
+      if (S.filters.saved) { renderResults(); ($('#jobs .save-mark') || $('#dock-saved')).focus(); return; }
+      const now = saveMark(row);
+      e.currentTarget.replaceWith(now);
+      now.focus();
+    }}, icon('save', on));
+}
+
 /* -------------------------------------------------------------- detail */
-async function openDetail(id, opener) {
+async function openDetail(id, opener, turning = false) {
   S.opener = opener;
   S.openerId = id;
   const d = await ask('detail', {id});
-  if (!d) return;
+  if (!d || S.openerId !== id) return;
+  S.opened.delete(id);         // to the end of the line: the oldest go first
+  S.opened.add(id);
+  persist();
   // Opening a job may bring the text its employer's list left out, and with it another score: the list says the same.
   const at = S.rows.findIndex((r) => r.id === id);
   if (at >= 0 && S.rows[at].score !== d.row.score) {
@@ -1385,19 +1436,44 @@ async function openDetail(id, opener) {
     renderResults();
   }
   $('#d-body').replaceChildren(...detailView(id, d));
-  openDialog(d.posting);
+  openDialog(d.posting, turning);
+  renderTurns(id);
+}
+
+// From one job to the next without going back to the list, in the list's order.
+function renderTurns(id) {
+  const at = S.view === 'results' ? S.order.indexOf(id) : -1;
+  const box = $('#d-turns');
+  box.hidden = at < 0 || S.order.length < 2;
+  if (box.hidden) return;
+  $('#d-prev').disabled = at === 0;
+  $('#d-next').disabled = at === S.order.length - 1;
+  $('#d-at').textContent = T('turn_at', {n: num(at + 1), total: num(S.order.length)});
+}
+
+function turnTo(by) {
+  if ($('#d-turns').hidden || !$('#detail').classList.contains('sheet-job')) return;
+  const at = S.order.indexOf(S.openerId) + by;
+  const id = S.order[at];
+  if (!id) return;
+  // The card has to be on the page by the time the person goes back to it.
+  if (at >= S.limit) { S.limit = at + PAGE; renderResults(); }
+  openDetail(id, null, true);
 }
 
 // On a phone the job fills the screen, and its top bar stays while the text goes by: the employer, then, once the
 // title has gone, the title.
-function openDialog(p) {
+function openDialog(p, turning = false) {
   const dialog = $('#detail');
   dialog.classList.remove('wide', 'reading');
   dialog.classList.add('sheet-job');
   $('#d-bar-in').replaceChildren(el('p', {class: 'd-bar-co', text: p.company}), el('p', {class: 'd-bar-title', 'aria-hidden': 'true', text: p.title}));
+  $('#d-turns').hidden = true;
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
-  $('#d-title').focus();
+  // Turning keeps the finger where it is; the title is said by the line beside the arrows.
+  const arrow = turning && document.activeElement && document.activeElement.closest('#d-turns');
+  if (!arrow) $('#d-title').focus();
 }
 
 function closeDetail() {
@@ -1415,11 +1491,13 @@ function ticket(p, scored = null, worth = null) {
   const how = p.country && {remote: 'remote', hybrid: 'hybrid', onsite: 'onsite'}[p.remote];
   const since = p.posted_at || p.first_seen;
   const cell = (label, value, more, link) => el('div', {}, el('dt', {text: T(label)}), el('dd', {}, el('strong', {text: value}), more ? el('span', {text: more}) : null, link));
+  const goes = el('div', {class: 'goes'}, codeFlaps(p.country), el('dt', {text: T('f_where')}), el('dd', {}, el('strong', {text: where.place || where.name || where.line}),
+    where.place && where.name ? el('span', {text: where.name}) : null, guideLink(p.country)));
   return el('header', {class: 'ticket'},
     scored ? el('p', {class: `score s-${scored.verdict} big`}, el('span', {class: 'n', text: String(scored.score)}), el('span', {class: 'v', text: T(VERDICT[scored.verdict])})) : null,
     el('div', {class: 'ticket-job'}, el('h2', {id: 'd-title', tabindex: '-1', text: p.title}), el('p', {text: p.company})),
     el('dl', {class: 'strip'},
-      cell('f_where', where.name || where.line, where.name && where.line ? where.line : '', guideLink(p.country)),
+      goes,
       cell('f_paid', pay ? pay.amount : T('f_paid_none'), pay ? pay.unit : ''),
       worth ? cell('f_worth', ends(worth.low, worth.high), T('pay_unit')) : null,
       how ? cell('f_how', T(how)) : null,
@@ -1441,8 +1519,9 @@ const tile = (name, label, pressed, onclick) => el('button', {type: 'button', cl
 const sourceLine = (p) => (p.source ? T('fact_source', {source: PLATFORMS[String(p.source).toLowerCase()] || capital(String(p.source))}) : '');
 
 // Why this score, in the few lines someone reads before deciding: what speaks for it, then what stands in the way.
-function reasons(b) {
+function reasons(b, row = {}) {
   const yes = [], no = (b.gates || []).map(gateText);
+  if (foreign(row) && !(b.gates || []).some((g) => g.gate === 'language')) no.push(T('why_written', {lang: language(foreign(row))}));
   const mine = new Set((S.settings.skills || []).map((x) => x.toLowerCase()));
   const hits = b.skills ? [...new Set([...b.skills.must_have, ...b.skills.nice_to_have])] : [];
   const own = hits.filter((h) => mine.has(h.toLowerCase()));
@@ -1467,7 +1546,7 @@ function detailView(id, d) {
   // The row holds the pay already in euros a year; the posting holds it as written.
   return [
     ticket({...p, pay: row.pay}, d, d.row.worth),
-    reasons(d.breakdown),
+    reasons(d.breakdown, d.row),
     el('div', {class: 'd-actions'},
       el('div', {class: 'd-main'}, url ? el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => remindSent(id)}, T('detail_open'),
         icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null,
@@ -2227,6 +2306,7 @@ async function forget() {
   S.saved = {};
   S.apps = {};
   S.visit = {seen: '', since: ''};
+  S.opened = new Set();
   S.read = null;
   renderNav();
   S.runId = 0;
@@ -2314,7 +2394,7 @@ function wire() {
   // On a phone the list comes first: the filters are a sheet, behind their button on the action bar.
   $('#filters').open = !window.matchMedia(PHONE).matches;
   $('#more').addEventListener('click', () => {
-    const next = document.querySelectorAll('#jobs > li').length;
+    const next = document.querySelectorAll('#jobs > .job').length;
     S.limit += PAGE;
     renderResults();
     const first = document.querySelectorAll('#jobs .open')[next];
@@ -2371,14 +2451,22 @@ function wire() {
   $('#map-toggle').addEventListener('click', toggleMap);
   new ResizeObserver(labelMap).observe($('#map-land'));
   $('#d-close').addEventListener('click', closeDetail);
+  $('#d-prev').addEventListener('click', () => turnTo(-1));
+  $('#d-next').addEventListener('click', () => turnTo(1));
   const dialog = $('#detail');
+  dialog.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input,textarea,select')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); turnTo(e.key === 'ArrowRight' ? 1 : -1); }
+  });
   dialog.addEventListener('scroll', () => dialog.classList.toggle('gone-by', dialog.scrollTop > 96), {passive: true});
   // Focus goes back to the job it came from: the same button, or the one drawn in its place after a change in the dialog.
   dialog.addEventListener('close', () => {
+    // Drawn again first: the job just opened says so.
+    if (S.view === 'apps') renderApps();
+    else if (S.view === 'results') renderResults(S.scoring);
     const seen = (node) => node && document.contains(node) && node.offsetParent !== null;
     const back = (seen(S.opener) && S.opener)
       || document.querySelector(`main section:not([hidden]) [data-id="${CSS.escape(String(S.openerId))}"]`) || $(`#h-${S.view}`);
-    if (S.view === 'apps') renderApps();
     (seen(back) ? back : document.querySelector(`#apps-list [data-id="${CSS.escape(String(S.openerId))}"]`) || $(`#h-${S.view}`)).focus();
   });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDetail(); });
