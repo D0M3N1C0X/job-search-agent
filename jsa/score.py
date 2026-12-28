@@ -13,14 +13,15 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import TYPE_CHECKING, Any
 
 from . import stack
 from .models import Job, Score, canonical, fold_marks, normalize_title, one_gender
 from .sources.ats import EUROPE, outside_europe_region
+from .words import WordIndex
 
 if TYPE_CHECKING:
     from .feedback import Feedback
@@ -84,26 +85,33 @@ _TRAINING_BODY = re.compile(
     r"\bthis (?:internship|traineeship|apprenticeship)\b|\bdieses? praktikums?\b|\b(?:ce|deze|questo) stage\b"
     r"|\bstage (?:extra)?curriculare\b")
 
+_RUN = re.compile(r"\w+")
+
 # Rough language identification, enough to pick the cover letter's language and the first screen's jobs: the words
 # a text in each language cannot do without, accents folded as `canonical` writes them.
-LANG_MARKERS = {
-    "it": r"\b(e|di|il|la|per|con|del|della|dei|nostro|azienda|ricerca|candidat[oi]|requisiti|offriamo)\b",
-    "pl": r"\b(i|w|na|do|oraz|firma|praca|wymagania|oferujemy|stanowisko|umowa|zespo)\b",
-    "es": r"\b(y|de|la|el|para|con|empresa|puesto|requisitos|ofrecemos)\b",
-    "fr": r"\b(et|de|du|des|le|la|les|une|au|aux|dans|sur|est|vous|nous|votre|vos|notre|pour|avec|entreprise"
-          r"|poste|exigences|offrons)\b",
-    "en": r"\b(and|the|for|with|you|we|role|team|experience|requirements|responsibilities)\b",
-    "de": r"\b(und|der|die|das|mit|fur|wir|sie|ist|eine?[nmrs]?|deine?|ihre?|zum|zur|bei|auf|von)\b",
-    "nl": r"\b(de|het|een|en|van|voor|met|je|jij|jouw|wij|onze|bij|aan|naar|wordt)\b",
-    "pt": r"\b(e|de|do|da|dos|das|para|com|uma?|os|em|nossa|voce|empresa|experiencia|sao|nao)\b",
-    "sv": r"\b(och|att|som|med|for|du|vi|ar|en|ett|till|av|pa|din|hos|kommer)\b",
-    "da": r"\b(og|at|som|med|for|du|vi|er|en|et|til|af|pa|din|hos|bliver)\b",
-    "no": r"\b(og|a|som|med|for|du|vi|er|en|et|til|av|pa|din|hos|blir)\b",
-    "fi": r"\b(ja|on|etta|tai|seka|sinulla|meilla|olet|tyo|myos|ovat|kanssa)\b",
-    "cs": r"\b(a|v|na|se|je|pro|s|si|nebo|jsme|prace|pozice|nabizime|pozadujeme)\b",
-    "ro": r"\b(si|de|in|cu|pentru|la|din|sau|este|un|experienta|echipa|oferim)\b",
-    "hu": r"\b(a|az|es|egy|hogy|vagy|nem|valamint|munka|kinalunk|elvarasok)\b",
+_LANGUAGE_WORDS = {
+    "it": "e di il la per con del della dei nostro azienda ricerca candidato candidati requisiti offriamo",
+    "pl": "i w na do oraz firma praca wymagania oferujemy stanowisko umowa zespo",
+    "es": "y de la el para con empresa puesto requisitos ofrecemos",
+    "fr": "et de du des le la les une au aux dans sur est vous nous votre vos notre pour avec entreprise poste exigences "
+          "offrons",
+    "en": "and the for with you we role team experience requirements responsibilities",
+    "de": "und der die das mit fur wir sie ist ein einn einm einr eins eine einen einem einer eines dein deine ihr ihre "
+          "zum zur bei auf von",
+    "nl": "de het een en van voor met je jij jouw wij onze bij aan naar wordt",
+    "pt": "e de do da dos das para com um uma os em nossa voce empresa experiencia sao nao",
+    "sv": "och att som med for du vi ar en ett till av pa din hos kommer",
+    "da": "og at som med for du vi er en et til af pa din hos bliver",
+    "no": "og a som med for du vi er en et til av pa din hos blir",
+    "fi": "ja on etta tai seka sinulla meilla olet tyo myos ovat kanssa",
+    "cs": "a v na se je pro s si nebo jsme prace pozice nabizime pozadujeme",
+    "ro": "si de in cu pentru la din sau este un experienta echipa oferim",
+    "hu": "a az es egy hogy vagy nem valamint munka kinalunk elvarasok",
 }
+# word -> the languages it is a marker of
+LANG_MARKERS: dict[str, tuple[str, ...]] = {
+    word: tuple(lang for lang, words in _LANGUAGE_WORDS.items() if word in words.split())
+    for words in _LANGUAGE_WORDS.values() for word in words.split()}
 
 # Years of experience asked for. A number of years is a requirement only when
 # the sentence says so: "25 years in business" and "in the past 3 years our
@@ -113,6 +121,9 @@ _NUMBER_WORDS = {w: i for i, w in enumerate(
     "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen".split(), start=1)}
 _NUM = r"(\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")"
 _UNIT = r"(?:years?|yrs?|anni|lata?|jahren?|ans|anos|jaar)"
+# Where a text speaks of years at all: found first, at a tenth of the cost, and the numbers are looked for around it.
+_UNIT_AT = re.compile(_UNIT + r"\b")
+_AROUND_YEARS = 60, 90
 _YEARS = re.compile(
     _NUM + r"\s*(\+|\s+or\s+more|\s+or\s+above|\s+plus)?\s*(?:(?:-|–|to|bis|a|do)\s*(?:\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")\s*)?(\+)?\s*"
     + _UNIT + r"\b([^.;\n]{0,70})", re.I)
@@ -140,12 +151,6 @@ _OPEN_LEVEL = re.compile(r"[(\[]\s*(?:senior|sr\.?|principal)\s*[)\]]|(?:/|\bor\
 INTERN_UNTIL_YEARS = 2
 
 
-@lru_cache(maxsize=20000)
-def _marks_language(word: str) -> tuple[str, ...]:
-    """The languages this word is a marker of."""
-    return tuple(lang for lang, pat in LANG_MARKERS.items() if re.fullmatch(pat, word))
-
-
 @lru_cache(maxsize=64)
 def detect_language(text: str, unsure: str = "en") -> str:
     """Best-guess language of a posting, used to choose the cover-letter language; `unsure` when no language's words
@@ -153,10 +158,9 @@ def detect_language(text: str, unsure: str = "en") -> str:
     sample = canonical((text or "")[:4000])
     if not sample:
         return unsure
-    # Word by word: the same few hundred words come back in every posting, and fifteen patterns read each one once.
-    hits = dict.fromkeys(LANG_MARKERS, 0)
-    for word, times in Counter(re.findall(r"\w+", sample)).items():
-        for lang in _marks_language(word):
+    hits = dict.fromkeys(_LANGUAGE_WORDS, 0)
+    for word, times in Counter(filter(LANG_MARKERS.__contains__, _RUN.findall(sample))).items():
+        for lang in LANG_MARKERS[word]:
             hits[lang] += times
     best = max(hits, key=lambda k: hits[k])
     return best if hits[best] >= 3 else unsure
@@ -201,6 +205,26 @@ def level_years(title: str) -> int:
     return next((years for years, word in _LEVEL_YEARS if word.search(named)), 0)
 
 
+def _around(pattern: re.Pattern[str], text: str, places: Iterable[int], before: int, after: int) -> Iterator[re.Match[str]]:
+    """What `pattern` finds in `text`, looked for only from `before` letters ahead of each place to `after` past it. A
+    stretch is cut at a space, so that no word is read in half."""
+    start = stop = -1
+    for place in places:
+        if stop >= 0 and place - before <= stop:
+            stop = max(stop, place + after)
+            continue
+        if stop >= 0:
+            yield from pattern.finditer(text, start, _space(text, stop))
+        start, stop = text.rfind(" ", 0, max(0, place - before)) + 1, place + after
+    if stop >= 0:
+        yield from pattern.finditer(text, start, _space(text, stop))
+
+
+def _space(text: str, at: int) -> int:
+    end = text.find(" ", at)
+    return len(text) if end < 0 else end
+
+
 _DECADE = re.compile(r"\b(?:a|one) decade\b([^.;\n]{0,70})", re.I)
 
 
@@ -208,8 +232,11 @@ _DECADE = re.compile(r"\b(?:a|one) decade\b([^.;\n]{0,70})", re.I)
 def required_years(text: str) -> int:
     """Highest 'N years of experience' figure the posting asks for; a range counts from its lower end."""
     text = text or ""
-    asked = 10 if any(_YEARS_CONTEXT.search(m.group(1)) for m in _DECADE.finditer(text)) else 0
-    for match in _YEARS.finditer(text):
+    low = text.lower()
+    asked = 10 if "decade" in low and any(_YEARS_CONTEXT.search(m.group(1)) for m in _DECADE.finditer(text)) else 0
+    if len(low) != len(text):                   # "İ" is two letters in lower case: places in one are not places in the other
+        low = text
+    for match in _around(_YEARS, text, (m.start() for m in _UNIT_AT.finditer(low)), *_AROUND_YEARS):
         raw = match.group(1).lower()
         number = int(raw) if raw.isdigit() else _NUMBER_WORDS[raw]
         if number > 25:
@@ -232,7 +259,6 @@ def required_years(text: str) -> int:
 # finds "dashboards" and "hr policy" finds "hr policies". Shorter ones do not,
 # because "hr" must not find "hrs".
 _PLURAL_FROM = 4
-_RUN = re.compile(r"\w+")
 
 # A term as it is looked for: how long, whether its plural counts, how it is written, its other words.
 _Entry = tuple[int, bool, str, frozenset[str]]
@@ -390,6 +416,7 @@ LANGUAGES: dict[str, tuple[str, str]] = {
 _STRONG = r"fluent|fluency|native|near[- ]native|mother[- ]tongue|bilingual|c1|c2"
 _SOLID = r"proficient|proficiency|advanced|excellent|very good|strong"
 _NAMES = {name: code for code, (name, _own) in LANGUAGES.items()}
+_NAMES_LOWER = tuple(name.lower() for name in _NAMES)
 # "Dutch employment law", "the German market": the country, not the language.
 _NOT_A_LANGUAGE = (
     r"(?!\s+(?:employment|labour|labor|law|legislation|market|entit|payroll|tax|social|compan|team|office|"
@@ -476,61 +503,141 @@ def _folded(value: str) -> str:
     return fold_marks(value or "")
 
 
-def language_requirements(job: Job, levels: dict[str, str]) -> list[tuple[str, str]]:
-    """Languages the posting requires above the level in `levels`: [(code, level asked)].
+# A language asked for, as a posting says it: which ones, the level, whether either of them will do, and whether it counts
+# only when nothing else in the posting has asked for that language.
+_Asked = tuple[tuple[str, ...], str, bool, bool]
+# The longest way from a language's name to the ends of a phrase `_REQUIREMENT` reads, and more.
+_AROUND_NAMES = 160, 160
+
+
+def languages_asked(job: Job) -> list[_Asked]:
+    """The languages a posting requires, whoever reads it.
 
     A requirement is a sentence, not a word: "Dutch is a plus", "free Dutch
-    lessons" and "our Dutch and German entities" ask for nothing; "fluent
-    German or English" is met by either; "fluent English and Dutch" asks for
-    both.
+    lessons" and "our Dutch and German entities" ask for nothing.
     """
     text = _folded(job.text())
     lowered = text.lower()
+    asked: list[_Asked] = []
+    names = [m.start() for m in _NAME_LANGUAGE.finditer(text)] if any(name in lowered for name in _NAMES_LOWER) else []
+    for match in _around(_REQUIREMENT, text, names, *_AROUND_NAMES):
+        start = max((m.end() for m in _CLAUSE_END.finditer(text, 0, match.start())), default=0)
+        stop = _CLAUSE_END.search(text, match.end())
+        after = text[match.end():stop.start() if stop else len(text)]
+        if _SOFT.search(re.split(r"\b(?:and|but)\b", after)[0]) or _SOFT_BEFORE.search(text[start:match.start()]):
+            continue
+        chain = next(g for g in match.groups() if g and _NAME_WORD.match(g))
+        codes = tuple(_NAMES[n.capitalize()] for n in re.findall("|".join(_NAMES), chain, re.I))
+        if match.group("level_solid") and not _MUST_AFTER.search(after) and not _MUST_BEFORE.search(
+                text[start:match.start()]):
+            continue                  # "English at business level" alone states a level, not a requirement
+        if match.group("duty") and match.group("duty").lower() in ("ability to", "able to") \
+                and not _MUST_BEFORE.search(text[start:match.start()] + " " + match.group(0)):
+            continue
+        strong = (match.group("strong") or match.group("after") or match.group("trail") or match.group("speaking")
+                  or match.group("level_strong"))
+        asked.append((codes, "C1" if strong else "B2", bool(_EITHER.search(chain)), False))
+    if any(token in lowered for token in ("b2", "c1", "c2")):
+        asked += [(tuple(codes), level, either, False) for codes, level, either in _cefr_requirements(text)]
+    for code, own in _OWN.items():
+        if any(stem in lowered for stem in _STEMS[code]) and own.search(lowered):
+            asked.append(((code,), "C1", False, True))
+    for match in _TITLE_LANGUAGE.finditer(_folded(job.title)):
+        name = next(g for g in match.groups() if g)
+        asked.append(((_NAMES[name.capitalize()],), "B2", False, True))
+    return asked
+
+
+def languages_missing(asked: list[_Asked], levels: dict[str, str]) -> list[tuple[str, str]]:
+    """Of the languages asked for, those above the level in `levels`: [(code, level asked)]. "Fluent German or English"
+    is met by either; "fluent English and Dutch" asks for both."""
     need: dict[str, str] = {}
 
     def has(code: str, level: str) -> bool:
         have = levels.get(code, "")
         return have in CEFR and CEFR.index(have) >= CEFR.index(level)
 
-    def ask(code: str, level: str) -> None:
-        if code not in need or CEFR.index(level) > CEFR.index(need[code]):
-            need[code] = level
-
-    if any(name.lower() in lowered for name in _NAMES) and _NAME_LANGUAGE.search(text):
-        for match in _REQUIREMENT.finditer(text):
-            start = max((m.end() for m in _CLAUSE_END.finditer(text, 0, match.start())), default=0)
-            stop = _CLAUSE_END.search(text, match.end())
-            after = text[match.end():stop.start() if stop else len(text)]
-            if _SOFT.search(re.split(r"\b(?:and|but)\b", after)[0]) or _SOFT_BEFORE.search(text[start:match.start()]):
-                continue
-            chain = next(g for g in match.groups() if g and _NAME_WORD.match(g))
-            codes = [_NAMES[n.capitalize()] for n in re.findall("|".join(_NAMES), chain, re.I)]
-            if match.group("level_solid") and not _MUST_AFTER.search(after) and not _MUST_BEFORE.search(
-                    text[start:match.start()]):
-                continue                  # "English at business level" alone states a level, not a requirement
-            if match.group("duty") and match.group("duty").lower() in ("ability to", "able to") \
-                    and not _MUST_BEFORE.search(text[start:match.start()] + " " + match.group(0)):
-                continue
-            strong = (match.group("strong") or match.group("after") or match.group("trail") or match.group("speaking")
-                      or match.group("level_strong"))
-            level = "C1" if strong else "B2"
-            if _EITHER.search(chain) and any(has(c, level) for c in codes):
-                continue                                   # either of them, and the profile has one
-            for code in codes:
-                ask(code, level)
-    for codes, level, either in _cefr_requirements(text):
+    for codes, level, either, if_nothing_else in asked:
         if either and any(has(c, level) for c in codes):
-            continue
+            continue                                   # either of them, and the profile has one
         for code in codes:
-            ask(code, level)
-    for code, own in _OWN.items():
-        if code not in need and any(stem in lowered for stem in _STEMS[code]) and own.search(lowered):
-            ask(code, "C1")
-    for match in _TITLE_LANGUAGE.finditer(_folded(job.title)):
-        name = next(g for g in match.groups() if g)
-        if _NAMES[name.capitalize()] not in need:
-            ask(_NAMES[name.capitalize()], "B2")
+            if code not in need or (not if_nothing_else and CEFR.index(level) > CEFR.index(need[code])):
+                need[code] = level
     return [(code, level) for code, level in need.items() if not has(code, level)]
+
+
+def language_requirements(job: Job, levels: dict[str, str]) -> list[tuple[str, str]]:
+    """Languages the posting requires above the level in `levels`: [(code, level asked)]."""
+    return languages_missing(languages_asked(job), levels)
+
+
+# What each rule about the work says of a posting: its points and the detail the breakdown shows.
+_Said = tuple[float, dict[str, Any]]
+
+
+class Reading:
+    """A posting as the rules read it, each thing once and only when a rule asks.
+
+    What it says depends on the posting alone (its level, the years and the languages it asks for) or on the posting and a
+    track (its title, skills and domain). None of it depends on the person's years, languages, countries or marks: kept
+    from one search to the next, a changed filter is only a sum done again."""
+
+    def __init__(self, job: Job):
+        self.job = job
+        self.title = job_title(job.title)
+        self._text: str | None = None
+        self._tracks: dict[int, dict[str, _Said]] = {}
+
+    @property
+    def text(self) -> str:
+        if self._text is None:
+            job = self.job              # each part apart: the description alone is asked for again, to tell its language
+            self._text = " ".join(filter(None, map(canonical, (job.title, job.company, job.location, job.description))))
+        return self._text
+
+    @cached_property
+    def level(self) -> str:
+        return detect_seniority(self.job.title, self.job.description)
+
+    @cached_property
+    def years(self) -> int:
+        return required_years(self.job.description)
+
+    @cached_property
+    def languages(self) -> list[_Asked]:
+        return languages_asked(self.job)
+
+    @cached_property
+    def language(self) -> str:
+        return detect_language(self.job.description or self.job.title)
+
+    @cached_property
+    def written_in(self) -> tuple[str, ...]:
+        return stack.in_text(self.job.description or "")
+
+    @cached_property
+    def unpaid(self) -> bool:
+        return not _UNPAID_WORDS.isdisjoint(_words(self.text)) and _UNPAID.search(self.text) is not None
+
+    def says(self, rule: str, track: dict[str, Any]) -> _Said:
+        """The points and the detail of the `rule` "title", "skills" or "domain" on this track. The detail is the caller's."""
+        said = self._tracks.setdefault(id(track), {})
+        if rule not in said:
+            if rule == "title":
+                said[rule] = title_rule(self.title, self.text, track, title_parts(self.job.title, self.job.company),
+                                        _places(self.job.location))
+            else:
+                said[rule] = (skills_rule if rule == "skills" else domain_rule)(self.text, track)
+        points, detail = said[rule]
+        return points, dict(detail)
+
+    def rest(self) -> None:
+        """Let go of the text, which takes the most room. It is read again if a rule asks."""
+        self._text = None
+
+    def other_tracks(self) -> None:
+        """The tracks have changed: what the posting says to the old ones is of no use."""
+        self._tracks.clear()
 
 
 @dataclass(slots=True)
@@ -555,9 +662,22 @@ def _compiled(pattern: str) -> re.Pattern[str]:
     return _PATTERNS[pattern]
 
 
-def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> list[Gate]:
+# Match the terms of employment, not any mention of the words. "Volunteer"
+# on its own appears in the benefits section of well-paid jobs — offering
+# volunteering days is a perk, and treating it as a red flag rejected 671
+# perfectly good postings before anyone noticed.
+_UNPAID = re.compile(
+    r"\b(commission[- ]only|100% commission|no basic salary|no salary|no (fixed|base) (salary|pay)"
+    r"|(your )?income is (your |entirely |only )?commission|paid (only )?(per|on) (closed|successful) (client|deal|sale)s?"
+    r"|unpaid (internship|position|role|placement|work)"
+    r"|volunteer (position|role|opportunity|basis|placement)"
+    r"|on a voluntary basis|without remuneration)\b")
+_UNPAID_WORDS = frozenset(("commission", "salary", "pay", "paid", "unpaid", "volunteer", "voluntary", "remuneration"))
+
+
+def check_gates(job: Job, profile: dict[str, Any], reading: Reading | None = None) -> list[Gate]:
     prefs = profile.get("preferences", {})
-    text = canonical(job.text()) if text is None else text
+    reading = reading or Reading(job)
     failures: list[Gate] = []
 
     # Language: a role that demands a language above the candidate's level is
@@ -566,7 +686,7 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
     order = CEFR
     gated: set[str] = set()
     if prefs.get("language_gates_builtin", True):
-        for code, need in language_requirements(job, levels):
+        for code, need in languages_missing(reading.languages, levels):
             gated.add(code)
             failures.append(Gate(
                 "language",
@@ -615,10 +735,10 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
                                          "outside target countries"))
 
     for term in prefs.get("hard_reject_keywords", []):
-        if _matches([term], text):
+        if _matches([term], reading.text):
             failures.append(Gate("keyword", f"posting mentions '{term}'"))
 
-    seniority = detect_seniority(job.title, job.description)
+    seniority = reading.level
     years_have = int(profile.get("years_experience", 0))
     if seniority in prefs.get("seniority_reject", []):
         failures.append(Gate("seniority", f"role reads as '{seniority}'"))
@@ -627,24 +747,14 @@ def check_gates(job: Job, profile: dict[str, Any], text: str | None = None) -> l
         # Training is for who starts; nobody with years of work behind them is its audience.
         failures.append(Gate("seniority", f"an internship or an apprenticeship (profile: {years_have} years of experience)"))
 
-    stretch = required_years(job.description) - years_have
+    stretch = reading.years - years_have
     if stretch >= YEARS_REJECT_AT:
         failures.append(Gate(
             "experience",
-            f"asks {required_years(job.description)} years (profile: {years_have})",
+            f"asks {reading.years} years (profile: {years_have})",
         ))
 
-    # Match the terms of employment, not any mention of the words. "Volunteer"
-    # on its own appears in the benefits section of well-paid jobs — offering
-    # volunteering days is a perk, and treating it as a red flag rejected 671
-    # perfectly good postings before anyone noticed.
-    if re.search(
-        r"\b(commission[- ]only|100% commission|no basic salary|no salary|no (fixed|base) (salary|pay)"
-        r"|(your )?income is (your |entirely |only )?commission|paid (only )?(per|on) (closed|successful) (client|deal|sale)s?"
-        r"|unpaid (internship|position|role|placement|work)"
-        r"|volunteer (position|role|opportunity|basis|placement)"
-        r"|on a voluntary basis|without remuneration)\b", text
-    ):
+    if reading.unpaid:
         failures.append(Gate("terms", "unpaid or commission-only"))
 
     return failures
@@ -794,7 +904,7 @@ def location_rule(job: Job, prefs: dict[str, Any]) -> tuple[float, dict[str, Any
                     "why": why, "value": job.location or "-", "remote": job.remote}
 
 
-def seniority_rule(job: Job, profile: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
+def seniority_rule(reading: Reading, profile: dict[str, Any]) -> tuple[float, dict[str, Any], bool]:
     """Distance from the target levels, less 1.5 points per year asked beyond the profile's.
 
     The third value is the cap: asking clearly more years than the profile has
@@ -802,9 +912,9 @@ def seniority_rule(job: Job, profile: dict[str, Any]) -> tuple[float, dict[str, 
     prepared. A text that states no years asks for those its title stands for.
     """
     prefs = profile.get("preferences", {})
-    seniority = detect_seniority(job.title, job.description)
+    seniority = reading.level
     targets = prefs.get("seniority_target", ["junior", "mid"])
-    years_needed = required_years(job.description)
+    years_needed = reading.years
     years_have = int(profile.get("years_experience", 0))
     if seniority in targets:
         points = WEIGHTS["seniority"]
@@ -815,11 +925,11 @@ def seniority_rule(job: Job, profile: dict[str, Any]) -> tuple[float, dict[str, 
     points = max(0.0, points - min(6.0, 1.5 * stretch))
     detail = {"points": round(points, 1), "max": WEIGHTS["seniority"],
               "detected": seniority, "years_required": years_needed, "years_profile": years_have}
-    above = 0 if years_needed else level_years(job.title) - years_have
+    above = 0 if years_needed else level_years(reading.job.title) - years_have
     return points, detail, max(stretch, above) >= YEARS_REVIEW_AT
 
 
-def penalty_rule(title_c: str, text: str, track: dict[str, Any],
+def penalty_rule(reading: Reading, track: dict[str, Any],
                  prefs: dict[str, Any]) -> tuple[float, dict[str, Any] | None]:
     """Six points per unwanted term in the posting, twelve more when it is in the title, at most 25.
 
@@ -827,8 +937,10 @@ def penalty_rule(title_c: str, text: str, track: dict[str, Any],
     not something the posting mentions in passing.
     """
     anti = track.get("anti", []) + prefs.get("soft_reject_keywords", [])
-    hits = _matches(anti, text)
-    in_title = _matches(anti, title_c)
+    if not anti:
+        return 0.0, None
+    hits = _matches(anti, reading.text)
+    in_title = _matches(anti, reading.title)
     penalty = min(25.0, 6.0 * len(hits) + 12.0 * len(in_title))
     if not hits:
         return penalty, None
@@ -838,7 +950,7 @@ def penalty_rule(title_c: str, text: str, track: dict[str, Any],
     return penalty, detail
 
 
-def language_rule(job: Job, track: dict[str, Any], names_the_job: bool) -> tuple[float, list[str], str]:
+def language_rule(reading: Reading, track: dict[str, Any], names_the_job: bool) -> tuple[float, list[str], str]:
     """Points off a posting written in programming languages the person does not list: which ones, and where it says so.
 
     `track["stack"]` has the person's languages, when they list any (see `stack.written_by`). A title that names others only
@@ -846,12 +958,12 @@ def language_rule(job: Job, track: dict[str, Any], names_the_job: bool) -> tuple
     mine = track.get("stack")
     if not mine:
         return 0.0, [], ""
-    titled = stack.in_title(job.title)
+    titled = stack.in_title(reading.job.title)
     if titled:
         theirs = stack.others(titled, mine)
         return (LANGUAGE_IN_TITLE, theirs, "title") if theirs else (0.0, [], "")
     if names_the_job and track.get("writes_code"):
-        theirs = stack.others(stack.in_text(job.description or ""), mine)
+        theirs = stack.others(reading.written_in, mine)
         if theirs:
             return LANGUAGE_IN_TEXT, theirs, "text"
     return 0.0, [], ""
@@ -869,24 +981,22 @@ def verdict_for(final: int, *, gated: bool, names_another_job: bool, capped: boo
 
 
 def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
-              text: str | None = None, gates: list[Gate] | None = None,
+              reading: Reading | None = None, gates: list[Gate] | None = None,
               feedback: tuple[float, dict[str, Any] | None, bool] | None = None) -> Score:
     """Score one job against one positioning track.
 
-    `text` is the canonicalised posting; `score_all` computes it once and
-    passes it in, since canonicalising a long description for every track is
+    `reading` is what the posting says; `score_all` makes it once and
+    passes it in, since reading a long description again for every track is
     the difference between scoring five thousand postings in seconds or in
     minutes.
     """
-    text = canonical(job.text()) if text is None else text
-    title_c = job_title(job.title)
+    reading = reading or Reading(job)
     prefs = profile.get("preferences", {})
     breakdown: dict[str, Any] = {}
 
-    title_points, breakdown["title"] = title_rule(title_c, text, track, title_parts(job.title, job.company),
-                                                   _places(job.location))
-    skill_points, breakdown["skills"] = skills_rule(text, track)
-    domain_points, breakdown["domain"] = domain_rule(text, track)
+    title_points, breakdown["title"] = reading.says("title", track)
+    skill_points, breakdown["skills"] = reading.says("skills", track)
+    domain_points, breakdown["domain"] = reading.says("domain", track)
     if track.get("esco") and domain_points and not breakdown["skills"]["must_have"] and not _title_hits(breakdown["title"]):
         # In a track made from an occupation the domain is ESCO's optional knowledge, which says where the job is done,
         # not what it is: alone, with neither the title nor one skill the job needs, it made a support post at an
@@ -894,9 +1004,9 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
         domain_points = breakdown["domain"]["points"] = 0.0
         breakdown["domain"]["alone"] = True
     location_points, breakdown["location"] = location_rule(job, prefs)
-    sen_points, breakdown["seniority"], capped = seniority_rule(job, profile)
-    penalty, penalties = penalty_rule(title_c, text, track, prefs)
-    off, languages, where = language_rule(job, track, bool(breakdown["title"]["strong"] or breakdown["title"]["good"]))
+    sen_points, breakdown["seniority"], capped = seniority_rule(reading, profile)
+    penalty, penalties = penalty_rule(reading, track, prefs)
+    off, languages, where = language_rule(reading, track, bool(breakdown["title"]["strong"] or breakdown["title"]["good"]))
     if languages:
         penalty += off
         penalties = penalties or {"points": 0.0, "matched": []}
@@ -912,7 +1022,7 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
         total += feedback_points
 
     if gates is None:
-        gates = check_gates(job, profile, text)
+        gates = check_gates(job, profile, reading)
     if gates:
         breakdown["gates"] = [{"gate": g.name, "reason": g.reason} for g in gates]
 
@@ -928,7 +1038,7 @@ def score_job(job: Job, profile: dict[str, Any], track: dict[str, Any],
     elif not gates and final >= PASS_AT and capped and breakdown["seniority"]["years_required"]:
         breakdown["seniority"]["capped"] = True
 
-    breakdown["language"] = detect_language(job.description or job.title)
+    breakdown["language"] = reading.language
     breakdown["total"] = final
     return Score(
         job_id=job.id, track=track["id"], score=final, verdict=verdict,
@@ -995,46 +1105,89 @@ class Sift:
             points += min(most, sum(worth for word in words & terms.keys() for rest, worth in terms[word] if rest <= words))
         return points + 1e-6
 
+    def within(self, floor: float, words: WordIndex) -> set[int] | None:
+        """The postings of the index that could reach `floor`, those `out_of_reach` would not turn away; None when only
+        reading can tell. The same sum as `most`, made term by term: the words of nearly every posting are never looked at."""
+        within: set[int] = set()
+        least = floor - WEIGHTS["location"] - WEIGHTS["seniority"] - 0.5
+        for titles, lists, whole in self.tracks:
+            if not whole or least <= 0:
+                return None
+            points: dict[int, float] = {}
+            worth_of: dict[float, set[int]] = {}
+            for word in titles.keys() & words.titles.keys():
+                for rest, worth in titles[word]:
+                    worth_of.setdefault(worth, set()).update(words.having(word, rest, True))
+            # Not in the title, but perhaps in the body.
+            points.update(dict.fromkeys(set().union(*(words.texts[w] for w in titles.keys() & words.texts.keys())),
+                                        0.2 * WEIGHTS["title"]))
+            for worth in sorted(worth_of):
+                points.update(dict.fromkeys(worth_of[worth], worth))
+            for terms, most in lists:
+                found: dict[float, Counter[int]] = {}
+                for word in terms.keys() & words.texts.keys():
+                    for rest, worth in terms[word]:
+                        found.setdefault(worth, Counter()).update(words.having(word, rest, False))
+                share: dict[int, float] = {}
+                for worth, times in found.items():
+                    for number, n in times.items():
+                        share[number] = share.get(number, 0.0) + worth * n
+                for number, sum_ in share.items():
+                    points[number] = points.get(number, 0.0) + min(most, sum_)
+            within.update(number for number, sum_ in points.items() if sum_ + 1e-6 >= least)
+        return within
+
+    def naming(self, words: WordIndex) -> set[int] | None:
+        """The postings of the index whose title `may_name` the job; None when only reading can tell."""
+        if not all(whole for _, _, whole in self.tracks):
+            return None
+        return {number for titles, _, _ in self.tracks for word in titles.keys() & words.titles.keys()
+                for rest, _ in titles[word] for number in words.having(word, rest, True)}
+
     def out_of_reach(self, floor: int, title_c: str, text: str) -> bool:
         """Whether a posting stays under `floor` on every track with full marks for its place and its level."""
         rest = WEIGHTS["location"] + WEIGHTS["seniority"]
         return all(round(rest + self.most(i, title_c, text)) < floor for i in range(len(self.tracks)))
 
 
-def _reaches(floor: int, job: Job, text: str, track: dict[str, Any], start: float) -> bool:
+def could_reach(floor: int, reading: Reading, tracks: list[dict[str, Any]]) -> bool:
+    """Whether a posting can score `floor` for anyone who looks for this job with these skills, wherever they look and
+    whatever years and languages they have: with full marks for the place and the level."""
+    return any(_reaches(floor, reading, t, float(WEIGHTS["location"] + WEIGHTS["seniority"])) for t in tracks)
+
+
+def _reaches(floor: int, reading: Reading, track: dict[str, Any], start: float) -> bool:
     """Whether the posting can score `floor` on this track, with full marks for what has not been read yet: the level
     and the years are in `start`. Cheapest first: the title and the skills already say that most are another job."""
-    best = start
-    title, detail = title_rule(job_title(job.title), text, track, title_parts(job.title, job.company), _places(job.location))
+    title, detail = reading.says("title", track)
     if detail["avoid"] and not (detail["strong"] or detail["good"]):
         return False                                       # another job by name: rejected whatever it scores
-    best += title
+    best = start + title
     if round(best + WEIGHTS["skills"] + WEIGHTS["domain"]) < floor:
         return False
-    best += skills_rule(text, track)[0]
-    return round(best + WEIGHTS["domain"]) >= floor and round(best + domain_rule(text, track)[0]) >= floor
+    best += reading.says("skills", track)[0]
+    return round(best + WEIGHTS["domain"]) >= floor and round(best + reading.says("domain", track)[0]) >= floor
 
 
 def score_all(job: Job, profile: dict[str, Any], tracks: list[dict[str, Any]],
-              feedback: Feedback | None = None, floor: int = 0, sift: Sift | None = None) -> list[Score]:
+              feedback: Feedback | None = None, floor: int = 0, sift: Sift | None = None,
+              reading: Reading | None = None) -> list[Score]:
     """Score a job against every track. The best track is the one to apply on.
 
     With a `floor`, a posting that cannot reach it on any track is not read to the end and gets no score at all:
-    an empty list. Every other posting scores as it would without. `sift`, made from the same tracks, is only faster."""
-    text = canonical(job.text())
-    if floor:
-        prefs = profile.get("preferences", {})
-        extra = max(0.0, feedback.adjust(job)[0]) if feedback is not None else 0.0
-        start = WEIGHTS["seniority"] + extra + location_rule(job, prefs)[0]
-        title_c = job_title(job.title)
-        if not any((sift is None or round(start + sift.most(i, title_c, text)) >= floor)
-                   and _reaches(floor, job, text, t, start) for i, t in enumerate(tracks)):
-            return []
-    # Gates and the person's marks depend on the posting and the profile, never on the track: read once.
-    gates = check_gates(job, profile, text)
+    an empty list. Every other posting scores as it would without. `sift`, made from the same tracks, is only faster, and
+    so is a `reading` of this job kept from an earlier search."""
+    reading = reading or Reading(job)
+    # The person's marks depend on the posting and the profile, never on the track, and so do the gates: read once.
     marks = feedback.adjust(job) if feedback is not None else None
+    if floor:
+        start = WEIGHTS["seniority"] + max(0.0, marks[0] if marks else 0.0) + location_rule(job, profile.get("preferences", {}))[0]
+        if not any((sift is None or round(start + sift.most(i, reading.title, reading.text)) >= floor)
+                   and _reaches(floor, reading, t, start) for i, t in enumerate(tracks)):
+            return []
+    gates = check_gates(job, profile, reading)
     return sorted(
-        (score_job(job, profile, t, text, gates, marks) for t in tracks),
+        (score_job(job, profile, t, reading, gates, marks) for t in tracks),
         key=lambda s: s.score, reverse=True,
     )
 

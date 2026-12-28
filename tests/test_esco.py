@@ -336,6 +336,20 @@ class CommittedData(unittest.TestCase):
         both = Nearness(e, [e.find("2511.3"), e.find("2512.4")])
         self.assertIsNone(both.another("Senior Software Engineer (Python)"))
 
+    def test_what_the_feed_says_of_a_title_is_what_reading_it_says(self):
+        e = Esco.load(["en", "fr"])
+        titles = ("Senior Data Engineer", "Senior Software Engineer (Python)", "Développeur Java H/F", "Financial Analyst",
+                  "Principal Engineer", "Engineering Manager - Python", "Growth Wizard", "Nurse", "Waiter/Waitress")
+        said = {t: e.names_in(t) for t in titles}
+        self.assertEqual(said["Growth Wizard"], "")
+        self.assertTrue(any(s.startswith("?") for s in said.values()) and any(s[:1].isdigit() for s in said.values()), said)
+        for code in ("2511.3", "2411.1"):
+            read, told = (Nearness(e, [e.find(code)]) for _ in range(2))
+            self.assertEqual([(told.of(t, said[t]), told.another(t, said[t])) for t in titles],
+                             [(read.of(t), read.another(t)) for t in titles])
+        # A code of a later release of ESCO, which these files do not have.
+        self.assertEqual(Nearness(e, [e.find("2511.3")]).of("Data Whisperer", "9999.9"), 0.0)
+
     def test_titles_esco_does_not_know_or_takes_for_another_job(self):
         e = Esco.load(["en", "fr", "sv"])
         for title, isco in {"Solutions Architect": "2511", "Software Development Engineer III": "2512",

@@ -27,6 +27,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -36,13 +37,15 @@ from . import stack
 from .cvimport import UnreadableCV, parse, read_bytes, skill_name, to_profile
 from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, title_key, track_for
 from .feed import read_json_gz
-from .feedback import VALUES, Feedback
+from .feedback import POINTS, VALUES, Feedback
 from .gaps import Gaps, Requirements
 from .letter_words import spoken, town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
-from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, detect_seniority, job_title, names_the_job, score_all
+from .score import (CEFR, REVIEW_AT, SCORER_VERSION, Reading, Sift, could_reach, detect_seniority, job_title, names_the_job,
+                    score_all)
 from .sources.ats import EUROPE
+from .words import WordIndex
 from .worth import usual, worth
 
 ENGINE_VERSION = 1
@@ -127,6 +130,12 @@ def _skills(items: Any) -> list[str]:
     return out[:MAX_SKILLS]
 
 
+def _names(posting: dict[str, Any]) -> str | None:
+    """The occupations the feed says a title names (`Esco.names_in`); None in a feed that does not say."""
+    names = posting.get("names")
+    return names if isinstance(names, str) else None
+
+
 def _text_apart(posting: dict[str, Any]) -> bool:
     """Whether the posting's text is in a numbered file still to be read."""
     return type(posting.get("text_in")) is int and posting["text_in"] >= 0 and not posting.get("description")
@@ -144,12 +153,34 @@ def _job(posting: dict[str, Any]) -> Job:
     return job
 
 
+_Stamp = tuple[int, int]
+_TextFile = tuple[_Stamp, dict[str, Any]]
+
+
+def _stamp(path: Path) -> _Stamp | None:
+    """Which writing of a file this is; None when it is not there."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
+
+
 @dataclass(frozen=True, slots=True)
 class _Shard:
     """A feed file as read: which writing of it, when the feed was made, its postings."""
-    stamp: tuple[int, int]
+    stamp: _Stamp
     generated: str
     jobs: list[dict[str, Any]]
+
+
+@dataclass(frozen=True, slots=True)
+class _Plan:
+    """How a search goes through the postings."""
+    sift: Sift
+    named: set[str]              # those whose title names an occupation searched
+    order: list[str]             # the named first, the newest before
+    within: set[str] | None      # of the others, those whose words could bring them into the list; None: any of them
 
 
 class Engine:
@@ -168,10 +199,16 @@ class Engine:
         self.marks: dict[str, dict[str, str]] = {}
         self.postings: dict[str, dict[str, Any]] = {}
         self._shards: dict[str, _Shard] = {}        # the feed files read
+        self.words = WordIndex()                    # which postings have which words, and the postings by their number in it
+        self._numbered: list[dict[str, Any]] = []
+        self._newest: list[str] = []                # the postings loaded, the newest first
         self._lent: list[dict[str, Any]] = []       # the postings given a text by `load_texts`, for this search alone
-        self.order: list[str] = []
-        self.named: set[str] = set()      # the postings whose title names an occupation searched
-        self.sift = Sift([])
+        self._texts: dict[int, _TextFile] = {}           # the text files of this search, and of the one before it:
+        self._texts_before: dict[int, _TextFile] = {}    # a filter changed asks for the same ones
+        self._readings: dict[str, Reading] = {}     # what the postings of the list say, kept while the job is the same
+        self._beyond: dict[str, str] = {}           # the texts that no other filter would bring into the list
+        self._made: tuple[Any, ...] = ()            # what the tracks were made from
+        self._plan: _Plan | None = None
         self.nearness: Nearness | None = None   # what a title says of the job, beside the occupations searched
         self.scores: dict[str, Any] = {}
         self.low: list[str] = []            # read as far as it takes to know that they do not fit
@@ -186,11 +223,11 @@ class Engine:
     def languages_for(self, settings: dict[str, Any] | None = None, more: list[str] | None = None,
                       reading: bool = False) -> list[str]:
         """The ESCO name files to fetch: English, the person's languages, the searched countries', the page's, and the
-        ones asked for besides. To read what the person wrote (`reading`) only the countries they name count: "cashier"
-        is a cashier, and in another language the one of a casino."""
+        ones asked for besides. To read what the person wrote (`reading`) no country counts: "cashier" is a cashier, and
+        in another language the one of a casino."""
         profile = self._scoring_profile(settings) if settings is not None else self.profile
         if reading and settings is not None:
-            profile["preferences"]["countries_allowed"] = _countries(settings)
+            profile["preferences"]["countries_allowed"] = []
         if (settings or {}).get("ui") in UI_LANGUAGES:
             self.ui = str((settings or {})["ui"])      # names are shown in the page's language from here on
         ui = self.ui
@@ -344,8 +381,16 @@ class Engine:
         if self.esco is not None:
             found = [self.esco.find(str(code)) for code in settings.get("occupations") or []]
             self.occupations = [o for o in dict.fromkeys(found) if o is not None][:MAX_OCCUPATIONS]
-        self.tracks = self._tracks()
-        self.nearness = Nearness(self.esco, self.occupations) if self.esco is not None and self.occupations else None
+        jobs = (id(self.esco), self.esco_languages, tuple(self.occupations))
+        made = (*jobs, tuple(search_languages(self.profile)), tuple(self.profile.get("skills", [])), self.ui)
+        if made != self._made:             # the same job in another country, or with more years, is the same track
+            if jobs != self._made[:3]:
+                self.nearness = Nearness(self.esco, self.occupations) if self.esco is not None and self.occupations else None
+                self._readings.clear()
+            self._made, self.tracks = made, self._tracks()
+            self._beyond.clear()
+            for reading in self._readings.values():
+                reading.other_tracks()
         self.restart()
         return {"ok": bool(self.tracks), "tracks": [{"label": t["label"], "code": t["esco"]["occupations"][0]}
                                                     for t in self.tracks]}
@@ -385,18 +430,20 @@ class Engine:
         """Read a shard the worker wrote into `feed_dir`, once: the page asks for them while the person is still
         checking what the CV said, and a second search finds them read. A file written again is read again."""
         path = self.feed_dir / f"jobs-{shard}.json.gz"
-        try:
-            stat = path.stat()
-        except OSError:
+        stamp = _stamp(path)
+        if stamp is None:
             return False
-        stamp = stat.st_mtime_ns, stat.st_size
         if shard not in self._shards or self._shards[shard].stamp != stamp:
             self._shards.pop(shard, None)
             data = read_json_gz(path)
             if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
                 return False
-            self._shards[shard] = _Shard(stamp, str(data.get("generated", "")),
-                                         [p for p in data["jobs"] if isinstance(p, dict) and p.get("id")])
+            jobs = [p for p in data["jobs"] if isinstance(p, dict) and p.get("id")]
+            self._shards[shard] = _Shard(stamp, str(data.get("generated", "")), jobs)
+            for p in jobs:
+                self.words.add(job_title(str(p.get("title", ""))), *(str(p.get(k, "")) for k in
+                                                                     ("title", "company", "location", "description")))
+            self._numbered += jobs
         return True
 
     def load_feed(self, shards: list[str]) -> dict[str, Any]:
@@ -405,6 +452,7 @@ class Engine:
         for posting in self._lent:         # a search reads the same texts whatever was searched before it
             posting["description"], posting["description_cut"] = "", False
         self._lent = []
+        self._texts, self._texts_before = {}, self._texts
         missing: list[str] = []
         generated = ""
         for shard in shards:
@@ -414,6 +462,7 @@ class Engine:
             generated = max(generated, self._shards[shard].generated)
             for posting in self._shards[shard].jobs:
                 self.postings.setdefault(str(posting["id"]), posting)
+        self._newest = sorted(self.postings, key=lambda i: (str(self.postings[i].get("verified", "")), i), reverse=True)
         self.restart()
         return {"ok": not missing, "postings": len(self.postings), "missing": missing, "generated": generated}
 
@@ -431,7 +480,7 @@ class Engine:
         if self.nearness is not None:
             for posting in self.postings.values():
                 if _text_apart(posting):
-                    how = self.nearness.of(job_title(str(posting.get("title", ""))))
+                    how = self.nearness.of(job_title(str(posting.get("title", ""))), _names(posting))
                     if how >= FOREIGN:
                         near[posting["text_in"]] = max(how, near.get(posting["text_in"], 0.0))
         files = 1 + max((p["text_in"] for p in self.postings.values() if type(p.get("text_in")) is int), default=-1)
@@ -443,9 +492,8 @@ class Engine:
         missing: list[int] = []
         read = 0
         for number in files:
-            data = read_json_gz(self.feed_dir / "texts" / f"{int(number)}.json.gz")
-            texts = data.get("texts") if isinstance(data, dict) else None
-            if not isinstance(texts, dict):
+            texts = self._text_file(int(number))
+            if texts is None:
                 missing.append(number)
                 continue
             for job_id, row in texts.items():
@@ -454,23 +502,66 @@ class Engine:
                     continue
                 posting["description"], posting["description_cut"] = str(row["text"]), bool(row.get("cut"))
                 self._lent.append(posting)
+                if self._plan is not None and self._plan.within is not None:
+                    self._plan.within.add(job_id)          # its text is not in the index: it is to be read
                 read += 1
                 if job_id in self.scores:
                     self.scores[job_id] = self._score(job_id)
         return {"ok": not missing, "read": read, "missing": missing}
 
+    def _text_file(self, number: int) -> dict[str, Any] | None:
+        """The texts of a file, read once for this search and the next."""
+        path = self.feed_dir / "texts" / f"{number}.json.gz"
+        stamp = _stamp(path)
+        kept = self._texts.get(number) or self._texts_before.pop(number, None)
+        if kept is None or kept[0] != stamp:            # another night's file has the same number
+            data = read_json_gz(path)
+            texts = data.get("texts") if isinstance(data, dict) else None
+            if stamp is None or not isinstance(texts, dict):
+                return None
+            kept = stamp, texts
+        self._texts[number] = kept
+        return kept[1]
+
     def restart(self) -> None:
-        """Back to the first posting. The ones whose title names the occupation come first, the newest before: they are
-        nearly all of what the list will show, and the person sees them while the rest is read."""
-        self.sift = Sift(self.tracks)
-        titles = ((i, str(p.get("title", ""))) for i, p in self.postings.items())
-        self.named = {i for i, title in titles if self.sift.may_name(job_title(title)) and names_the_job(title, self.tracks)}
-        newest = sorted(self.postings, key=lambda i: (str(self.postings[i].get("verified", "")), i), reverse=True)
-        self.order = sorted(newest, key=lambda i: i not in self.named)
+        """Back to the first posting."""
+        self._plan = None
         self.scores = {}
         self.low = []
         self.position = 0
         self._gaps, self._gaps_left = None, []
+
+    @property
+    def plan(self) -> _Plan:
+        """The postings whose title names the occupation come first, the newest before: they are nearly all of what the
+        list will show, and the person sees them while the rest is read. Made when first asked for."""
+        if self._plan is None:
+            sift = Sift(self.tracks)
+            named = {i for i in self._ids(sift.naming(self.words))
+                     if names_the_job(str(self.postings[i].get("title", "")), self.tracks)}
+            lift = POINTS if self.marks else 0        # the person's own marks lift a posting above what its words give
+            able = sift.within(REVIEW_AT - lift, self.words)
+            within = None if able is None else {*self._ids(able), *(str(p["id"]) for p in self._lent)}
+            self.words.forget()
+            order = [i for i in self._newest if i in named]
+            order += [i for i in self._newest if i not in named]
+            self._plan = _Plan(sift, named, order, within)
+        return self._plan
+
+    @property
+    def named(self) -> set[str]:
+        return self.plan.named
+
+    @property
+    def order(self) -> list[str]:
+        return self.plan.order
+
+    def _ids(self, numbers: set[int] | None) -> Iterable[str]:
+        """The postings loaded with these numbers in the index; all of them when it cannot say."""
+        if numbers is None:
+            return self.postings
+        found = (self._numbered[n] for n in numbers)
+        return (str(p["id"]) for p in found if self.postings.get(str(p["id"])) is p)
 
     # ------------------------------------------------------------ score
 
@@ -484,14 +575,30 @@ class Engine:
     def _score(self, job_id: str, floor: int = 0) -> list[Score]:
         """The rules' score, and what they cannot know: a posting that got into the list by its text alone, while its
         title names a job ESCO knows and that has nothing to do with the ones searched, is that job."""
-        posting = self.postings[job_id]
-        if floor and self._marks is None:        # the person's own marks can lift a posting above what its words give
-            text = canonical("\n".join(str(posting.get(k, "")) for k in ("title", "company", "location", "description")))
-            if self.sift.out_of_reach(floor, job_title(str(posting.get("title", ""))), text):
+        posting, named = self.postings[job_id], job_id in self.named
+        text = str(posting.get("description", ""))
+        by_words = bool(floor) and not named and self._marks is None    # the person's marks lift a posting above its words
+        if by_words and self._beyond.get(job_id) == text:
+            return []
+        reading = self._readings.get(job_id)
+        if reading is None or reading.job.description != text:
+            reading = Reading(_job(posting))
+        if floor and not named:
+            # What the title names is asked before the text is read: most of the postings that share a file with the ones
+            # searched are plainly other jobs, and their text would not change it.
+            if self.nearness is not None and self.nearness.another(reading.title, _names(posting)) is not None:
                 return []
-        ranked = score_all(_job(posting), self.profile, self.tracks, self._marks, floor, self.sift if floor else None)
-        if ranked and ranked[0].score >= REVIEW_AT and job_id not in self.named and self.esco and self.nearness:
-            other = self.nearness.another(job_title(str(posting.get("title", ""))))
+            if by_words and (self.plan.sift.out_of_reach(floor, reading.title, reading.text)
+                             or not could_reach(floor, reading, self.tracks)):
+                self._beyond[job_id] = text
+                return []
+        ranked = score_all(reading.job, self.profile, self.tracks, self._marks, floor,
+                           self.plan.sift if floor and not named else None, reading)
+        if ranked or floor:                  # with other filters it may be in the list
+            reading.rest()
+            self._readings[job_id] = reading
+        if ranked and ranked[0].score >= REVIEW_AT and not named and self.esco and self.nearness:
+            other = self.nearness.another(reading.title, _names(posting))
             if other is not None:
                 name = self.esco.name(other, self.ui)
                 for s in ranked:
@@ -510,17 +617,23 @@ class Engine:
             return {"done": True, "scored": 0, "total": len(self.order), "error": "no occupation"}
         if self.position == 0:
             self._marks = self._feedback()
-        end = min(len(self.order), self.position + max(1, batch))
-        if self.position < len(self.named):
-            end = min(end, len(self.named))
-        for job_id in self.order[self.position:end]:
+        order, named, within = self.plan.order, len(self.plan.named), self.plan.within
+        stop = named if self.position < named else len(order)
+        read = 0
+        while self.position < stop and read < max(1, batch):
+            job_id = order[self.position]
+            self.position += 1
+            if self.position > named and within is not None and job_id not in within:
+                self.low.append(job_id)
+                continue
+            read += 1
             ranked = self._score(job_id, REVIEW_AT)
             if ranked:
                 self.scores[job_id] = ranked
             else:
                 self.low.append(job_id)
-        self.position = end
-        return {"done": end >= len(self.order), "scored": end, "total": len(self.order), "named": end >= len(self.named)}
+        return {"done": self.position >= len(order), "scored": self.position, "total": len(order),
+                "named": self.position >= named}
 
     def score_low(self, batch: int = 500) -> dict[str, Any]:
         """The full score of the next postings `score` set aside, for whoever asks to see those too."""

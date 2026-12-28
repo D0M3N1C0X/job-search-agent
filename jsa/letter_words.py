@@ -17,7 +17,7 @@ from typing import Any
 
 from .esco import Esco, _bare, _said_of_a_woman, title_key
 from .models import canonical
-from .score import _marks_language
+from .score import LANG_MARKERS
 
 NAMES_FILE = Path(__file__).resolve().parent / "data" / "job_names.json"
 
@@ -75,7 +75,7 @@ def written_in(text: str, otherwise: str = "") -> str:
     """
     hits: Counter[str] = Counter()
     for word in re.findall(r"\w+", canonical(text)):
-        hits.update(_marks_language(word))
+        hits.update(LANG_MARKERS.get(word, ()))
     # Names of tools and acronyms are nobody's words.
     words = [w.lower() for w in re.findall(r"[^\W\d_]{4,}", text) if w[1:] == w[1:].lower()]
     likely = {"it", "en", otherwise} - {""}

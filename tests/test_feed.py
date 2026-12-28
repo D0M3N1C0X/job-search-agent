@@ -10,6 +10,7 @@ from jsa.esco import Esco
 from jsa.feed import (DESCRIPTION_CHARS, TEXT_FAILURES, TEXTS_PER_FILE, FeedError, build, by_occupation, merge_state,
                       read_archive, read_json_gz, read_texts, shard_for, write_json_gz)
 from jsa.models import Job
+from jsa.score import job_title
 from jsa.util import FetchError
 
 RATES = ({"EUR": 1.0, "PLN": 4.0, "GBP": 0.8}, "test rates")
@@ -194,6 +195,22 @@ class Texts(unittest.TestCase):
                 self.assertEqual(abs(order.index("Nurse") - order.index("Registered Nurse")), 1)
                 self.assertEqual(abs(order.index("Accountant") - order.index("Senior Accountant")), 1)
                 self.assertEqual(order[-1], "Zzyx")
+
+    def test_a_posting_says_what_job_its_title_names(self):
+        titles = ["Registered Nurse (m/f/d)", "Head of Growth Wizardry", "Zzyx"]
+        roles = {"acme": [job("Acme", t, "Berlin, Germany", "DE") for t in titles], "borealis": [], "cobalt": []}
+        esco = Esco.load()
+        first, _ = self.night("one", roles, esco=esco, today="2026-12-07")
+        said = {p["title"]: p["names"] for p in read_json_gz(first / "jobs-DE.json.gz")["jobs"]}
+        self.assertEqual(esco.occupations[esco.find(said["Registered Nurse (m/f/d)"].split()[0])].isco[:3], "222")
+        self.assertEqual(said["Zzyx"], "")
+        self.assertEqual({t: esco.names_in(job_title(t)) for t in titles}, said)
+        # One carried over is told again, by tonight's names; without them the app is told nothing and reads the title.
+        failed = {**roles, "acme": TimeoutError("slow")}
+        second, _ = self.night("two", failed, previous=first, esco=None)
+        self.assertEqual([p.get("names") for p in read_json_gz(second / "jobs-DE.json.gz")["jobs"]], [None] * 3)
+        third, _ = self.night("three", failed, previous=second, esco=esco)
+        self.assertEqual({p["title"]: p["names"] for p in read_json_gz(third / "jobs-DE.json.gz")["jobs"]}, said)
 
     def test_the_first_archive_layout_is_still_read(self):
         write_json_gz(self.dir / "texts-a.json.gz", {"texts": {"a1": {"text": "Hello", "cut": False}}})

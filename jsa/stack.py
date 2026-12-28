@@ -77,8 +77,13 @@ _TEXT = {k: re.compile(p, re.I) for k, p in _ANYWHERE.items()}
 _TITLE = {k: re.compile("|".join(p for p in (_ANYWHERE.get(k), _IN_A_TITLE.get(k)) if p), re.I)
           for k in [*_ANYWHERE, *(k for k in _IN_A_TITLE if k not in _ANYWHERE)]}
 _PLATFORM = {k: re.compile(p, re.I) for k, p in _PLATFORMS.items()}
-# One look says that most texts name none, before thirteen searches do.
-_ANY = re.compile("|".join(f"(?:{p})" for p in _ANYWHERE.values()), re.I)
+# What a text that names the language has in it for certain: looked for first, a hundred times faster than the pattern.
+_HAS = {
+    "java": ("java", "j2ee", "jee", "spring"), "dotnet": (".net", "dotnet", "c#", "f#"), "python": ("python", "django", "fastapi"),
+    "php": ("php", "symfony", "laravel", "drupal", "magento"), "javascript": ("script", "react", "angular", "js"),
+    "cpp": ("c++",), "go": ("golang",), "ruby": ("ruby",), "rust": ("rust",), "scala": ("scala",), "kotlin": ("kotlin",),
+    "cobol": ("cobol",), "abap": ("abap",),
+}
 
 
 def written_by(skills: Iterable[str]) -> list[str]:
@@ -96,7 +101,7 @@ def written_by(skills: Iterable[str]) -> list[str]:
     return ["salesforce"] if apex else sorted(found)
 
 
-@lru_cache(maxsize=1024)
+@lru_cache(maxsize=16_384)
 def in_title(title: str) -> tuple[str, ...]:
     """The languages a title names, in the order of `NAMES`."""
     found = {k for k, p in _TITLE.items() if p.search(title)}
@@ -129,9 +134,8 @@ def onto(track: dict[str, Any], skills: Iterable[str]) -> None:
 
 def in_text(text: str) -> tuple[str, ...]:
     """The languages a posting's text names, in the order of `NAMES`."""
-    if not _ANY.search(text):
-        return ()
-    return tuple(k for k in NAMES if k in _TEXT and _TEXT[k].search(text))
+    low = text.lower()
+    return tuple(k for k in NAMES if k in _TEXT and any(has in low for has in _HAS[k]) and _TEXT[k].search(text))
 
 
 def others(named: Iterable[str], mine: Iterable[str]) -> list[str]:

@@ -56,6 +56,14 @@ class InAText(unittest.TestCase):
         self.assertEqual(stack.in_text("You know JavaScript and ASP.NET Core."), ("dotnet", "javascript"))
         self.assertEqual(stack.in_text("We react to change, go to market and pay a net salary. No rust here!"), ())
 
+    def test_every_way_of_naming_one_is_found_by_the_quick_look_too(self):
+        for key, ways in {"java": "JAVA|J2EE|JEE|Spring-Boot|Spring Boot", "dotnet": "ASP.NET|.net|DotNet|C#|f#", "python": "PYTHON|Django|FastAPI",
+                          "php": "PHP|Symfony|Laravel|Drupal|Magento", "cpp": "C++|C/C++", "go": "Golang", "ruby": "Ruby", "rust": "Rust",
+                          "javascript": "JavaScript|TypeScript|React.js|ReactJS|React Native|AngularJS|Vue.js|NodeJS|Next.js",
+                          "scala": "Scala", "kotlin": "Kotlin", "cobol": "COBOL", "abap": "ABAP"}.items():
+            for way in ways.split("|"):
+                self.assertEqual(stack.in_text(f"You write {way} every day."), (key,), way)
+
 
 class APersonsLanguages(unittest.TestCase):
     def test_skills_as_a_cv_lists_them(self):

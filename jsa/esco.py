@@ -227,6 +227,9 @@ class Esco:
         self._skills: dict[str, set[int]] | None = None
         self._skill_worth: dict[int, float] | None = None
         self._by_uuid = {o.uuid: o.index for o in self.occupations}
+        self._by_code: dict[str, int] = {}
+        for occ in self.occupations:
+            self._by_code.setdefault(occ.code, occ.index)
         self._by_isco: dict[str, list[int]] = {}
         for occ in self.occupations:
             self._by_isco.setdefault(occ.isco, []).append(occ.index)
@@ -303,9 +306,17 @@ class Esco:
     def find(self, key: str) -> int | None:
         """An occupation by its ESCO code ("2423.3"), UUID or URI."""
         key = key.strip().rsplit("/", 1)[-1]
-        if key in self._by_uuid:
-            return self._by_uuid[key]
-        return next((o.index for o in self.occupations if o.code == key), None)
+        return self._by_uuid.get(key, self._by_code.get(key))
+
+    def names_in(self, title: str) -> str:
+        """The occupations a title names, as the feed writes them for the web app: their codes, the best first, after a
+        "?" when the title does not say one for sure (`told`). "" for a title that names none.
+
+        Reading a title takes the names of all the occupations in all the languages, seconds of a phone's time to put in
+        order: the feed's builder does it once a night for everyone."""
+        named = self.classify(title)
+        codes = " ".join(self.occupations[m.occupation].code for m in named)
+        return codes if told(named) is not None or not named else f"?{codes}"
 
     # ------------------------------------------------------------ what a title is
 
@@ -842,20 +853,25 @@ class Nearness:
         self._near = _alike(esco, list(occupations))
         self._read: dict[str, tuple[float, int | None]] = {}
 
-    def _of(self, title: str) -> tuple[float, int | None]:
+    def _of(self, title: str, codes: str | None) -> tuple[float, int | None]:
         if title not in self._read:
-            named = self.esco.classify(title)
-            near = max((self._near[m.occupation] for m in named), default=0.0)
-            self._read[title] = near, told(named)
+            if codes is None:                      # a feed of before it said them
+                named = self.esco.classify(title)
+                occupations, sure = [m.occupation for m in named], told(named)
+            else:
+                occupations = [o for o in map(self.esco.find, codes.lstrip("?").split()) if o is not None]
+                sure = occupations[0] if occupations and not codes.startswith("?") else None
+            self._read[title] = max((self._near[o] for o in occupations), default=0.0), sure
         return self._read[title]
 
-    def of(self, title: str) -> float:
-        """The share of its work with the nearest of them (`Esco.alike`); 0 for a title that names no job."""
-        return self._of(title)[0]
+    def of(self, title: str, codes: str | None = None) -> float:
+        """The share of its work with the nearest of them (`Esco.alike`); 0 for a title that names no job. `codes`: what
+        `Esco.names_in` says of it, when the feed has it."""
+        return self._of(title, codes)[0]
 
-    def another(self, title: str) -> int | None:
+    def another(self, title: str, codes: str | None = None) -> int | None:
         """The occupation the title names, when it has nothing to do with any of them."""
-        near, occupation = self._of(title)
+        near, occupation = self._of(title, codes)
         return occupation if near < FOREIGN else None
 
 

@@ -3,7 +3,7 @@
 import unittest
 
 from jsa.models import Job
-from jsa.score import (PASS_AT, REVIEW_AT, WEIGHTS, domain_rule, job_title, location_rule, names_the_job, penalty_rule,
+from jsa.score import (PASS_AT, REVIEW_AT, WEIGHTS, Reading, domain_rule, job_title, location_rule, names_the_job, penalty_rule,
                        seniority_rule, skills_rule, title_rule, verdict_for)
 
 TRACK = {
@@ -22,6 +22,11 @@ def job(**kw):
                 location="Amsterdam, Netherlands", country="NL")
     base.update(kw)
     return Job(**base)
+
+
+def said(title, description=""):
+    """A posting as the rules read it."""
+    return Reading(job(title=title, description=description))
 
 
 class TitleRule(unittest.TestCase):
@@ -74,14 +79,14 @@ class ContentRules(unittest.TestCase):
         self.assertEqual(domain_rule("a bank", TRACK)[0], 0.0)
 
     def test_penalties_weigh_more_in_the_title_and_stop_at_25(self):
-        self.assertEqual(penalty_rule("hr advisor", "no quotas", TRACK, {}), (0.0, None))
-        points, detail = penalty_rule("hr advisor", "a sales quota applies", TRACK, {})
+        self.assertEqual(penalty_rule(said("hr advisor", "no quotas"), TRACK, {}), (0.0, None))
+        points, detail = penalty_rule(said("hr advisor", "a sales quota applies"), TRACK, {})
         self.assertEqual((points, detail["points"]), (6.0, -6.0))
-        points, detail = penalty_rule("sales quota hr", "sales quota", TRACK, {})
+        points, detail = penalty_rule(said("sales quota hr", "sales quota"), TRACK, {})
         self.assertEqual(points, 18.0)
         self.assertEqual(detail["in_title"], ["sales quota"])
         many = {"soft_reject_keywords": ["a1", "b1", "c1", "d1", "e1"]}
-        self.assertEqual(penalty_rule("x", "a1 b1 c1 d1 e1", TRACK, many)[0], 25.0)
+        self.assertEqual(penalty_rule(said("x", "a1 b1 c1 d1 e1"), TRACK, many)[0], 25.0)
 
 
 class LocationRule(unittest.TestCase):
@@ -100,24 +105,24 @@ class SeniorityRule(unittest.TestCase):
     PROFILE = {"years_experience": 2, "preferences": {"seniority_target": ["junior", "mid"]}}
 
     def test_on_target_scores_in_full(self):
-        points, detail, capped = seniority_rule(job(title="HR Specialist"), self.PROFILE)
+        points, detail, capped = seniority_rule(said("HR Specialist"), self.PROFILE)
         self.assertEqual((points, detail["detected"], capped), (WEIGHTS["seniority"], "mid", False))
 
     def test_years_beyond_the_profile_cost_points_and_cap_the_verdict(self):
-        posting = job(title="HR Specialist", description="You have 6+ years of experience in HR.")
+        posting = said("HR Specialist", "You have 6+ years of experience in HR.")
         points, detail, capped = seniority_rule(posting, self.PROFILE)
         self.assertEqual(detail["years_required"], 6)
         self.assertEqual(points, WEIGHTS["seniority"] - 6.0)
         self.assertTrue(capped)
 
     def test_a_senior_title_is_read_not_prepared_by_who_has_just_started(self):
-        senior = job(title="Senior HR Specialist")
+        senior = said("Senior HR Specialist")
         beginner = {"years_experience": 1, "preferences": {"seniority_target": ["intern", "junior"]}}
         self.assertTrue(seniority_rule(senior, beginner)[2])
         self.assertEqual(seniority_rule(senior, beginner)[1]["years_required"], 0)      # the text states none: none is claimed
         self.assertFalse(seniority_rule(senior, {**beginner, "years_experience": 4})[2])
-        self.assertFalse(seniority_rule(job(title="(Senior) HR Specialist"), beginner)[2])
-        stated = job(title="Senior HR Specialist", description="At least 2 years of experience in HR.")
+        self.assertFalse(seniority_rule(said("(Senior) HR Specialist"), beginner)[2])
+        stated = said("Senior HR Specialist", "At least 2 years of experience in HR.")
         self.assertFalse(seniority_rule(stated, beginner)[2])                           # its own figure comes first
 
 
