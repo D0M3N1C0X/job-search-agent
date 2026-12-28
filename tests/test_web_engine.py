@@ -16,7 +16,7 @@ from unittest import mock
 
 from jsa import feedback, web
 from jsa.models import Job
-from jsa.score import seniority_rule
+from jsa.score import Reading, seniority_rule
 from jsa.sources.ats import EUROPE
 from jsa.web import Engine, dispatch, seniority_for
 from jsa.worth import usual, worth
@@ -404,6 +404,7 @@ class AnotherJob(EngineCase):
         e.load_feed(["IT"])
         while not e.score(10)["done"]:
             pass
+        e.score_low(10)                    # another job waits with those left for whoever asks to see them all
         return {r["id"]: r for r in e.results(True)}
 
     def test_a_title_that_names_another_job_is_set_aside_and_says_which(self):
@@ -464,6 +465,54 @@ class TextsApart(EngineCase):
             self.assertEqual(self.engine.texts_near(), [26], "a manager of HR is nearer to it than an accountant")
             with mock.patch.object(web, "NEAR_SHARE", 13):
                 self.assertEqual(self.engine.texts_near(), [25, 26], "a feed with more files fetches more of them")
+
+    def test_the_feed_says_what_a_title_names_so_the_title_is_not_read(self):
+        self.engine.load_texts(self.engine.texts_wanted())
+        for number, title, names in ((5, "Accountant", "2411.1"), (6, "Zahlenmensch", "2411.1"), (7, "Senior Accountant", "")):
+            self.engine.postings[f"j{number}"] = {**posting(number, title, "IT", ""), "text_in": number + 20, "names": names}
+        self.engine.restart()
+        self.assertEqual(self.engine.texts_near(), [25, 26])
+
+    def test_a_search_changed_gives_what_a_new_one_would(self):
+        """The words, the readings and the texts of one search serve the next: only the time may show it."""
+        def rows(engine, settings):
+            engine.load_esco(engine.languages_for(settings))
+            engine.configure(settings)
+            engine.load_feed(engine.shards(["IT", "DE", "remote"]))
+            engine.load_texts(engine.texts_wanted())
+            while not (step := engine.score(1))["done"]:
+                if step["named"]:
+                    engine.load_texts(engine.texts_near())
+            engine.score_low(100)
+            return [engine.results(everything=True), [engine.detail(r["id"]) for r in engine.results()]]
+
+        first = {"ui": "it", "languages": [{"code": "it", "level": "native"}], "countries": ["IT"], "remote": False,
+                 "occupations": ["2423.3"], "skills": ["Employee relations"], "years": 3}
+        changes = ({"years": 12}, {"languages": [{"code": "en", "level": "C1"}]}, {"countries": ["IT", "DE"], "remote": True},
+                   {"skills": ["Labour law", "SQL"]}, {"occupations": ["2411.1"]}, {"city": "Milano"},
+                   {"marks": {"j1": {"value": feedback.MORE, "title": "HR Advisor", "company": "Company 1"}}}, {})
+        rows(self.engine, first)
+        for change in changes:
+            fresh = Engine(esco_fixture.packed(), self.feed, today="2026-12-08")
+            self.assertEqual(rows(self.engine, {**first, **change}), rows(fresh, {**first, **change}), change)
+
+    def test_a_text_that_no_filter_would_bring_in_is_read_once(self):
+        def read(**change):
+            self.engine.configure({**settings, **change})
+            self.engine.load_feed(["IT"])
+            self.engine.load_texts([8])
+            with mock.patch.object(web.Sift, "out_of_reach", return_value=True) as asked:
+                while not self.engine.score(10)["done"]:
+                    pass
+            return asked.call_count
+        settings = {"ui": "it", "languages": [{"code": "it"}], "countries": ["IT"], "remote": False, "years": 3,
+                    "occupations": ["2423.3"], "skills": ["SQL", "debugging"]}
+        self.engine.nearness = None                   # nothing is said of a software engineer's title: the text decides
+        self.assertEqual(read(), 1)
+        self.assertEqual(read(years=9), 0, "the same text, the same job")
+        self.assertEqual(read(skills=["Python", "SQL", "debugging"]), 1, "other skills can change it")
+        self.write("texts/8", {"texts": {"j2": {"text": "Labour law, SQL, debugging.", "cut": False}}})
+        self.assertEqual(read(skills=["Python", "SQL", "debugging"]), 1, "and so can another text")
 
     def test_the_jobs_named_are_all_scored_before_any_other(self):
         # Their texts come after: a posting scored without its own could have been set aside for good.
@@ -579,7 +628,7 @@ class Settings(unittest.TestCase):
         # "Cuoco", "Infirmier": most titles say no level and are read as "mid". From ten years on they lost eight points
         # of ten, and a cook's list went from 893 jobs to 217.
         job = Job(source="", company="Example", title="Cuoco", url="", description="")
-        points = [seniority_rule(job, {"years_experience": y, "preferences": {"seniority_target": seniority_for(y)}})[0]
+        points = [seniority_rule(Reading(job), {"years_experience": y, "preferences": {"seniority_target": seniority_for(y)}})[0]
                   for y in range(2, 41)]
         self.assertEqual(set(points), {10.0})
 

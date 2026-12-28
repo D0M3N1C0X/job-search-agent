@@ -137,14 +137,15 @@ async function ensureEsco(settings, more = [], reading = false) {
 const ensureReading = (settings, more = []) => ensureEsco(settings, more, true);
 
 // A job typed in a language that is not loaded, "Infermiere" on the English page: Italian is tried first, then the
-// languages most people here write in. Only for a word that names no job in the ones at hand.
-const WIDER = [['it'], ['it', 'de', 'fr', 'es', 'pt', 'ro', 'pl', 'nl']];
+// languages most people here write in, then those of the countries searched, which the search will load anyway. Only
+// for a word that names no job in the ones at hand.
+const WIDER = [['it'], ['it', 'de', 'fr', 'es', 'pt', 'ro', 'pl', 'nl'], null];
 async function inOtherLanguages(settings, look) {
   let found = look();
   for (const more of WIDER) {
     if (found.length) break;
     try {
-      await ensureReading(settings, more);
+      await (more ? ensureReading(settings, more) : ensureEsco(settings));
     } catch {
       break;                                      // no connection for the other names: what is loaded has answered
     }

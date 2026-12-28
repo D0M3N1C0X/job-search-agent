@@ -26,6 +26,9 @@ What goes in is what the product promises:
   heavy for a browser, so they sit in `texts/<n>.json.gz`, a few postings each,
   similar jobs together. A posting's `text_in` is the n of its file: the web app
   loads only the files of the jobs whose title fits.
+- **the job each title names.** `names` holds the ESCO occupations in it, read
+  here once for everyone: a browser would need the names of every job in 27
+  languages, and seconds, to tell the neighbours of a job from the rest.
 - **the facts a person needs before an hour of work**: the pay the posting
   states, how old it is, when it was last seen, whether it keeps coming back.
 """
@@ -46,6 +49,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterable, Iterator
 from .freshness import signals
 from .models import Job, canonical
 from .pay import REFERENCE_RATES, RATES_NOTE, extract_pay, parse_ecb_rates
+from .score import job_title
 from .sources import ats
 from .sources.ats import EUROPE, _REGION_EUROPE, _fold
 from .util import FetchError, http_get, log
@@ -178,12 +182,29 @@ def by_occupation(postings: list[dict[str, Any]], esco: Esco | None) -> list[dic
     """Postings with similar jobs next to each other: by occupation group, then by title."""
     groups: dict[str, str] = {}
 
-    def group(title: str) -> str:
+    def group(p: dict[str, Any]) -> str:
+        if esco is None:
+            return "9999"
+        title = p["title"]
         if title not in groups:
-            found = (esco.classify(title) or esco.guess(title, 1)) if esco else []
-            groups[title] = esco.occupations[found[0].occupation].isco if esco and found else "9999"
+            codes = p.get("names", "").lstrip("?").split()
+            found = esco.find(codes[0]) if codes else next((m.occupation for m in esco.guess(title, 1)), None)
+            groups[title] = "9999" if found is None else esco.occupations[found].isco
         return groups[title]
-    return sorted(postings, key=lambda p: (group(p["title"]), canonical(p["title"]), p["id"]))
+    return sorted(postings, key=lambda p: (group(p), canonical(p["title"]), p["id"]))
+
+
+def name_jobs(postings: list[dict[str, Any]], esco: Esco | None) -> None:
+    """Tell each posting the occupations its title names (`Esco.names_in`). Without ESCO it is told nothing, and the web app
+    reads the title itself."""
+    said: dict[str, str] = {}
+    for p in postings:
+        p.pop("names", None)            # what a posting carried over was told last night
+        if esco is not None:
+            title = job_title(p["title"])
+            if title not in said:
+                said[title] = esco.names_in(title)
+            p["names"] = said[title]
 
 
 def write_archive(out: Path, postings: list[dict[str, Any]], archive: dict[str, dict[str, Any]],
@@ -405,6 +426,7 @@ def build(out: Path, boards: list[dict[str, Any]], *, previous: Path | None = No
         # A board that gives the whole text gives it anew each night; the others' texts are read once and kept.
         if p["description"] and (p["source"] not in TEXT_WORKERS or p["id"] not in archive):
             archive[p["id"]] = {"text": p["description"], "cut": p["description_cut"]}
+    name_jobs(published, esco)
     text_files = write_archive(out, published, archive, esco, today)
     countries: dict[str, dict[str, Any]] = {}
     for shard, items in sorted(shards.items()):

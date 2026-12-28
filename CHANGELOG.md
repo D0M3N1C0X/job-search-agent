@@ -86,6 +86,23 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Changed
 
+- **Less waiting, and hardly any for another filter.** The web app read every posting
+  of the lists to find the few of your job, and read them all again when you changed
+  the years, a language or a country. Now each posting's words are put in an index
+  while you check your CV, and the search asks it only for the words it has; what a
+  posting asks for is read once and kept for the next search; and the feed says which
+  jobs each title names (`names`, ESCO codes), worked out once a night for everyone.
+  In all of Europe, on a desktop-class machine: a nurse's whole list in 5 s where it
+  took 17, an accountant's in 11 for 26, a Python developer's in 25 for 65; with
+  another filter 2, 3 and 4 s where it took 14, 25 and 67. With the whole browser
+  held to a share of one core, as a stand-in for a phone, the nurse's list takes 9 s
+  for 28 and another filter 2 for 25. In all of Europe the lists are the same, posting
+  by posting. In a search of a few countries a title is now read with the names of all
+  27 languages, as it was in all of Europe: three postings more in 2,900.
+- **A typed job is read in your own languages first.** On the Italian page, which
+  names the countries it searches, the names in all their languages were read too:
+  "Estetista" was also a philosopher, and "Cashier" the casino's. The others are
+  tried when yours do not know the word, so "Kellner" is still a waiter.
 - **One way to count pay, on every page.** The home page and the moving guides took
   Eurostat's "average worker" of 2023, which each country counts in its own way, and
   the pages by job the common survey of 2022: Germany was worth 39% more than Italy on
@@ -140,7 +157,8 @@ you set up by hand (profile, tracks, database) needs attention.
   what the CV said, not after the button, and a second search finds them read: on a
   simulated phone at 9 megabits a second, with twelve seconds spent on the review, the
   first jobs show 5 seconds after the button instead of 14, and the whole list 24
-  instead of 38. The same jobs with the same scores. A connection that asks to save
+  instead of 38. (The page was slowed four times and the engine, in a thread of its
+  own, was not: a real phone takes longer.) The same jobs with the same scores. A connection that asks to save
   data still waits for the button.
 - **The same search takes less time.** A list of a thousand titles was hashed again for
   every posting; it is now recognised. On 93,116 postings scoring takes about a fifth

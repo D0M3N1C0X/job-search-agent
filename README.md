@@ -37,12 +37,12 @@ classification of occupations.
 | | |
 |---|---|
 | **Supply** | 96,703 open roles from the boards of 1,001 employers in 42 European countries, rebuilt every night (feed of 28 Dec 2026: 994 boards answered, 7 empty, none in error; every state is reported) |
-| **Speed** | First results 4 to 11 s after starting a search, and all of Europe read in 22 to 51 s: nine searches on the live site with the feed of 28 Dec 2026, in Chromium on a desktop-class machine |
+| **Speed** | In all of Europe, first results 2 to 3 s after starting a search and the whole list in 5 to 25 s; with another filter, 2 to 4 s. Three jobs, 92,659 real postings, in Chromium on a desktop-class machine with the site served locally: the download comes on top |
 | **Privacy, tested** | On every change a browser test drops a CV with marker words and fails if any request leaves the site or carries one of them |
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 957 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 967 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
