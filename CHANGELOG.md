@@ -31,6 +31,12 @@ you set up by hand (profile, tracks, database) needs attention.
   date you change moves it. A step marked by mistake comes off with one tap. All of it
   is on your device alone and in the copy you download, and two copies are joined
   without losing a note; the privacy page says so.
+- **Two or three jobs side by side.** A mark on every card, or "Compare" in an opened
+  job, puts it next to the others: the pay, what is left of it a year and a month, the
+  cost of living and what it is worth in Italy, the language of the posting and the one
+  it asks for against yours, how you would work, the years, why it fits, and the moving
+  guide. The highest worth is marked, what a posting does not say is said not to be
+  there, and a job opened from the comparison closes back onto it.
 - **What is new since your last visit comes first.** With "Remember my choices" on,
   the list opens with the jobs that were not there last time, under a heading with
   the date, and then the ones you had seen, each group best first. When there is

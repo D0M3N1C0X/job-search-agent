@@ -43,10 +43,10 @@ from .letter_words import spoken, town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
 from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, YEARS_REVIEW_AT, Reading, Sift, could_reach, detect_seniority,
-                    job_title, names_the_job, score_all)
+                    job_title, languages_asked, names_the_job, score_all)
 from .sources.ats import EUROPE
 from .words import WordIndex
-from .worth import usual, worth
+from .worth import prices, usual, worth
 
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
@@ -102,6 +102,18 @@ def _years_asked(level: dict[str, Any]) -> list[int | None] | None:
     """[asked, the person's], when a posting asks for more years of experience than they have, or never told."""
     asked, have = level.get("years_required", 0), level.get("years_profile", 0)
     return [asked, have] if asked > (YEARS_REVIEW_AT - 1 if have is None else have) else None
+
+
+def _languages_named(job: Job) -> list[dict[str, Any]]:
+    """The languages a posting asks for, whoever reads it, each with its level: two codes together when either will do."""
+    found: dict[tuple[str, ...], str] = {}
+    for codes, level, either, if_nothing_else in languages_asked(job):
+        for some in ([tuple(dict.fromkeys(codes))] if either else [(code,) for code in codes]):
+            said = {code for named in found for code in named}
+            if (some not in found and not (if_nothing_else and said & set(some))) or (
+                    some in found and not if_nothing_else and CEFR.index(level) > CEFR.index(found[some])):
+                found[some] = level
+    return [{"codes": list(codes), "level": level} for codes, level in found.items()]
 
 
 def _city(location: str) -> str:
@@ -781,6 +793,25 @@ class Engine:
             "scorer": SCORER_VERSION,
         }
 
+    def compare(self, job_ids: list[str]) -> list[dict[str, Any]]:
+        """Postings side by side, in the order asked, with what their cards leave out: the net pay in Italy too, what life
+        costs there, every language asked for and the years, also the ones the person has. One no longer in the list is
+        left out."""
+        out = []
+        for job_id in job_ids:
+            said = self.detail(job_id)
+            if said is None:
+                continue
+            posting, country = said["posting"], str(said["posting"].get("country", ""))
+            pay = posting.get("pay") or {}
+            out.append({
+                "row": said["row"], "usual": said["usual"], "prices": prices(country),
+                "worth": worth(country, pay.get("annual_low_eur"), pay.get("annual_high_eur"), pay.get("basis") or "", at_home=True),
+                "asks": _languages_named(_job(posting)),
+                "years": (said["breakdown"].get("seniority") or {}).get("years_required") or None,
+            })
+        return out
+
     def _usual(self, country: str, track: str) -> dict[str, Any] | None:
         at = next((i for i, t in enumerate(self.tracks) if t["id"] == track), None)
         if at is None:
@@ -833,8 +864,8 @@ class Engine:
 # The calls the page's worker may make, by name.
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
                    "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near", "load_texts", "score",
-                   "score_low", "results", "gaps", "holds", "detail", "letter", "letter_line", "letter_opening",
-                   "letter_file", "export"})
+                   "score_low", "results", "gaps", "holds", "detail", "compare", "letter", "letter_line",
+                   "letter_opening", "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:

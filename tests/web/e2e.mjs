@@ -14,6 +14,7 @@
 //   - axe finds a WCAG 2.2 A or AA violation, on a desktop or on a phone, in the light or the dark theme: in the
 //     app, on the home page, on a country guide, where it pays to go and on the pages of jobs;
 //   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus;
+//   - jobs put side by side say something else than their cards, do not fit a phone, or a fourth pushes one out unasked;
 //   - a cover letter is not what the person chose and wrote, or any word of it is kept on the device or sent;
 //   - the first screen has no real jobs on it before a CV, or one of them does not open, or does not lead to a search;
 //   - the map and the countries beside it do not count, or do not filter, what the list shows;
@@ -722,6 +723,67 @@ check(!('other' in (await page.evaluate((key) => JSON.parse(localStorage.getItem
 await page.click('#f-clear');
 await page.selectOption('#f-sort', 'score');
 
+// ------------------------------------------------------------------ two or three jobs side by side
+// The five best paid first: their cards say what the comparison has to say too. With one there is a place for another; a
+// fourth asks which one leaves; a job opened from there closes back onto it.
+{
+  await page.selectOption('#f-pay', 'stated');
+  await page.selectOption('#f-sort', 'pay');
+  const cards = await page.$$eval('#jobs .job', (els) => els.slice(0, 5).map((e) => ({id: e.querySelector('.open').dataset.id, title: e.querySelector('.open').textContent,
+    pay: e.querySelector('.pay strong').textContent, like: (e.querySelector('.like') || {textContent: ''}).textContent, code: e.querySelector('.trip').dataset.country})));
+  const mark = (id) => `#jobs .job:has(.open[data-id="${id}"]) .marks .save-mark:nth-child(2)`;
+  const heads = () => page.$$eval('#compare .c-title', (els) => els.map((e) => e.textContent));
+  const cells = (label) => page.$$eval('#compare .c-line', (els, wanted) => {
+    const line = els.find((e) => e.querySelector('.c-what').textContent === wanted);
+    return line ? [...line.querySelectorAll('.c-cell')].map((c) => c.textContent) : [];
+  }, label);
+  check(!(await page.isVisible('#dock-compare')), 'the comparison is on the bar before a job is in it');
+  await page.click(mark(cards[0].id));
+  check(await page.getAttribute(mark(cards[0].id), 'aria-pressed') === 'true' && await page.evaluate(() => document.activeElement.matches('.marks .save-mark[aria-pressed="true"]')),
+    'a job put in the comparison is not marked on its card, or the keyboard lost its place');
+  check(await page.textContent('#dock-compare-n') === '1' && !(await page.isVisible('#dock-export')), 'the bar does not count the job to compare');
+  await page.click('#dock-compare');
+  await page.waitForSelector('#compare[open]');
+  check((await heads()).length === 1 && await page.isVisible('#compare .c-slot'), 'one job alone does not say that it takes another');
+  await axe(page, 'the comparison with one job, desktop');
+  await page.click('#compare .c-slot .btn');
+  await page.waitForSelector('#compare', {state: 'hidden'});
+  for (const c of cards.slice(1, 3)) await page.click(mark(c.id));
+  await page.click('#dock-compare');
+  await page.waitForSelector('#compare[open] .c-table.n3');
+  check((await heads()).join('|') === cards.slice(0, 3).map((c) => c.title).join('|'), `side by side stand ${(await heads()).join(', ')}`);
+  const [pays, nets, italy, prices] = [await cells(en.f_paid), await cells(en.c_net), await cells(en.worth_h), await cells(en.c_prices)];
+  check(pays.length === 3 && pays.every((p, i) => p.startsWith(cards[i].pay)), `the pay of the cards is ${cards.slice(0, 3).map((c) => c.pay)}, of the comparison ${pays}`);
+  check(nets.length === 3 && nets.every((n) => /\d.*\d/.test(n)), `the net pay reads ${nets.join(' | ')}`);
+  check(italy.length === 3 && italy.every((w, i) => cards[i].code === 'IT' || cards[i].like.includes(w.match(/^[^a-zA-Z]+/)[0].trim())), `worth in Italy ${italy.join(' | ')}, on the cards ${cards.slice(0, 3).map((c) => c.like).join(' | ')}`);
+  check(prices.length === 3 && prices.every((p, i) => (cards[i].code === 'IT') === !/%/.test(p)), `the cost of living reads ${prices.join(' | ')} in ${cards.slice(0, 3).map((c) => c.code)}`);
+  check(await page.$$eval('#compare .c-best', (els) => els.length) <= 1, 'more than one job is called the best paid');
+  await axe(page, 'the comparison, desktop');
+  await page.locator('#compare .c-title').nth(1).click();
+  await page.waitForSelector('#detail[open]');
+  check(await page.textContent('#d-title') === cards[1].title && !(await page.isVisible('#d-turns')), 'a job opened from the comparison is another, or offers to walk the list');
+  await page.goBack();
+  await page.waitForSelector('#compare[open] .c-table.n3');
+  check(!(await page.isVisible('#detail')), 'back from a job of the comparison did not close it');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#compare', {state: 'hidden'});
+  await page.click(mark(cards[3].id));
+  await page.waitForSelector('#compare[open] .c-next');
+  check((await heads()).length === 3 && (await page.textContent('.c-next')).includes(cards[3].title), 'a fourth job does not ask which one leaves');
+  await page.locator('#compare .c-drop').first().click();
+  await page.waitForFunction((title) => [...document.querySelectorAll('#compare .c-title')].pop().textContent === title && !document.querySelector('#compare .c-next'), cards[3].title);
+  check((await heads()).join('|') === cards.slice(1, 4).map((c) => c.title).join('|'), `the fourth in, the comparison holds ${(await heads()).join(', ')}`);
+  while (await page.isVisible('#compare .c-drop')) {
+    const left = (await heads()).length;
+    await page.locator('#compare .c-drop').first().click();
+    await page.waitForFunction((n) => !document.querySelector('#compare').open || document.querySelectorAll('#compare .c-title').length < n, left);
+  }
+  check(!(await page.isVisible('#compare')) && !(await page.isVisible('#dock-compare')) && await page.isVisible('#dock-export'), 'the last job out, the comparison stays');
+  check(await page.$$eval('#jobs .marks .save-mark:nth-child(2)[aria-pressed="true"]', (els) => els.length) === 0, 'a card still says it is being compared');
+  await page.click('#f-clear');
+  await page.selectOption('#f-sort', 'score');
+}
+
 // Erasing asks once more when applications would go, then leaves nothing; a copy brings them back, a wrong file nothing.
 await page.click('#forget');
 check((await page.$eval('#forget-warn', (e) => e.textContent)) === en.forget_apps_one && (await stored()) !== null, 'the first tap did not warn, or already erased');
@@ -1069,6 +1131,18 @@ async function byTitle(options, where) {
   check(!/\d{4}/.test(feedLine.replace('2026', '')), `a number of four digits or more is not grouped: "${feedLine}"`);
   const chips = await mobile.$eval('#sum-chips', (e) => e.textContent);
   check(chips.includes('all’8 dic') && !/\b0 /.test(chips), `the summary reads "${chips}"`);
+  // Two jobs side by side, then three: the whole width of the phone and no more, each line readable.
+  for (const n of [2, 3]) {
+    for (const at of n === 2 ? [0, 1] : [2]) await mobile.locator('#jobs .marks .save-mark:nth-child(2)').nth(at).click();
+    await mobile.click('#dock-compare');
+    await mobile.waitForSelector(`#compare[open] .c-table.n${n}`);
+    const room = await mobile.$eval('#compare', (e) => ({over: e.scrollWidth - e.clientWidth, beside: window.innerWidth <= 560 ? window.innerWidth - e.getBoundingClientRect().width : 0,
+      cut: [...e.querySelectorAll('.c-cell, .c-job p, .c-title')].filter((x) => x.scrollWidth > x.clientWidth + 1).length}));
+    check(room.over <= 1 && room.beside === 0 && room.cut === 0, `${n} jobs side by side do not fit (${where}): ${JSON.stringify(room)}`);
+    await axe(mobile, `the comparison of ${n}, ${where}`);
+    await mobile.click('#c-close');
+    await mobile.waitForSelector('#compare', {state: 'hidden'});
+  }
   // A job opens wherever its card is touched, the pay included.
   await mobile.locator('#jobs .trip').first().click({force: true});     // forced: the button of the title lies over the card
   await mobile.waitForSelector('dialog#detail[open]');

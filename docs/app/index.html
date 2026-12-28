@@ -268,6 +268,9 @@
       <button id="dock-saved" class="dock-btn" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
         <span data-i18n="dock_saved">Salvate</span></button>
+      <button id="dock-compare" class="dock-btn dock-pair" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h6v14H4zM14 5h6v14h-6z"/></svg>
+        <span data-i18n="compare">Confronta</span> <span id="dock-compare-n" class="badge"></span></button>
       <button id="dock-export" class="dock-btn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
         <span data-i18n="dock_export">Esporta</span></button>
@@ -353,6 +356,17 @@
       </div>
     </div>
     <div id="d-body"></div>
+  </div>
+</dialog>
+
+<!-- Two or three jobs side by side: what each leaves in the pocket, what life costs there, which languages it asks. -->
+<dialog id="compare" class="c-dialog" aria-labelledby="c-h">
+  <div class="dialog-inner">
+    <div class="c-bar">
+      <h2 id="c-h" tabindex="-1" data-i18n="c_h">Fianco a fianco</h2>
+      <button id="c-close" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+    </div>
+    <div id="c-body"></div>
   </div>
 </dialog>
 

@@ -412,6 +412,19 @@ class Worth(EngineCase):
         self.assertIsNone(self.engine.detail("j2")["usual"])
         self.assertIsNone(self.engine.detail("j3")["usual"])
 
+    def test_side_by_side_each_offer_says_what_it_leaves_and_what_it_asks(self):
+        german = AnotherJob.TEXT + " You speak fluent German. You have at least 2 years of experience in HR."
+        either = AnotherJob.TEXT + " Fluent German or French is required."
+        self.rows({**posting(1, "HR Advisor", "DE", german), "pay": self.PAID}, {**posting(2, "HR Advisor", "IT", either), "pay": self.PAID},
+                  posting(3, "HR Advisor", "", AnotherJob.TEXT, remote="remote"))
+        first, second, third = self.engine.compare(["j1", "j2", "no-such-id", "j3"])
+        self.assertEqual([x["row"]["id"] for x in (first, second, third)], ["j1", "j2", "j3"])
+        self.assertEqual(first["worth"], worth("DE", 40000, 50000, "gross"))
+        self.assertEqual((second["worth"]["low"], second["prices"]["vs"]), (40000, 0))      # Italy beside the others
+        self.assertEqual((third["worth"], third["prices"], third["asks"]), (None, None, []))
+        self.assertEqual((first["asks"], first["years"]), ([{"codes": ["de"], "level": "C1"}], 2))
+        self.assertEqual(second["asks"], [{"codes": ["de", "fr"], "level": "C1"}])
+
     def test_an_apprenticeship_does_not_get_the_average_of_the_job_it_trains_for(self):
         self.rows(posting(1, "Ausbildung HR Advisor (m/w/d)", "DE", AnotherJob.TEXT), posting(2, "HR Advisor", "DE", AnotherJob.TEXT))
         self.assertIsNone(self.engine.detail("j1")["usual"])

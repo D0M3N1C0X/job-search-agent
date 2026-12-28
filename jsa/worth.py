@@ -47,15 +47,27 @@ def _figures() -> dict[str, Any]:
     return dict(data)
 
 
-def worth(country: str, low: float | None, high: float | None, basis: str = "") -> dict[str, Any] | None:
+def prices(country: str) -> dict[str, int] | None:
+    """How much dearer life is there than in Italy, in percent (`vs`), and the year it was measured; None without the
+    figures."""
+    data = _figures()
+    there = data["countries"].get(country)
+    if there is None:
+        return None
+    return {"vs": round((there["prices"] / data["countries"][HOME]["prices"] - 1) * 100), "year": data["prices_year"]}
+
+
+def worth(country: str, low: float | None, high: float | None, basis: str = "", *, at_home: bool = False) -> dict[str, Any] | None:
     """The Italian gross that buys what this pay (euros a year) buys there, to the thousand; None when it cannot be said.
 
     `net`: what is left there, both ends. `prices`: how much dearer life is than in Italy, in percent. `year`: whose
-    taxes. `rough`: an end lies beyond the pay the figures cover, where the last tax rate is carried on."""
+    taxes. `rough`: an end lies beyond the pay the figures cover, where the last tax rate is carried on.
+
+    An offer in Italy has nothing to be compared with, unless it stands beside others (`at_home`): its own pay, then."""
     data = _figures()
     there, home = data["countries"].get(country), data["countries"][HOME]
     ends = [end for end in (low or high, high or low) if end]
-    if country == HOME or there is None or not ends:
+    if (country == HOME and not at_home) or there is None or not ends:
         return None
     # The way back is the same line read from the net to the gross.
     back = [(net, gross) for gross, net in home["points"]]
