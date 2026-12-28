@@ -42,6 +42,7 @@ from .letter_words import spoken, town
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
 from .score import CEFR, REVIEW_AT, SCORER_VERSION, Sift, detect_seniority, job_title, names_the_job, score_all
+from .sources.ats import EUROPE
 from .worth import usual, worth
 
 ENGINE_VERSION = 1
@@ -94,6 +95,10 @@ def seniority_for(years: int) -> list[str]:
 def _city(location: str) -> str:
     """The first part of "München, Deutschland" or "Milano · Italia"."""
     return re.split(r"\s*[,·|/(]\s*", location.strip(), maxsplit=1)[0].strip()
+
+
+def _countries(settings: dict[str, Any]) -> list[str]:
+    return [str(c) for c in settings.get("countries") or [] if re.fullmatch(r"[A-Z]{2}", str(c))]
 
 
 def _languages(entries: Any) -> list[dict[str, str]]:
@@ -178,10 +183,14 @@ class Engine:
 
     # -------------------------------------------------------------- ESCO
 
-    def languages_for(self, settings: dict[str, Any] | None = None, more: list[str] | None = None) -> list[str]:
+    def languages_for(self, settings: dict[str, Any] | None = None, more: list[str] | None = None,
+                      reading: bool = False) -> list[str]:
         """The ESCO name files to fetch: English, the person's languages, the searched countries', the page's, and the
-        ones asked for besides."""
+        ones asked for besides. To read what the person wrote (`reading`) only the countries they name count: "cashier"
+        is a cashier, and in another language the one of a casino."""
         profile = self._scoring_profile(settings) if settings is not None else self.profile
+        if reading and settings is not None:
+            profile["preferences"]["countries_allowed"] = _countries(settings)
         if (settings or {}).get("ui") in UI_LANGUAGES:
             self.ui = str((settings or {})["ui"])      # names are shown in the page's language from here on
         ui = self.ui
@@ -307,7 +316,9 @@ class Engine:
         """The profile the scorer reads, made from the settings alone."""
         profile = base_profile()
         prefs = profile["preferences"]
-        prefs["countries_allowed"] = [str(c) for c in settings.get("countries") or [] if re.fullmatch(r"[A-Z]{2}", str(c))]
+        # No country named is all of Europe, and the same search as naming them all: the titles in every country's
+        # language, no country "outside the targets", and no remote job that hires on another continent only.
+        prefs["countries_allowed"] = _countries(settings) or sorted(EUROPE)
         prefs["remote_ok"] = bool(settings.get("remote", True))
         city = str(settings.get("city") or "").strip()[:60]
         prefs["locations_preferred"] = [city] if city else []
@@ -363,12 +374,10 @@ class Engine:
     def shards(self, available: list[str], settings: dict[str, Any] | None = None) -> list[str]:
         """The feed files to fetch for these settings: the chosen countries' and, when remote is fine, remote."""
         prefs = (self.profile if settings is None else self._scoring_profile(settings)).get("preferences", {})
-        wanted = list(prefs.get("countries_allowed") or [])
-        if not wanted:
-            wanted = [s for s in available if s != "remote"]
+        wanted = set(prefs.get("countries_allowed") or [s for s in available if s != "remote"])
         if prefs.get("remote_ok", True):
-            wanted.append("remote")
-        return [s for s in dict.fromkeys(wanted) if s in available]
+            wanted.add("remote")
+        return [s for s in available if s in wanted]
 
     # ------------------------------------------------------------- feed
 

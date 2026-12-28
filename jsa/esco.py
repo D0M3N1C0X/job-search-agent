@@ -39,8 +39,8 @@ COUNTRY_LANGUAGES: dict[str, tuple[str, ...]] = {
     "CZ": ("cs",), "DE": ("de",), "DK": ("da",), "EE": ("et",), "ES": ("es",), "FI": ("fi", "sv"),
     "FR": ("fr",), "GB": ("en",), "GR": ("el",), "HR": ("hr",), "HU": ("hu",), "IE": ("en", "ga"),
     "IS": ("is",), "IT": ("it",), "LI": ("de",), "LT": ("lt",), "LU": ("fr", "de"), "LV": ("lv",),
-    "MT": ("mt",), "NL": ("nl",), "NO": ("no",), "PL": ("pl",), "PT": ("pt",), "RO": ("ro",),
-    "SE": ("sv",), "SI": ("sl",), "SK": ("sk",), "UA": ("uk",),
+    "MC": ("fr",), "MD": ("ro",), "MT": ("mt",), "NL": ("nl",), "NO": ("no",), "PL": ("pl",), "PT": ("pt",),
+    "RO": ("ro",), "SE": ("sv",), "SI": ("sl",), "SK": ("sk",), "SM": ("it",), "UA": ("uk",),
 }
 # A skill that one occupation in twenty asks for ("work in teams", "English") says nothing about which one.
 GENERIC_SHARE = 0.05

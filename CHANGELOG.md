@@ -160,6 +160,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **All of Europe, on the English page, was a search in English.** The page starts there
+  with every country, which was kept as an empty list: the titles in the countries' own
+  languages were not known, each country lost points as "outside the targets", and remote
+  jobs of other continents got in. On the feed of 27 December a nurse saw 7 postings
+  instead of 468, a cook 19 instead of 1,016, an electrician 14 instead of 244 and a
+  software developer 2,650 instead of 3,997. It is now the same search as naming every
+  country. The Italian page starts from "abroad", which names them, and was right.
+- **"Choose at least one job" goes away once you have.** The message stayed under the job
+  just picked, and the keyboard lost its place with the button it had pressed.
 - **More trades lead to their own jobs.** Sixty-three invented people of 60 trades were searched for on the 92,659
   postings of 27 December and their first results read. A PLC programmer got Java jobs, a wind turbine technician 926
   postings for mechanics, a head of engineering a theatre technician's, an anti-money-laundering analyst nothing: each now

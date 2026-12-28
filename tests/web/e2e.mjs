@@ -681,6 +681,13 @@ await desktop.close();
     const found = await typed(title);
     check(found[0] === title, `"${title}" on the English page is read as "${found.join(', ')}"`);
   }
+  // All of Europe is the search the English page starts with: it has to know the jobs in every country's language.
+  const names = new Set();
+  context.on('request', (r) => { const m = /labels-(\w+)\.json/.exec(r.url()); if (m) names.add(m[1]); });
+  await typed('Nurse');
+  await page.click('#review-form button[type=submit]');
+  await page.waitForSelector('#jobs[aria-busy="false"] > li', {timeout: 120000});
+  check(['de', 'fr', 'it', 'es', 'pl'].every((l) => names.has(l)), `all of Europe is searched knowing only these languages: ${[...names].join(', ')}`);
   check((await typed('infermeire zzz')).length === 0 && /infermeire zzz/.test(await page.$eval('#read', (e) => e.textContent)),
     'a word that names no job leaves the review without a word of it');
   await axe(page, 'a job nobody knows, desktop');
@@ -692,9 +699,13 @@ await desktop.close();
   await page.fill('#title-input', 'infermeire');
   await page.click('#title-form button[type=submit]');
   await page.waitForSelector('#occ-found button', {timeout: 90000});
+  await page.click('#review-form button[type=submit]');
+  check(await page.isVisible('#occ-error'), 'a search with no job chosen does not say what is missing');
   await page.click('#occ-found button');
   check((await page.$$eval('#occ-list input:checked + label .name', (els) => els.map((e) => e.textContent))).join() === 'Infermiere generalista',
     'a misspelt job does not lead to the right one');
+  check(!await page.isVisible('#occ-error'), 'the page still asks for a job after one was picked');
+  check(await page.evaluate(() => document.activeElement.matches('#occ-list input:checked')), 'picking a job loses the keyboard\'s place');
   check(!wrong.length, `errors while looking a job up: ${wrong.join(' | ')}`);
   await context.close();
 }

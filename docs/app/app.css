@@ -184,6 +184,7 @@ legend + *{clear:both}
 .choice .why{grid-column:2;margin:0}
 .add{margin-top:14px}
 .add label{display:block;font-weight:600;margin-bottom:6px}
+#occ-search{scroll-margin-top:64px}            /* its label, two lines on a phone, stays below the header */
 .found{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:8px;

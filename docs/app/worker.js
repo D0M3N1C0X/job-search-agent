@@ -126,11 +126,15 @@ async function feedIndexOrNull() {
   }
 }
 
-async function ensureEsco(settings, more = []) {
-  const langs = call('languages_for', [settings, more]);
+// The names of the jobs in the languages of the search. To read what the person wrote, only theirs: "cashier" is a
+// cashier, and in another language the one of a casino.
+async function ensureEsco(settings, more = [], reading = false) {
+  const langs = call('languages_for', [settings, more, reading]);
   await Promise.all(langs.map((lang) => bring(`esco/labels-${lang}.json.gz`, `/esco/labels-${lang}.json.gz`)));
   return call('load_esco', [langs]);
 }
+
+const ensureReading = (settings, more = []) => ensureEsco(settings, more, true);
 
 // A job typed in a language that is not loaded, "Infermiere" on the English page: Italian is tried first, then the
 // languages most people here write in. Only for a word that names no job in the ones at hand.
@@ -140,7 +144,7 @@ async function inOtherLanguages(settings, look) {
   for (const more of WIDER) {
     if (found.length) break;
     try {
-      await ensureEsco(settings, more);
+      await ensureReading(settings, more);
     } catch {
       break;                                      // no connection for the other names: what is loaded has answered
     }
@@ -175,18 +179,18 @@ const commands = {
     const read = call('read_cv', [name], data);
     if (!read.ok) return read;
     const merged = {...read.settings, ui: settings.ui};
-    await ensureEsco(merged);
+    await ensureReading(merged);
     return {...read, suggestions: call('suggestions')};
   },
   async fromTitle({title, settings}) {
     const read = call('from_title', [title]);
-    await ensureEsco(settings);
+    await ensureReading(settings);
     const close = call('find', [title]);
     const suggestions = await inOtherLanguages(settings, () => call('suggestions'));
     return {ok: true, skills: read.skills, suggestions, close: suggestions.length ? [] : close};
   },
   async find({title, settings}) {
-    await ensureEsco(settings);
+    await ensureReading(settings);
     const close = call('find', [title]);
     const named = await inOtherLanguages(settings, () => call('find', [title]).filter((f) => f.exact));
     return named.length ? named : close;

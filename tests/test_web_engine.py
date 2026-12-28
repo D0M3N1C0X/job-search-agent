@@ -17,6 +17,7 @@ from unittest import mock
 from jsa import feedback, web
 from jsa.models import Job
 from jsa.score import seniority_rule
+from jsa.sources.ats import EUROPE
 from jsa.web import Engine, dispatch, seniority_for
 from jsa.worth import usual, worth
 from tests import esco_fixture
@@ -155,8 +156,22 @@ class Occupations(EngineCase):
         self.assertIn("HR Advisor", first["titles"])
 
     def test_other_languages_are_fetched_when_asked_for(self):
-        self.assertEqual(self.engine.languages_for({"ui": "en"}), ["en"])
-        self.assertEqual(self.engine.languages_for({"ui": "en"}, ["it", "xx"]), ["en", "it"], "xx is not packed")
+        british = {"ui": "en", "countries": ["GB"]}
+        self.assertEqual(self.engine.languages_for(british), ["en"])
+        self.assertEqual(self.engine.languages_for(british, ["it", "xx"]), ["en", "it"], "xx is not packed")
+
+    def test_all_of_europe_on_the_english_page_is_not_english_only(self):
+        """The default search there names no country, and once knew no title but the English ones: 7 nurses for 468."""
+        everywhere = {"ui": "en", "countries": []}
+        self.assertEqual(sorted(self.engine.languages_for(everywhere)), ["de", "en", "it", "pl"], "all the packed ones")
+        real = Engine(Path(__file__).resolve().parent.parent / "jsa" / "data" / "esco", self.feed, today="2026-12-08")
+        self.assertEqual(real.languages_for(everywhere, reading=True), ["en"])
+        real.load_esco(["en"])
+        self.assertEqual(real.find("cashier")[0]["code"], "5230.1", "not the casino's, its name in another language")
+        nurse = real.find("nurse")[0]["code"]
+        real.load_esco(real.languages_for(everywhere))
+        for title in ("Pflegefachkraft (m/w/d)", "Infirmier diplômé d'État", "Infermiere", "Enfermero"):
+            self.assertEqual(real.find(title)[0]["code"], nurse, title)
 
     def test_a_job_keeps_the_name_the_person_gives_it(self):
         engine = Engine(Path(__file__).resolve().parent.parent / "jsa" / "data" / "esco", self.feed, today="2026-12-08")
@@ -288,6 +303,19 @@ class Feed(EngineCase):
         self.assertEqual(e.shards(["IT", "DE", "remote"]), ["IT", "DE", "remote"])
         e.configure({"countries": ["it", "ITALY"], "remote": False})       # not codes: ignored
         self.assertEqual(e.shards(["IT", "DE", "remote"]), ["IT", "DE"])
+
+    def test_all_of_europe_is_the_search_that_names_every_country(self):
+        """Naming no country once made each of them "outside the targets", and let the remote jobs of other continents in."""
+        abroad = posting(5, "HR Advisor", None, "HR policy and labour law. English.", remote="remote", location="Remote, Brazil")
+        body = json.dumps({"generated": "2026-12-08", "jobs": [*FEED["remote"], abroad]}).encode()
+        (self.feed / "jobs-remote.json.gz").write_bytes(gzip.compress(body))
+        found = []
+        for countries in ([], sorted(EUROPE)):
+            self.ready(countries=countries, city="")
+            found.append({r["id"]: (r["score"], r["gates"]) for r in self.everything()})
+            self.assertIn("target country", self.engine.detail("j1")["breakdown"]["location"]["why"])
+        self.assertEqual(*found)
+        self.assertIn("location", found[0]["j5"][1])
 
     def test_a_shard_that_cannot_be_read_is_reported(self):
         loaded = self.engine.load_feed(["IT", "remote", "FR"])
