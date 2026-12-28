@@ -93,6 +93,7 @@ const day10 = (v) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).sli
 const S = {
   lang: pickLang(),
   unfolded: new Set(),       // the cards whose other towns are open
+  called: {},                // the jobs searched, by the classification's name: what the person calls them
   ready: false, build: {}, feed: null,
   remember: true,
   settings: {countries: [], abroad: false, remote: true, languages: [], years: 0, city: '', skills: [], has: [], occupations: [], marks: {}},
@@ -163,7 +164,8 @@ function saved() {
   const {countries, abroad, remote, languages, years, city, skills, has, occupations, marks} = S.settings;
   return {v: 1, lang: S.lang, remember: true, filters: {...S.filters, gap: ''}, saved: S.saved, apps: S.apps, visit: S.visit,
     settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, has, occupations, marks},
-    names: Object.fromEntries(S.choices.filter((c) => occupationsChosen().includes(c.code)).map((c) => [c.code, c.name]))};
+    names: Object.fromEntries(S.choices.filter((c) => c.checked).map((c) => [c.code, c.name])),
+    own: Object.fromEntries(S.choices.filter((c) => c.checked && c.own).map((c) => [c.code, c.own]))};
 }
 
 function persist() {
@@ -185,7 +187,7 @@ function restore() {
     S.apps = cleanApps(data.apps);
     const visit = data.visit || {};
     S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
-    S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, checked: true, titles: [], skills: []}));
+    S.choices = (S.settings.occupations || []).map((code) => ({code, name: (data.names || {})[code] || code, own: (data.own || {})[code] || '', checked: true, titles: [], skills: []}));
     return S.settings.occupations && S.settings.occupations.length > 0;
   } catch {
     return false;
@@ -514,7 +516,7 @@ async function fromTitle(title, shown = title, only = '', go = false) {
     const kept = (S.settings.skills || []).filter((s) => !(S.titled || []).includes(s));
     S.titled = out.skills.filter((s) => !kept.some((k) => k.toLowerCase() === s.toLowerCase()));
     S.settings.skills = [...S.titled, ...kept];
-    S.read = {titles: [shown], skills: 0, roles: 0, missing: []};
+    S.read = {titles: [shown], skills: 0, roles: 0, missing: [], typed: true};
     offer(out.suggestions, only);
     say('');
     renderReview();
@@ -548,9 +550,14 @@ function renderReview() {
   const read = S.read || {titles: [], missing: []};
   const box = $('#read');
   box.replaceChildren();
-  if (read.titles && read.titles.length) {
+  // Who typed a job gave no CV: the page does not speak of one.
+  for (const [at, key] of [['#h-review', 'review_h'], ['#skills-help', 'skills_help']]) {
+    $(at).dataset.i18n = read.typed ? `${key}_typed` : key;
+    $(at).textContent = T($(at).dataset.i18n);
+  }
+  if (!read.typed && read.titles && read.titles.length) {
     box.append(el('h2', {text: T('read_titles')}), el('ul', {class: 'tags'}, read.titles.map((t) => el('li', {text: t}))));
-  } else if (S.read) {
+  } else if (S.read && !read.typed) {
     box.append(el('p', {class: 'small', text: T('read_none')}));
   }
   renderChoices();
@@ -568,7 +575,11 @@ function renderChoices() {
   const list = $('#occ-list');
   list.replaceChildren(...S.choices.map((c, i) => {
     const id = `occ-${i}`;
-    const why = [c.titles && c.titles.length ? T('occ_why_titles', {list: c.titles.join(', ')}) : '',
+    // The name is the person's own word; the classification's is said below when it is another.
+    const typed = Boolean(S.read && S.read.typed);
+    const titles = (c.titles || []).filter((t) => !typed || t !== c.own);
+    const why = [c.own && c.own.toLowerCase() !== c.name.toLowerCase() ? T('occ_official', {name: c.name}) : '',
+      titles.length ? T(typed ? 'occ_why_typed' : 'occ_why_titles', {list: titles.join(', ')}) : '',
       c.skills && c.skills.length ? T('occ_why_skills', {list: c.skills.slice(0, 4).join(', ')}) : ''].filter(Boolean).join(' · ');
     const input = el('input', {type: 'checkbox', id, checked: c.checked, 'aria-describedby': why ? `${id}-why` : null,
       onchange: (e) => {
@@ -581,10 +592,14 @@ function renderChoices() {
         fieldError('#occ-error', '');
       }});
     return el('li', {class: 'choice'}, input,
-      el('label', {for: id}, el('span', {class: 'name', text: capital(c.name)}), el('span', {class: 'code', text: ` ${c.code}`})),
+      el('label', {for: id}, el('span', {class: 'name', text: capital(jobName(c))}), el('span', {class: 'code', text: ` ${c.code}`})),
       why ? el('p', {id: `${id}-why`, class: 'small why', text: why}) : null);
   }));
 }
+
+// What the person calls the job, or else what the classification does.
+const jobName = (c) => c.own || c.name;
+const called = (label) => S.called[label] || label;
 
 function capital(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 
@@ -604,7 +619,7 @@ async function findOccupation() {
   if (!found.length) { out.append(el('p', {class: 'small', text: T('occ_none')})); return; }
   out.append(el('p', {class: 'small', text: found[0].exact ? T('occ_found') : T('occ_guess')}),
     el('ul', {class: 'found'}, found.map((f) => el('li', {},
-      el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: () => addChoice(f)}, `+ ${capital(f.name)} (${f.code})`)))));
+      el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: () => addChoice(f)}, `+ ${capital(jobName(f))} (${f.code})`)))));
 }
 
 function addChoice(f) {
@@ -773,6 +788,7 @@ async function run(behind = false) {
     if (!out.ok) { $('#progress-box').hidden = true; renderResults(); fail(T('error', {msg: out.error})); return; }
     S.rows = out.rows;
     S.tracks = out.tracks;
+    S.called = Object.fromEntries(out.tracks.map((t) => [t.label, (S.choices.find((c) => c.code === t.code) || {}).own || t.label]));
     S.analysed = out.total;
     S.here = new Set(out.here);
     for (const t of out.tracks) {
@@ -961,7 +977,7 @@ function renderFilters() {
   const occBox = $('#f-occ-box');
   occBox.hidden = S.tracks.length < 2;
   $('#f-occ').replaceChildren(el('option', {value: ''}, T('f_any')),
-    ...S.tracks.map((t, i) => el('option', {value: String(i), selected: String(i) === f.occ}, capital(t.label))));
+    ...S.tracks.map((t, i) => el('option', {value: String(i), selected: String(i) === f.occ}, capital(called(t.label)))));
 }
 
 function renderResults(partial = false) {
@@ -1310,7 +1326,7 @@ function towns(row, also, key) {
 
 function card(row, also = [], key = '') {
   // Quiet beside the employer: when, and for which occupation. A chip is kept for what should stop the eye.
-  const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: S.tracks[row.track].label}) : ''].filter(Boolean);
+  const about = [ageText(row), S.tracks.length > 1 && S.tracks[row.track] ? T('occupation', {name: called(S.tracks[row.track].label)}) : ''].filter(Boolean);
   const stage = stageOf(row.id);
   const facts = [stage ? stageLine(row.id) : S.saved[row.id] ? T('saved_badge') : '', ...(row.flags || []).map((f) => T(`flag_${f}`))].filter(Boolean);
   const titleId = `t-${row.id}`;
@@ -1445,9 +1461,9 @@ function detailView(id, d) {
     worthView(p, d),
     el('div', {class: 'd-grid'},
       el('details', {class: 'd-why', open: wide}, el('summary', {}, el('h3', {text: T('why', {score: d.score})})),
-        S.tracks.length > 1 ? el('p', {class: 'small', text: T('why_track', {name: d.track})}) : null,
+        S.tracks.length > 1 ? el('p', {class: 'small', text: T('why_track', {name: called(d.track)})}) : null,
         el('ul', {class: 'dims'}, dims(d.breakdown)),
-        d.others && d.others.length ? el('p', {class: 'small', text: T('others', {list: d.others.map((o) => `${o.track} ${o.score}`).join(', ')})}) : null,
+        d.others && d.others.length ? el('p', {class: 'small', text: T('others', {list: d.others.map((o) => `${called(o.track)} ${o.score}`).join(', ')})}) : null,
         el('p', {class: 'small source', text: sourceLine(p)})),
       textView(p, S.settings.skills || [])),
   ].filter(Boolean);
@@ -2116,7 +2132,7 @@ function exportCsv() {
 // made here, or the same facts in a link to Google's. The link opens the search again: with the choices this device keeps,
 // or else with the job, and the country when it is one.
 function reminder() {
-  const job = S.choices.filter((c) => c.checked).map((c) => c.name)[0] || '';
+  const job = S.choices.filter((c) => c.checked).map(jobName)[0] || '';
   const countries = S.settings.countries;
   const search = new URLSearchParams({job, ...(countries.length === 1 ? {to: countries[0]} : {})});
   const first = new Date();

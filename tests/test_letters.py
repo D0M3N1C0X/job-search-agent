@@ -205,6 +205,24 @@ class AcrossLanguages(unittest.TestCase):
                              {"title": "Contabile", "company": "Beta", "start": "2018", "end": "2023"}]}
         self.assertEqual(opening(cv, "en", "2026-12-24", self.esco)["text"], "I have 8 years of experience as an accountant, most recently at Alfa.")
 
+    def test_the_opening_says_every_year_of_the_job_it_was(self):
+        """Nine years, four of them as a business partner, are not nine years as one."""
+        cv = {"experience": [
+            {"title": "HR Business Partner", "company": "Alfa", "start": "2022", "end": "present", "bullets": [{"text": "Led the pay review for the whole of the company"}]},
+            {"title": "HR Generalist", "company": "Beta", "start": "2017", "end": "2021", "bullets": [{"text": "Hired forty people for the shops of the north"}]}]}
+        text = opening(cv, "en", "2026-12-24", self.esco)["text"]
+        self.assertRegex(text, r"^I have \d+ years of experience as an HR Generalist and HR Business Partner, now at Alfa\.$")
+        cv["experience"].append({"title": "HR Generalist", "company": "Gamma", "start": "2012", "end": "2016"})
+        more = opening(cv, "en", "2026-12-24", self.esco)["text"]
+        self.assertIn("as an HR Generalist and HR Business Partner, now", more)
+        self.assertGreater(int(more.split()[2]), int(text.split()[2]))
+
+    def test_a_kind_of_the_same_job_is_counted_and_not_named(self):
+        cv = {"experience": [
+            {"title": "Infermiera", "company": "Clinica Esempio", "start": "2020", "end": "present", "bullets": [{"text": "Assistenza a 14 pazienti per turno"}]},
+            {"title": "Infermiera di reparto", "company": "Ospedale Prova", "start": "2015", "end": "2019", "bullets": [{"text": "Assistenza ai pazienti del reparto"}]}]}
+        self.assertRegex(opening(cv, "it", "2026-12-24", self.esco)["text"], r"^Ho 1[12] anni di esperienza come infermiera, oggi presso Clinica Esempio\.$")
+
     def test_an_opening_without_dates_or_with_a_title_no_one_can_say(self):
         cv = {"experience": [{"title": "Referente clienti privati", "company": "Banca Prova", "bullets": [{"text": "Consulenza su mutui e prestiti"}]}]}
         said = opening(cv, "en", "2026-12-24", self.esco)

@@ -217,12 +217,21 @@ def _a(name: str) -> str:
     return f"{'an' if re.match(r'(?i)[aeio]|un(?!i)|u[^ns]', name) else 'a'} {name}"
 
 
+def _listed(names: list[str], last: str) -> str:
+    """'contabile, revisore ed economo': Italian puts a "d" between two "e"."""
+    if len(names) < 2:
+        return "".join(names)
+    word = "ed" if last == "e" and names[-1][:1].lower() == "e" else last
+    return f"{', '.join(names[:-1])} {word} {names[-1]}"
+
+
 def opening(cv: dict[str, Any], language: str, today: str, esco: Esco | None = None,
             translated: str = "") -> dict[str, Any] | None:
     """The sentence that says who writes: "I have 7 years of experience as a care assistant, now at RSA Villa Serena."
 
     The job is the last one of the CV. The years are those of all its roles in the same occupation, said without the
-    level when the levels differ: seven years, two of them senior, are not seven years as a senior accountant. None for
+    level when the levels differ: seven years, two of them senior, are not seven years as a senior accountant. Roles of
+    that occupation by another name are named too, "as an HR generalist and HR business partner", or not counted. None for
     a CV with no job, or whose last one has no title. `translated` is that title when someone else has translated it.
     """
     day = date.fromisoformat(today[:10])
@@ -244,18 +253,37 @@ def opening(cv: dict[str, Any], language: str, today: str, esco: Esco | None = N
     name = translated or (in_a_sentence(title) if usual == language else said_in(esco, title, language))
     tongue = written_in(title, usual) or language
     foreign = not name and tongue != language
-    name, years = name or title, years_of_experience(same, day)
+    name = name or title
+    # Every year is said of the job it was: the roles by another name add theirs, the latest two of them, and those that
+    # no one can say in the letter's language are left out of the count.
+    named = {canonical(level_apart(str(role["title"]), language)[0]): name}
+    counted: list[dict[str, Any]] = []
+    before: list[str] = []
+    for r in sorted(same, key=lambda r: role_span(r, day) or (0, 0), reverse=True):
+        plain = level_apart(str(r["title"]).strip(), language)[0]
+        said = named.get(canonical(plain)) or (in_a_sentence(plain) if usual == language else said_in(esco, plain, language))
+        if not said:
+            continue
+        # A ward nurse, "infermiera di reparto", is a nurse: nothing more to name.
+        known = canonical(said) in map(canonical, (name, *before)) or language == "it" and f"{canonical(said)} ".startswith(f"{canonical(name)} ")
+        if not known and len(before) < 2:
+            before.append(said)
+            known = True
+        if known:
+            counted.append(r)
+    years = years_of_experience(counted, day)
+    called = [*reversed(before), name]
     now = bool(span and span[1] > day.year * 12 + day.month - 1)
     if language == "it":
         at = f" {'oggi' if now else 'da ultimo'} presso {company}" if company else ""
         if years:
-            text = f"Ho {'un anno' if years == 1 else f'{years} anni'} di esperienza come {name}{',' if at else ''}{at}."
+            text = f"Ho {'un anno' if years == 1 else f'{years} anni'} di esperienza come {_listed(called, 'e')}{',' if at else ''}{at}."
         else:
             text = f"{'Lavoro' if now else 'Ho lavorato'} come {name}{f' presso {company}' if company else ''}."
     else:
         at = f" {'now' if now else 'most recently'} at {company}" if company else ""
         if years:
-            text = f"I have {'a year' if years == 1 else f'{years} years'} of experience as {_a(name)}{',' if at else ''}{at}."
+            text = f"I have {'a year' if years == 1 else f'{years} years'} of experience as {_a(_listed(called, 'and'))}{',' if at else ''}{at}."
         else:
             text = f"I {'work' if now else 'have worked'} as {_a(name)}{f' at {company}' if company else ''}."
     if text.endswith(".."):                                 # "S.p.A." brings its own full stop

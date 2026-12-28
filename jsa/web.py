@@ -34,7 +34,7 @@ from typing import Any
 
 from . import stack
 from .cvimport import UnreadableCV, parse, read_bytes, skill_name, to_profile
-from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, track_for
+from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, title_key, track_for
 from .feed import read_json_gz
 from .feedback import VALUES, Feedback
 from .gaps import Gaps, Requirements
@@ -267,11 +267,26 @@ class Engine:
         """The occupations the CV (or the typed title) points to, best first, each with the words that earned it."""
         if self.esco is None:
             return []
-        out = []
+        out: list[dict[str, Any]] = []
         for s in suggest(self.esco, self.cv, limit=limit):
-            out.append({**self._occupation(s.occupation), "score": s.score,
-                        "titles": list(dict.fromkeys(title for title, _ in s.titles))[:3], "skills": s.skills[:6]})
+            titles = list(dict.fromkeys(title for title, _ in s.titles))
+            own = self._own_name(s.occupation, titles)
+            # "Autista" is a van's driver and a lorry's: the word goes to the first, or the two would read the same.
+            out.append({**self._occupation(s.occupation), "score": s.score, "own": "" if any(o["own"] == own for o in out) else own,
+                        "titles": titles[:3], "skills": s.skills[:6]})
         return out
+
+    def _own_name(self, occupation: int, titles: list[str]) -> str:
+        """The person's own word for the occupation, when it is one of its names and nothing else: "mulettista", where
+        the classification says "operatore di carrelli elevatori a forcella"."""
+        esco = self._loaded()
+
+        def bare(key: str) -> str:
+            """Without the last letter of its words: "infermiera" is said of the same job as "infermiere"."""
+            return " ".join(word[:-1] if len(word) > 5 else word for word in key.split())
+
+        names = {bare(name) for name in (*esco.labels(occupation), *esco.market_labels(occupation))}
+        return next((t.strip() for t in titles if len(t) <= 60 and bare(title_key(t)) in names), "")
 
     def find(self, title: str, limit: int = 5) -> list[dict[str, Any]]:
         """Occupations a typed job title names, in any loaded language; labelled guesses when none does."""
@@ -281,7 +296,7 @@ class Engine:
         exact = bool(matches)
         matches = matches or self.esco.guess(title[:120])
         seen = list(dict.fromkeys(m.occupation for m in matches))
-        return [{**self._occupation(o), "exact": exact} for o in seen[:limit]]
+        return [{**self._occupation(o), "own": self._own_name(o, [title]), "exact": exact} for o in seen[:limit]]
 
     # ---------------------------------------------------------- settings
 

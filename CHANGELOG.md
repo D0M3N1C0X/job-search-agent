@@ -111,6 +111,11 @@ you set up by hand (profile, tracks, database) needs attention.
   of a small phone instead of 6.4. Fields no longer make Safari zoom the page. On a
   computer the screens stay as they were, with the job title field beside the CV and
   the countries folded. The browser test walks all of it on a phone, light and dark.
+- **Your own word for your job.** Who writes "mulettista" read "operatore di carrelli
+  elevatori a forcella", the classification's name for it. The review, the list and the
+  reminder now use the person's word when it is a name of that job, and the review
+  still says the official one below it. Who typed a job and gave no CV no longer reads
+  "roles in the CV" and "taken from your CV" there.
 - **One job in nine towns takes one card.** The same title of the same employer in one
   country was a card for every town: 22 of a civil engineer's first 40 results, and
   half of a cook's 938. Now the best one leads and "Same job in 8 other places" opens
@@ -165,6 +170,10 @@ you set up by hand (profile, tracks, database) needs attention.
 - **Open applications told from vacancies in more languages.** A posting that is not
   a vacancy but an open application is marked "always open"; 130 more are now, most of
   them Norwegian, Swedish, Finnish, Danish and French, out of 462 on 92,659 postings.
+- **Years said of the job they were.** A letter gave nine years as an "HR Business
+  Partner" to who had been one for four, after five as an HR generalist. It now says "as
+  an HR Generalist and HR Business Partner", and leaves out of the count a role that
+  nobody can name in the letter's language.
 - **"S.p.A.." in a letter.** An employer whose name ends with a full stop no longer gets a second one.
 - **A developer sees jobs in the languages they write.** "Java Developer" and "Python
   Developer" are one occupation in ESCO, and three tools in common (Docker, Git, AWS)

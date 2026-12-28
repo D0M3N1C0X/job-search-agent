@@ -154,6 +154,18 @@ class Occupations(EngineCase):
         self.assertEqual((first["code"], first["name"]), ("2423.3", "addetto alle risorse umane"))
         self.assertIn("HR Advisor", first["titles"])
 
+    def test_a_job_keeps_the_name_the_person_gives_it(self):
+        engine = Engine(Path(__file__).resolve().parent.parent / "jsa" / "data" / "esco", self.feed, today="2026-12-08")
+        engine.load_esco(["it", "en"])
+        said = {}
+        for title in ("Mulettista", "Infermiera", "autista", "Cuoco presso Hotel Prova"):
+            engine.from_title(title)
+            said[title] = [s["own"] for s in engine.suggestions()]
+        self.assertEqual((said["Mulettista"][0], said["Infermiera"][0]), ("Mulettista", "Infermiera"))
+        self.assertEqual([own for own in said["autista"] if own], ["autista"], "two jobs with the same name")
+        self.assertEqual(said["Cuoco presso Hotel Prova"][0], "", "a title that says more is not the job's name")
+        self.assertEqual(engine.find("mulettista")[0]["own"], "mulettista")
+
     def test_find_says_whether_the_title_was_known(self):
         self.engine.load_esco(["en"])
         self.assertTrue(self.engine.find("recruiter")[0]["exact"])
