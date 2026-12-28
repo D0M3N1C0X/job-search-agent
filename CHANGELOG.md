@@ -65,6 +65,11 @@ you set up by hand (profile, tracks, database) needs attention.
   country guides and "Where it pays to go" lead to them, and the sitemap gives
   them the day of the feed. `tools/build_jobs.py` decides what there is,
   `tools/jobs_page.py` writes it.
+- **The countries with the fewest postings.** 112 more employers, each board read
+  live before it went in: 1,001 in all, and some 4,400 more postings. Cyprus and
+  Malta double, Lithuania gains half as much again, Latvia, Slovenia, Estonia,
+  Iceland, Finland and Greece between a sixth and two fifths. 2,400 employers were
+  looked up by name; `catalogue/candidates/thin_countries.txt` says what stayed out.
 - **More employers across Europe.** 90 more, each board read live before it went
   in: shops, clinics, hotels and factories beside the offices, and companies that
   look for Italian speakers. Two employers that had moved to another system are

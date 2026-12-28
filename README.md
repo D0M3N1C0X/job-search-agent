@@ -1,6 +1,6 @@
 # Abroadway · job-search-agent
 
-<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 889 European employers, and what each salary is really worth." width="100%"></a>
+<a href="https://d0m3n1c0x.github.io/job-search-agent/app/"><img src="site-assets/cover.svg" alt="Abroadway finds you a job abroad. Real jobs from 1,001 European employers, and what each salary is really worth." width="100%"></a>
 
 [![Open the app](https://img.shields.io/badge/%E2%96%B6%20Open%20the%20app-D7261E?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/app/)
 [![The dashboard](https://img.shields.io/badge/%E2%97%B1%20The%20dashboard-30363d?style=for-the-badge)](https://d0m3n1c0x.github.io/job-search-agent/demo/)
@@ -69,7 +69,7 @@ your computer.
 
 ```mermaid
 flowchart LR
-  boards["889 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
+  boards["1,001 employer job boards<br/>Greenhouse · Lever · Ashby · Workday …"] -->|every night, GitHub Actions| feed["Feed<br/>one file per country"]
   esco["ESCO<br/>3,039 occupations, 28 languages"] --> app
   feed --> app["Web app<br/>the Python engine in the browser (Pyodide)"]
   cv(["CV, read in the page"]) --> app
