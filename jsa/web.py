@@ -178,14 +178,15 @@ class Engine:
 
     # -------------------------------------------------------------- ESCO
 
-    def languages_for(self, settings: dict[str, Any] | None = None) -> list[str]:
-        """The ESCO name files to fetch: English, the person's languages, the searched countries', the page's."""
+    def languages_for(self, settings: dict[str, Any] | None = None, more: list[str] | None = None) -> list[str]:
+        """The ESCO name files to fetch: English, the person's languages, the searched countries', the page's, and the
+        ones asked for besides."""
         profile = self._scoring_profile(settings) if settings is not None else self.profile
         if (settings or {}).get("ui") in UI_LANGUAGES:
             self.ui = str((settings or {})["ui"])      # names are shown in the page's language from here on
         ui = self.ui
         packed = set(self._packed_languages())
-        return [lang for lang in dict.fromkeys(search_languages(profile) + [ui]) if lang in packed]
+        return [lang for lang in dict.fromkeys([*search_languages(profile), ui, *(more or [])]) if lang in packed]
 
     def _packed_languages(self) -> list[str]:
         try:
@@ -294,7 +295,9 @@ class Engine:
             return []
         matches = self.esco.classify(title[:120])
         exact = bool(matches)
-        matches = matches or self.esco.guess(title[:120])
+        if not exact:
+            meant = self.esco.respelled(title[:120])            # "infermeire", before what merely shares a word
+            matches = self.esco.classify(meant) or self.esco.guess(title[:120]) or self.esco.guess(meant)
         seen = list(dict.fromkeys(m.occupation for m in matches))
         return [{**self._occupation(o), "own": self._own_name(o, [title]), "exact": exact} for o in seen[:limit]]
 

@@ -664,6 +664,41 @@ await desktop.close();
   await context.close();
 }
 
+// ------------------------------------------------------------------ a job typed in another language than the page's
+{
+  const context = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
+  const page = await context.newPage();
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  const typed = async (title) => {
+    await page.goto(`${ORIGIN}/app/`);
+    await page.fill('#title-input', title);
+    await page.click('#title-form button[type=submit]');
+    await page.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
+    return page.$$eval('#occ-list .name', (els) => els.map((e) => e.textContent));
+  };
+  for (const title of ['Infermiere', 'Krankenschwester']) {
+    const found = await typed(title);
+    check(found[0] === title, `"${title}" on the English page is read as "${found.join(', ')}"`);
+  }
+  check((await typed('infermeire zzz')).length === 0 && /infermeire zzz/.test(await page.$eval('#read', (e) => e.textContent)),
+    'a word that names no job leaves the review without a word of it');
+  await axe(page, 'a job nobody knows, desktop');
+  await page.fill('#occ-search', 'idraulico');
+  await page.click('#occ-find');
+  await page.waitForSelector('#occ-found button', {timeout: 60000});
+  check(/^\+ Idraulico \(/.test(await page.$eval('#occ-found button', (e) => e.textContent)), 'a job added in Italian on the English page is not found');
+  await page.goto(`${ORIGIN}/app/?lang=it`);
+  await page.fill('#title-input', 'infermeire');
+  await page.click('#title-form button[type=submit]');
+  await page.waitForSelector('#occ-found button', {timeout: 90000});
+  await page.click('#occ-found button');
+  check((await page.$$eval('#occ-list input:checked + label .name', (els) => els.map((e) => e.textContent))).join() === 'Infermiere generalista',
+    'a misspelt job does not lead to the right one');
+  check(!wrong.length, `errors while looking a job up: ${wrong.join(' | ')}`);
+  await context.close();
+}
+
 // ------------------------------------------------------------------ many countries: the first few, the rest on asking
 {
   const context = await newContext({...devices['iPhone 13'], locale: 'it-IT'});

@@ -16,6 +16,7 @@ Three uses, all deterministic:
 
 from __future__ import annotations
 
+import difflib
 import json
 import math
 import re
@@ -443,6 +444,26 @@ class Esco:
             out.append(Match(occ, " ".join(shares), len(shares), len(words), False, exact=False,
                              standing=best[occ][0] / best[ranked[0]][0]))
         return out
+
+    def respelled(self, title: str) -> str:
+        """A title with its misspelt words put right, "infermeire" as "infermiere"; "" when there is nothing to put right.
+
+        Only a word of five letters or more that no name has, for the one most like it of those that open alike, and the
+        commonest of two. A word a single name has gives way to one twenty times as common: ESCO misspells too, "enginer".
+        """
+        self._title_index()
+        uses = self._word_df
+        out, mended = [], False
+        for word in _bare(title_key(title)).split():
+            if len(word) >= 5 and uses.get(word, 0) <= 1:
+                least = 20 if uses.get(word) else 1
+                near = [w for w, n in uses.items() if n >= least and w[:1] == word[:1] and abs(len(w) - len(word)) <= 2]
+                like = difflib.get_close_matches(word, near, n=5, cutoff=0.8)
+                if like:
+                    word = max(like, key=lambda w: (round(difflib.SequenceMatcher(None, w, word).ratio(), 2), uses[w]))
+                    mended = True
+            out.append(word)
+        return " ".join(out) if mended else ""
 
     def proximity(self, a: int, b: int) -> float:
         """1 for the same occupation, then by how much of the ISCO code and the ESCO tree they share."""

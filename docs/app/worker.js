@@ -126,10 +126,27 @@ async function feedIndexOrNull() {
   }
 }
 
-async function ensureEsco(settings) {
-  const langs = call('languages_for', [settings]);
+async function ensureEsco(settings, more = []) {
+  const langs = call('languages_for', [settings, more]);
   await Promise.all(langs.map((lang) => bring(`esco/labels-${lang}.json.gz`, `/esco/labels-${lang}.json.gz`)));
   return call('load_esco', [langs]);
+}
+
+// A job typed in a language that is not loaded, "Infermiere" on the English page: Italian is tried first, then the
+// languages most people here write in. Only for a word that names no job in the ones at hand.
+const WIDER = [['it'], ['it', 'de', 'fr', 'es', 'pt', 'ro', 'pl', 'nl']];
+async function inOtherLanguages(settings, look) {
+  let found = look();
+  for (const more of WIDER) {
+    if (found.length) break;
+    try {
+      await ensureEsco(settings, more);
+    } catch {
+      break;                                      // no connection for the other names: what is loaded has answered
+    }
+    found = look();
+  }
+  return found;
 }
 
 async function ensureFeed(shards, files) {
@@ -164,11 +181,15 @@ const commands = {
   async fromTitle({title, settings}) {
     const read = call('from_title', [title]);
     await ensureEsco(settings);
-    return {ok: true, skills: read.skills, suggestions: call('suggestions')};
+    const close = call('find', [title]);
+    const suggestions = await inOtherLanguages(settings, () => call('suggestions'));
+    return {ok: true, skills: read.skills, suggestions, close: suggestions.length ? [] : close};
   },
   async find({title, settings}) {
     await ensureEsco(settings);
-    return call('find', [title]);
+    const close = call('find', [title]);
+    const named = await inOtherLanguages(settings, () => call('find', [title]).filter((f) => f.exact));
+    return named.length ? named : close;
   },
   // What the search will need, while the person checks what the CV said: the names of the jobs in the languages of the
   // countries, then the countries' lists, each read as it comes, so that whatever is asked meanwhile waits for one.

@@ -154,6 +154,10 @@ class Occupations(EngineCase):
         self.assertEqual((first["code"], first["name"]), ("2423.3", "addetto alle risorse umane"))
         self.assertIn("HR Advisor", first["titles"])
 
+    def test_other_languages_are_fetched_when_asked_for(self):
+        self.assertEqual(self.engine.languages_for({"ui": "en"}), ["en"])
+        self.assertEqual(self.engine.languages_for({"ui": "en"}, ["it", "xx"]), ["en", "it"], "xx is not packed")
+
     def test_a_job_keeps_the_name_the_person_gives_it(self):
         engine = Engine(Path(__file__).resolve().parent.parent / "jsa" / "data" / "esco", self.feed, today="2026-12-08")
         engine.load_esco(["it", "en"])
@@ -166,6 +170,10 @@ class Occupations(EngineCase):
         self.assertEqual([own for own in said["autista"] if own], ["autista"], "two jobs with the same name")
         self.assertEqual(said["Cuoco presso Hotel Prova"][0], "", "a title that says more is not the job's name")
         self.assertEqual(engine.find("mulettista")[0]["own"], "mulettista")
+        for wrong, code in (("infermeire", "2221.2"), ("eletricista", "7411.1"), ("softwar enginer", "2512.4"), ("data analist", "2511.3")):
+            first = engine.find(wrong)[0]
+            self.assertEqual((first["code"], first["exact"], first["own"]), (code, False, ""), "a misspelt job is a guess")
+        self.assertEqual(engine.find("asdfgh qwertyuiop"), [])
 
     def test_find_says_whether_the_title_was_known(self):
         self.engine.load_esco(["en"])
