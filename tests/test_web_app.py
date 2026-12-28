@@ -149,7 +149,7 @@ BLACK, WHITE = (0.0, 0.0, 0.0, 1.0), (255.0, 255.0, 255.0, 1.0)
 TEXT = [("ink", "bg"), ("body", "bg"), ("muted", "bg"), ("ink", "card"), ("body", "card"), ("muted", "card"),
         ("link", "bg"), ("link", "card"), ("on-accent", "accent")]
 APP_TEXT = [("pass", "pass-bg"), ("review", "review-bg"), ("reject", "reject-bg"), ("error", "error-bg"), ("ok", "ok-bg"),
-            ("on-night", "night"), ("ink", "chosen"), ("body", "chosen"), ("body", "card-2"), ("muted", "card-2"),
+            ("on-night", "night"), ("ink", "chosen"), ("body", "chosen"), ("ink", "card-2"), ("body", "card-2"), ("muted", "card-2"),
             ("link", "drop"), ("error", "card"), ("error", "bg"),
             # The board: the summary and the action bar, graphite in both themes.
             ("flap-ink", "board"), ("flap-ink", "flap"), ("night-text", "board"), ("night-text", "board-2"),

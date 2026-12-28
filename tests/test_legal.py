@@ -70,7 +70,7 @@ class TrueOfTheCode(unittest.TestCase):
         notice = legal.privacy("en")["sections"][2][1][2]
         for word in ("occupations", "skills", "the licences, certificates and programs you have", "countries", "remote work", "languages", "years of experience", "city",
                      "more like this or not for me", "filters",
-                     "saved postings", "the applications you mark", "the date of the last", "The CV is never kept"):
+                     "the postings you saved and those you opened", "the applications you mark", "the date of the last", "The CV is never kept"):
             self.assertIn(word, notice)
 
     def test_an_application_is_the_posting_its_stage_and_dates(self):

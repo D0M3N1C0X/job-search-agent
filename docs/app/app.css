@@ -136,7 +136,7 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .dep:hover{background:var(--board-2)}
 .dep:focus-visible{outline:3px solid var(--flap-ink);outline-offset:-3px}
 .dep-code{display:flex;gap:2px}
-.dep-code i{display:grid;place-items:center;width:20px;height:32px;border-radius:4px;font-style:normal;font-size:19px;font-weight:700;font-stretch:72%;
+.dep-code i{color:var(--flap-ink);display:grid;place-items:center;width:20px;height:32px;border-radius:4px;font-style:normal;font-size:19px;font-weight:700;font-stretch:72%;
  background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
 .dep:hover .dep-code i{background:var(--accent);color:var(--on-accent)}
 .dep-job,.dep-pay{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.25}
@@ -343,20 +343,43 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 @media (min-width:720px){#f-level-box{grid-column:span 2}}
 .checks{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:0 28px}
 .jobs{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
-/* A job's card: the score, the job and why it fits, then, ruled off as on a ticket, where it goes and what it pays. */
-.job article{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-areas:"score body" ". trip" ". also";
- gap:4px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px 16px 16px}
-.job .score{grid-area:score}
+/* A job's card: the score, the job, then as on the board where it goes and what it pays, then why it fits. */
+.job article{display:grid;grid-template-columns:76px minmax(0,1fr) auto;grid-template-areas:"mark body save" "mark trip trip" "mark says says" "mark also also";
+ gap:0 20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.job .mark{grid-area:mark;display:grid;gap:6px;align-content:start}
+.job .new{margin:0;padding:3px 0;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700;line-height:1.3;text-align:center}
 .job .body{grid-area:body;min-width:0}
-.job .trip{grid-area:trip;display:flex;justify-content:space-between;align-items:baseline;gap:16px;
- margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.where,.pay{margin:0;display:flex;flex-direction:column;gap:3px;line-height:1.25;min-width:0}
-.where strong{font-size:16px;font-weight:700;color:var(--ink)}
-.where span,.pay span{font-size:13px;color:var(--muted)}
-.where span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.save-mark{grid-area:save;position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;margin:-6px -6px 0 -8px;padding:0;border:0;border-radius:10px;
+ background:none;color:var(--muted);cursor:pointer;transition:transform .15s ease,background-color .15s ease}
+.save-mark svg{width:22px;height:22px}
+.save-mark:hover{background:var(--card-2);color:var(--ink)}
+.save-mark:active{transform:scale(.88)}
+.save-mark[aria-pressed=true]{color:var(--link)}
+.save-mark:focus-visible{outline:3px solid var(--link);outline-offset:-2px}
+.job .trip{grid-area:trip;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 12px;margin-top:12px;padding:10px 14px 10px 10px;
+ border-radius:10px;background:var(--card-2)}
+.where,.pay{margin:0;display:flex;flex-direction:column;gap:2px;line-height:1.25;min-width:0}
+.where strong{font-size:17px;font-weight:750;font-stretch:88%;color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+ overflow:hidden;overflow-wrap:anywhere}
+.where span,.pay span{font-size:13px;color:var(--body)}
 .pay{align-items:flex-end;text-align:right}
-.pay strong{font-size:20px;font-weight:800;font-stretch:78%;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
-.pay .like{color:var(--body);font-weight:600}
+.pay .sum{color:var(--body)}
+.pay strong{font-size:21px;font-weight:800;font-stretch:78%;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.pay .like{font-weight:650}
+.pay.none span{color:var(--muted)}
+.says{grid-area:says;min-width:0;margin-top:10px}
+.lines{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14px;line-height:1.4;color:var(--body)}
+.lines li{display:flex;gap:8px;align-items:flex-start}
+.lines svg{flex:none;width:16px;height:16px;margin-top:2px}
+.lines .why svg{color:var(--pass)}
+.lines .why-what{font-weight:650;color:var(--ink)}
+.lines .heed svg{color:var(--review)}
+.lines .stop{color:var(--review)}
+/* Back after some days: the new ones under a line of their own, then the rest. */
+.job-group h2{margin:4px 0 0;font-size:20px}
+.job-group:not(:first-child) h2{margin-top:18px}
+.job-group.new h2{display:flex;align-items:center;gap:10px}
+.job-group.new h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent)}
 .also{grid-area:also;min-width:0}
 /* Over the title's button, which covers the card. */
 .also-btn,.town{position:relative;z-index:1;font:inherit;cursor:pointer}
@@ -371,14 +394,13 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .town{min-height:36px;padding:0 12px;border:1px solid var(--field);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;text-align:left}
 .town:hover{border-color:var(--ink)}
 .town span{color:var(--muted);font-weight:500}
-.why,.stop{margin:8px 0 0;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--body)}
-.stop{margin-top:6px;color:var(--review)}
-.why svg,.stop svg{flex:none;width:16px;height:16px;margin-top:1px}
-.why svg{color:var(--pass)}
 .job h2{font-size:18px;font-weight:700;font-stretch:100%;letter-spacing:0;margin:0;line-height:1.3}
 .open{all:unset;cursor:pointer;color:var(--ink);font-weight:800;text-decoration:underline;text-decoration-color:var(--line);
  text-decoration-thickness:2px;text-underline-offset:4px}
+/* Some titles are a paragraph: three lines here, the rest in the offer. */
+.job .open{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;padding-bottom:3px;width:fit-content}
 .open:hover{text-decoration-color:var(--ink)}
+.opened .open{font-weight:650;color:var(--body)}
 .job article{position:relative}
 .job .open::after{content:"";position:absolute;inset:0;border-radius:14px}
 .job article:hover{border-color:var(--field)}
@@ -388,7 +410,6 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 .job .meta span{font-size:14px;color:var(--muted)}
 .facts{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;font-size:13px;font-weight:600;color:var(--body)}
 .facts span{padding:3px 10px;border-radius:6px;background:var(--card-2)}
-.facts .new{background:var(--accent);color:var(--on-accent);font-weight:700}
 .score{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;padding:6px 4px;
  text-align:center;min-height:60px;align-self:start}
 .score .n{font-size:28px;font-weight:800;font-stretch:72%;line-height:1;font-variant-numeric:tabular-nums}
@@ -431,17 +452,28 @@ progress{width:100%;height:12px;accent-color:var(--link)}
 /* The top of a job is a strip of the board: the score, the job, then where, how much, how and since when. */
 dialog.sheet-job{width:min(1040px,100% - 24px)}
 dialog.sheet-job .dialog-inner{padding-top:0}
-dialog.sheet-job .close{margin:14px 0 -58px;z-index:2}
+.d-end{display:contents}
+dialog:not(.sheet-job) .d-turns{display:none}
+dialog.sheet-job .d-end{position:sticky;top:14px;float:right;z-index:2;display:flex;gap:8px;margin:14px 0 -58px}
+dialog.sheet-job .d-end .close{position:static;float:none}
+.d-turns{display:flex;align-items:center;border:1px solid var(--field);border-radius:10px;background:var(--card);color:var(--ink)}
+.d-turns button{display:grid;place-items:center;width:44px;height:42px;padding:0;border:0;border-radius:9px;background:none;color:inherit;cursor:pointer}
+.d-turns button:hover:not(:disabled){background:var(--card-2)}
+.d-turns button:disabled{opacity:.35;cursor:default}
+.d-turns svg{width:20px;height:20px}
+.d-turns span{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ticket{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;margin:0 calc(-1*clamp(16px,4vw,32px));padding:24px clamp(16px,4vw,32px) 0;
  background:var(--board);color:var(--flap-ink);border-bottom:1px solid var(--board-edge)}
 .ticket .score.big{grid-area:1 / 1;align-self:center}
-.ticket-job{grid-area:1 / 2;padding-right:56px;align-self:center}
+.ticket-job{grid-area:1 / 2;padding-right:260px;align-self:center}
 .ticket-job:first-child{grid-column:1 / 3}
 .ticket-job p{margin:6px 0 0;font-size:17px;font-weight:600;color:var(--night-ink)}
 .ticket #d-title{margin:0;overflow-wrap:anywhere}
 .strip{grid-column:1 / 3;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:20px calc(-1*clamp(16px,4vw,32px)) 0;
  padding:0 clamp(16px,4vw,32px);border-top:1px solid var(--board-line)}
 .strip > div{padding:12px 16px 16px 0;min-width:0}
+.goes{position:relative;padding-left:58px !important}
+.goes .dep-code{position:absolute;left:0;top:20px}
 .strip dt{font-size:13px;color:var(--night-ink)}
 .strip dd{margin:2px 0 0;display:flex;flex-direction:column;line-height:1.25}
 .strip strong{font-size:21px;font-weight:750;font-stretch:78%;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -589,6 +621,8 @@ dialog.wide .close{z-index:2}
 .l-actions #l-said{flex:1 0 100%;margin:0}
 .l-actions #l-said:empty{display:none}
 @media (prefers-color-scheme:dark){.sheet{background:var(--card-2)}}
+/* In the dark the strip is almost the colour of a flap: the flaps go darker than it. */
+@media (prefers-color-scheme:dark){.trip .dep-code i{--flap:var(--bg);--flap-lo:var(--bg);--seam:var(--card-2)}}
 @media (max-width:860px){
   .l-grid{grid-template-columns:minmax(0,1fr)}
   .l-side{position:static;padding-top:0}
@@ -668,19 +702,27 @@ dialog.wide .close{z-index:2}
   .ticket .score.big .v{font-size:12px;font-stretch:80%}
   .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .strip > div{padding:10px 12px 10px 0}
-  .strip > div:nth-child(n+3){border-top:1px solid var(--board-line)}
-  .strip > div:nth-child(odd):last-child{grid-column:1 / -1}
+  .strip > div:nth-child(n+2){border-top:1px solid var(--board-line)}
+  .strip > :first-child,.strip > div:nth-child(even):last-child{grid-column:1 / -1}
+  .goes .dep-code{top:16px}
   .strip strong{font-size:19px}
   .stage-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   .stage{padding:0;font-size:13px;font-stretch:80%}
   .apps-sum{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px}
   .app-row{flex-direction:column;align-items:stretch}
   .app-do{justify-content:space-between}
-  .job article{grid-template-columns:minmax(0,1fr);grid-template-areas:"score" "body" "trip" "also";gap:8px;padding:14px 16px}
-  .job .trip{gap:12px;margin-top:4px;padding-top:10px}
+  .job article{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"mark save" "body body" "trip trip" "says says" "also also";gap:0;padding:14px 16px}
+  .job .mark{display:flex;align-items:center;gap:8px}
+  .job .new{padding:6px 10px;border-radius:8px}
+  .job .body{margin-top:8px}
+  /* A pay takes a line of its own, under the place: side by side neither would be read. */
+  .job .trip{margin:10px -6px 0;padding:10px}
+  .job .paid .pay{grid-column:2 / -1;align-items:flex-start;text-align:left;margin-top:4px}
+  .job .trip:not(.paid) .pay{max-width:76px}
+  .job-group h2{font-size:19px}
   .also-btn,.town{min-height:44px}
   .also-btn{margin:0 0 -6px -6px}
-  .job .score{flex-direction:row;align-items:baseline;justify-self:start;gap:6px;min-height:0;padding:4px 12px 4px 10px;border-radius:8px}
+  .job .score{align-self:center;flex-direction:row;align-items:baseline;justify-self:start;gap:6px;min-height:0;padding:4px 12px 4px 10px;border-radius:8px}
   .job .score .n{font-size:22px}
   .job .score .v{font-size:13px;margin:0}
   .dims li{grid-template-columns:1fr auto;gap:6px 12px}
@@ -698,7 +740,12 @@ dialog.wide .close{z-index:2}
   .d-bar-in p{margin:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .d-bar-title,.gone-by .d-bar-co{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .gone-by .d-bar-title{position:static;width:auto;height:auto;clip-path:none}
-  .d-bar .close,dialog.sheet-job .d-bar .close{position:static;float:none;flex:none;margin:0}
+  .d-bar .close{position:static;float:none;flex:none;margin:0}
+  dialog.sheet-job .d-end,.d-end{position:static;float:none;display:flex;gap:6px;flex:none;margin:0}
+  .sheet-job .d-turns{background:transparent;color:var(--flap-ink);border-color:var(--board-field)}
+  .d-turns button:hover:not(:disabled){background:var(--board-2)}
+  .d-turns span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .d-turns button:focus-visible{outline-color:var(--flap-ink)}
   .sheet-job .d-bar{background:var(--board);color:var(--flap-ink);border-bottom-color:transparent}
   .sheet-job.gone-by .d-bar{border-bottom-color:var(--board-edge)}
   .sheet-job .d-bar .close{background:transparent;color:var(--flap-ink);border-color:var(--board-field)}

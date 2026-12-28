@@ -171,7 +171,7 @@ const doneAt = Date.now() - started;
 const good = await page.$$eval('#jobs .s-pass', (els) => els.length);
 check(good > 0, 'not one good match for an HR business partner among the HR postings of the test feed');
 check(firstAt < FIRST_RESULTS_MS, `first results after ${firstAt} ms (limit ${FIRST_RESULTS_MS})`);
-const shown = await page.$$eval('#jobs > li', (els) => els.length);
+const shown = await page.$$eval('#jobs > .job', (els) => els.length);
 check(shown > 0, 'no job shown');
 check(await page.$$eval('#f-country option', (els) => els.length > 3 && !els.some((e) => e.value === 'IT')), 'all of Europe but Italy lists jobs in Italy, or in too few countries');
 check(new Set(lists()).size === lists().length, 'a country\'s list was fetched twice, for the review and for the search');
@@ -207,16 +207,16 @@ const twice = await page.$$eval('#jobs .job .where', (els) => els.map((e) => e.t
   .filter((t) => /(remote|da remoto).*(remote|da remoto)\s*$/i.test(t)));
 check(twice.length === 0, `the work mode is said twice: "${twice[0]}"`);
 // A card says at a glance the score, why the job fits, where it goes and what it pays, or that it does not say.
-const bare = await page.$$eval('#jobs .job', (els) => els.filter((e) => !['.score .n', '.where strong', '.pay'].every((s) =>
+const bare = await page.$$eval('#jobs .job', (els) => els.filter((e) => !['.score .n', '.trip .dep-code', '.where strong', '.pay'].every((s) =>
   e.querySelector(s) && e.querySelector(s).textContent.trim())).length);
 const again = await page.$$eval('#jobs .job .where', (els) => els.map((e) => [...e.children].map((c) => c.textContent))
-  .filter(([name, line]) => line && line.split(' · ')[0].split(', ').includes(name)).map((t) => t.join(' / ')));
+  .filter(([place, line]) => line && place.split(', ').includes(line.split(', ')[0])).map((t) => t.join(' / ')));
 check(again.length === 0, `the country is said twice: "${again[0]}"`);
 check(bare === 0, `${bare} cards lack the score, the place or the pay`);
 // A pay abroad is also said as the Italian pay that buys the same; a pay in Italy is its own measure.
-const cards = await page.$$eval('#jobs .job', (els) => els.map((e) => ({where: e.querySelector('.where strong').textContent,
+const cards = await page.$$eval('#jobs .job', (els) => els.map((e) => ({where: e.querySelector('.trip').dataset.country,
   paid: !e.querySelector('.pay.none'), like: (e.querySelector('.like') || {textContent: ''}).textContent})));
-const unsaid = cards.filter((c) => c.paid !== Boolean(c.like) && !(c.where === 'Italy' && !c.like) && !/Europe/.test(c.where));
+const unsaid = cards.filter((c) => c.paid !== Boolean(c.like) && !(c.where === 'IT' && !c.like) && c.where !== 'remote');
 check(cards.some((c) => c.like) && !unsaid.length, `a card says "${(unsaid[0] || {}).like}" of a job in ${(unsaid[0] || {}).where}, paid: ${(unsaid[0] || {}).paid}`);
 check(cards.every((c) => !c.like || /^worth €[\d,–€]+ in Italy$/.test(c.like)), `a card compares pay as "${(cards.find((c) => c.like) || {}).like}"`);
 for (const [sel, said] of [['.job:has(.like)', /Net, after tax[^]*€[\d,]+[^]*Prices[^]*[+-]?\d+%[^]*buys the same in Italy[^]*€[\d,]+/],
@@ -227,15 +227,22 @@ for (const [sel, said] of [['.job:has(.like)', /Net, after tax[^]*€[\d,]+[^]*P
   check(said.test(text), `an opened job says of its pay: "${text}"`);
   await page.keyboard.press('Escape');
 }
-check(await page.$$eval('#jobs .why', (els) => els.length) > 0, 'no card says which skills it shares with the person');
+check(await page.$$eval('#jobs .why', (els) => els.some((e) => e.textContent.startsWith('Your skills:'))), 'no card says which skills it shares with the person');
+// A posting in a language the person does not speak says so; in one they speak, or read this page in, it does not.
+const heeds = () => page.$$eval('#jobs .heed', (els) => els.map((e) => e.textContent).filter((t) => t.startsWith('Written in ')));
+check((await heeds()).every((t) => t === 'Written in French'), `the cards say "${[...new Set(await heeds())].join('", "')}"`);
+await page.fill('#f-search', 'Nordlune');
+await page.waitForFunction(() => document.querySelectorAll('#jobs .job').length === 1);
+check((await heeds()).length === 1, 'a posting in French does not say so');
+await page.fill('#f-search', '');
+await page.waitForFunction(() => document.querySelectorAll('#jobs .job').length > 1);
 // The same job in several towns is one card; the others open from it, and their count is in the line below the list.
 const towns = page.locator('#jobs .also').first();
 await towns.locator('.also-btn').click();
 check(await towns.locator('.also-btn').getAttribute('aria-expanded') === 'true' && await towns.locator('.town').first().isVisible(), 'the other towns of a job did not open');
-const alike = await page.$$eval('#jobs .job', (els) => els.map((e) => [e.querySelector('.meta strong'), e.querySelector('.where strong'), e.querySelector('.open')]
-  .map((x) => x.textContent).join(' / ')));
+const alike = await page.$$eval('#jobs .job', (els) => els.map((e) => [e.querySelector('.meta strong').textContent, e.querySelector('.trip').dataset.country, e.querySelector('.open').textContent].join(' / ')));
 check(new Set(alike).size === alike.length, `the same job takes two cards: ${alike.find((x, i) => alike.indexOf(x) !== i)}`);
-const inCards = await page.evaluate(() => document.querySelectorAll('#jobs > li, #jobs .town').length);
+const inCards = await page.evaluate(() => document.querySelectorAll('#jobs > .job, #jobs .town').length);
 check((await page.textContent('#shown')).startsWith(`Showing ${inCards} of `), `"${await page.textContent('#shown')}" with ${inCards} jobs in the cards`);
 const town = towns.locator('.town').first();
 const townId = await town.getAttribute('data-id');
@@ -247,6 +254,28 @@ check(await page.evaluate(() => document.activeElement.dataset.id) === townId, '
 await towns.locator('.also-btn').click();
 check(await towns.locator('.town').first().isHidden(), 'the other towns did not close');
 await axe(page, 'results, desktop');
+
+// Saved from its card, without opening it: shown as pressed, focus stays, and pressed again it is undone.
+for (const want of ['true', 'false']) {
+  await page.locator('#jobs .save-mark').first().click();
+  check(await page.evaluate((w) => { const b = document.activeElement; return b.classList.contains('save-mark') && b.getAttribute('aria-pressed') === w; }, want),
+    `saving from the card did not show as ${want}, or lost the focus`);
+}
+// From one job to the next in the list's order, by button and by arrow key, and back to the card of the last one read.
+const inOrder = await page.$$eval('#jobs .open', (els) => els.slice(0, 2).map((e) => e.dataset.id));
+await page.locator('#jobs .open').first().click();
+await page.waitForSelector('dialog#detail[open]');
+check(await page.isDisabled('#d-prev') && /^1 of [\d,]+$/.test(await page.textContent('#d-at')), `the first job of the list reads "${await page.textContent('#d-at')}"`);
+await page.click('#d-next');
+await page.waitForFunction(() => document.querySelector('#d-at').textContent.startsWith('2 of '));
+await page.keyboard.press('ArrowLeft');
+await page.waitForFunction(() => document.querySelector('#d-at').textContent.startsWith('1 of '));
+await page.keyboard.press('ArrowRight');
+await page.waitForFunction(() => document.querySelector('#d-at').textContent.startsWith('2 of '));
+await axe(page, 'job dialog after the next one, desktop');
+await page.keyboard.press('Escape');
+check(await page.evaluate(() => document.activeElement.dataset.id) === inOrder[1], 'after "next", focus did not go to the card of the job read last');
+check((await page.$$eval('#jobs .job.opened .meta', (els) => els.map((e) => e.textContent))).filter((t) => t.includes('opened already')).length >= 2, 'the jobs opened are not marked in the list');
 
 // The job dialog: opens on Enter, takes focus, closes on Escape, gives focus back.
 const opener = page.locator('#jobs .open').first();
@@ -347,17 +376,17 @@ check(!(await page.$eval('#summary', (e) => e.hidden)) && /^\d/.test(summary), `
 await page.click('#dock-saved');
 check(await page.$eval('#dock-saved', (e) => e.getAttribute('aria-pressed')) === 'true', 'Saved did not show as pressed');
 check(await page.$eval('#f-saved', (e) => e.checked), 'Saved did not tick "saved only" in the filters');
-check(await page.$$eval('#jobs > li', (els) => els.length) === 0 && await page.isVisible('#no-results'),
+check(await page.$$eval('#jobs > .job', (els) => els.length) === 0 && await page.isVisible('#no-results'),
   'with nothing saved, "saved only" still lists jobs');
 check(await page.$eval('#no-results-text', (e) => e.textContent === window.JSA_I18N.en.no_saved),
   'with nothing saved, the empty list does not say how to save a job');
 check(await page.$eval('#filters-n', (e) => !e.hidden && e.textContent.startsWith('1')), 'the filters do not show one filter on');
 await page.click('#no-results-btn');
-check(await page.$$eval('#jobs > li', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
+check(await page.$$eval('#jobs > .job', (els) => els.length) === shown && !(await page.$eval('#f-saved', (e) => e.checked)),
   '"Show all jobs" did not bring the list back');
 await page.click('#dock-saved');
 await page.click('#dock-saved');
-check(await page.$$eval('#jobs > li', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
+check(await page.$$eval('#jobs > .job', (els) => els.length) === shown, 'Saved, pressed again, did not bring the list back');
 await page.$eval('#filters', (e) => { e.open = false; });
 await page.click('#dock-filters');
 check(await page.$eval('#filters', (e) => e.open && document.activeElement === e.querySelector('summary')),
@@ -392,7 +421,7 @@ for (const [i, g] of gaps.entries()) {
   check(await page.evaluate(() => document.activeElement.id) === 'gap-off', 'the way back to all the jobs did not take focus');
   await page.click('#gap-off');
 }
-check(await page.isHidden('#gap-on') && await page.$$eval('#jobs > li', (els) => els.length) === shown, '"Back to all" did not bring the list back');
+check(await page.isHidden('#gap-on') && await page.$$eval('#jobs > .job', (els) => els.length) === shown, '"Back to all" did not bring the list back');
 await page.click('#gaps [aria-labelledby="gaps-asked"] .gap-own');
 check(!(await gapsRead()).some((g) => g.name === 'Driving licence'), 'what the person has is still among what they lack');
 check(await page.evaluate(() => JSON.parse(localStorage.getItem('jsa-web')).settings.has.includes('driving')), 'what the person has was not kept');
@@ -511,17 +540,23 @@ if (chip) {
   const chipText = await chip.textContent();
   check(/^\d+ new since 1 Dec 2026$/.test(chipText), `the new jobs read "${chipText}"`);
   const fresh = parseInt(chipText, 10);
-  check(fresh > 0 && await page.$$eval('#jobs .facts .new', (els) => els.length) > 0, 'no card is marked new');
+  check(fresh > 0 && await page.$$eval('#jobs .mark .new', (els) => els.length) > 0, 'no card is marked new');
+  // The new ones come first, under a heading of their own, whatever their score.
+  const groups = await page.$$eval('#jobs > li', (els) => els.map((e) => (e.classList.contains('job') ? (e.querySelector('.mark .new') ? 'new' : 'old') : e.textContent)));
+  check(groups[0] === `${fresh} new in the list since 1 Dec 2026`, `the list opens with "${groups[0]}"`);
+  const old = groups.indexOf('Already there on 1 Dec 2026');
+  check(!groups.slice(1, old < 0 ? undefined : old).includes('old') && (old < 0 || !groups.slice(old).includes('new')), 'new jobs and old ones are mixed');
   await chip.click();
+  check(await page.$$eval('#jobs .job-group', (els) => els.length) === 0, 'with the new ones alone, the list still has headings');
   check(await page.$eval('#sum-chips .new button', (e) => e.getAttribute('aria-pressed')) === 'true', 'the new-jobs switch is not pressed');
   check(await page.$eval('#f-new', (e) => e.checked), 'the chip did not tick "new only" in the filters');
-  const onlyNew = await page.$$eval('#jobs .job', (els) => els.every((e) => e.querySelector('.facts .new')));
+  const onlyNew = await page.$$eval('#jobs .job', (els) => els.every((e) => e.querySelector('.mark .new')));
   check(onlyNew, 'with "new only" a job that is not new is listed');
   const shownLine = await page.$eval('#shown', (e) => e.textContent);
   check(shownLine.endsWith(`of ${fresh}`), `the board says ${fresh} new, the list "${shownLine}"`);
   await axe(page, 'results with new jobs, desktop');
   await page.click('#sum-chips .new button');
-  check(await page.$$eval('#jobs .job', (els) => els.some((e) => !e.querySelector('.facts .new'))), 'pressed again, the list stayed new only');
+  check(await rowsIn() > fresh && await page.$$eval('#jobs .job-group', (els) => els.length) > 0, 'pressed again, the list stayed new only');
   const visit = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).visit, 'jsa-web');
   check(visit && visit.seen === '2026-12-08' && visit.since === '2026-12-01', `the visit kept is ${JSON.stringify(visit)}`);
 }
@@ -594,7 +629,7 @@ const spot = await page.$eval('.land[data-code="ES"] path', (e) => {
 await page.mouse.click(spot.x, spot.y);
 check(await page.$eval('#f-country', (e) => e.value) === 'ES', 'a click on Spain on the map did not filter the list');
 check(await listed() === await placeCount('ES'), `Spain has ${await placeCount('ES')} jobs on the map and ${await listed()} in the list`);
-check(await page.$$eval('#jobs .job .where strong', (els) => els.every((e) => e.textContent === 'Spain')), 'with Spain chosen, other countries are listed');
+check(await page.$$eval('#jobs .job .trip', (els) => els.every((e) => e.dataset.country === 'ES')), 'with Spain chosen, other countries are listed');
 check(await page.$eval('.land.on', (e) => e.dataset.code) === 'ES', 'Spain is not marked on the map');
 await page.click('#place-list [data-place="ES"]');
 check(await listed() === whole, 'Spain, pressed again, did not bring the whole list back');
@@ -962,7 +997,7 @@ for (const colorScheme of ['light', 'dark']) {
   check(await page.evaluate(() => window.getComputedStyle(document.querySelector('.j-board')).borderRadius !== '0px'), 'the job\'s page came without its styles');
   await axe(page, 'a job in a country, desktop');
   await page.click('.j-board .btn-accent');
-  await page.waitForFunction(() => document.querySelector('#progress-box').hidden && document.querySelectorAll('#jobs > li').length > 0, null, {timeout: 60000});
+  await page.waitForFunction(() => document.querySelector('#progress-box').hidden && document.querySelectorAll('#jobs > .job').length > 0, null, {timeout: 60000});
   // Shared, the link opens on the same job, in the other language too.
   await page.goto(`${ORIGIN}/dove/#data-analyst`);
   await page.waitForSelector('#rows li');
@@ -972,9 +1007,9 @@ for (const colorScheme of ['light', 'dark']) {
   check((await page.textContent('#say')) === 'Data analyst: it pays to go to the Netherlands', `in English the page says "${await page.textContent('#say')}"`);
   // And the search it leads to is that job in that country, already running.
   await page.click('#answer .btn-accent');
-  await page.waitForFunction(() => document.querySelector('#progress-box').hidden && document.querySelectorAll('#jobs > li').length > 0, null, {timeout: 60000});
+  await page.waitForFunction(() => document.querySelector('#progress-box').hidden && document.querySelectorAll('#jobs > .job').length > 0, null, {timeout: 60000});
   check(!/job=|to=/.test(page.url()), `the app's address keeps the job: ${page.url()}`);
-  const kept = await page.evaluate(() => [...document.querySelectorAll('#jobs > li')].filter((li) => !/Netherlands|Remote/.test(li.textContent)).length);
+  const kept = await page.evaluate(() => [...document.querySelectorAll('#jobs > .job')].filter((li) => !/Netherlands|Remote/.test(li.textContent)).length);
   check(kept === 0, `${kept} of the jobs found are not in the country asked for`);
   check(errors.length === 0, `errors where it pays: ${errors.slice(0, 3).join(' | ')}`);
   await context.close();
