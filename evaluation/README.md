@@ -119,8 +119,26 @@ is among the first three occupations suggested.
   The web app does not depend on this figure alone: it starts from the job the person searches and scores every
   posting against it, by its title, its text and the jobs near it. The next section measures that.
 
-`python3 tools/bench_occupations.py [--set holdout|italian|postings] [--languages all]` prints the figures, per
-language, and every miss.
+  On 28 December its misses were read and the common ones added to the market list, so it is development data too: the
+  script prints 55 of 95, and the measurement is 40.
+
+- **`occupations-trades.json`**: 171 trades an Italian types, in Italian and in English ("Saldatore a TIG", "Croupier",
+  "Macchinista"), written and labelled on 28 December 2026 before that night's work. Its one measurement is **124 of
+  171** (73%), 141 named, the same with the matcher as it was and with the first 830 titles added that night, which were
+  fitted to other jobs. Then its misses were read and fixed; it prints 164, which measures nothing.
+
+- **`occupations-feed.json`**: 122 titles drawn at random from the live feed of 27 December 2026, one per employer in 43
+  countries, labelled before any matcher had answered. It is the set to quote. Nobody has read which ones it misses; whoever
+  wrote the titles added that night had seen the 122 while labelling them, not the answers, and took the most frequent
+  unnamed titles from the same feed, so the second row leans a little in the matcher's favour:
+
+  | | titles right | titles named | right when named |
+  |---|---|---|---|
+  | as published on 27 December | 54 of 122 | 70 | 77% |
+  | after | **59 of 122** | 79 | 75% |
+
+`python3 tools/bench_occupations.py [--set holdout|italian|postings|trades|feed] [--languages all]` prints the figures,
+per language, and every miss.
 
 ## The same matcher, searched for 119 jobs
 
@@ -147,6 +165,26 @@ searcher did not declare. What changed, and what a reader should know was fitted
 - the title of a licensed job is not used for a job without that licence: "infirmier" is a care worker in Romanian and
   a nurse in French, and goes to the nurse, so a Romanian care worker's posting written with that word is missed;
 - the employer's own name in a title is not part of the job.
+
+## The night of 28 December: 63 people, and the postings no name fits
+
+Sixty-three invented people of 60 trades, from a crane operator to a chief financial officer, one to 23 years at work, each
+with the languages such a person has, were searched for in 42 countries on the 92,659 postings of 27 December 2026, and
+the first results of each were read. What was wrong, and is now a rule or a title:
+
+- a trade ESCO files under another name, or that the matcher read as a different one: "Programmatore PLC" got a list
+  of Java jobs, "Tecnico manutentore turbine eoliche" 926 postings for mechanics, a head of engineering a theatre
+  technician's, an AML analyst nothing;
+- an apprenticeship, a working student's or a summer job shown to who has eight or twenty years behind them: they are
+  written in dozens of ways across the feed's languages (`_TRAINING` in `jsa/score.py`);
+- "Senior", "Head of" and "Director" in a title whose text states no years: they stand for five or eight (`level_years`),
+  so someone at the start sees them as a stretch, not among the good matches. "(Senior)" and "Junior/Senior" stand for none;
+- a CV title of two jobs ("Massaggiatrice e operatrice spa") read as the longer name alone: it is now both;
+- "Technicien·ne" and "Consultor/a", read as two words wherever the scorer did not do the reading.
+
+Some 1,400 titles joined the market list, the most frequent of those the feed's postings carry and the matcher did not
+know. Postings whose title names no occupation went from 41,078 to 34,621 of 92,659. Many of those left name none to a
+person either ("Supervisor", "Join our growing team", "Werkstudent").
 
 ## Developers, and the language they write
 

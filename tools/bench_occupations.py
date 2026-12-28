@@ -4,6 +4,8 @@
     python3 tools/bench_occupations.py --set holdout      # the held-out set, in thirteen languages
     python3 tools/bench_occupations.py --set italian      # titles and CVs as Italians write them
     python3 tools/bench_occupations.py --set postings     # titles drawn at random from the live feed
+    python3 tools/bench_occupations.py --set trades       # what an Italian types, trade by trade
+    python3 tools/bench_occupations.py --set feed         # a second draw from the live feed, later and wider
     python3 tools/bench_occupations.py --languages all --data DIR --json
 
 Two measures. Titles: is the occupation named for a job title in the ISCO unit
@@ -29,7 +31,8 @@ from jsa.esco import Esco, search_languages, suggest  # noqa: E402
 
 EVALUATION = Path(__file__).resolve().parent.parent / "evaluation"
 SETS = {"dev": EVALUATION / "occupations.json", "holdout": EVALUATION / "occupations-holdout.json",
-        "italian": EVALUATION / "occupations-italian.json", "postings": EVALUATION / "occupations-postings.json"}
+        "italian": EVALUATION / "occupations-italian.json", "postings": EVALUATION / "occupations-postings.json",
+        "trades": EVALUATION / "occupations-trades.json", "feed": EVALUATION / "occupations-feed.json"}
 BENCHMARK = SETS["dev"]
 
 

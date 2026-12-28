@@ -1,7 +1,8 @@
 {
-  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; and on 21 December 2026 the digital designers ('product designer', 'ux designer'), 'frontend developer' and 'solutions engineer', after English CVs dropped on the web app got an industrial designer or nothing; and on 23 December 2026 the Italian titles, first those of 85 tried on the web app, then the misses of evaluation/occupations-italian.json, after that set had been measured; and the same day the software, security, laboratory, tax and programme titles ESCO does not know or reads as another job (a 'solutions architect' as a building's, a French 'développeur' as an e-learning developer), found by listing the jobs the web app let in by their text alone or set aside; and on 24 December 2026 the German titles of nurses and nursing assistants ('pflegefachkraft', 'pflegefachassistenz'), after an assistant asked the feed for one, and then the titles that 119 jobs searched on the live feed showed missing or read as another job, with the misses of evaluation/occupations-holdout.json, which is development data from that day, and that evening the short words that are another thing abroad ('oss' is 'us' in Swedish, 'host' a mainframe in Spain) under 'alone'; see evaluation/README.md. 'alone' lists the words that name their job only as a whole title ('Driver', 'Nurse'), never inside a longer one. Italian titles are written of a man where the two differ: the feminine is made from them.",
-  "alone": ["admin", "nurse", "cfo", "coo", "surveillant", "surveillante", "gärtner", "research associate", "architekt", "arts", "auditor", "comercial", "conductor", "doctor", "docent", "driver", "enseignant", "enseignante", "fahrer", "fahrerin", "installateur", "kierowca", "legale", "lehrer", "lehrerin", "mechanik", "mechaniker", "mechanikerin", "monteur", "mécanicien", "mécanicienne", "mecánico", "mecánica", "progettista", "professeur", "profesor", "profesora", "researcher", "teacher", "verkoper", "administrativo", "administrativa", "collaudatore", "constructeur", "tester", "runner", "ober",
-    "courier", "fräser", "host", "oss", "rider", "tata"],
+  "_comment": "Job titles as postings write them that ESCO does not list, each under the ESCO occupation it is. ESCO names occupations ('human resources officer'); postings say 'HR Advisor', 'Personalreferentin', 'Chargée RH'. Matched like ESCO's own names and preferred to them at the same length. Keys are ESCO codes of v1.2.0; tests check that each one exists. Written on 8 December 2026 without the titles of evaluation/occupations-holdout.json, so that set still measures what this list does not know, with one exception: 'hr business partner' (and 'hrbp', 'business partner hr', 'people business partner') was added later that day, after the set had been measured, because the web app's browser test reads an HR business partner's CV; and on 21 December 2026 the digital designers ('product designer', 'ux designer'), 'frontend developer' and 'solutions engineer', after English CVs dropped on the web app got an industrial designer or nothing; and on 23 December 2026 the Italian titles, first those of 85 tried on the web app, then the misses of evaluation/occupations-italian.json, after that set had been measured; and the same day the software, security, laboratory, tax and programme titles ESCO does not know or reads as another job (a 'solutions architect' as a building's, a French 'développeur' as an e-learning developer), found by listing the jobs the web app let in by their text alone or set aside; and on 24 December 2026 the German titles of nurses and nursing assistants ('pflegefachkraft', 'pflegefachassistenz'), after an assistant asked the feed for one, and then the titles that 119 jobs searched on the live feed showed missing or read as another job, with the misses of evaluation/occupations-holdout.json, which is development data from that day, and that evening the short words that are another thing abroad ('oss' is 'us' in Swedish, 'host' a mainframe in Spain) under 'alone'; and on 28 December 2026 some 1,400 titles, from the first results of 63 invented people and from the most frequent titles of the feed that named no job, with the misses of evaluation/occupations-postings.json and evaluation/occupations-trades.json, but not those of evaluation/occupations-feed.json, which nobody has read; see evaluation/README.md. 'alone' lists the words that name their job only as a whole title ('Driver', 'Nurse'), never inside a longer one. Italian titles are written of a man where the two differ: the feminine is made from them.",
+  "alone": ["admin", "nurse", "cfo", "coo", "surveillant", "surveillante", "gärtner", "research associate", "architekt", "arts", "auditor", "comercial", "conductor", "doctor", "docent", "driver", "enseignant", "enseignante", "fahrer", "fahrerin", "installateur", "kierowca", "legale", "lehrer", "lehrerin", "mechanik", "mechaniker",
+    "mechanikerin", "monteur", "mécanicien", "mécanicienne", "mecánico", "mecánica", "progettista", "professeur", "profesor", "profesora", "researcher", "teacher", "verkoper", "administrativo", "administrativa", "collaudatore", "constructeur", "tester", "runner", "ober", "courier", "fräser", "host", "oss", "rider", "tata",
+    "technical lead", "modérateur", "automatiker", "housekeeping", "cutter", "vidéaste", "lead tech", "pædagog", "responsable export", "glacier", "trader", "macchinista", "macchinista ferroviario", "réceptionnaire", "skipper", "cablatore", "attrezzista", "development engineer"],
   "titles": {
     "2423.3": {
       "en": ["hr advisor", "hr adviser", "hr generalist", "hr specialist", "hr officer", "hr consultant", "hr business partner", "hrbp", "business partner hr", "people business partner", "people partner", "people advisor", "people operations specialist", "employee relations advisor", "hr administrator", "hr assistant", "hr coordinator"],
@@ -51,15 +52,15 @@
       "pl": ["asystent hr", "asystentka hr"]
     },
     "2512.4": {
-      "en": ["software engineer", "software development engineer", "backend developer", "back end developer", "back-end developer", "backend engineer", "full stack developer", "full-stack developer", "fullstack developer", "full stack engineer", "java developer", "python developer", "c# developer", ".net developer", "golang developer", "ruby developer", "node.js developer", "programmer", "java engineer", "python engineer", "golang engineer", ".net engineer", "c++ engineer", "c++ developer", "fullstack engineer", "sw engineer"],
-      "de": ["softwareentwickler", "softwareentwicklerin", "software entwickler", "software entwicklerin", "software engineer", "backend entwickler", "java entwickler", "python entwickler", "full stack entwickler"],
-      "fr": ["développeur full stack", "développeuse full stack", "développeur backend", "développeuse backend", "développeur back end", "ingénieur logiciel", "ingénieure logiciel", "développeur python", "développeur php", "développeur", "développeuse", "développeur java", "développeur logiciel", "développeur c++", "développeur .net", "développeur fullstack"],
-      "it": ["sviluppatore java", "sviluppatrice java", "sviluppatore backend", "sviluppatore full stack", "software engineer", "programmatore", "programmatrice", "sviluppatore", "sviluppatore python", "sviluppatore c#", "sviluppatore .net", "sviluppatore back end", "ingegnere informatico", "ingegnere del software", "analista programmatore"],
-      "es": ["desarrollador de software", "desarrolladora de software", "desarrollador backend", "desarrollador full stack", "programador", "programadora", "desarrollador java", "desarrolladora java"],
+      "en": ["software engineer", "software development engineer", "backend developer", "back end developer", "back-end developer", "backend engineer", "full stack developer", "full-stack developer", "fullstack developer", "full stack engineer", "java developer", "python developer", "c# developer", ".net developer", "golang developer", "ruby developer", "node.js developer", "programmer", "java engineer", "python engineer", "golang engineer", ".net engineer", "c++ engineer", "c++ developer", "fullstack engineer", "sw engineer", "salesforce developer", "servicenow developer", "tech lead", "technical lead", "lead developer", "lead software engineer", "software engineering lead", "software team lead", "dynamics developer", "ms dynamics developer", "forward deployed engineer", "forward deployed software engineer", "power platform developer"],
+      "de": ["softwareentwickler", "softwareentwicklerin", "software entwickler", "software entwicklerin", "software engineer", "backend entwickler", "java entwickler", "python entwickler", "full stack entwickler", "salesforce entwickler", "servicenow entwickler", "lead entwickler"],
+      "fr": ["développeur full stack", "développeuse full stack", "développeur backend", "développeuse backend", "développeur back end", "ingénieur logiciel", "ingénieure logiciel", "développeur python", "développeur php", "développeur", "développeuse", "développeur java", "développeur logiciel", "développeur c++", "développeur .net", "développeur fullstack", "développeur salesforce", "lead développeur", "développeur servicenow", "lead tech", "développeur power platform"],
+      "it": ["sviluppatore java", "sviluppatrice java", "sviluppatore backend", "sviluppatore full stack", "software engineer", "programmatore", "programmatrice", "sviluppatore", "sviluppatore python", "sviluppatore c#", "sviluppatore .net", "sviluppatore back end", "ingegnere informatico", "ingegnere del software", "analista programmatore", "sviluppatore salesforce", "tech lead", "capo sviluppatore"],
+      "es": ["desarrollador de software", "desarrolladora de software", "desarrollador backend", "desarrollador full stack", "programador", "programadora", "desarrollador java", "desarrolladora java", "desarrollador salesforce", "líder técnico"],
       "nl": ["softwareontwikkelaar", "software ontwikkelaar", "backend developer", "java developer"],
       "pl": ["programistka", "programista java", "programista python", "inżynier oprogramowania", "backend developer"],
       "pt": ["desenvolvedor de software", "programador", "engenheiro de software"],
-      "sv": ["mjukvaruutvecklare", "systemutvecklare"],
+      "sv": ["mjukvaruutvecklare", "systemutvecklare", "servicenow-utvecklare", "salesforce-utvecklare"],
       "no": ["systemutvikler"],
       "da": ["systemudvikler"]
     },
@@ -73,7 +74,7 @@
       "it": ["ingegnere devops", "devops engineer"]
     },
     "2511.4": {
-      "en": ["data scientist", "machine learning scientist"],
+      "en": ["data scientist", "machine learning scientist", "data science manager", "lead data scientist", "head of data science"],
       "de": ["data scientist"],
       "fr": ["data scientist"],
       "it": ["data scientist"],
@@ -82,7 +83,7 @@
       "pl": ["data scientist"]
     },
     "2511.11": {
-      "en": ["machine learning engineer", "ml engineer", "ai engineer", "genai engineer", "ai developer", "ai/ml engineer", "applied ai engineer", "llm engineer"],
+      "en": ["machine learning engineer", "ml engineer", "ai engineer", "genai engineer", "ai developer", "ai/ml engineer", "applied ai engineer", "llm engineer", "machine learning researcher", "ai research scientist", "research scientist machine learning"],
       "fr": ["développeur ia", "développeuse ia", "ingénieur ia", "ingénieure ia"],
       "it": ["ingegnere ai", "ingegnere ia", "ingegnere di intelligenza artificiale", "ai engineer", "ingegnere machine learning"],
       "de": ["ki-ingenieur", "ki-entwickler"]
@@ -142,7 +143,7 @@
       "fr": ["développeur front end", "développeuse front end", "développeur frontend"]
     },
     "2434.3": {
-      "en": ["solutions engineer", "solution engineer", "presales engineer", "presales consultant", "pre-sales consultant"]
+      "en": ["solutions engineer", "solution engineer", "presales engineer", "presales consultant", "pre-sales consultant", "solutions consultant", "presales solutions consultant", "sales systems engineer"]
     },
     "2511.19": {
       "en": ["ux researcher", "user researcher"]
@@ -175,7 +176,7 @@
     },
     "9333.8": {
       "en": ["warehouse operative", "warehouse associate", "warehouse worker", "warehouse assistant", "order picker", "picker packer"],
-      "de": ["fachkraft für lagerlogistik", "lagerhelfer", "lagerhelferin", "lagermitarbeiter", "lagermitarbeiterin", "lagerist", "lageristin", "fachlagerist", "fachlageristin", "kommissionierer", "kommissioniererin", "lagerarbeiter"],
+      "de": ["fachkraft für lagerlogistik", "lagerhelfer", "lagerhelferin", "lagermitarbeiter", "lagermitarbeiterin", "lagerist", "lageristin", "fachlagerist", "fachlageristin", "kommissionierer", "kommissioniererin", "lagerarbeiter", "logistiker", "logistiker efz", "logistik-fachkraft", "fachkraft logistik", "logistikmitarbeiter", "mitarbeiter logistik"],
       "fr": ["magasinier", "magasinière", "préparateur de commandes", "préparatrice de commandes", "agent logistique"],
       "es": ["mozo de almacén", "moza de almacén", "operario de almacén", "operaria de almacén"],
       "nl": ["magazijnmedewerker", "logistiek medewerker", "orderpicker", "warehouse medewerker", "medewerker magazijn"],
@@ -197,8 +198,8 @@
     },
     "8332.2": {
       "en": ["lorry driver", "truck driver", "hgv driver", "hgv class 1 driver", "hgv class 2 driver", "class 1 driver", "class 2 driver"],
-      "de": ["lkw-fahrer", "lkw-fahrerin", "berufskraftfahrer", "berufskraftfahrerin", "lkw fahrer", "kraftfahrer", "kraftfahrerin", "kraftfahrer ce"],
-      "fr": ["chauffeur poids lourd", "conducteur poids lourd", "chauffeur pl", "chauffeur spl", "conducteur pl", "conducteur spl", "conducteur routier", "chauffeur routier"],
+      "de": ["lkw-fahrer", "lkw-fahrerin", "berufskraftfahrer", "berufskraftfahrerin", "lkw fahrer", "kraftfahrer", "kraftfahrerin", "kraftfahrer ce", "Tankwagenfahrer"],
+      "fr": ["chauffeur poids lourd", "conducteur poids lourd", "chauffeur pl", "chauffeur spl", "conducteur pl", "conducteur spl", "conducteur routier", "chauffeur routier", "conducteur de matériel de collecte"],
       "it": ["camionista", "autista camion", "autista", "autista patente c", "autista patente ce", "autista di mezzi pesanti"],
       "es": ["camionero", "camionera", "conductor de camión", "conductor c+e", "chófer de camión"],
       "nl": ["chauffeur c", "chauffeur ce", "vrachtwagenchauffeur"],
@@ -222,7 +223,9 @@
       "it": ["addetto import export", "impiegato import export", "addetto spedizioni", "spedizioniere"]
     },
     "4321.1": {
-      "en": ["inventory specialist", "stock controller", "inventory controller"]
+      "en": ["inventory specialist", "stock controller", "inventory controller", "stock assistant", "stock associate", "stores clerk", "store clerk", "storekeeper"],
+      "fr": ["réceptionnaire", "chargé de stock", "gestionnaire de stock"],
+      "it": ["addetto ricevimento merci", "addetto inventario"]
     },
     "2411.1": {
       "en": ["staff accountant", "general ledger accountant", "gl accountant"],
@@ -233,16 +236,16 @@
     },
     "2411.1.8": {
       "en": ["financial controller", "finance controller", "controller"],
-      "de": ["controller", "controllerin"],
+      "de": ["controller", "controllerin", "finance business partner"],
       "fr": ["contrôleur de gestion", "contrôleuse de gestion"],
       "it": ["controller", "controller di gestione"],
       "es": ["controller financiero", "controller financiera"]
     },
     "2411.1.12": {
-      "en": ["tax advisor", "tax adviser", "tax consultant", "tax associate", "tax senior associate"],
+      "en": ["tax advisor", "tax adviser", "tax consultant", "tax associate", "tax senior associate", "tax manager", "tax analyst", "transfer pricing specialist", "transfer pricing consultant", "transfer pricing manager"],
       "de": ["steuerberater", "steuerberaterin"],
       "fr": ["conseiller fiscal", "conseillère fiscale", "fiscaliste"],
-      "it": ["consulente fiscale"],
+      "it": ["consulente fiscale", "tax specialist", "transfer pricing specialist", "tributarista"],
       "es": ["asesor fiscal", "asesora fiscal"],
       "nl": ["belastingadviseur"],
       "pl": ["doradca podatkowy"]
@@ -258,16 +261,17 @@
       "pt": ["técnico de contabilidade", "técnica de contabilidade"]
     },
     "3322.1": {
-      "en": ["account executive", "sales executive", "sales representative", "business development representative", "sales development representative", "inside sales representative", "field sales representative"],
-      "de": ["aussendienstmitarbeiter", "außendienstmitarbeiter", "außendienstmitarbeiterin", "vertriebsmitarbeiter", "vertriebsmitarbeiterin", "verkaufsrepräsentant", "vertriebsmitarbeiter im außendienst", "vertriebsmitarbeiter im innendienst", "vertriebler"],
-      "fr": ["attaché commercial", "attachée commerciale", "ingénieur commercial", "ingénieure commerciale", "commercial terrain", "commercial sédentaire", "commercial itinérant", "conseiller commercial", "conseillère commerciale", "délégué commercial", "déléguée commerciale", "technico-commercial", "technico-commerciale"],
+      "en": ["account executive", "sales executive", "sales representative", "business development representative", "sales development representative", "inside sales representative", "field sales representative", "inside sales", "inside sales executive"],
+      "de": ["aussendienstmitarbeiter", "außendienstmitarbeiter", "außendienstmitarbeiterin", "vertriebsmitarbeiter", "vertriebsmitarbeiterin", "verkaufsrepräsentant", "vertriebsmitarbeiter im außendienst", "vertriebsmitarbeiter im innendienst", "vertriebler", "Mitarbeiter Vertriebsaußendienst", "Mitarbeiter im Vertriebsaußendienst", "Sales Spezialist im Außendienst"],
+      "fr": ["attaché commercial", "attachée commerciale", "ingénieur commercial", "ingénieure commerciale", "commercial terrain", "commercial sédentaire", "commercial itinérant", "conseiller commercial", "conseillère commerciale", "délégué commercial", "déléguée commerciale", "technico-commercial", "technico-commerciale", "conseiller commercial terrain"],
       "it": ["agente di commercio", "venditore", "venditrice", "commerciale", "agente commerciale", "agente di vendita", "sales account"],
       "es": ["ejecutivo de ventas", "ejecutiva de ventas", "representante de ventas", "comercial", "agente comercial", "delegado comercial", "delegada comercial"],
       "nl": ["sales executive", "vertegenwoordiger", "buitendienstmedewerker", "verkoper buitendienst"],
-      "pl": ["specjalista ds. sprzedaży"]
+      "pl": ["specjalista ds. sprzedaży"],
+      "hu": ["területi értékesítési képviselő"]
     },
     "2431.5": {
-      "en": ["business developer", "new business manager", "business development manager"],
+      "en": ["business developer", "new business manager", "business development manager", "business development engineer"],
       "fr": ["développeur commercial", "développeuse commerciale"]
     },
     "4222.1": {
@@ -286,25 +290,27 @@
       "en": ["customer success manager", "client success manager", "customer experience manager"]
     },
     "5223.4": {
-      "en": ["retail assistant", "sales associate", "store associate", "retail sales associate"],
-      "de": ["verkäufer", "verkäuferin", "verkaufsberater", "verkaufsberaterin", "mitarbeiter verkauf", "verkaufsmitarbeiter", "verkaufsmitarbeiterin", "mitarbeiter im verkauf", "aushilfe im verkauf", "verkaufshilfe"],
-      "fr": ["vendeur", "vendeuse", "conseiller de vente", "conseillère de vente"],
+      "en": ["retail assistant", "sales associate", "store associate", "retail sales associate", "sales advisor", "style advisor", "retail advisor", "retail associate"],
+      "de": ["verkäufer", "verkäuferin", "verkaufsberater", "verkaufsberaterin", "mitarbeiter verkauf", "verkaufsmitarbeiter", "verkaufsmitarbeiterin", "mitarbeiter im verkauf", "aushilfe im verkauf", "verkaufshilfe", "samstagsjob verkauf"],
+      "fr": ["vendeur", "vendeuse", "conseiller de vente", "conseillère de vente", "employé commercial", "employé commercial polyvalent", "employé libre service", "employé fruits et légumes", "employé de rayon", "employé polyvalent de commerce"],
       "it": ["commesso", "commessa", "addetto vendite", "addetta vendite", "addetto alle vendite", "addetta alle vendite", "banconista", "addetto al banco"],
       "nl": ["verkoopmedewerker", "winkelmedewerker", "winkelmedewerkster", "verkoper", "verkoopster"],
-      "pl": ["sprzedawca", "sprzedawczyni"],
+      "pl": ["sprzedawca", "sprzedawczyni", "pracownik sklepu", "pracownik hali"],
       "da": ["butiksmedarbejder"],
       "no": ["butikkmedarbeider"],
       "sv": ["butikssäljare"],
-      "es": ["dependiente", "dependienta", "vendedor de tienda"]
+      "es": ["dependiente", "dependienta", "vendedor de tienda"],
+      "cs": ["asistent prodeje", "brigáda asistent prodeje"],
+      "sk": ["asistent predaja"]
     },
     "1420.4": {
-      "en": ["store manager", "retail store manager"],
-      "de": ["filialleiter", "filialleiterin"],
-      "fr": ["directeur de magasin", "directrice de magasin", "directeur magasin", "directrice magasin", "responsable de magasin", "responsable magasin", "responsable boutique", "responsable de boutique"],
-      "it": ["store manager", "responsabile punto vendita", "responsabile di negozio", "capo negozio", "direttore di negozio"],
+      "en": ["store manager", "retail store manager", "assistant store manager", "deputy store manager", "retail supervisor", "retail sales supervisor"],
+      "de": ["filialleiter", "filialleiterin", "filialleitung", "stellvertretende filialleitung", "stellvertretender filialleiter", "marktleiter", "stellvertretender marktleiter"],
+      "fr": ["directeur de magasin", "directrice de magasin", "directeur magasin", "directrice magasin", "responsable de magasin", "responsable magasin", "responsable boutique", "responsable de boutique", "directeur adjoint de magasin", "responsable adjoint de magasin"],
+      "it": ["store manager", "responsabile punto vendita", "responsabile di negozio", "capo negozio", "direttore di negozio", "allievo manager di store", "manager di store", "vice responsabile di negozio", "vice store manager"],
       "es": ["encargado de tienda", "encargada de tienda", "jefe de tienda"],
       "nl": ["bedrijfsleider", "filiaalmanager"],
-      "pl": ["kierownik sklepu"]
+      "pl": ["kierownik sklepu", "zastępca kierownika sklepu", "zastępca managera sklepu"]
     },
     "1221.3.2": {
       "de": ["marketingmanager", "marketingmanagerin", "leiter marketing", "leiterin marketing", "marketingleiter", "marketingleiterin"],
@@ -327,10 +333,11 @@
       "pl": ["specjalista ds. marketingu", "specjalistka ds. marketingu"]
     },
     "2432.5": {
-      "en": ["social media manager", "social media specialist", "community manager", "social media marketing manager"],
-      "fr": ["community manager", "chargé de communication digitale", "chargée de communication digitale"],
-      "it": ["social media manager"],
-      "es": ["community manager"]
+      "en": ["social media manager", "social media specialist", "community manager", "social media marketing manager", "content moderator", "content moderation specialist", "community moderator", "trust and safety specialist", "trust and safety agent", "trust and safety analyst"],
+      "fr": ["community manager", "chargé de communication digitale", "chargée de communication digitale", "modérateur de contenu", "modérateur"],
+      "it": ["social media manager", "moderatore di contenuti", "moderatore contenuti", "moderatore di community"],
+      "es": ["community manager", "moderador de contenido", "moderador de contenidos"],
+      "de": ["content moderator", "inhaltsmoderator"]
     },
     "2431.1": {
       "en": ["copywriter", "content writer"]
@@ -355,17 +362,17 @@
       "pl": ["szef kuchni"]
     },
     "5120.1": {
-      "en": ["prep cook", "chef de partie", "commis chef", "line cook", "sous chef"],
+      "en": ["prep cook", "chef de partie", "commis chef", "line cook", "sous chef", "sushi chef", "sushi man", "sushi maker"],
       "de": ["koch", "köchin", "jungkoch", "beikoch", "commis de cuisine", "chef de partie"],
       "fr": ["cuisinier", "cuisinière", "chef de partie", "commis de cuisine", "second de cuisine", "demi-chef de partie", "sous-chef"],
       "es": ["cocinero", "cocinera", "ayudante de cocina", "jefe de partida"],
       "nl": ["kok"],
       "pl": ["kucharz", "kucharka"],
-      "it": ["capo partita", "commis di cucina", "demi chef"]
+      "it": ["capo partita", "commis di cucina", "demi chef", "sushi man", "cuoco sushi"]
     },
     "5131.2": {
       "en": ["waitress", "waiting staff"],
-      "de": ["kellner", "kellnerin", "servicekraft", "commis de rang", "chef de rang"],
+      "de": ["kellner", "kellnerin", "servicekraft", "commis de rang", "chef de rang", "mitarbeiter service", "servicemitarbeiter gastronomie", "mitarbeiter mccafé", "servicekraft gastronomie"],
       "fr": ["serveur", "serveuse", "commis de rang", "chef de rang", "cheffe de rang"],
       "es": ["camarero", "camarera"],
       "nl": ["ober", "bediening"],
@@ -373,8 +380,9 @@
       "it": ["cameriere di sala", "runner", "commis di sala"]
     },
     "9412.1": {
-      "de": ["küchenhilfe"],
-      "it": ["addetto mensa", "operatore mensa"]
+      "de": ["küchenhilfe", "mitarbeiter küche", "küchenmitarbeiter"],
+      "it": ["addetto mensa", "operatore mensa"],
+      "en": ["catering assistant", "catering team member", "food service assistant", "general service assistant", "kitchen team member"]
     },
     "7411.1": {
       "fr": ["électricien", "électricienne"],
@@ -384,15 +392,17 @@
       "de": ["elektriker", "elektrikerin", "elektroniker", "elektronikerin", "elektroinstallateur", "elektroinstallateurin", "elektromonteur", "betriebselektriker", "elektroniker für betriebstechnik", "elektroniker für energie- und gebäudetechnik"],
       "nl": ["elektricien", "elektromonteur"],
       "en": ["electrical technician"],
-      "sv": ["elektriker"]
+      "sv": ["elektriker"],
+      "el": ["ηλεκτρολόγος"]
     },
     "7126.8": {
-      "de": ["anlagenmechaniker shk", "anlagenmechaniker", "anlagenmechanikerin", "sanitärinstallateur", "installateur"],
-      "fr": ["plombier"],
-      "it": ["idraulico"],
+      "de": ["anlagenmechaniker shk", "anlagenmechaniker", "anlagenmechanikerin", "sanitärinstallateur", "installateur", "rohrleitungsbauer"],
+      "fr": ["plombier", "tuyauteur"],
+      "it": ["idraulico", "tubista", "tubista industriale", "carpentiere tubista", "aiuto tubista"],
       "es": ["fontanero", "fontanera"],
-      "nl": ["loodgieter"],
-      "pl": ["hydraulik"]
+      "nl": ["loodgieter", "pijpfitter"],
+      "pl": ["hydraulik"],
+      "en": ["pipefitter", "pipe fitter"]
     },
     "2341.1": {
       "de": ["grundschullehrer", "grundschullehrerin", "lehrer", "lehrerin", "lehrkraft"],
@@ -413,17 +423,21 @@
       "sv": ["jurist", "bolagsjurist"]
     },
     "3411.7": {
-      "en": ["paralegal"],
-      "de": ["rechtsanwaltsfachangestellte", "rechtsanwaltsfachangestellter"]
+      "en": ["paralegal", "legal secretary"],
+      "de": ["rechtsanwaltsfachangestellte", "rechtsanwaltsfachangestellter"],
+      "it": ["segretario legale", "segretaria legale", "segretario di studio legale", "assistente legale"],
+      "fr": ["assistant juridique", "secrétaire juridique"]
     },
     "2142.1": {
-      "de": ["bauingenieur", "bauingenieurin", "tragwerksplaner", "tragwerksplanerin", "statiker", "statikerin"],
-      "fr": ["ingénieur génie civil", "ingénieure génie civil", "ingénieur structure", "ingénieure structure", "ingénieur structures", "ingénieur en génie civil"],
+      "de": ["bauingenieur", "bauingenieurin", "tragwerksplaner", "tragwerksplanerin", "statiker", "statikerin", "Ingenieur Brückenbau", "Ingenieur Tiefbau", "Ingenieur Wasserbau", "Verkehrsanlagenplaner", "Ingenieur Tief- und Wasserbau", "Ingenieur Tragwerksplanung", "Planungsingenieur Tiefbau"],
+      "fr": ["ingénieur génie civil", "ingénieure génie civil", "ingénieur structure", "ingénieure structure", "ingénieur structures", "ingénieur en génie civil", "ingénieur ouvrages d’art", "ingénieur travaux publics"],
       "it": ["ingegnere civile", "ingegnere strutturista", "ingegnere strutturale", "strutturista"],
       "es": ["ingeniero civil", "ingeniera civil", "ingeniero de estructuras", "ingeniera de estructuras"],
-      "en": ["structural engineer"],
+      "en": ["structural engineer", "bridge engineer", "highways engineer", "track engineer", "rail track engineer"],
       "nl": ["constructeur"],
-      "pl": ["konstruktor budowlany"]
+      "pl": ["konstruktor budowlany"],
+      "cs": ["statik"],
+      "sv": ["brokonstruktör"]
     },
     "2151.1": {
       "de": ["elektroingenieur", "elektroingenieurin"],
@@ -475,9 +489,9 @@
       "en": ["home carer", "home care worker", "domiciliary carer", "live-in carer"]
     },
     "5311.1": {
-      "it": ["babysitter", "baby sitter", "tata", "educatore asilo nido", "assistente all'infanzia", "puericultore", "educatore di asilo nido", "educatore di nido", "educatore nido", "assistente infanzia"],
-      "en": ["childcare worker", "childcare assistant", "nursery assistant", "nursery practitioner", "early years practitioner", "babysitter"],
-      "de": ["kinderpfleger", "kinderpflegerin", "kinderbetreuer", "kinderbetreuerin"],
+      "it": ["babysitter", "baby sitter", "tata", "educatore asilo nido", "assistente all'infanzia", "puericultore", "educatore di asilo nido", "educatore di nido", "educatore nido", "assistente infanzia", "operatore asilo nido", "assistente asilo nido"],
+      "en": ["childcare worker", "childcare assistant", "nursery assistant", "nursery practitioner", "early years practitioner", "babysitter", "childcare practitioner"],
+      "de": ["kinderpfleger", "kinderpflegerin", "kinderbetreuer", "kinderbetreuerin", "pädagogische fachkraft", "pädagogische ergänzungskraft"],
       "fr": ["auxiliaire de puériculture", "agent petite enfance", "garde d’enfants"],
       "es": ["educador infantil", "educadora infantil", "cuidador infantil"],
       "nl": ["pedagogisch medewerker"]
@@ -485,19 +499,19 @@
     "7231.10": {
       "it": ["meccanico", "meccanico auto", "autoriparatore", "meccatronico"],
       "en": ["mechanic", "vehicle mechanic", "car mechanic", "service mechanic", "workshop mechanic"],
-      "de": ["kfz-mechatroniker", "kfz-mechatronikerin", "kfz-mechaniker", "mechaniker", "mechanikerin", "land- und baumaschinenmechatroniker", "baumaschinenmechatroniker", "land- und baumaschinenmechatronikerin"],
-      "fr": ["mécanicien", "mécanicienne", "mécanicien poids lourds", "mécanicien automobile", "mécanicien pl", "mécanicien vl", "mécanicien automobile et poids lourds", "mécanicien engins"],
+      "de": ["kfz-mechatroniker", "kfz-mechatronikerin", "kfz-mechaniker", "mechaniker", "mechanikerin", "land- und baumaschinenmechatroniker", "baumaschinenmechatroniker", "land- und baumaschinenmechatronikerin", "kfz techniker", "kfz diagnosetechniker", "kfz-servicetechniker"],
+      "fr": ["mécanicien", "mécanicienne", "mécanicien poids lourds", "mécanicien automobile", "mécanicien pl", "mécanicien vl", "mécanicien automobile et poids lourds", "mécanicien engins", "technicien atelier automobile", "technicien service atelier", "contrôleur technique automobile", "contrôleur technique VL"],
       "es": ["mecánico", "mecánica", "mecánico de automóviles", "mecánico de vehículos", "mecánica de vehículos", "mecánico industrial de vehículos"],
       "nl": ["automonteur", "monteur bedrijfswagens"],
       "pl": ["mechanik samochodowy"]
     },
     "7233.7": {
-      "it": ["manutentore", "manutentore industriale", "meccanico industriale", "tecnico manutentore", "addetto alla manutenzione", "manutentore meccanico", "tecnico di manutenzione"],
-      "en": ["maintenance technician", "maintenance mechanic", "service technician", "field service technician", "maintenance engineer", "maintenance fitter", "maintenance operative"],
-      "de": ["instandhalter", "instandhaltungsmechaniker", "instandhaltungstechniker", "wartungstechniker", "servicetechniker", "industriemechaniker", "mechatroniker", "mechatronikerin", "haustechniker", "haustechnikerin", "betriebstechniker"],
-      "fr": ["technicien de maintenance", "technicienne de maintenance", "technicien maintenance", "agent de maintenance", "mécanicien de maintenance", "électromécanicien", "électromécanicienne"],
-      "es": ["técnico de mantenimiento", "mecánico de mantenimiento", "operario de mantenimiento", "electromecánico", "técnico mantenimiento", "operario mantenimiento"],
-      "nl": ["onderhoudsmonteur", "onderhoudstechnicus", "servicemonteur", "monteur", "elektromonteur storingsdienst"],
+      "it": ["manutentore", "manutentore industriale", "meccanico industriale", "tecnico manutentore", "addetto alla manutenzione", "manutentore meccanico", "tecnico di manutenzione", "tecnico trasfertista", "montatore trasfertista", "montatore meccanico trasfertista", "tecnico montatore trasfertista", "trasfertista meccanico", "montatore di impianti industriali"],
+      "en": ["maintenance technician", "maintenance mechanic", "service technician", "field service technician", "maintenance engineer", "maintenance fitter", "maintenance operative", "mechanical fitter", "mechanical assembler", "machine fitter", "industrial mechanic", "field service engineer", "service engineer"],
+      "de": ["instandhalter", "instandhaltungsmechaniker", "instandhaltungstechniker", "wartungstechniker", "servicetechniker", "industriemechaniker", "mechatroniker", "mechatronikerin", "haustechniker", "haustechnikerin", "betriebstechniker", "montagetechniker", "servicemonteur", "servicetechniker im außendienst", "inbetriebnahmetechniker", "montageschlosser", "maschinenschlosser", "monteur im außendienst", "außendienstmonteur", "monteur"],
+      "fr": ["technicien de maintenance", "technicienne de maintenance", "technicien maintenance", "agent de maintenance", "mécanicien de maintenance", "électromécanicien", "électromécanicienne", "monteur mécanicien", "mécanicien monteur", "technicien itinérant", "technicien de montage", "monteur", "technicien service client", "technicien après-vente", "technicien sav"],
+      "es": ["técnico de mantenimiento", "mecánico de mantenimiento", "operario de mantenimiento", "electromecánico", "técnico mantenimiento", "operario mantenimiento", "montador mecánico", "montador industrial", "técnico de montaje"],
+      "nl": ["onderhoudsmonteur", "onderhoudstechnicus", "servicemonteur", "monteur", "elektromonteur storingsdienst", "buitendienst monteur", "montagemonteur"],
       "pl": ["mechanik utrzymania ruchu", "technik utrzymania ruchu", "mechanik"]
     },
     "4110.1": {
@@ -541,7 +555,8 @@
       "it": ["export manager", "responsabile import export"]
     },
     "1324.8.2": {
-      "it": ["responsabile acquisti", "responsabile ufficio acquisti"]
+      "it": ["responsabile acquisti", "responsabile ufficio acquisti"],
+      "en": ["procurement manager", "head of procurement", "associate director procurement"]
     },
     "3323.2": {
       "it": ["buyer", "addetto acquisti", "impiegato ufficio acquisti", "responsabile acquisti", "addetto ufficio acquisti"],
@@ -591,7 +606,8 @@
       "it": ["direttore di albergo", "direttore di hotel", "hotel manager"]
     },
     "1412.1": {
-      "it": ["direttore di ristorante", "responsabile di sala", "restaurant manager", "direttore di sala"]
+      "it": ["direttore di ristorante", "responsabile di sala", "restaurant manager", "direttore di sala", "food and beverage manager", "responsabile food and beverage", "responsabile ristorazione"],
+      "en": ["food and beverage manager", "f&b manager", "assistant food and beverage manager"]
     },
     "3512.4": {
       "it": ["tecnico it", "tecnico hardware", "tecnico pc"]
@@ -610,13 +626,18 @@
       "en": ["area manager", "regional manager"]
     },
     "5230.1": {
-      "it": ["addetto cassa", "addetto alle casse"]
+      "it": ["addetto cassa", "addetto alle casse"],
+      "fr": ["hôte de caisse", "hôtesse de caisse", "employé de caisse"],
+      "pl": ["kasjer", "kasjer sprzedawca"]
     },
     "9334.1": {
       "it": ["scaffalista", "addetto scaffali", "addetto rifornimento scaffali"]
     },
     "2263.3": {
-      "it": ["rspp", "responsabile sicurezza sul lavoro", "addetto sicurezza sul lavoro"]
+      "it": ["rspp", "responsabile sicurezza sul lavoro", "addetto sicurezza sul lavoro"],
+      "es": [],
+      "en": ["ehs consultant", "hse consultant", "health and safety consultant"],
+      "fr": ["préventeur hse", "préventeur sécurité", "animateur hse", "chargé de prévention"]
     },
     "2431.11": {
       "it": ["analista di mercato", "ricercatore di mercato"]
@@ -649,7 +670,13 @@
       "it": ["colf", "domestico"]
     },
     "9112.4": {
-      "it": ["cameriere ai piani", "addetto ai piani"]
+      "it": ["cameriere ai piani", "addetto ai piani"],
+      "en": ["housekeeping attendant", "housekeeping team member", "housekeeping assistant", "housekeeping staff", "housekeeping porter", "housekeeping associate", "housekeeping"],
+      "de": ["zimmermädchen", "roomboy", "etagenkraft", "mitarbeiter housekeeping", "housekeeping mitarbeiter", "aushilfe housekeeping", "zimmerreinigung", "reinigungskraft housekeeping"],
+      "fr": ["femme de chambre", "valet de chambre", "employé d'étage", "agent d'étage"],
+      "es": ["camarera de pisos", "camarero de pisos", "auxiliar de pisos"],
+      "nl": ["kamermeisje", "medewerker housekeeping", "housekeeping medewerker"],
+      "pt": ["empregada de andares", "empregado de andares"]
     },
     "9112.2": {
       "it": ["addetto pulizie", "uomo delle pulizie", "donna delle pulizie"],
@@ -667,17 +694,19 @@
       "it": ["fresatore"]
     },
     "4224.2": {
-      "it": ["portiere di notte"]
+      "it": ["portiere di notte", "responsabile notturno hotel"],
+      "en": ["night manager"]
     },
     "5414.1": {
       "it": ["addetto alla sicurezza", "guardia giurata", "vigilante", "addetto alla vigilanza"],
       "en": ["security officer", "security guard", "relief security officer"],
-      "de": ["sicherheitsmitarbeiter", "sicherheitsmitarbeiterin", "mitarbeiter sicherheitsdienst", "sicherheitskraft", "werkschutz", "ladendetektiv", "ladendetektivin", "fachkraft für schutz und sicherheit"],
+      "de": ["sicherheitsmitarbeiter", "sicherheitsmitarbeiterin", "mitarbeiter sicherheitsdienst", "sicherheitskraft", "werkschutz", "ladendetektiv", "ladendetektivin", "fachkraft für schutz und sicherheit", "Mitarbeiter Notruf und Serviceleitstelle"],
       "fr": ["agent de sécurité", "agente de sécurité", "agent de sûreté", "agent de prévention et de sécurité", "agent de surveillance"],
       "es": ["vigilante de seguridad", "auxiliar de seguridad"],
       "nl": ["beveiliger", "beveiligingsmedewerker", "mobiel surveillant", "objectbeveiliger", "surveillant beveiliging"],
-      "pl": ["pracownik ochrony", "ochroniarz"],
-      "ro": ["agent de securitate"]
+      "pl": ["pracownik ochrony", "ochroniarz", "ochrona sklepu"],
+      "ro": ["agent de securitate"],
+      "hr": ["zaštitar", "čuvar"]
     },
     "7531.5": {
       "it": ["sarto"]
@@ -692,11 +721,17 @@
       "pl": ["ogrodnik"]
     },
     "2342.1": {
-      "it": ["maestro d'asilo", "insegnante scuola dell'infanzia"]
+      "it": ["maestro d'asilo", "insegnante scuola dell'infanzia", "educatore prima infanzia", "educatore per l'infanzia", "educatore all'infanzia"],
+      "en": ["early years educator", "preschool teacher", "nursery educator"],
+      "fr": ["éducateur de jeunes enfants"],
+      "de": ["staatlich anerkannter erzieher", "erzieher in der kindertagesstätte", "erzieher für die kindertagesstätte", "kindergartenpädagoge", "elementarpädagoge"],
+      "sv": ["förskollärare", "barnskötare"],
+      "no": ["barnehagelærer"],
+      "da": ["pædagog"]
     },
     "2144.1": {
       "it": ["progettista meccanico"],
-      "en": ["mechanical design engineer"],
+      "en": ["mechanical design engineer", "stress engineer", "piping engineer"],
       "sv": ["mekanikkonstruktör", "mekanikingenjör", "maskiningenjör"],
       "fr": ["ingénieur mécanique", "ingénieure mécanique", "ingénieur en mécanique"]
     },
@@ -707,7 +742,12 @@
       "it": ["responsabile di produzione", "capo produzione", "direttore di produzione"]
     },
     "2654.5": {
-      "it": ["videomaker", "video maker", "video editor", "montatore video"]
+      "it": ["videomaker", "video maker", "video editor", "montatore video"],
+      "en": ["video editor"],
+      "de": ["cutter", "videoeditor", "video editor"],
+      "fr": ["monteur vidéo", "monteur truquiste"],
+      "es": ["editor de vídeo", "montador de vídeo"],
+      "nl": ["video editor", "videobewerker"]
     },
     "7412.2": {
       "it": ["elettrauto"]
@@ -719,7 +759,7 @@
       "en": ["content creator", "content editor"]
     },
     "1213.7": {
-      "en": ["hse manager", "ehs manager", "qhse manager", "health and safety manager", "health and safety specialist", "health and safety advisor", "hse advisor", "hse specialist", "hse coordinator", "ehs specialist", "health and safety engineer", "environmental health and safety engineer"],
+      "en": ["hse manager", "ehs manager", "qhse manager", "health and safety manager", "health and safety specialist", "health and safety advisor", "hse advisor", "hse specialist", "hse coordinator", "ehs specialist", "health and safety engineer", "environmental health and safety engineer", "hsse manager", "environment health and safety manager", "manager environment health and safety"],
       "fr": ["responsable hse", "responsable qhse", "ingénieur hse", "ingénieure hse", "ingénieur qhse", "chargé hse"],
       "de": ["hse-manager", "sicherheitsingenieur", "fachkraft für arbeitssicherheit"],
       "es": ["técnico de prevención", "técnico prl", "técnico de prevención de riesgos laborales", "técnico de prl", "técnico en prevención de riesgos laborales", "técnico senior en prevención de riesgos laborales"],
@@ -767,7 +807,8 @@
       "it": ["responsabile di stabilimento", "direttore di stabilimento"]
     },
     "2433.2": {
-      "it": ["informatore scientifico"]
+      "it": ["informatore scientifico"],
+      "de": ["pharmaberater"]
     },
     "2642.1": {
       "it": ["redattore"]
@@ -785,7 +826,12 @@
       "it": ["centralinista"]
     },
     "2511.10": {
-      "it": ["consulente sap", "consulente it"]
+      "it": ["consulente sap", "consulente it", "consulente ERP"],
+      "en": ["SAP consultant", "SAP FI consultant", "SAP FI/CO consultant", "SAP MM consultant", "SAP SD consultant", "ERP consultant"],
+      "de": ["SAP Berater", "ERP Berater"],
+      "fr": ["consultant SAP", "consultant ERP"],
+      "es": ["consultor SAP"],
+      "nl": ["SAP consultant"]
     },
     "3153.2": {
       "it": ["pilota", "pilota di linea"]
@@ -806,7 +852,8 @@
       "it": ["salumiere", "banconista gastronomia"]
     },
     "8342.3": {
-      "it": ["escavatorista"]
+      "it": ["escavatorista", "operatore macchine movimento terra", "palista escavatorista", "ruspista", "palista"],
+      "fr": ["conducteur d'engins", "conducteur d'engins tp", "conducteur de pelle"]
     },
     "7123.2": {
       "it": ["cartongessista"]
@@ -818,7 +865,8 @@
       "it": ["modellista"]
     },
     "5131.2.1": {
-      "it": ["maître", "maitre", "capo cameriere"]
+      "it": ["maître", "maitre", "capo cameriere", "capo sala ristorante", "responsabile di sala ristorante"],
+      "en": ["restaurant supervisor"]
     },
     "7411.1.4": {
       "it": ["tecnico fotovoltaico", "installatore fotovoltaico", "installatore di impianti fotovoltaici"]
@@ -834,13 +882,13 @@
       "es": ["auditor financiero", "auditor de cuentas"]
     },
     "1219.1.1": {
-      "en": ["facility manager"],
+      "en": ["facility manager", "facility coordinator", "facilities coordinator"],
       "de": ["facility manager", "facilitymanager"],
       "fr": ["facility manager", "responsable services généraux"],
-      "it": ["facility manager"]
+      "it": ["facility manager", "facility coordinator", "responsabile servizi generali"]
     },
     "2511.14": {
-      "en": ["solutions architect", "cloud solutions architect", "it architect", "solution architect", "cloud architect", "technical architect"],
+      "en": ["solutions architect", "cloud solutions architect", "it architect", "solution architect", "cloud architect", "technical architect", "servicenow architect", "salesforce architect", "sap architect"],
       "de": ["systemarchitekt", "systemarchitektin"],
       "fr": ["architecte cloud", "architecte technique", "architecte si"],
       "es": ["arquitecto cloud"]
@@ -871,7 +919,7 @@
     },
     "3213.2": {
       "it": ["ricercatore clinico", "assistente di ricerca clinica", "monitor clinico", "clinical research associate"],
-      "en": ["clinical research associate", "clinical research coordinator", "clinical trial associate", "clinical research assistant"],
+      "en": ["clinical research associate", "clinical research coordinator", "clinical trial associate", "clinical research assistant", "clinical site coordinator", "clinical trial coordinator"],
       "fr": ["attaché de recherche clinique", "attachée de recherche clinique", "technicien de recherche clinique"],
       "es": ["monitor de ensayos clínicos"],
       "de": ["klinischer monitor", "studienkoordinator", "studienkoordinatorin"]
@@ -940,7 +988,7 @@
     },
     "2149.2.4": {
       "it": ["ingegnere progettista", "progettista"],
-      "en": ["design engineer", "product design engineer", "mechanical design engineer", "electrical design engineer"],
+      "en": ["design engineer", "product design engineer", "mechanical design engineer", "electrical design engineer", "development engineer", "product development engineer"],
       "de": ["konstrukteur", "konstrukteurin", "entwicklungsingenieur", "entwicklungsingenieurin", "konstruktionsingenieur"],
       "fr": ["ingénieur conception", "ingénieure conception", "ingénieur bureau d'études", "ingénieur d'études", "ingénieur études", "ingénieur études mécaniques", "ingénieur études électricité", "ingénieur en conception", "ingénieur conception mécanique", "ingénieur conception électronique"],
       "es": ["ingeniero de diseño", "ingeniero diseño mecánico", "ingeniero de diseño eléctrico"],
@@ -988,12 +1036,12 @@
       "it": ["ingegnere di processo", "process engineer"]
     },
     "2149.2.7": {
-      "en": ["quality engineer", "supplier quality engineer", "quality assurance engineer"],
-      "de": ["qualitätsingenieur", "qualitätsingenieurin"],
-      "fr": ["ingénieur qualité", "ingénieure qualité", "ingénieur qualité fournisseurs"],
-      "es": ["ingeniero de calidad", "ingeniera de calidad"],
+      "en": ["quality engineer", "supplier quality engineer", "quality assurance engineer", "quality assurance specialist", "quality assurance officer", "quality assurance associate", "qa specialist", "qa officer", "quality specialist", "quality officer"],
+      "de": ["qualitätsingenieur", "qualitätsingenieurin", "mitarbeiter qualitätssicherung", "sachbearbeiter qualitätssicherung", "qualitätsmanager", "qualitätsbeauftragter", "mitarbeiter qualitätsmanagement"],
+      "fr": ["ingénieur qualité", "ingénieure qualité", "ingénieur qualité fournisseurs", "ingénieur assurance qualité", "responsable assurance qualité", "chargé assurance qualité", "assistant qualité", "technicien assurance qualité"],
+      "es": ["ingeniero de calidad", "ingeniera de calidad", "técnico de garantía de calidad", "responsable de garantía de calidad", "técnico de calidad"],
       "sv": ["kvalitetsingenjör"],
-      "it": ["ingegnere della qualità", "ingegnere qualità", "quality engineer"]
+      "it": ["ingegnere della qualità", "ingegnere qualità", "quality engineer", "specialista assicurazione qualità", "addetto assicurazione qualità", "addetto qualità", "specialista qualità", "tecnico assicurazione qualità"]
     },
     "8331.1": {
       "en": ["bus driver", "coach driver"],
@@ -1012,10 +1060,20 @@
       "de": ["informationssicherheitsbeauftragter", "informationssicherheitsbeauftragte"]
     },
     "2619.4": {
-      "en": ["data protection officer"]
+      "en": ["data protection officer", "privacy officer", "privacy manager", "privacy counsel", "privacy specialist"]
     },
     "1211.1": {
-      "en": ["group cfo", "regional cfo", "interim cfo", "deputy cfo", "divisional cfo", "fractional cfo"]
+      "en": ["group cfo", "regional cfo", "interim cfo", "deputy cfo", "divisional cfo", "fractional cfo", "head of finance", "finance director", "director of finance", "director finance", "finance manager", "vp finance", "vice president finance", "chief financial officer"],
+      "it": ["direttore amministrativo e finanziario", "direttore finanziario", "direttore amministrazione e finanza", "direttore amministrazione finanza e controllo", "responsabile amministrazione finanza e controllo", "responsabile amministrativo e finanziario", "responsabile finanziario", "direttore amministrativo", "cfo"],
+      "de": ["leiter finanzen", "leitung finanzen", "leiter finanzen und controlling", "kaufmännischer leiter", "kaufmännische leitung", "finanzleiter", "head of finance"],
+      "fr": ["directeur administratif et financier", "directeur financier", "responsable administratif et financier", "daf"],
+      "es": ["director financiero", "director administrativo y financiero", "responsable financiero", "responsable administrativo y financiero"],
+      "nl": ["financieel directeur", "hoofd financiën", "financieel manager"],
+      "pt": ["diretor financeiro", "responsável financeiro"],
+      "pl": ["dyrektor finansowy"],
+      "sv": ["ekonomichef"],
+      "da": ["økonomichef", "økonomidirektør"],
+      "no": ["økonomisjef", "økonomidirektør"]
     },
     "9412.2": {
       "en": ["dishwasher", "kitchen porter"]
@@ -1025,25 +1083,495 @@
       "en": ["bar staff", "bartender"]
     },
     "7512.5": {
-      "en": ["pastry chef"],
-      "fr": ["chef de partie pâtisserie", "chef pâtissier", "cheffe pâtissière", "chef de partie pâtissier", "commis pâtissier"],
-      "de": ["patissier", "patissière", "chef de partie patisserie", "konditor"]
+      "en": ["pastry chef", "gelato maker", "ice cream maker", "gelato chef"],
+      "fr": ["chef de partie pâtisserie", "chef pâtissier", "cheffe pâtissière", "chef de partie pâtissier", "commis pâtissier", "glacier", "artisan glacier"],
+      "de": ["patissier", "patissière", "chef de partie patisserie", "konditor", "eishersteller", "speiseeishersteller", "eiskonditor"],
+      "it": ["gelatiere", "gelataio", "mastro gelatiere", "addetto gelateria"],
+      "es": ["heladero", "maestro heladero"]
     },
     "4224.1": {
-      "en": ["night auditor", "night receptionist"],
+      "en": ["night auditor", "night receptionist", "front office agent", "hotel receptionist"],
       "fr": ["veilleur de nuit", "réceptionniste de nuit"],
       "de": ["nachtportier"],
       "nl": ["nachtreceptionist"],
-      "pl": ["pracownik recepcji"]
+      "pl": ["pracownik recepcji"],
+      "it": ["receptionist d'albergo", "receptionist hotel", "receptionist di hotel", "addetto front office hotel", "addetto al ricevimento"]
     },
     "2529.8": {
-      "en": ["security engineer", "information security engineer", "cyber security engineer", "cybersecurity engineer", "application security engineer", "cloud security engineer", "network security engineer", "security architect", "information security officer", "security analyst"],
+      "en": ["security engineer", "information security engineer", "cyber security engineer", "cybersecurity engineer", "application security engineer", "cloud security engineer", "network security engineer", "security architect", "information security officer", "security analyst", "cybersecurity consultant", "cyber security consultant", "cyber threat intelligence analyst", "threat intelligence analyst", "cti analyst"],
       "fr": ["ingénieur cybersécurité", "ingénieur en cybersécurité", "ingénieur sécurité informatique", "consultant cybersécurité"],
       "de": ["it-security engineer", "it-sicherheitsingenieur"],
       "es": ["ingeniero de ciberseguridad", "analista de ciberseguridad"]
     },
     "5312.2": {
       "en": ["teaching assistant", "classroom assistant"]
+    },
+    "2514.2.1": {
+      "en": ["embedded software engineer", "embedded software developer", "embedded engineer", "embedded developer", "embedded systems engineer", "embedded firmware engineer", "firmware engineer", "firmware developer", "embedded linux engineer", "embedded software development engineer"],
+      "it": ["programmatore firmware", "sviluppatore firmware", "sviluppatore embedded", "ingegnere firmware", "progettista firmware", "sviluppatore software embedded", "ingegnere embedded"],
+      "de": ["embedded softwareentwickler", "embedded software entwickler", "embedded entwickler", "firmware entwickler", "softwareentwickler embedded", "softwareentwickler embedded systems"],
+      "fr": ["ingénieur logiciel embarqué", "développeur logiciel embarqué", "développeur embarqué", "ingénieur systèmes embarqués", "ingénieur développement logiciel embarqué", "ingénieur firmware"],
+      "es": ["ingeniero de software embebido", "desarrollador de software embebido", "ingeniero firmware", "ingeniero de sistemas embebidos"],
+      "nl": ["embedded software engineer", "embedded software ontwikkelaar"],
+      "sv": ["embeddedutvecklare", "embedded utvecklare", "inbyggnadsutvecklare"],
+      "pl": ["programista embedded", "programista systemów wbudowanych", "inżynier embedded"]
+    },
+    "2514.2.2": {
+      "en": ["mobile developer", "mobile engineer", "ios developer", "ios engineer", "ios software engineer", "android developer", "android engineer", "android software engineer", "mobile software engineer", "mobile app developer", "flutter developer", "react native developer", "swift developer"],
+      "it": ["sviluppatore mobile", "sviluppatore ios", "sviluppatore android", "sviluppatore app", "sviluppatore app mobile", "sviluppatore flutter", "programmatore android", "programmatore ios"],
+      "de": ["mobile entwickler", "ios entwickler", "android entwickler", "app entwickler", "softwareentwickler mobile"],
+      "fr": ["développeur mobile", "développeur ios", "développeur android", "développeur flutter", "développeur react native", "ingénieur mobile"],
+      "es": ["desarrollador móvil", "desarrollador mobile", "desarrollador ios", "desarrollador android", "programador android", "desarrollador flutter"],
+      "nl": ["mobile developer", "app ontwikkelaar", "ios ontwikkelaar", "android ontwikkelaar"],
+      "sv": ["mobilutvecklare", "apputvecklare", "ios-utvecklare", "android-utvecklare"],
+      "da": ["app-udvikler", "ios-udvikler", "android-udvikler"],
+      "pl": ["programista android", "programista ios", "programista mobile"]
+    },
+    "2514.1": {
+      "en": ["salesforce administrator", "servicenow administrator", "crm administrator", "jira administrator"],
+      "it": ["amministratore salesforce"]
+    },
+    "1330.3": {
+      "en": ["cto", "head of engineering", "vp engineering", "vp of engineering", "head of software engineering", "head of technology", "director of software engineering"],
+      "it": ["cto", "responsabile tecnico it", "head of engineering"]
+    },
+    "1330.5.1": {
+      "en": ["software development manager", "software engineering manager", "head of software development", "head of software"],
+      "it": ["responsabile sviluppo software", "responsabile dello sviluppo software"],
+      "de": ["leiter softwareentwicklung", "teamleiter softwareentwicklung", "leitung softwareentwicklung"],
+      "fr": ["responsable développement logiciel"]
+    },
+    "3521.1.2": {
+      "it": ["cameraman", "operatore video", "videoperatore"],
+      "en": ["videographer"],
+      "fr": ["vidéaste", "cadreur"],
+      "de": ["videograf", "kameramann"],
+      "es": ["videógrafo"]
+    },
+    "1211.1.1": {
+      "it": ["responsabile amministrativo", "responsabile contabilità", "responsabile contabilità e bilancio", "capo contabile"],
+      "en": ["accounting manager", "head of accounting", "finance and accounting manager"],
+      "de": ["leiter rechnungswesen", "leiter buchhaltung", "leitung rechnungswesen"],
+      "fr": ["responsable comptable", "chef comptable", "responsable comptabilité"],
+      "es": ["responsable de contabilidad", "jefe de contabilidad", "jefe de administración"]
+    },
+    "2411.1.9": {
+      "en": ["aml analyst", "kyc analyst", "aml officer", "kyc officer", "kyc specialist", "aml specialist", "financial crime analyst", "financial crime specialist", "financial crime officer", "financial crime compliance specialist", "aml compliance officer", "aml investigator", "anti money laundering analyst", "anti-money laundering specialist", "kyc associate"],
+      "it": ["analista antiriciclaggio", "addetto antiriciclaggio", "specialista antiriciclaggio", "responsabile antiriciclaggio", "analista aml", "analista kyc"],
+      "de": ["geldwäschebeauftragter", "spezialist geldwäscheprävention", "referent geldwäscheprävention", "kyc analyst", "aml analyst"],
+      "fr": ["analyste lcb-ft", "analyste kyc", "chargé de conformité lcb-ft", "analyste lutte anti-blanchiment"],
+      "es": ["analista de prevención de blanqueo de capitales", "analista pbc", "analista kyc"],
+      "nl": ["kyc analist", "aml analist", "medewerker wwft"],
+      "pl": ["analityk aml", "analityk kyc", "specjalista ds. aml"]
+    },
+    "2412.6.2": {
+      "en": ["fund accountant", "fund administrator", "fund administration officer", "fund accounting specialist", "fund accounting officer", "fund operations analyst", "fund operations associate"],
+      "it": ["contabile di fondi", "addetto amministrazione fondi"],
+      "fr": ["comptable opcvm", "comptable de fonds", "administrateur de fonds", "gestionnaire middle office opcvm"],
+      "de": ["fondsbuchhalter", "fondsadministrator"]
+    },
+    "2619.12": {
+      "en": ["regulatory affairs specialist", "regulatory affairs associate", "regulatory affairs officer", "regulatory affairs director", "head of regulatory affairs", "regulatory specialist", "regulatory officer"],
+      "it": ["specialista affari regolatori", "addetto affari regolatori", "responsabile affari regolatori", "regulatory affairs specialist"],
+      "de": ["zulassungsmanager", "referent regulatory affairs", "manager regulatory affairs"],
+      "fr": ["chargé des affaires réglementaires", "chargé d'affaires réglementaires", "responsable affaires réglementaires", "spécialiste affaires réglementaires"],
+      "es": ["técnico de asuntos regulatorios", "especialista en asuntos regulatorios", "técnico de registros"]
+    },
+    "2353.1": {
+      "it": ["insegnante di italiano per stranieri", "insegnante di italiano l2", "insegnante di italiano a stranieri", "docente di italiano per stranieri", "docente di italiano l2", "insegnante madrelingua", "lettore madrelingua", "insegnante di lingua", "insegnante di lingue straniere"],
+      "en": ["italian teacher", "italian language teacher", "italian tutor", "english language teacher", "language instructor", "language tutor", "esl teacher", "efl teacher", "tefl teacher"],
+      "de": ["sprachlehrer", "italienischlehrer", "deutschlehrer für ausländer", "lehrkraft deutsch als fremdsprache"],
+      "fr": ["professeur d'italien", "professeur de fle", "formateur en langues", "formateur fle", "professeur de langues"],
+      "es": ["profesor de italiano", "profesor de idiomas", "profesor de español para extranjeros", "profesor de ele"],
+      "nl": ["taaldocent", "docent italiaans", "docent nt2"],
+      "sv": ["språklärare"],
+      "pl": ["lektor języka włoskiego", "lektor języka angielskiego", "lektor języka niemieckiego"]
+    },
+    "3131.2": {
+      "it": ["tecnico eolico", "manutentore eolico", "tecnico manutentore eolico", "tecnico turbine eoliche", "tecnico di pale eoliche", "manutentore turbine eoliche", "tecnico manutentore turbine eoliche", "manutentore di turbine eoliche"],
+      "en": ["wind turbine technician", "wind technician", "wind service technician", "wind turbine engineer", "service technician wind", "wind turbine technical support specialist"],
+      "de": ["servicetechniker windenergieanlagen", "servicetechniker windenergie", "servicetechniker windkraft", "elektroniker windenergieanlagen", "mechaniker windenergieanlagen", "servicemonteur windenergieanlagen", "mechatroniker windenergieanlagen"],
+      "fr": ["technicien éolien", "technicien de maintenance éolien", "technicien maintenance éolienne"],
+      "es": ["técnico eólico", "técnico de mantenimiento eólico", "técnico de aerogeneradores", "técnico de parque eólico"],
+      "nl": ["windturbinemonteur", "windturbinetechnicus", "monteur windturbines"],
+      "da": ["vindmølletekniker", "vindmøllemontør"],
+      "sv": ["vindkrafttekniker", "vindkraftstekniker"],
+      "no": ["vindturbintekniker"],
+      "pl": ["technik turbin wiatrowych", "serwisant turbin wiatrowych"]
+    },
+    "3119.2": {
+      "it": ["programmatore plc", "tecnico programmatore plc", "tecnico plc", "automazionista", "tecnico automazione", "tecnico di automazione industriale"],
+      "en": ["plc programmer", "plc technician", "automation technician", "controls technician", "automation specialist"],
+      "de": ["sps-programmierer", "automatisierungstechniker", "automatiker", "elektroniker für automatisierungstechnik", "techniker automatisierungstechnik"],
+      "fr": ["automaticien", "technicien automaticien", "technicien automatisme", "technicien en automatisme", "programmeur automate"],
+      "es": ["programador plc", "programador de plc", "técnico de automatización", "técnico en automatización"],
+      "nl": ["plc programmeur", "monteur industriële automatisering"],
+      "sv": ["automationstekniker", "plc-programmerare"],
+      "da": ["automatiktekniker", "plc-programmør"],
+      "no": ["automatiker"],
+      "pl": ["programista plc", "automatyk", "technik automatyk"],
+      "cs": ["programátor plc"],
+      "hu": ["plc programozó"],
+      "ro": ["programator plc", "automatist"]
+    },
+    "2141.4.2.1": {
+      "it": ["ingegnere automazione", "ingegnere dell'automazione industriale", "software engineer plc"],
+      "en": ["controls engineer", "plc engineer", "plc software engineer", "industrial automation engineer"],
+      "de": ["automatisierungsingenieur", "ingenieur automatisierungstechnik", "softwareentwickler sps", "sps softwareentwickler"],
+      "fr": ["ingénieur automaticien", "ingénieur automatisme", "ingénieur en automatisme"],
+      "es": ["ingeniero de automatización", "ingeniero automatización"],
+      "sv": ["automationsingenjör"],
+      "da": ["automationsingeniør"],
+      "no": ["automasjonsingeniør"],
+      "pl": ["inżynier automatyk", "inżynier automatyki"]
+    },
+    "2421.6": {
+      "en": ["bim manager", "bim coordinator", "bim specialist", "bim modeler", "bim modeller", "bim technician", "bim engineer", "vdc manager", "bim lead"],
+      "it": ["bim manager", "bim coordinator", "bim specialist", "coordinatore bim", "modellatore bim", "esperto bim"],
+      "de": ["bim-manager", "bim-koordinator", "bim gesamtkoordinator", "bim-konstrukteur", "bim-modellierer", "bim-spezialist"],
+      "fr": ["bim manager", "coordinateur bim", "projeteur bim", "modeleur bim", "bim coordinateur"],
+      "es": ["coordinador bim", "modelador bim", "responsable bim", "especialista bim", "técnico bim"],
+      "nl": ["bim coördinator", "bim modelleur", "bim engineer"],
+      "pl": ["koordynator bim", "projektant bim"],
+      "cs": ["bim koordinátor", "bim manažer"],
+      "sv": ["bim-samordnare", "bim-strateg"]
+    },
+    "7127.1": {
+      "it": ["frigorista", "tecnico frigorista", "tecnico del freddo", "installatore di condizionatori", "installatore di climatizzatori", "tecnico climatizzazione", "tecnico di impianti di climatizzazione", "manutentore impianti di climatizzazione"],
+      "en": ["hvac technician", "hvac installer", "hvac engineer", "hvac service technician", "hvac mechanic", "refrigeration engineer", "refrigeration technician", "refrigeration mechanic", "air conditioning engineer", "air conditioning technician", "air conditioning installer", "ac technician"],
+      "de": ["kältetechniker", "kälteanlagenbauer", "kältemonteur", "klimatechniker", "mechatroniker für kältetechnik", "mechatroniker kältetechnik", "mechatroniker für klima- und kältetechnik", "servicetechniker kältetechnik", "servicetechniker kälte- und klimatechnik", "servicetechniker klimatechnik", "monteur kältetechnik"],
+      "fr": ["frigoriste", "technicien frigoriste", "monteur frigoriste", "technicien cvc", "technicien de maintenance cvc", "technicien climatisation", "technicien hvac", "technicien de maintenance hvac", "technicien froid et climatisation"],
+      "es": ["frigorista", "técnico frigorista", "técnico de mantenimiento frigorista", "técnico de climatización", "técnico de refrigeración", "instalador de climatización", "mecánico frigorista"],
+      "nl": ["koelmonteur", "koeltechnicus", "koeltechnisch monteur", "airco monteur", "aircomonteur", "technieker hvac", "servicemonteur klimaattechniek", "monteur koudetechniek"],
+      "sv": ["kyltekniker", "kylmontör", "ventilationsmontör"],
+      "da": ["køletekniker", "kølemontør"],
+      "no": ["kuldetekniker", "kuldemontør"],
+      "pt": ["técnico de avac", "técnico avac", "técnico de climatização", "técnico de refrigeração", "técnico de frio"],
+      "pl": ["chłodnik", "technik chłodnictwa", "serwisant klimatyzacji", "monter klimatyzacji", "monter wentylacji"],
+      "cs": ["chladírenský technik", "technik klimatizace"]
+    },
+    "5151.2": {
+      "it": ["governante", "governante d'albergo", "governante di hotel", "governante d'hotel", "prima governante", "governante ai piani", "capo governante", "vice governante"],
+      "en": ["executive housekeeper", "assistant executive housekeeper", "head housekeeper", "assistant housekeeping manager", "deputy housekeeping manager", "assistant head housekeeper", "housekeeping floor supervisor"],
+      "de": ["erste hausdame", "stellvertretende hausdame", "hausdamenassistent", "etagengouvernante", "housekeeping supervisor", "housekeeping manager", "leitung housekeeping", "gouvernante"],
+      "fr": ["gouvernante", "gouvernant", "gouvernante générale", "gouvernante d'étage", "gouvernante d'hôtel", "assistante gouvernante", "assistant gouvernante générale"],
+      "es": ["gobernanta", "subgobernanta", "gobernanta de hotel"],
+      "nl": ["hoofd housekeeping", "housekeeping manager", "housekeeping supervisor"],
+      "pt": ["governanta", "governanta de andares"]
+    },
+    "5142.10": {
+      "it": ["operatore spa", "operatore benessere", "operatore centro benessere", "addetto spa"],
+      "en": ["spa therapist", "spa host", "wellness therapist", "spa and wellness therapist"],
+      "fr": ["praticien spa", "spa praticien", "spa thérapeute", "hydrothérapeute"],
+      "de": ["spa therapeut", "spa mitarbeiter", "wellnesstherapeut", "wellness-therapeut", "mitarbeiter wellness"],
+      "es": ["terapeuta de spa", "técnico de spa", "terapeuta spa"],
+      "nl": ["spa therapeut", "wellness medewerker"]
+    },
+    "5142.1": {
+      "en": ["beauty therapist", "beautician", "esthetician"],
+      "fr": ["esthéticien", "praticien esthétique"],
+      "de": ["kosmetiker"],
+      "nl": ["schoonheidsspecialist"],
+      "es": ["esteticista", "esteticién"],
+      "pl": ["kosmetolog", "kosmetyczka"]
+    },
+    "1221.3.2.1": {
+      "it": ["export area manager", "area export manager", "responsabile commerciale estero", "responsabile vendite estero", "area manager estero", "direttore commerciale estero", "commerciale estero"],
+      "en": ["export sales manager", "international sales manager", "export area manager", "area export manager"],
+      "de": ["exportleiter", "vertriebsleiter export", "exportmanager", "gebietsverkaufsleiter export"],
+      "fr": ["responsable export", "directeur export", "responsable commercial export", "responsable de zone export"],
+      "es": ["responsable de exportación", "export area manager", "director de exportación"]
+    },
+    "2421.5": {
+      "en": ["supply chain planner", "supply chain specialist", "supply chain planning specialist", "junior supply chain analyst", "material planner", "supply planner"],
+      "it": ["addetto supply chain", "impiegato supply chain", "specialista supply chain", "stage supply chain", "supply chain specialist", "pianificatore supply chain"],
+      "de": ["supply chain planer", "supply chain spezialist", "mitarbeiter supply chain", "disponent supply chain", "materialdisponent"],
+      "fr": ["approvisionneur", "planificateur supply chain", "gestionnaire supply chain", "coordinateur supply chain", "chargé de supply chain"],
+      "es": ["planificador de supply chain", "técnico de supply chain", "planificador logístico"],
+      "nl": ["supply chain planner", "supply chain medewerker"]
+    },
+    "2422.7": {
+      "en": ["humanitarian programme manager", "humanitarian project manager", "humanitarian program manager"],
+      "it": ["operatore umanitario", "cooperante"]
+    },
+    "2269.8": {
+      "en": ["diagnostic radiographer", "mri radiographer", "ct radiographer", "medical imaging technologist"],
+      "de": ["mtra", "medizinischer technologe für radiologie", "medizinisch-technischer radiologieassistent", "radiologietechnologe", "mtr"],
+      "fr": ["manipulateur radio", "manipulateur en électroradiologie médicale", "manipulateur en radiologie", "technicien en radiologie médicale"],
+      "es": ["técnico de rayos", "técnico en imagen para el diagnóstico", "técnico superior en imagen para el diagnóstico"],
+      "nl": ["radiodiagnostisch laborant", "mbb'er", "medisch beeldvormings- en bestralingsdeskundige"],
+      "it": ["tecnico sanitario di radiologia medica", "tsrm"]
+    },
+    "1420.2": {
+      "fr": ["manager de rayon", "chef de rayon", "responsable de rayon", "responsable fruits et légumes", "responsable frais", "responsable drive", "manager de rayon poissonnerie", "manager de rayon boucherie"],
+      "it": ["capo reparto supermercato", "responsabile di reparto vendita"],
+      "en": ["retail department manager"]
+    },
+    "5222.1.1": {
+      "fr": ["responsable caisse", "adjoint responsable caisse", "responsable caisses"],
+      "it": ["responsabile casse", "capo cassiere"]
+    },
+    "4311.2": {
+      "en": ["sales support", "sales support specialist"]
+    },
+    "7422.5": {
+      "de": ["installationstechniker sicherheitstechnik", "techniker installation sicherheitstechnik", "techniker sicherheitstechnik", "servicetechniker sicherheitstechnik"],
+      "it": ["tecnico impianti di allarme", "tecnico sistemi di sicurezza", "installatore antifurti"],
+      "en": ["security systems technician", "fire and security engineer"]
+    },
+    "7233.1": {
+      "de": ["werkstattmechatroniker baumaschinen", "außendienstmechatroniker baumaschinen", "mechatroniker baumaschinen"],
+      "it": ["meccanico macchine movimento terra", "meccanico macchine edili"]
+    },
+    "2149.14": {
+      "en": ["cost manager", "senior cost manager", "cost engineer", "construction cost manager"]
+    },
+    "2422.14": {
+      "en": ["procurement consultant", "procurement delivery consultant"]
+    },
+    "2412.4": {
+      "en": ["wealth planner", "wealth manager", "wealth management advisor"],
+      "it": ["consulente patrimoniale", "wealth manager"]
+    },
+    "2412.4.1": {
+      "it": ["gestore clienti banca", "gestore privati", "gestore clienti privati", "gestore imprese", "gestore aziende", "gestore affluent"]
+    },
+    "3115.1.6": {
+      "en": ["maintenance manager", "maintenance supervisor", "maintenance team leader"],
+      "it": ["responsabile manutenzione", "capo manutentore", "responsabile della manutenzione", "caposquadra manutenzione"],
+      "de": ["leiter instandhaltung", "instandhaltungsleiter"],
+      "fr": ["responsable maintenance", "responsable de maintenance"],
+      "es": ["responsable de mantenimiento", "jefe de mantenimiento"]
+    },
+    "1330.5": {
+      "en": ["service delivery manager", "it service delivery manager", "it operations manager"]
+    },
+    "2143.2": {
+      "en": ["life cycle assessment specialist", "lca specialist"]
+    },
+    "3321.3": {
+      "en": ["underwriting analyst", "underwriting assistant"]
+    },
+    "2431.10.4": {
+      "en": ["growth marketer", "performance marketing executive", "influencer marketing coordinator", "influencer marketing manager"],
+      "it": ["growth marketer", "specialista performance marketing"]
+    },
+    "3311.3.2": {
+      "en": ["fx dealer", "fx trader", "forex trader"]
+    },
+    "5223.2": {
+      "en": ["parts person", "parts advisor", "parts sales advisor", "parts specialist"],
+      "it": ["ricambista", "magazziniere ricambi", "addetto ricambi"]
+    },
+    "7214.3": {
+      "it": ["carpentiere metallico", "carpentiere in ferro", "montatore carpentiere metallico"],
+      "en": ["steel erector", "steel fixer"],
+      "fr": ["charpentier métallique", "monteur charpente métallique"]
+    },
+    "8342.6": {
+      "it": ["asfaltista", "operaio asfaltista", "operaio stradale"],
+      "de": ["straßenbauer"]
+    },
+    "8332.3": {
+      "it": ["autista betoniera", "autista autobetoniera", "betonierista", "autista betonpompa"],
+      "en": ["concrete mixer driver"]
+    },
+    "7222.5": {
+      "it": ["attrezzista stampi", "attrezzista", "stampista", "costruttore di stampi"],
+      "de": ["werkzeugmechaniker"]
+    },
+    "8142.7": {
+      "it": ["operatore presse plastica", "operatore presse a iniezione", "addetto stampaggio materie plastiche", "stampatore materie plastiche"]
+    },
+    "8182.1": {
+      "it": ["conduttore di caldaie a vapore", "conduttore impianti termici", "conduttore generatori di vapore", "fuochista"]
+    },
+    "7412.3": {
+      "it": ["elettromeccanico", "elettromeccanico manutentore", "avvolgitore elettromeccanico"],
+      "fr": [],
+      "nl": ["elektromecanicien"],
+      "es": []
+    },
+    "8212.2.1": {
+      "it": ["quadrista elettrico", "quadrista", "cablatore quadri elettrici", "cablatore elettrico", "cablatore"],
+      "en": ["panel wirer", "panel builder"]
+    },
+    "7421.3": {
+      "it": ["tecnico elettronico riparatore", "riparatore elettronico", "tecnico riparatore smartphone"]
+    },
+    "7422.8": {
+      "it": ["tecnico fibra ottica", "installatore fibra ottica", "giuntista fibra ottica", "tecnico ftth"],
+      "en": ["fibre technician", "fiber technician", "fibre splicer"],
+      "fr": ["technicien fibre optique", "technicien fibre"]
+    },
+    "8311.1": {
+      "it": ["macchinista treni", "macchinista ferroviario", "macchinista di treni"],
+      "de": ["triebfahrzeugführer", "lokführer"],
+      "fr": ["conducteur de train"]
+    },
+    "3152.5": {
+      "it": ["comandante di yacht", "capitano di yacht", "skipper"],
+      "en": ["yacht captain"]
+    },
+    "4221.7": {
+      "it": ["addetto booking", "addetto prenotazioni", "addetto all'ufficio booking"],
+      "en": ["booking agent", "reservations agent", "reservation agent", "reservations executive", "travel consultant"]
+    },
+    "5142.5": {
+      "it": ["truccatore", "make-up artist", "truccatore professionista"]
+    },
+    "3315.5": {
+      "it": ["perito assicurativo", "liquidatore sinistri", "liquidatore assicurativo"],
+      "en": ["claims adjuster"],
+      "fr": ["expert en assurance"]
+    },
+    "3311.3": {
+      "en": ["proprietary trader", "trader"],
+      "it": ["trader finanziario", "operatore di trading", "trader"],
+      "fr": ["trader"]
+    },
+    "4214.1": {
+      "it": ["addetto recupero crediti", "operatore recupero crediti", "recupero crediti", "gestore recupero crediti"],
+      "en": ["collection specialist", "collections specialist", "collections agent", "collections officer", "debt collection specialist", "legal recovery specialist"],
+      "fr": ["chargé de recouvrement"],
+      "de": ["mitarbeiter forderungsmanagement", "sachbearbeiter forderungsmanagement", "inkassomitarbeiter"]
+    },
+    "2654.1.8": {
+      "it": ["regista", "regista cinematografico", "regista video", "aiuto regista"],
+      "en": ["film director"]
+    },
+    "2651.2": {
+      "it": ["restauratore", "restauratore di opere d'arte", "restauratore di beni culturali"]
+    },
+    "2165.4": {
+      "it": ["topografo", "tecnico topografo", "rilevatore topografico"],
+      "fr": ["géomètre topographe"],
+      "de": ["vermessungsingenieur"]
+    },
+    "8157.1": {
+      "it": ["addetto alla lavanderia", "addetto lavanderia", "operatore lavanderia", "lavandaio"],
+      "en": ["laundry attendant", "laundry assistant", "laundry operative"],
+      "de": ["wäschereimitarbeiter", "mitarbeiter wäscherei"]
+    },
+    "6113.6": {
+      "it": ["potatore", "tree climber"],
+      "de": ["baumpfleger", "baumkletterer"],
+      "fr": ["élagueur"]
+    },
+    "9215.1": {
+      "it": ["boscaiolo", "operaio forestale", "taglialegna"],
+      "de": ["forstwirt"],
+      "fr": ["bûcheron"]
+    },
+    "6223.1": {
+      "it": ["pescatore", "pescatore professionista"],
+      "en": ["fisherman"]
+    },
+    "9611.1": {
+      "it": ["operatore ecologico", "netturbino", "addetto raccolta rifiuti", "addetto alla raccolta differenziata"],
+      "de": ["müllwerker", "müllader"],
+      "fr": ["éboueur", "ripeur"],
+      "es": ["peón de recogida de residuos"]
+    },
+    "9333.4": {
+      "it": ["traslocatore", "addetto traslochi", "operaio traslochi"],
+      "de": ["umzugshelfer", "möbelpacker"],
+      "fr": ["déménageur"],
+      "nl": ["verhuizer"]
+    },
+    "2166.6": {
+      "en": ["game designer", "level designer", "senior game designer", "gameplay designer"],
+      "it": ["game designer", "level designer"]
+    },
+    "2413.1.2": {
+      "en": ["private equity associate", "private equity analyst", "investment associate", "venture capital analyst", "venture capital associate"]
+    },
+    "2412.5": {
+      "en": ["financial risk analyst", "market risk analyst", "market risk manager"]
+    },
+    "2412.3": {
+      "en": ["risk manager", "enterprise risk manager", "head of risk"],
+      "it": ["risk manager", "responsabile risk management"],
+      "de": ["risikomanager"]
+    },
+    "2423.7": {
+      "en": ["compensation and benefits specialist", "compensation and benefits manager", "compensation and benefits analyst", "total rewards specialist", "total rewards manager", "compensation specialist", "compensation manager"],
+      "it": ["compensation and benefits specialist", "specialista compensation and benefits", "comp and ben specialist"]
+    },
+    "2424.2": {
+      "en": ["learning and development specialist", "learning and development manager", "l&d specialist", "training specialist", "learning specialist"],
+      "it": ["formatore aziendale", "specialista formazione", "responsabile formazione", "addetto alla formazione"]
+    },
+    "2262.1.2.2": {
+      "en": ["pharmacovigilance officer", "pharmacovigilance specialist", "drug safety specialist", "drug safety officer", "pharmacovigilance associate", "pharmacovigilance scientist"],
+      "it": ["addetto farmacovigilanza", "responsabile farmacovigilanza"]
+    },
+    "3251.1": {
+      "en": ["dental nurse", "dental assistant", "trainee dental nurse"],
+      "de": ["zahnmedizinischer fachangestellter", "zahnarzthelfer"],
+      "nl": ["tandartsassistent"],
+      "fr": ["assistant dentaire"],
+      "es": ["auxiliar de odontología", "auxiliar dental"]
+    },
+    "2330.1.11": {
+      "en": ["mathematics teacher", "maths teacher", "teacher of mathematics", "teacher of maths"],
+      "it": ["insegnante di matematica", "professore di matematica"]
+    },
+    "7232.5": {
+      "en": ["aircraft mechanic", "aircraft technician", "aviation mechanic", "a&p mechanic", "b1 licensed engineer", "b2 licensed engineer"],
+      "it": ["meccanico aeronautico", "tecnico manutentore aeronautico", "manutentore aeronautico"],
+      "de": ["fluggerätmechaniker"],
+      "fr": ["mécanicien aéronautique", "mécanicien avion"],
+      "es": ["mecánico de aviones", "tma"]
+    },
+    "2149.2.8": {
+      "en": ["R&D engineer", "research and development engineer", "R&D scientist engineer"],
+      "fr": ["ingénieur R&D", "ingénieure R&D", "ingénieur recherche et développement", "ingénieur de recherche"],
+      "it": ["ingegnere R&D", "ingegnere di ricerca e sviluppo"],
+      "de": ["F&E-Ingenieur", "R&D Ingenieur", "Ingenieur Forschung und Entwicklung"],
+      "es": ["ingeniero de I+D", "ingeniero I+D"],
+      "nl": ["R&D ingenieur"],
+      "pl": ["inżynier R&D", "inżynier ds. badań i rozwoju"]
+    },
+    "1223.2": {
+      "en": ["R&D manager", "head of R&D", "R&D director", "head of research and development"],
+      "fr": ["responsable R&D", "directeur R&D", "responsable recherche et développement"],
+      "it": ["responsabile R&D", "responsabile ricerca e sviluppo", "direttore ricerca e sviluppo"],
+      "de": ["Leiter Forschung und Entwicklung", "Leiter F&E", "Leiter R&D"],
+      "es": ["responsable de I+D", "director de I+D"]
+    },
+    "2144.1.1.1": {
+      "en": ["flight mechanics engineer", "flight mechanics"]
+    },
+    "2431.2": {
+      "en": ["media trader", "programmatic trader"]
+    },
+    "5223.7.12": {
+      "en": ["beauty advisor", "beauty consultant"],
+      "fr": ["conseiller beauté", "conseiller de vente parfum beauté"],
+      "it": ["beauty advisor", "consulente di bellezza"]
+    },
+    "3423.2": {
+      "en": ["fitness coach", "gym instructor"],
+      "de": ["Fitnesstrainer"],
+      "fr": ["coach sportif"],
+      "it": ["istruttore di palestra", "istruttore fitness"]
+    },
+    "3112.1.2": {
+      "de": ["Bauüberwacher", "Teamleiter Bauüberwachung"],
+      "cs": ["technický dozor"]
+    },
+    "2151.1.5": {
+      "sv": ["elkraftsingenjör", "elkraftspecialist", "elkraftskonsult"],
+      "de": ["Netzplaner", "Planungsingenieur Energieanlagen"],
+      "no": ["elkraftspesialist"]
+    },
+    "2142.1.3": {
+      "sv": ["dagvattenutredare"],
+      "en": ["flood risk engineer"]
+    },
+    "9129.2": {
+      "fr": ["opérateur en assainissement", "opérateur en assainissement PL"]
     }
   }
 }

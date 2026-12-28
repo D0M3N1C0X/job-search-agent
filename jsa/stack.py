@@ -82,12 +82,18 @@ _ANY = re.compile("|".join(f"(?:{p})" for p in _ANYWHERE.values()), re.I)
 
 
 def written_by(skills: Iterable[str]) -> list[str]:
-    """The languages a person writes, by their skills. Empty when they name none."""
-    found = set()
+    """The languages a person writes, by their skills. Empty when they name none.
+
+    Apex is written for Salesforce and nothing else, and JavaScript is what its pages are made of: who lists both is a
+    Salesforce developer, and a list of React jobs is not theirs.
+    """
+    found: set[str] = set()
+    apex = False
     for skill in skills:
         short = " ".join(re.sub(r"[.\-_]+", " ", skill.lower()).split())
         found |= {_SKILLS[short]} if short in _SKILLS else set(in_title(skill))
-    return sorted(found)
+        apex = apex or short == "apex"
+    return ["salesforce"] if apex else sorted(found)
 
 
 @lru_cache(maxsize=1024)

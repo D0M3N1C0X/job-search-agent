@@ -63,6 +63,8 @@ class APersonsLanguages(unittest.TestCase):
         self.assertEqual(stack.written_by(["NET"]), ["dotnet"], "as the settings kept it before the dot was read")
         self.assertEqual(stack.written_by(["Django", "React", "Spring", "Go", "C"]), ["cpp", "go", "java", "javascript", "python"])
         self.assertEqual(stack.written_by(["Employee relations", "Excel", "SAP", "Docker"]), [])
+        self.assertEqual(stack.written_by(["Apex", "Salesforce", "JavaScript"]), ["salesforce"], "the script of its pages")
+        self.assertEqual(stack.written_by(["Salesforce", "JavaScript"]), ["javascript", "salesforce"], "a site that talks to it")
 
     def test_others_are_only_the_ones_that_leave_the_person_out(self):
         self.assertEqual(stack.others(("java",), ["python"]), ["java"])

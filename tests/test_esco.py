@@ -344,6 +344,56 @@ class CommittedData(unittest.TestCase):
                             "Lab Technician": "3141", "Mekanikkonstruktör": "2144", "MLOps Engineer": "2512"}.items():
             self.assertEqual(e.occupations[e.classify(title)[0].occupation].isco, isco, title)
 
+    def test_the_titles_the_feed_writes_most_and_the_jobs_filed_beside_them(self):
+        # Titles from the feed of 27 December 2026.
+        langs = ["de", "es", "fr", "it", "nl", "sv"]
+        e = Esco.load(["en", *langs])
+        right = {"5223.4": ["Employé Commercial H/F", "Sales Advisor - ECI Marbella"], "9412.1": ["Mitarbeiter Küche (m/w/d)"],
+                 "1420.2": ["Manager de rayon Poissonnerie (H/F)", "Responsable Fruits et Légumes H/F"],
+                 "2514.2.1": ["Senior Embedded Software Engineer", "Firmware Engineer (m/f/d)"], "2421.6": ["BIM-Manager (m/w/d)"],
+                 "2411.1.9": ["AML Analyst", "KYC Officer"], "7127.1": ["Frigorista", "HVAC Technician"],
+                 "7422.5": ["Installationstechniker Sicherheitstechnik (m/w/d)"], "4214.1": ["Collection Specialist with Spanish"],
+                 "8311.1": ["Triebfahrzeugführer (m/w/d)"], "7232.5": ["Aircraft Mechanic", "Fluggerätmechaniker (m/w/d)"],
+                 "2423.7": ["Compensation & Benefits Specialist"], "3251.1": ["Dental Nurse"]}
+        wrong = {"2221.2": ["Dental Nurse"], "7231.10": ["Aircraft Mechanic"], "2431.14": ["Transfer Pricing Specialist"],
+                 "2411.1": ["AML Analyst", "KYC Officer"], "1420.4": ["Area Sales Manager"],                  # families of ESCO's
+                 "2269.8": ["Occupational Therapist", "Ergotherapeut (m/w/d)"], "1219.6": ["Security Manager"]}  # its leftovers
+        for expected, cases in ((True, right), (False, wrong)):
+            for code, titles in cases.items():
+                track = track_for(e, [e.find(code)], ["en", *langs])
+                for title in titles:
+                    self.assertEqual(names_the_job(title, [track]), expected, (e.name(e.find(code)), title))
+
+    def test_a_trade_is_the_job_an_italian_means(self):
+        e = Esco.load(["en", "it"])
+        for title, code in {"Gelatiere": "7512.5", "Governante d'albergo": "5151.2", "Macchinista treni": "8311.1",
+                            "Tubista": "7126.8", "Recupero crediti": "4214.1", "Programmatore PLC": "3119.2",
+                            "Operatore ecologico": "9611.1", "Tecnico fibra ottica": "7422.8", "Attrezzista stampi": "7222.5",
+                            "Export area manager": "1221.3.2.1", "Insegnante di italiano per stranieri": "2353.1"}.items():
+            found = suggest(e, {"identity": {"headline": title}})
+            self.assertEqual(e.occupations[found[0].occupation].code, code, title)
+
+    def test_who_never_named_a_shoe_is_no_footwear_technician(self):
+        e = Esco.load(["en", "it"])
+        role = {"title": "Tirocinante in laboratorio", "company": "Istituto", "bullets": []}
+        lab = {"items": ["PCR", "colture cellulari", "western blot", "controllo di qualità"]}
+        names = [e.name(s.occupation) for s in suggest(e, {"experience": [role], "skill_groups": {"lab": lab}})]
+        self.assertTrue(names)
+        self.assertFalse([n for n in names if "footwear" in n or "leather" in n or "textile" in n], names)
+        shoes = {"title": "Tecnico qualità calzature", "company": "Calzaturificio", "bullets": []}
+        self.assertIn("footwear", e.name(suggest(e, {"experience": [shoes]})[0].occupation))
+
+    def test_a_title_of_two_jobs_is_read_as_the_two(self):
+        e = Esco.load(["en", "it"])
+        for title, first, second in (("Massaggiatrice e operatrice spa", "masseur", "spa attendant"),
+                                     ("Addetto alle vendite e cassiere", "sales assistant", "cashier"),
+                                     ("Segretaria e contabile", "secretary", "accountant")):
+            names = [e.name(s.occupation) for s in suggest(e, {"identity": {"headline": title}})]
+            self.assertLessEqual({first, second}, set(names[:3]), f"{title}: {names[:4]}")
+        for title, one in (("Food and beverage manager", "restaurant manager"),
+                           ("Direttore amministrativo e finanziario", "financial manager")):
+            self.assertEqual(e.name(suggest(e, {"identity": {"headline": title}})[0].occupation), one, "one job, two words")
+
     def test_an_ordinary_word_is_no_skill(self):
         # ESCO lists "data" and "scale" among the further names of skills. Any posting has them.
         e = Esco.load(["en"])

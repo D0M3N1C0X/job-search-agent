@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 938 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 945 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -375,15 +375,15 @@ but whose title names a job with nothing in common with yours is set aside, and 
 says which job it is. `jsa occupations "Buchhalter"` names the occupation of any title.
 
 ESCO names occupations ("human resources officer"), postings use job titles
-("HR Advisor", "Chargée RH"), so a list of about 2,300 titles in sixteen
+("HR Advisor", "Chargée RH"), so a list of about 3,700 titles in eighteen
 languages that ESCO lacks maps each to its occupation
 (`jsa/data/market_titles.json`). Measured on 61 titles in thirteen languages
 written before the matcher was tuned (`evaluation/occupations-holdout.json`):
 when it names an occupation it is right 33 times in 36, and it names one for
 36 of the 61. On 94 titles as Italians write them, kept aside the same way,
 it named 79 and was right 63 times; their misses have joined the list since.
-Titles as employers write them are harder: of 95 drawn at random from the live
-feed in December 2026 it names 52 and is right 40 times, and says nothing for
+Titles as employers write them are harder: of 122 drawn at random from the live
+feed in December 2026 it names 79 and is right 59 times, and says nothing for
 the rest ([how it was measured](evaluation/README.md#occupations)).
 
 Then the person teaches it. **More like this** and **Not for me**, in the

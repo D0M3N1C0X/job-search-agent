@@ -6,8 +6,8 @@ from pathlib import Path
 
 from jsa.models import Job, canonical
 from jsa.score import (
-    Sift, _alternation, _matches, check_gates, detect_language, detect_seniority, domain_rule, explain, names_the_job,
-    required_years, score_all, score_job, skills_rule, title_parts, title_rule,
+    Sift, _alternation, _matches, check_gates, detect_language, detect_seniority, domain_rule, explain, level_years,
+    names_the_job, required_years, score_all, score_job, skills_rule, title_parts, title_rule,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,6 +82,33 @@ class TestDetectors(unittest.TestCase):
                       "Elevator Technician", "Internal Auditor", "Professor für Forschung und Lehre", "Student Advisor"):
             self.assertNotEqual(detect_seniority(title), "intern", title)
         self.assertEqual(detect_seniority("Store Manager Trainee"), "junior")
+
+    def test_training_and_first_jobs_as_the_feed_writes_them(self):
+        # Titles from the feed of 27 December 2026.
+        for title in ("Berufsausbildung Kfz-Mechatroniker (m/w/d) Schwerpunkt Pkw-Technik", "Tischlerlehrling (d/w/m)*",
+                      "AIRzubi als Zerspanungsmechaniker (m/w/d) zum 16.08.2027", "Pflichtpraktikum Purchasing Quality",
+                      "Doppellehre Maschinenbautechniker & Elektrotechniker (m/w/d)", "Detailhandelslehre EBA/EFZ (m/w/d)",
+                      "KESÄTYÖ - Kuntotutkijaharjoittelija", "Sommarjobb - Lagermedarbetare till JYSK", "Logistikklærling i ASKO NORD",
+                      "Industrial Placement Software Engineer", "Filton Plant Production Support Placement (12.5 months)",
+                      "Summer Jobs at the Department of Electronics", "V.I.E Electrical Design Engineer (all gender)",
+                      "Marketing Associate - VIE Contract", "PFE - Ingénieur méthodes TP", "Jobstudent(e) Verkoop",
+                      "Reconversion Développeur(se) - Java - Bordeaux", "Employé Commercial H/F - Contrat de professionnalisation"):
+            self.assertEqual(detect_seniority(title), "intern", title)
+        for title in ("Auxiliaire de vie sociale H/F", "Finance Officer (Maternity Leave Replacement)", "Placement Officer",
+                      "Praxisanleitung (m/w/d) für unsere Ausbildungsstation", "Professor für Betriebswirtschaftslehre",
+                      "Chargé de mission - Contrat de projet", "Sommarvikarier Ronneby", "Gestionnaire Assurance Vie"):
+            self.assertNotEqual(detect_seniority(title), "intern", title)
+        for title in ("Nachwuchsführungskraft (m/w/d)", "Data Engineer – Jeune diplômé·e (H/F)", "Neolaureati Area IT"):
+            self.assertEqual(detect_seniority(title), "junior", title)
+
+    def test_the_years_a_title_stands_for(self):
+        for title, years in {"Senior Supply Chain Specialist": 5, "Développeur Java Senior": 5, "Starszy Doradca Klienta (k/m)": 5,
+                             "Retail & ECommerce | Senior Software Engineer": 5, "Sr. Technical Recruiter (London)": 5,
+                             "Senior Account Executive, Mid-Market": 5, "Head of Internal Controls": 8, "Chief Financial Officer": 8,
+                             "(Senior) Software Engineer": 0, "Cost Manager / Senior Cost Manager (MEP)": 0,
+                             "Data Scientist - Junior/Mid/Senior": 0, "Alternatives Analyst - Assistant Vice President": 0,
+                             "Project Manager": 0, "Seniorenbetreuer (m/w/d)": 0}.items():
+            self.assertEqual(level_years(title), years, title)
 
     def test_a_stage_in_the_body_is_not_an_internship(self):
         self.assertEqual(detect_seniority("QA Engineer", "You'll be involved at every stage of the product lifecycle."), "mid")

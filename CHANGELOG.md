@@ -129,9 +129,22 @@ you set up by hand (profile, tracks, database) needs attention.
   expert, nor a chef de rang a cook.
 - **The median pay of a job leaves out part-time ones** written as if they were a
   year's.
+- **Tried in Firefox and Safari's engine too.** Every pull request that touches the app walks from a CV to a saved letter
+  in both, on a desktop and on a phone, besides the full test in Chromium.
 
 ### Fixed
 
+- **More trades lead to their own jobs.** Sixty-three invented people of 60 trades were searched for on the 92,659
+  postings of 27 December and their first results read. A PLC programmer got Java jobs, a wind turbine technician 926
+  postings for mechanics, a head of engineering a theatre technician's, an anti-money-laundering analyst nothing: each now
+  gets their own. The matcher knows 1,400 more titles, and 34,621 of those postings name no job it knows, from 41,078.
+  A CV title of two jobs ("Massaggiatrice e operatrice spa") is read as both, "Technicien·ne" as one word, and a
+  Salesforce developer no longer gets React jobs for the JavaScript in their CV.
+- **Apprenticeships and senior posts at their own level.** An apprenticeship, a student's job or a summer one is told
+  from a job in many more of the ways Europe writes it, and is no good match for who has years behind them. "Senior", "Head
+  of" or "Director" in a title counts as years asked for when the text states none, so someone at the start sees those as
+  a stretch.
+- **"S.p.A.." in a letter.** An employer whose name ends with a full stop no longer gets a second one.
 - **A developer sees jobs in the languages they write.** "Java Developer" and "Python
   Developer" are one occupation in ESCO, and three tools in common (Docker, Git, AWS)
   were full marks: of the first 20 results for a Python developer, 13 were in Java,
