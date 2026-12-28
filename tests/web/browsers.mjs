@@ -45,12 +45,23 @@ async function journey(name, form, options) {
   await context.route(/^https:\/\/[^/]*\.goatcounter\.com\//, (route) => route.fulfill({status: 200, body: ''}));
   const page = await context.newPage();
   page.on('pageerror', (e) => check(false, `error on the page: ${e}`));
-  page.on('console', (m) => { if (m.type() === 'error') check(false, `error in the console: ${m.text()}`); });
+  // In WebKit Playwright puts a <style> of its own in the page before a screenshot, and the page's policy refuses it, as it
+  // should. That message is let through while a screenshot is being taken; at any other time it is the app's.
+  let shooting = false;
+  const shoot = async (view) => {
+    if (!SHOTS) return;
+    shooting = true;
+    await page.screenshot({path: join(SHOTS, `${name}-${form}-${view}.png`)});
+    shooting = false;
+  };
+  page.on('console', (m) => {
+    if (m.type() !== 'error' || (shooting && m.text().startsWith('Refused to apply a stylesheet'))) return;
+    check(false, `error in the console: ${m.text()}`);
+  });
   const narrow = async (view) => {
     const [content, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     check(content <= screen, `${view} is ${content}px wide on a screen of ${screen}px`);
-    // The caret stays as it is: Playwright hides it with a style of its own, which the page's policy refuses in WebKit.
-    if (SHOTS) await page.screenshot({path: join(SHOTS, `${name}-${form}-${view}.png`), caret: 'initial'});
+    await shoot(view);
   };
   const saved = async (press, pattern) => {
     const [file] = await Promise.all([page.waitForEvent('download', {timeout: 20000}), press()]);
@@ -98,7 +109,7 @@ async function journey(name, form, options) {
     check(kept.includes(1), `one job was saved, and after a reload the browser holds ${kept}`);
   } catch (error) {
     check(false, `stopped after ${Date.now() - started} ms: ${String(error).split('\n')[0]}`);
-    if (SHOTS) await page.screenshot({path: join(SHOTS, `${name}-${form}-stopped.png`), caret: 'initial'}).catch(() => {});
+    await shoot('stopped').catch(() => {});
   }
   console.log(where, JSON.stringify(times));
   await browser.close();
