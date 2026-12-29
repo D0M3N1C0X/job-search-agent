@@ -54,6 +54,13 @@ you set up by hand (profile, tracks, database) needs attention.
   is gone by then, the page says so, with its name and country ready to be searched.
   The ticket has nothing of yours on it, and the link names the posting alone, in the
   part of the address that is not sent to the server; the privacy page says so.
+- **The map is a map of departures.** Every country with jobs for you is a route from
+  Italy, the heavier the more it has, with the number at its end; the map comes in as
+  close as the countries that hold nearly all of them allow. Choose one and a plane
+  sets off for it, the list keeps its jobs alone, and on a phone a card says how many
+  they are, what work like that is paid there next to Italy, tax and prices counted,
+  and where its moving guide is. On a computer the same figure stands beside every
+  country in the list. Whoever asks their device for less motion sees it all in place.
 - **What is new since your last visit comes first.** With "Remember my choices" on,
   the list opens with the jobs that were not there last time, under a heading with
   the date, and then the ones you had seen, each group best first. When there is

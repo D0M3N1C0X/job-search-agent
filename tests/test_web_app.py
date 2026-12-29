@@ -152,11 +152,11 @@ APP_TEXT = [("pass", "pass-bg"), ("review", "review-bg"), ("reject", "reject-bg"
             ("on-night", "night"), ("ink", "chosen"), ("body", "chosen"), ("ink", "card-2"), ("body", "card-2"), ("muted", "card-2"),
             ("link", "drop"), ("error", "card"), ("error", "bg"),
             # The board: the summary and the action bar, graphite in both themes.
-            ("flap-ink", "board"), ("flap-ink", "flap"), ("red-4", "flap"), ("night-text", "board"), ("night-text", "board-2"),
+            ("flap-ink", "board"), ("flap-ink", "flap"), ("route", "flap"), ("night-text", "board"), ("night-text", "board-2"),
             ("board", "flap-ink"), ("night-ink", "board"), ("night-ink", "board-2"), ("flap-ink", "board-2")]
-# The app's own shapes at 3:1: the fill of a score bar on its track, a field on the board, and on the map a country with
-# many jobs from the land with none. The lower steps of red are told apart by the count on them, not by colour alone.
-APP_UI = [("link", "card-2"), ("board-field", "board"), ("red-4", "land"), ("red-3", "board")]
+# The app's own shapes at 3:1: the fill of a score bar on its track, a field on the board, and on the map a route over
+# every land it crosses and the outline of the country chosen.
+APP_UI = [("link", "card-2"), ("board-field", "board"), ("route", "land"), ("route", "has"), ("route", "board"), ("flap-ink", "accent")]
 SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("night-text", "night"), ("flap-ink", "night"),
              ("flap-ink", "flap"), ("flap-dim", "flap"), ("night-text", "night3"), ("night-muted", "night2"),
              ("warn", "warn-bg")]

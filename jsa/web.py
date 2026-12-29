@@ -46,7 +46,7 @@ from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, YEARS_REVIEW_AT,
                     job_title, languages_asked, names_the_job, score_all)
 from .sources.ats import EUROPE
 from .words import WordIndex
-from .worth import prices, usual, worth
+from .worth import prices, usual, usual_abroad, worth
 
 ENGINE_VERSION = 1
 SUGGESTIONS = 6             # occupations offered after reading a CV
@@ -424,8 +424,9 @@ class Engine:
             for reading in self._readings.values():
                 reading.other_tracks()
         self.restart()
-        return {"ok": bool(self.tracks), "tracks": [{"label": t["label"], "code": t["esco"]["occupations"][0]}
-                                                    for t in self.tracks]}
+        return {"ok": bool(self.tracks), "tracks": [
+            {"label": t["label"], "code": t["esco"]["occupations"][0], "usual": usual_abroad(self._loaded().occupations[at].isco)}
+            for t, at in zip(self.tracks, self.occupations, strict=True)]}
 
     def _tracks(self) -> list[dict[str, Any]]:
         if self.esco is None:

@@ -19,7 +19,7 @@ from jsa.models import Job
 from jsa.score import Reading, seniority_rule
 from jsa.sources.ats import EUROPE
 from jsa.web import Engine, dispatch, seniority_for
-from jsa.worth import usual, worth
+from jsa.worth import usual, usual_abroad, worth
 from tests import esco_fixture
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -419,6 +419,13 @@ class Worth(EngineCase):
         self.assertEqual(said["kind"], self.engine.esco.group_name("2", "it"))
         self.assertIsNone(self.engine.detail("j2")["usual"])
         self.assertIsNone(self.engine.detail("j3")["usual"])
+
+    def test_each_job_searched_comes_with_what_its_kind_is_paid_in_every_country(self):
+        settings = {"countries": ["DE"], "languages": [{"code": "en", "level": "C1"}], "occupations": ["2423.3"], "ui": "it"}
+        self.engine.load_esco(self.engine.languages_for(settings))
+        said = self.engine.configure(settings)["tracks"]
+        self.assertEqual([t["usual"] for t in said], [usual_abroad("2423")])
+        self.assertEqual(said[0]["usual"]["vs"]["DE"], usual("DE", "2423")["vs"])
 
     def test_side_by_side_each_offer_says_what_it_leaves_and_what_it_asks(self):
         german = AnotherJob.TEXT + " You speak fluent German. You have at least 2 years of experience in HR."
