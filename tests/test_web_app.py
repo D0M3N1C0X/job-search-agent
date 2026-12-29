@@ -51,6 +51,7 @@ class Words(unittest.TestCase):
         cls.script = (APP / "app.js").read_text(encoding="utf-8")
         cls.plan = (APP / "plan.js").read_text(encoding="utf-8")
         cls.interview = (APP / "interview.js").read_text(encoding="utf-8")
+        cls.resume = (APP / "resume.js").read_text(encoding="utf-8")
 
     def test_italian_and_english_first(self):
         self.assertEqual(list(self.words)[:2], ["it", "en"])
@@ -76,6 +77,9 @@ class Words(unittest.TestCase):
         named |= set(re.findall(r"\bT\('([a-z0-9_]+)'", self.script))
         named |= set(re.findall(r"'(plan_[a-z_]*[a-z])'", self.plan)) | set(re.findall(r"\bT\('([a-z0-9_]+)'", self.plan))
         named |= set(re.findall(r"'((?:prep|try)_[a-z_]*[a-z])'", self.interview)) | set(re.findall(r"\bT\('([a-z0-9_]+)'", self.interview))
+        named |= set(re.findall(r"'(resume_[a-z_]*[a-z])'", self.resume)) | set(re.findall(r"\bT\('([a-z0-9_]+)'", self.resume))
+        named |= {f"resume_{part}_h" for part in re.findall(r"\bpart\('(\w+)'", self.resume)}
+        named |= {f"resume_{key}" for key in re.findall(r"\bfield\('(\w+)'", self.resume)}
         named |= {f"plan_{phase}" for phase in (*WHEN, "own")} | {f"plan_topic_{topic}" for topic in TOPICS}
         named |= {f"plan_{kind}_{date}" for kind in ("date", "within") for date in DATES}
         named |= {f"lvl_{level}" for level in SENIORITY_ORDER}

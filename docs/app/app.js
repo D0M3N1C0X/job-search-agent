@@ -155,6 +155,7 @@ const S = {
   // Letters being written, by language and posting, the language each was last read in, and who signs them: in
   // this page's memory, never on the device.
   letters: {}, letterLang: {}, signature: {me: {}, other: {}},
+  resumes: {}, resumeLang: {},         // the CVs being put together, one a posting (resume.js): in this page alone
   opener: null,
   step: 0, arriving: false, // where the screen is in the browser's history; arriving from a link or a last visit, the results are the first
   passing: false,           // a step of the history gone over without stopping
@@ -2564,7 +2565,8 @@ function detailView(id, d) {
     el('div', {class: 'd-actions'},
       el('div', {class: 'd-main'}, url ? el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer', onclick: () => remindSent(id)}, T('detail_open'),
         icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null,
-      el('button', {type: 'button', class: 'btn btn-light d-letter', onclick: () => openLetter(id, p)}, icon('letter'), T('letter_open'))),
+      el('button', {type: 'button', class: 'btn btn-light d-cv', onclick: () => resumes.open(id, p)}, icon('note'), el('span', {class: 'd-long', text: T('resume_open')}), el('span', {class: 'd-short', 'aria-hidden': 'true', text: T('resume_short')})),
+      el('button', {type: 'button', class: 'btn btn-light d-letter', onclick: () => openLetter(id, p)}, icon('letter'), el('span', {class: 'd-long', text: T('letter_open')}), el('span', {class: 'd-short', 'aria-hidden': 'true', text: T('letter_short')}))),
       el('div', {class: 'quick'},
         saveTile(id, p, () => refreshDetail(id, 'save')),
         tile('more', T('more_like'), mark === 'more', () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id, 'more'); }),
@@ -3169,19 +3171,28 @@ const letterKey = (lang, id) => `${S.side} ${lang} ${id}`;       // two people w
 function showLetter(draft) {
   $('#d-body').replaceChildren(...letterView(draft));
   drawLetter(draft);
+  showWide();
+  takeTurns(['letter_tab_write', 'letter_tab_read'], T('letter_tabs'));
+  $('#d-title').focus();
+}
+
+// The dialog of a job, made wide for what is written beside its sheet: the letter, the CV.
+function showWide() {
+  $('#detail').classList.remove('sheet-job');
+  $('#detail').classList.add('wide');
+}
+
+// On a phone the parts and the sheet take turns: two buttons in the top bar say which. None when there is no sheet yet.
+function takeTurns(names, label, sheet = true) {
   const dialog = $('#detail');
-  dialog.classList.remove('sheet-job');
-  dialog.classList.add('wide');
-  // On a phone the parts and the sheet take turns: two buttons in the top bar say which.
   const turn = (reading) => {
     dialog.classList.toggle('reading', reading);
     for (const b of $('#d-bar-in').querySelectorAll('button')) b.setAttribute('aria-pressed', String((b.dataset.turn === 'read') === reading));
     dialog.scrollTop = 0;
   };
-  $('#d-bar-in').replaceChildren(el('div', {class: 'l-turns', role: 'group', 'aria-label': T('letter_tabs')}, ['write', 'read'].map((name) => el('button',
-    {type: 'button', 'data-turn': name, onclick: () => turn(name === 'read')}, T(`letter_tab_${name}`)))));
+  $('#d-bar-in').replaceChildren(...(sheet ? [el('div', {class: 'l-turns', role: 'group', 'aria-label': label}, ['write', 'read'].map((name, i) => el('button',
+    {type: 'button', 'data-turn': name, onclick: () => turn(name === 'read')}, T(names[i]))))] : []));
   turn(false);
-  $('#d-title').focus();
 }
 
 // What each chosen CV line says in the letter: the person's words, or ours; the second line of one job in a row
@@ -3421,7 +3432,7 @@ async function letterCv(draft, input) {
 
 async function letterDocx(draft) {
   const {parts} = draft;
-  const file = await ask('letterFile', {letter: {name: draft.name, contact: draft.contact, company: parts.company, date: parts.date,
+  const file = await ask('letterFile', {letter: {language: parts.language, name: draft.name, contact: draft.contact, company: parts.company, date: parts.date,
     subject: parts.subject, greeting: parts.greeting, paragraphs: letterParagraphs(draft), sign_off: parts.sign_off}});
   const company = fileName(parts.company);
   download(`${parts.language === 'it' ? 'lettera' : 'cover-letter'}${company ? `-${company}` : ''}.docx`,
@@ -3576,7 +3587,7 @@ async function askForget() {
 async function forget() {
   try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
   await ask('forget');
-  Object.assign(S, {letters: {}, letterLang: {}, signature: {me: {}, other: {}}});
+  Object.assign(S, {letters: {}, letterLang: {}, resumes: {}, resumeLang: {}, signature: {me: {}, other: {}}});
   setOther(null);
   $('#two-input').value = '';
   S.settings = {countries: [], abroad: false, remote: true, languages: [], years: null, city: '', skills: [], has: [], occupations: [], marks: {}};
@@ -3796,7 +3807,7 @@ function wire() {
   dialog.addEventListener('click', (e) => { if (e.target === dialog) closeDetail(); });
   // A letter lives in this page alone: leaving with words typed and neither copied nor downloaded asks first.
   window.addEventListener('beforeunload', (e) => {
-    if (Object.values(S.letters).some((d) => d.touched && !d.kept)) e.preventDefault();
+    if (Object.values(S.letters).some((d) => d.touched && !d.kept) || resumes.unsaved()) e.preventDefault();
   });
   // Bars are drawn from data-w through the CSSOM: style attributes are refused by the CSP.
   new MutationObserver(() => {
@@ -3845,6 +3856,10 @@ const interviews = window.JSA_INTERVIEW.make({$, el, T, S, HOME, persist, today,
   ask: (id, job) => askOf('interview', {id, settings: letterSettings(), job}), record: jobRecord, where: (job) => { const at = whereParts(job, false); return [at.place, at.name]; },
   follow: (id, job) => { S.saved[id] = {...jobRecord(job), ...S.unsaved[id]}; renderNav(); }, trackOf, stageOf, setStage, paid: paidOf,
   paySaid: (low, high, net = false) => `${ends(low, high)} ${T(net ? 'pay_unit_net' : 'pay_unit')}`, planButton, calendar: toCalendar, openOver, closedOver, leave: closePrep, copy: copyWords});
+
+const resumes = window.JSA_RESUME.make({$, el, T, S, I18N, num, icon, askOf, ask, settings: () => ({...letterSettings(), languages: person().languages}), language, takeTurns,
+  showDialog: showWide, back: (id) => openDetail(id, S.opener), signature: () => S.signature[S.side], accept: CV_FILES.map((ext) => `.${ext}`).join(),
+  refused: (file, reason) => (file ? refusedAtSight(file) : T(CV_REFUSED[reason] || 'cv_failed')), download, fileName});
 
 history.scrollRestoration = 'manual';       // each screen is put back where it was left (show)
 window.addEventListener('popstate', onHistory);

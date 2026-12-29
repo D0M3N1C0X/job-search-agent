@@ -776,7 +776,7 @@ dialog:not(.sheet-job) .d-send{display:none}
   .d-grid .d-why{grid-column:2;grid-row:1}
 }
 @media (max-width:860px){.d-why{border:1px solid var(--line);border-radius:14px;padding:2px 14px}.d-why[open]{padding-bottom:12px}}
-.d-open svg,.d-letter svg,.d-like svg,.l-back svg{width:18px;height:18px;flex:none}
+.d-open svg,.d-cv svg,.d-letter svg,.d-like svg,.l-back svg{width:18px;height:18px;flex:none}
 .quick{display:flex;flex-wrap:wrap;gap:8px}
 .tile{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 16px;border-radius:10px;
  border:1px solid var(--field);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700;line-height:1.2;
@@ -792,6 +792,7 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
 .close{position:sticky;top:0;float:right;width:44px;height:44px;border-radius:10px;border:1px solid var(--field);background:var(--card);
  font-size:24px;line-height:1;cursor:pointer;color:var(--ink)}
 .d-bar,.d-main{display:contents}
+.d-short{display:none}
 .d-bar-in{display:none}
 #d-title{font-size:clamp(26px,4vw,36px);font-weight:800;font-stretch:78%;letter-spacing:-.005em;margin:14px 0 0;line-height:1.1}
 #d-title:focus{outline:none}
@@ -1050,6 +1051,43 @@ dialog.wide .close{z-index:2}
 .l-actions #l-said{flex:1 0 100%;margin:0}
 .l-actions #l-said:empty{display:none}
 @media (prefers-color-scheme:dark){.sheet{background:var(--card-2)}}
+/* The CV for one posting: its jobs, each with its lines, and the sheet they make. */
+.r-role{border-top:1px solid var(--line);padding:14px 0 4px}
+.r-role:first-of-type{border-top:0;padding-top:8px}
+.r-role-top{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start}
+.r-role-top input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ink)}
+.r-role-top label{cursor:pointer;line-height:1.35}
+.r-role-top .small{display:block;margin:0;font-weight:400;color:var(--muted)}
+.r-role-in{margin:10px 0 0}
+.r-role-in>input,.r-field input{width:100%}
+.r-role-in>input{margin-bottom:2px}
+.r-field label{display:block;font-weight:600;margin-bottom:6px}
+.part>.r-field{margin-top:16px}
+.choice div.small .r-why{color:var(--pass);font-weight:600}
+.r-do{display:flex!important;flex-wrap:wrap;gap:0 18px}
+.r-do .as-link{min-height:32px;font-size:13px}
+.r-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.r-chip{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:10px;background:var(--card);color:var(--muted);
+ text-decoration:line-through;cursor:pointer}
+.r-chip[aria-pressed=true]{background:var(--card-2);color:var(--ink);text-decoration:none}
+.r-chip.asked[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.r-chip.still[aria-pressed=true]{border-style:dashed;border-color:var(--review);color:var(--review)}
+.r-was{font-weight:400;color:var(--muted)}
+.r-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;margin-top:16px}
+.r-add label{grid-column:1/-1}
+.r-ask{margin-top:16px;padding:14px 16px;border:2px dashed var(--field);border-radius:12px}
+.r-ask p{margin:0;color:var(--body)}
+.r-ask .r-chip:not([aria-pressed=true]){text-decoration:none;color:var(--body)}
+.r-sheet{font-size:13px;line-height:1.45}
+.r-sheet p{margin:0 0 6px}
+.r-sheet .r-head{font-weight:600}
+.r-sheet .l-contact{margin-bottom:6px}
+.r-sheet h4{margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--field);font-size:14px;font-weight:800;font-stretch:78%}
+.r-sheet .r-line{display:flex;justify-content:space-between;gap:16px;margin:8px 0 0}
+.r-sheet .r-line span:last-child:not(:only-child){flex:none;color:var(--muted)}
+.r-sheet .r-place{color:var(--muted);font-style:italic}
+.r-sheet ul{margin:4px 0 0;padding-left:18px}
+.r-sheet li{margin:0 0 3px}
 /* In the dark the strip is almost the colour of a flap: the flaps go darker than it. */
 @media (prefers-color-scheme:dark){.trip .dep-code i{--flap:var(--bg);--flap-lo:var(--bg);--seam:var(--card-2)}}
 @media (max-width:860px){
@@ -1263,6 +1301,12 @@ dialog.wide .close{z-index:2}
    padding:10px 16px max(10px,env(safe-area-inset-bottom));background:var(--glass);border-top:1px solid var(--glass-edge);
    -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
   .d-main .btn,.l-actions .btn{padding:0 8px;font-size:15px;line-height:1.15}
+  /* Three things to do in one row: the posting said in full, the other two by the word that tells them apart. */
+  .d-main{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .d-main:has(.d-open){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr)}
+  .d-main .btn{gap:6px;padding:0 4px}
+  .d-long{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .d-short{display:inline}
   .l-actions #l-said{grid-column:1 / -1}
   .l-turns{display:inline-grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:10px;background:var(--card-2)}
   .l-turns button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:none;color:var(--body);cursor:pointer}

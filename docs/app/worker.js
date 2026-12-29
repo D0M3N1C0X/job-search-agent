@@ -332,18 +332,25 @@ const commands = {
     await readTexts([id], on);
     return on('letter', [id, settings, language]);
   },
+  async resume({id, settings, language, other}) {
+    const on = search(other);
+    await readTexts([id], on);
+    return on('resume', [id, settings, language]);
+  },
+  async resumeFile({resume}) { return call('resume_file', [resume]); },
   // `job` is what the device keeps of an application: its posting may be gone.
   async interview({id, settings, job, other}) {
     const on = search(other);
     await readTexts([id], on);
     return on('interview', [id, settings, job]);
   },
-  // A CV read for its lines alone: what it says goes into the letter, and the search it would suggest is left out.
-  async letterCv({name, data, id, settings, language, other}) {
+  // A CV read for its lines alone: what it says goes into the letter, or the CV for this posting (`what`), and the search
+  // it would suggest is left out.
+  async letterCv({name, data, id, settings, language, other, what = 'letter'}) {
     const on = search(other);
     const read = on('read_cv', [name], data);
     await readTexts([id], on);
-    return read.ok ? {ok: true, letter: on('letter', [id, settings, language])} : {ok: false, reason: read.reason};
+    return read.ok ? {ok: true, letter: on(what, [id, settings, language])} : {ok: false, reason: read.reason};
   },
   // Lines the browser has translated come back as the sentences they make.
   async letterLine({line, title, company, language}) { return call('letter_line', [line, title, company, language]); },

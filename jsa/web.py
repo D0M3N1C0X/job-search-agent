@@ -33,7 +33,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from . import stack
+from . import stack, tailor
+from .bridge import Bridge
 from .cvimport import UnreadableCV, parse, read_bytes, skill_name, to_profile
 from .esco import FOREIGN, Esco, Nearness, search_languages, suggest, title_key, track_for
 from .feed import read_json_gz
@@ -212,6 +213,7 @@ class Engine:
         self.feed_dir = Path(feed_dir)
         self.today = today or date.today().isoformat()
         self.esco: Esco | None = None
+        self.bridge: Bridge | None = None
         self.esco_languages: tuple[str, ...] = ()
         self.ui = "en"
         self.profile = base_profile()     # what the scorer reads: made from the settings
@@ -899,6 +901,27 @@ class Engine:
         """The finished letter as a Word file, base64: what `dispatch` answers is JSON."""
         return base64.b64encode(letter_docx(letter)).decode("ascii")
 
+    # ------------------------------------------------------- the CV for one posting
+
+    def resume(self, job_id: str, settings: dict[str, Any], language: str | None = None) -> dict[str, Any] | None:
+        """The CV in memory in the order one posting asks for: see jsa/tailor.py."""
+        ranked = self._ranked(job_id)
+        posting = self.postings.get(job_id)
+        if not ranked or posting is None:
+            return None
+        return tailor.outline(self.cv, self.sender, posting, ranked[0].breakdown, settings, language, self.esco,
+                              self._bridge())
+
+    def _bridge(self) -> Bridge | None:
+        """ESCO's names as pairs of words, of the names now loaded."""
+        if self.esco is not None and (self.bridge is None or self.bridge.esco is not self.esco):
+            self.bridge = Bridge(self.esco)
+        return self.bridge
+
+    def resume_file(self, resume: dict[str, Any]) -> str:
+        """The finished CV as a Word file, base64: what `dispatch` answers is JSON."""
+        return base64.b64encode(tailor.resume_docx(resume)).decode("ascii")
+
     # ------------------------------------------------------- interviews
 
     def interview(self, job_id: str, settings: dict[str, Any], job: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -928,7 +951,8 @@ class Engine:
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "occupations_of", "forget_cv",
                    "suggestions", "find", "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near",
                    "load_texts", "score", "score_low", "results", "gaps", "holds", "detail", "compare", "letter",
-                   "letter_line", "letter_opening", "letter_file", "interview", "export", "other", "together"})
+                   "letter_line", "letter_opening", "letter_file", "resume", "resume_file", "interview", "export", "other",
+                   "together"})
 # What the second search answers: everything but reading the feed and the names of the jobs, which both share.
 OTHERS = CALLS - {"load_esco", "read_shard", "load_feed", "languages_for", "shards", "other", "together", "export"}
 
