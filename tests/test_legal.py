@@ -70,7 +70,7 @@ class TrueOfTheCode(unittest.TestCase):
         notice = legal.privacy("en")["sections"][2][1][2]
         for word in ("occupations", "skills", "the licences, certificates and programs you have", "countries", "remote work", "languages", "years of experience", "city",
                      "more like this or not for me", "filters",
-                     "the postings you saved and those you opened", "the applications you mark", "the date of the last", "The CV is never kept"):
+                     "the postings you saved and those you opened", "the applications you mark", "the date of the last", "The CV itself is never kept"):
             self.assertIn(word, notice)
         # And how to turn it off, in the words of the page itself.
         i18n = text("app/i18n.js")
@@ -106,6 +106,18 @@ class TrueOfTheCode(unittest.TestCase):
             self.assertIn(said, legal.privacy(lang)["sections"][2][1][2])
         # Nothing is sent: the rules of every country come in one file, whichever the country.
         self.assertEqual(re.findall(r"fetch\(([^?)]*)", plan), ["`plan.json"])
+
+    def test_an_interview_is_kept_without_the_cv(self):
+        app, interview = text("app/app.js"), text("app/interview.js")
+        self.assertIn("preps: followedPreps(),", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
+        kept = re.search(r"S\.preps\[now\.id\] = \{(.*?)\};", interview).group(1)
+        self.assertEqual(re.findall(r"\w+(?=[:,]|$)", re.sub(r"(\w+): [^,]+", r"\1", kept)), ["made", "isco", "written", "qs", "back", "pay", "notes", "ready", "done"])
+        # The questions are kept with what they name, and never with the CV lines that answer them.
+        self.assertIn("map(({id, what, need, asked, have}) => ({id,", interview)
+        for lang, said in (("it", "i colloqui che prepari (le domande, quanto paga l’offerta, ciò che spunti e le tue risposte, con le righe del CV che ci metti tu)"),
+                           ("en", "the interviews you prepare (the questions, what the posting pays, what you tick and your answers, with the lines of the CV you put in them)")):
+            self.assertIn(said, legal.privacy(lang)["sections"][2][1][2])
+        self.assertEqual(re.findall(r"fetch\(([^?)]*)", interview), ["`interview.json"])
 
     def test_a_job_sent_is_the_posting_alone(self):
         # The link names the posting; the ticket is drawn from it and from its row, and never from what the person said.

@@ -9,6 +9,17 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **Ready for the interview.** From a job or an application, the questions this posting is
+  likely to raise: the skills it names, two typical of the kind of job (35 families), the
+  papers, the language and the years it asks for beyond yours, the move, the pay. Each says
+  why it is likely, how to answer, how it could be put in English, and offers the lines of
+  the CV or of the posting that answer it. What the posting does not say (the range, the
+  contract, the shifts, help with the move) becomes what to ask them, with the European
+  rule on pay and its source. The day goes into the application and the calendar, the
+  board shows the hour here and there, and "Practise aloud" gives two minutes a question.
+  It is all by rule (`jsa/interview.py`), on the device alone; a button copies it for an AI
+  you already use, without your name or contacts. The page says that the questions are
+  likely, not certain, and that no employer gave them.
 - **A moving plan, from the offer to the first months.** For 26 countries, the steps to
   take before leaving, on arrival and later, from the job, the country's guide or an
   application marked as offered. Three dates of yours (arrival, first day of work, home)
@@ -275,6 +286,8 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- The board of dates in "Your applications" printed a job's title one word to a line, over
+  the words beside it, since the first screen was redrawn. It reads again as it did.
 - The guide for the Netherlands says "nei Paesi Bassi", as Italian does.
 - **An error says what happened, in one line.** When something in the engine failed, the
   page showed Python's whole account of it; now it shows the line that says why, and

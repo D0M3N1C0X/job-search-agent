@@ -1,0 +1,1391 @@
+{
+ "_comment": "The words of the interview preparation (interview.js), in Italian and English. 'questions' are chosen by jsa/interview.py from the posting and the CV; 'trades' add two questions typical of a kind of job, by the longest ISCO-08 prefix; they are ours, and the page says so. 'rules' are facts: each names the official page it was read on and the day.",
+ "questions": {
+  "you": {
+   "q": {
+    "it": "Parlaci di te.",
+    "en": "Tell us about yourself."
+   },
+   "why": {
+    "it": "Apre quasi ogni colloquio.",
+    "en": "It opens almost every interview."
+   },
+   "how": {
+    "it": "Un minuto, non di più: che lavoro fai, che cosa ti riesce meglio, perché sei qui. Tieni la vita privata per dopo.",
+    "en": "One minute, no more: what you do, what you do best, why you are here. Keep your private life for later."
+   }
+  },
+  "why": {
+   "q": {
+    "it": "Perché vuoi lavorare da noi?",
+    "en": "Why do you want to work for us?"
+   },
+   "why": {
+    "it": "Chi assume dall’estero vuole capire se resti.",
+    "en": "Whoever hires from abroad wants to know whether you will stay."
+   },
+   "how": {
+    "it": "Scegli una cosa vera che hanno detto o fatto e collegala al tuo lavoro. «Cerco un’esperienza all’estero» vale per tutti.",
+    "en": "Pick one true thing they said or did and link it to your work. “I want experience abroad” fits any employer."
+   }
+  },
+  "skill": {
+   "q": {
+    "it": "Che esperienza hai con {what}?",
+    "en": "What is your experience with {what}?"
+   },
+   "why": {
+    "it": "L’annuncio lo nomina.",
+    "en": "The posting names it."
+   },
+   "how": {
+    "it": "Un episodio solo: dov’eri, che cosa dovevi fare, che cosa hai fatto tu, com’è finita. Se c’è un numero, dillo.",
+    "en": "One episode: where you were, what had to be done, what you did, how it ended. If there is a number, say it."
+   }
+  },
+  "named": {
+   "q": {
+    "it": "L’annuncio parla di «{what}»: che esperienza ne hai?",
+    "en": "The posting mentions “{what}”: what have you done with it?"
+   },
+   "why": {
+    "it": "L’annuncio lo nomina e tu non l’hai messo tra le competenze.",
+    "en": "The posting names it and it is not among your skills."
+   },
+   "how": {
+    "it": "Se l’hai fatto, un episodio con un numero. Se no, dillo e porta la cosa più vicina che sai fare.",
+    "en": "If you have done it, one episode with a number. If not, say so and bring the closest thing you can do."
+   }
+  },
+  "paper": {
+   "q": {
+    "it": "{what}: ce l’hai?",
+    "en": "{what}: do you have it?"
+   },
+   "why": {
+    "it": "L’annuncio lo nomina e tu non hai detto di averlo.",
+    "en": "The posting names it and you have not said you have it."
+   },
+   "how": {
+    "it": "Se ti manca, dillo subito. Poi di’ in quanto tempo puoi averlo e chiedi se lo paga l’azienda.",
+    "en": "If you do not, say so at once. Then say how soon you could get it, and ask whether they pay for it."
+   }
+  },
+  "tool": {
+   "q": {
+    "it": "{what}: ne hai esperienza?",
+    "en": "{what}: have you worked with it?"
+   },
+   "why": {
+    "it": "L’annuncio lo nomina e tu non l’hai indicato.",
+    "en": "The posting names it and you have not said you know it."
+   },
+   "how": {
+    "it": "Se non lo usi, dillo. Nomina la cosa più vicina che sai usare e quanto ci hai messo a impararla.",
+    "en": "If you do not use it, say so. Name the closest thing you do use and how long it took you to learn."
+   }
+  },
+  "language": {
+   "q": {
+    "it": "Qual è il tuo livello di {what}?",
+    "en": "What is your level of {what}?"
+   },
+   "why": {
+    "it": "L’annuncio chiede questa lingua a un livello più alto del tuo.",
+    "en": "The posting asks for more of this language than you have."
+   },
+   "how": {
+    "it": "Di’ il tuo livello senza arrotondarlo, che cosa sai già fare al lavoro in quella lingua e come stai studiando.",
+    "en": "Say your level without rounding it up, what you can already do at work in it and how you are studying."
+   }
+  },
+  "written": {
+   "q": {
+    "it": "Qual è il tuo livello di {what}?",
+    "en": "What is your level of {what}?"
+   },
+   "why": {
+    "it": "L’annuncio è scritto in questa lingua: possono fare parte del colloquio così.",
+    "en": "The posting is in this language: part of the interview may be too."
+   },
+   "how": {
+    "it": "Prepara a voce, in quella lingua, chi sei e che lavoro fai. Se non la parli, chiedi prima in che lingua sarà il colloquio.",
+    "en": "Practise aloud, in it, who you are and what you do. If you do not speak it, ask beforehand which language the interview will be in."
+   }
+  },
+  "years": {
+   "q": {
+    "it": "Chiediamo {asked} anni di esperienza: perché dovremmo scegliere te?",
+    "en": "We ask for {asked} years of experience: why should we pick you?"
+   },
+   "why": {
+    "it": "L’annuncio chiede più anni di quelli che hai indicato.",
+    "en": "The posting asks for more years than you have said."
+   },
+   "how": {
+    "it": "Non scusarti: porta il lavoro più difficile che hai già fatto da solo, e di’ che cosa ti serve ancora imparare.",
+    "en": "Do not apologise: bring the hardest thing you have already done on your own, and say what you still need to learn."
+   }
+  },
+  "hard": {
+   "q": {
+    "it": "Raccontaci una volta in cui qualcosa è andato storto.",
+    "en": "Tell us about a time when something went wrong."
+   },
+   "why": {
+    "it": "Serve a capire come ragioni quando non va tutto bene.",
+    "en": "It shows how you think when things do not go well."
+   },
+   "how": {
+    "it": "Scegli un errore vero e piccolo: che cosa è successo, che cosa hai fatto tu, che cosa fai di diverso da allora.",
+    "en": "Choose a real, small mistake: what happened, what you did, what you have done differently since."
+   }
+  },
+  "move": {
+   "q": {
+    "it": "Quando puoi cominciare?",
+    "en": "When can you start?"
+   },
+   "why": {
+    "it": "Ti devi trasferire: vogliono sapere quanto aspettare.",
+    "en": "You have to move: they want to know how long to wait."
+   },
+   "how": {
+    "it": "Somma il preavviso del lavoro che hai e i giorni per trasferirti, e di’ una data. Il piano di trasferimento ti aiuta a calcolarla.",
+    "en": "Add your notice period to the days it takes to move, and give a date. The moving plan helps you work it out."
+   }
+  },
+  "permit": {
+   "q": {
+    "it": "Hai già il diritto di lavorare nel Regno Unito?",
+    "en": "Do you already have the right to work in the UK?"
+   },
+   "why": {
+    "it": "Dalla Brexit chi arriva dall’Unione europea ha bisogno di un visto.",
+    "en": "Since Brexit, people coming from the European Union need a visa."
+   },
+   "how": {
+    "it": "Rispondi con chiarezza e chiedi se sono autorizzati ad assumere dall’estero. Le regole e le fonti sono nel piano di trasferimento.",
+    "en": "Answer plainly and ask whether they are approved to hire from abroad. The rules and their sources are in the moving plan."
+   }
+  },
+  "pay": {
+   "q": {
+    "it": "Quanto vorresti guadagnare?",
+    "en": "What pay are you looking for?"
+   },
+   "why": {
+    "it": "Prima o poi arriva, anche al primo incontro.",
+    "en": "It comes sooner or later, even at the first meeting."
+   },
+   "how": {
+    "it": "Chiedi prima la loro fascia. Se devi dire una cifra, dilla lorda e annua, e chiedi quante mensilità sono.",
+    "en": "Ask for their range first. If you must name a figure, give it gross and per year, and ask how many payments it is split into."
+   }
+  }
+ },
+ "trades": [
+  {
+   "id": "cook",
+   "isco": [
+    "5120",
+    "3434",
+    "941"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come organizzi la linea quando arrivano tutti insieme?",
+      "en": "How do you run your station when everyone arrives at once?"
+     },
+     "how": {
+      "it": "Di’ quanti coperti, in quanti eravate e che cosa prepari prima.",
+      "en": "Say how many covers, how many of you there were and what you prepare beforehand."
+     }
+    },
+    {
+     "q": {
+      "it": "Come gestisci allergie e scadenze?",
+      "en": "How do you handle allergies and use-by dates?"
+     },
+     "how": {
+      "it": "Descrivi il tuo giro di controlli, passo per passo.",
+      "en": "Describe your round of checks, step by step."
+     }
+    }
+   ]
+  },
+  {
+   "id": "baker",
+   "isco": [
+    "7511",
+    "7512"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Che cosa fai se un impasto o un pezzo non viene come deve?",
+      "en": "What do you do when a dough or a cut does not come out right?"
+     },
+     "how": {
+      "it": "Racconta un caso e come te ne sei accorto in tempo.",
+      "en": "Tell one case and how you noticed in time."
+     }
+    },
+    {
+     "q": {
+      "it": "Come tieni puliti banco e macchine durante il turno?",
+      "en": "How do you keep the bench and the machines clean during a shift?"
+     },
+     "how": {
+      "it": "Descrivi i passi, nell’ordine in cui li fai.",
+      "en": "Describe the steps in the order you do them."
+     }
+    }
+   ]
+  },
+  {
+   "id": "waiter",
+   "isco": [
+    "513",
+    "5111",
+    "1412"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un cliente si lamenta davanti a tutti: che cosa fai?",
+      "en": "A customer complains in front of everyone: what do you do?"
+     },
+     "how": {
+      "it": "Parti da come lo ascolti, poi che cosa puoi decidere tu e quando chiami il responsabile.",
+      "en": "Start from how you listen, then what you can decide yourself and when you call the manager."
+     }
+    },
+    {
+     "q": {
+      "it": "Quanti tavoli hai seguito da solo, e in che tipo di locale?",
+      "en": "How many tables have you looked after on your own, and in what kind of place?"
+     },
+     "how": {
+      "it": "Numeri: tavoli, coperti, giorni più pieni.",
+      "en": "Numbers: tables, covers, the busiest days."
+     }
+    }
+   ]
+  },
+  {
+   "id": "hotel",
+   "isco": [
+    "4224",
+    "1411",
+    "422",
+    "5113"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un ospite arriva e la sua camera non è pronta: che cosa fai?",
+      "en": "A guest arrives and the room is not ready: what do you do?"
+     },
+     "how": {
+      "it": "Di’ che cosa offri subito e che cosa scrivi per il turno dopo.",
+      "en": "Say what you offer at once and what you write down for the next shift."
+     }
+    },
+    {
+     "q": {
+      "it": "In quali lingue sai fare un check-in dall’inizio alla fine?",
+      "en": "In which languages can you do a check-in from start to finish?"
+     },
+     "how": {
+      "it": "Provalo a voce in ognuna prima del colloquio.",
+      "en": "Practise it aloud in each before the interview."
+     }
+    }
+   ]
+  },
+  {
+   "id": "shop",
+   "isco": [
+    "52",
+    "1420"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un cliente dice «sto solo guardando»: come ti comporti?",
+      "en": "A customer says “I’m just looking”: what do you do?"
+     },
+     "how": {
+      "it": "Racconta una vendita cominciata così.",
+      "en": "Tell a sale that began that way."
+     }
+    },
+    {
+     "q": {
+      "it": "Ti hanno mai dato un obiettivo di vendita? Com’è andata?",
+      "en": "Have you ever had a sales target? How did it go?"
+     },
+     "how": {
+      "it": "Il numero, il periodo, il risultato. Vale anche se non l’hai raggiunto.",
+      "en": "The number, the period, the result. It counts even if you missed it."
+     }
+    }
+   ]
+  },
+  {
+   "id": "contact",
+   "isco": [
+    "4222",
+    "5244",
+    "4214"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come tratti chi chiama arrabbiato?",
+      "en": "How do you deal with an angry caller?"
+     },
+     "how": {
+      "it": "Ascolti, ripeti il problema, dici che cosa succede adesso: portane uno vero.",
+      "en": "You listen, repeat the problem, say what happens next: bring a real one."
+     }
+    },
+    {
+     "q": {
+      "it": "Quante richieste seguivi in un giorno, e come tenevi il filo?",
+      "en": "How many requests did you handle a day, and how did you keep track?"
+     },
+     "how": {
+      "it": "Numeri, strumenti usati, tempi di risposta.",
+      "en": "Numbers, the tools you used, response times."
+     }
+    }
+   ]
+  },
+  {
+   "id": "care",
+   "isco": [
+    "222",
+    "226",
+    "322",
+    "3211",
+    "3213",
+    "325",
+    "532"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un paziente rifiuta la terapia: che cosa fai?",
+      "en": "A patient refuses treatment: what do you do?"
+     },
+     "how": {
+      "it": "Di’ che cosa chiedi, chi avvisi e che cosa scrivi.",
+      "en": "Say what you ask, whom you tell and what you write down."
+     }
+    },
+    {
+     "q": {
+      "it": "Quanti pazienti segui in un turno, e come decidi da chi cominciare?",
+      "en": "How many patients do you look after in a shift, and how do you decide whom to see first?"
+     },
+     "how": {
+      "it": "Reparto, rapporto fra personale e pazienti, criterio di priorità.",
+      "en": "Ward, staff-to-patient ratio, how you set priorities."
+     }
+    }
+   ]
+  },
+  {
+   "id": "doctor",
+   "isco": [
+    "221"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Raccontaci un caso difficile e come hai deciso.",
+      "en": "Tell us about a difficult case and how you decided."
+     },
+     "how": {
+      "it": "Niente dati che facciano riconoscere il paziente.",
+      "en": "Nothing that could identify the patient."
+     }
+    },
+    {
+     "q": {
+      "it": "Come lavori con infermieri e altri specialisti?",
+      "en": "How do you work with nurses and other specialists?"
+     },
+     "how": {
+      "it": "Un esempio in cui qualcuno ti ha fatto cambiare idea.",
+      "en": "An example where someone changed your mind."
+     }
+    }
+   ]
+  },
+  {
+   "id": "children",
+   "isco": [
+    "531",
+    "2342"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un bambino morde un altro: che cosa fai?",
+      "en": "A child bites another: what do you do?"
+     },
+     "how": {
+      "it": "Prima la sicurezza, poi i due bambini, poi che cosa dici ai genitori.",
+      "en": "Safety first, then both children, then what you tell the parents."
+     }
+    },
+    {
+     "q": {
+      "it": "Com’è fatta una tua giornata con i bambini?",
+      "en": "What does one of your days with the children look like?"
+     },
+     "how": {
+      "it": "Età, quanti erano, un’attività che hai inventato tu.",
+      "en": "Ages, how many there were, an activity of your own."
+     }
+    }
+   ]
+  },
+  {
+   "id": "teach",
+   "isco": [
+    "23",
+    "2424",
+    "3422",
+    "3423",
+    "5165"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come tieni insieme chi è avanti e chi resta indietro?",
+      "en": "How do you teach those who are ahead and those who fall behind together?"
+     },
+     "how": {
+      "it": "Una lezione vera: che cosa hai preparato e che cosa hai cambiato mentre la facevi.",
+      "en": "A real lesson: what you prepared and what you changed as you went."
+     }
+    },
+    {
+     "q": {
+      "it": "Come capisci se hanno imparato?",
+      "en": "How do you know they have learnt?"
+     },
+     "how": {
+      "it": "Di’ che cosa guardi, non solo il voto.",
+      "en": "Say what you look at, not only the mark."
+     }
+    }
+   ]
+  },
+  {
+   "id": "dev",
+   "isco": [
+    "251"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Raccontaci un problema tecnico difficile e come l’hai risolto.",
+      "en": "Tell us about a hard technical problem and how you solved it."
+     },
+     "how": {
+      "it": "Quali ipotesi hai scartato, e perché. La soluzione viene dopo.",
+      "en": "Which hypotheses you ruled out, and why. The solution comes after."
+     }
+    },
+    {
+     "q": {
+      "it": "Come decidi che una modifica è pronta per andare in produzione?",
+      "en": "How do you decide a change is ready for production?"
+     },
+     "how": {
+      "it": "Test, revisione, come torni indietro se va male.",
+      "en": "Tests, review, how you roll back if it goes wrong."
+     }
+    }
+   ]
+  },
+  {
+   "id": "itops",
+   "isco": [
+    "252",
+    "35"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Si ferma tutto alle nove del mattino: da dove cominci?",
+      "en": "Everything goes down at nine in the morning: where do you start?"
+     },
+     "how": {
+      "it": "Che cosa controlli, chi avvisi, quando dici che è risolto.",
+      "en": "What you check, whom you tell, when you call it solved."
+     }
+    },
+    {
+     "q": {
+      "it": "Come spieghi un problema a chi non è del mestiere?",
+      "en": "How do you explain a problem to someone who is not technical?"
+     },
+     "how": {
+      "it": "Prova a farlo in due frasi, a voce.",
+      "en": "Try it in two sentences, aloud."
+     }
+    }
+   ]
+  },
+  {
+   "id": "analyst",
+   "isco": [
+    "2413",
+    "212",
+    "2511",
+    "2421",
+    "2422",
+    "2631"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Raccontaci un’analisi che ha fatto cambiare una decisione.",
+      "en": "Tell us about an analysis that changed a decision."
+     },
+     "how": {
+      "it": "La domanda, i dati, che cosa hai consigliato, che cosa è successo dopo.",
+      "en": "The question, the data, what you advised, what happened next."
+     }
+    },
+    {
+     "q": {
+      "it": "Che cosa fai quando i dati sono sporchi o non tornano?",
+      "en": "What do you do when the data is dirty or does not add up?"
+     },
+     "how": {
+      "it": "Di’ come te ne accorgi e a chi lo dici.",
+      "en": "Say how you notice and whom you tell."
+     }
+    }
+   ]
+  },
+  {
+   "id": "finance",
+   "isco": [
+    "2411",
+    "2412",
+    "331",
+    "431",
+    "3321",
+    "4211"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come chiudi il mese, e in quanti giorni?",
+      "en": "How do you close the month, and in how many days?"
+     },
+     "how": {
+      "it": "I tuoi passi nell’ordine, il programma che usi, dove perdi più tempo.",
+      "en": "Your steps in order, the software you use, where you lose most time."
+     }
+    },
+    {
+     "q": {
+      "it": "Hai mai trovato un errore che nessuno aveva visto?",
+      "en": "Have you ever found a mistake nobody had seen?"
+     },
+     "how": {
+      "it": "Quanto valeva e come l’hai segnalato.",
+      "en": "What it was worth and how you reported it."
+     }
+    }
+   ]
+  },
+  {
+   "id": "hr",
+   "isco": [
+    "2423",
+    "3333",
+    "4416"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come dici di no a un candidato o a un collega?",
+      "en": "How do you say no to a candidate or a colleague?"
+     },
+     "how": {
+      "it": "Le parole che usi, e quando le dici.",
+      "en": "The words you use, and when you say them."
+     }
+    },
+    {
+     "q": {
+      "it": "Quale parte della legge sul lavoro di questo Paese devi ancora imparare?",
+      "en": "Which part of this country’s employment law do you still have to learn?"
+     },
+     "how": {
+      "it": "Di’ che cosa conosci già, che cosa no e come ti stai preparando.",
+      "en": "Say what you know already, what you do not and how you are preparing."
+     }
+    }
+   ]
+  },
+  {
+   "id": "sales",
+   "isco": [
+    "2433",
+    "2434",
+    "3322",
+    "3334",
+    "1221",
+    "5249",
+    "3324",
+    "3339"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Raccontaci una vendita che stavi per perdere.",
+      "en": "Tell us about a deal you were about to lose."
+     },
+     "how": {
+      "it": "Che cosa hai capito del cliente, che cosa hai cambiato, com’è finita.",
+      "en": "What you understood about the customer, what you changed, how it ended."
+     }
+    },
+    {
+     "q": {
+      "it": "Come sono andati i tuoi obiettivi nell’ultimo anno?",
+      "en": "How did your targets go last year?"
+     },
+     "how": {
+      "it": "Percentuale raggiunta e perché. Senza numeri la risposta non regge.",
+      "en": "The share you reached, and why. Without numbers the answer does not hold."
+     }
+    }
+   ]
+  },
+  {
+   "id": "marketing",
+   "isco": [
+    "2431",
+    "2432",
+    "1222",
+    "264",
+    "3332"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Quale campagna rifaresti in un altro modo?",
+      "en": "Which campaign would you do differently?"
+     },
+     "how": {
+      "it": "Obiettivo, budget, risultato e che cosa hai imparato.",
+      "en": "Goal, budget, result and what you learnt."
+     }
+    },
+    {
+     "q": {
+      "it": "Come sai se quello che pubblichi funziona?",
+      "en": "How do you know whether what you publish works?"
+     },
+     "how": {
+      "it": "I due numeri che guardi per primi, e perché quelli.",
+      "en": "The two numbers you look at first, and why those."
+     }
+    }
+   ]
+  },
+  {
+   "id": "design",
+   "isco": [
+    "216",
+    "2513",
+    "2651",
+    "3432"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Mostraci un lavoro e raccontaci perché è fatto così.",
+      "en": "Show us a piece of work and tell us why it is the way it is."
+     },
+     "how": {
+      "it": "Tieni aperto un lavoro solo: il problema, le scelte, che cosa ha detto chi lo usa.",
+      "en": "Keep one piece open: the problem, the choices, what its users said."
+     }
+    },
+    {
+     "q": {
+      "it": "Che cosa fai quando chi decide non è d’accordo con te?",
+      "en": "What do you do when whoever decides disagrees with you?"
+     },
+     "how": {
+      "it": "Un caso in cui avevi torto vale più di uno in cui avevi ragione.",
+      "en": "A case where you were wrong is worth more than one where you were right."
+     }
+    }
+   ]
+  },
+  {
+   "id": "manager",
+   "isco": [
+    "1"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come hai aiutato una persona del tuo gruppo che faceva fatica?",
+      "en": "How did you help someone in your team who was struggling?"
+     },
+     "how": {
+      "it": "Che cosa hai visto, che cosa le hai detto, com’è andata. Senza nomi.",
+      "en": "What you saw, what you told them, how it went. No names."
+     }
+    },
+    {
+     "q": {
+      "it": "Che cosa faresti nei primi tre mesi?",
+      "en": "What would you do in the first three months?"
+     },
+     "how": {
+      "it": "Prima ascoltare chi c’è già, poi una cosa da migliorare presto.",
+      "en": "First listen to those already there, then one thing to improve soon."
+     }
+    }
+   ]
+  },
+  {
+   "id": "engineer",
+   "isco": [
+    "214",
+    "215",
+    "311",
+    "312",
+    "1321",
+    "1323"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Raccontaci un progetto dall’idea alla consegna.",
+      "en": "Take us through a project from idea to delivery."
+     },
+     "how": {
+      "it": "La tua parte, non quella della squadra. Tempi, costi, un imprevisto.",
+      "en": "Your part, not the team’s. Time, cost, one surprise."
+     }
+    },
+    {
+     "q": {
+      "it": "Come controlli il tuo lavoro prima di consegnarlo?",
+      "en": "How do you check your work before handing it over?"
+     },
+     "how": {
+      "it": "Norme, calcoli, chi lo rivede. Chiedi quali norme usano lì.",
+      "en": "Standards, calculations, who reviews it. Ask which standards they use there."
+     }
+    }
+   ]
+  },
+  {
+   "id": "office",
+   "isco": [
+    "41",
+    "441",
+    "334",
+    "3341",
+    "3343"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Tre persone ti chiedono tre cose urgenti: come fai?",
+      "en": "Three people ask you for three urgent things: what do you do?"
+     },
+     "how": {
+      "it": "Come decidi l’ordine e che cosa dici a chi aspetta.",
+      "en": "How you set the order and what you tell whoever waits."
+     }
+    },
+    {
+     "q": {
+      "it": "Quali programmi usi ogni giorno, e per fare che cosa?",
+      "en": "Which programs do you use every day, and for what?"
+     },
+     "how": {
+      "it": "Una cosa che hai reso più veloce tu.",
+      "en": "One thing you made faster yourself."
+     }
+    }
+   ]
+  },
+  {
+   "id": "supply",
+   "isco": [
+    "1324",
+    "3323",
+    "3331",
+    "432"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Una consegna salta: che cosa fai nella prima ora?",
+      "en": "A delivery falls through: what do you do in the first hour?"
+     },
+     "how": {
+      "it": "Chi chiami, che alternativa cerchi, che cosa dici al cliente.",
+      "en": "Whom you call, what alternative you look for, what you tell the customer."
+     }
+    },
+    {
+     "q": {
+      "it": "Come tieni i conti di quello che c’è in magazzino?",
+      "en": "How do you keep track of what is in stock?"
+     },
+     "how": {
+      "it": "Il programma che usi e ogni quanto conti davvero.",
+      "en": "The software you use and how often you really count."
+     }
+    }
+   ]
+  },
+  {
+   "id": "warehouse",
+   "isco": [
+    "933",
+    "8344"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come lavori in fretta senza sbagliare un collo?",
+      "en": "How do you work fast without getting a parcel wrong?"
+     },
+     "how": {
+      "it": "Quanti pezzi all’ora, e il controllo che fai sempre.",
+      "en": "How many items an hour, and the check you always make."
+     }
+    },
+    {
+     "q": {
+      "it": "Che cosa fai se vedi una cosa pericolosa in magazzino?",
+      "en": "What do you do if you see something dangerous in the warehouse?"
+     },
+     "how": {
+      "it": "Ti fermi, la segnali, a chi: porta un esempio.",
+      "en": "You stop, you report it, to whom: bring an example."
+     }
+    }
+   ]
+  },
+  {
+   "id": "driver",
+   "isco": [
+    "832",
+    "833",
+    "831",
+    "4412",
+    "9621"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Sei in ritardo e ti chiedono di saltare la pausa: che cosa fai?",
+      "en": "You are late and they ask you to skip your break: what do you do?"
+     },
+     "how": {
+      "it": "Di’ che rispetti i tempi di guida e come avvisi del ritardo.",
+      "en": "Say that you keep to the driving hours and how you report the delay."
+     }
+    },
+    {
+     "q": {
+      "it": "Quali mezzi hai guidato, e su quali strade?",
+      "en": "Which vehicles have you driven, and on which roads?"
+     },
+     "how": {
+      "it": "Tipo di mezzo, chilometri, Paesi, carichi.",
+      "en": "Type of vehicle, distances, countries, loads."
+     }
+    }
+   ]
+  },
+  {
+   "id": "builder",
+   "isco": [
+    "71",
+    "931",
+    "834",
+    "3112",
+    "3123"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come cominci una giornata in cantiere?",
+      "en": "How do you start a day on site?"
+     },
+     "how": {
+      "it": "Protezioni, disegni, accordi con gli altri: nell’ordine.",
+      "en": "Protective gear, drawings, agreeing with the others: in order."
+     }
+    },
+    {
+     "q": {
+      "it": "Raccontaci un lavoro che hai dovuto rifare.",
+      "en": "Tell us about a job you had to do again."
+     },
+     "how": {
+      "it": "Perché, quanto è costato, che cosa controlli da allora.",
+      "en": "Why, what it cost, what you have checked since."
+     }
+    }
+   ]
+  },
+  {
+   "id": "mechanic",
+   "isco": [
+    "72",
+    "3115"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un guasto che non hai mai visto: da dove parti?",
+      "en": "A fault you have never seen: where do you start?"
+     },
+     "how": {
+      "it": "Che cosa escludi per primo, che strumenti usi.",
+      "en": "What you rule out first, which tools you use."
+     }
+    },
+    {
+     "q": {
+      "it": "Quali macchine o marche conosci meglio?",
+      "en": "Which machines or makes do you know best?"
+     },
+     "how": {
+      "it": "Modelli precisi e il lavoro più difficile che ci hai fatto.",
+      "en": "Exact models and the hardest job you did on them."
+     }
+    }
+   ]
+  },
+  {
+   "id": "electric",
+   "isco": [
+    "74",
+    "3113"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come metti in sicurezza un impianto prima di toccarlo?",
+      "en": "How do you make an installation safe before you touch it?"
+     },
+     "how": {
+      "it": "Passo per passo, senza saltarne uno.",
+      "en": "Step by step, skipping none."
+     }
+    },
+    {
+     "q": {
+      "it": "Che impianti hai fatto dall’inizio alla fine?",
+      "en": "Which installations have you done from start to finish?"
+     },
+     "how": {
+      "it": "Dove, di che potenza, chi li ha collaudati. Chiedi quali norme valgono lì.",
+      "en": "Where, what power, who tested them. Ask which rules apply there."
+     }
+    }
+   ]
+  },
+  {
+   "id": "plant",
+   "isco": [
+    "81",
+    "82",
+    "313",
+    "932",
+    "73",
+    "75"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "La macchina fa un pezzo difettoso: che cosa fai?",
+      "en": "The machine turns out a faulty part: what do you do?"
+     },
+     "how": {
+      "it": "Quando la fermi, chi chiami, che cosa scrivi.",
+      "en": "When you stop it, whom you call, what you write down."
+     }
+    },
+    {
+     "q": {
+      "it": "Che turni hai fatto, e come ti ci trovi?",
+      "en": "Which shifts have you worked, and how do they suit you?"
+     },
+     "how": {
+      "it": "Rispondi con sincerità sulle notti: è meglio adesso che dopo.",
+      "en": "Be honest about nights: better now than later."
+     }
+    }
+   ]
+  },
+  {
+   "id": "clean",
+   "isco": [
+    "91",
+    "515",
+    "961"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come ti organizzi con tante stanze e poco tempo?",
+      "en": "How do you organise many rooms and little time?"
+     },
+     "how": {
+      "it": "Quante in un turno, e l’ordine in cui lavori.",
+      "en": "How many in a shift, and the order you work in."
+     }
+    },
+    {
+     "q": {
+      "it": "Che cosa fai se trovi un oggetto di valore o un danno?",
+      "en": "What do you do if you find something valuable, or damage?"
+     },
+     "how": {
+      "it": "Di’ a chi lo consegni e che cosa annoti.",
+      "en": "Say whom you give it to and what you write down."
+     }
+    }
+   ]
+  },
+  {
+   "id": "security",
+   "isco": [
+    "54"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Raccontaci una situazione tesa che hai calmato a parole.",
+      "en": "Tell us about a tense moment you calmed with words."
+     },
+     "how": {
+      "it": "Che cosa hai detto, e quando avresti chiamato aiuto.",
+      "en": "What you said, and when you would have called for help."
+     }
+    },
+    {
+     "q": {
+      "it": "Che licenza hai, e vale anche qui?",
+      "en": "What licence do you have, and is it valid here?"
+     },
+     "how": {
+      "it": "Informati prima: quasi ogni Paese ha la sua.",
+      "en": "Find out beforehand: almost every country has its own."
+     }
+    }
+   ]
+  },
+  {
+   "id": "beauty",
+   "isco": [
+    "514"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un cliente non è contento del risultato: che cosa fai?",
+      "en": "A customer is unhappy with the result: what do you do?"
+     },
+     "how": {
+      "it": "Che cosa chiedi prima di cominciare, e che cosa offri dopo.",
+      "en": "What you ask before you start, and what you offer afterwards."
+     }
+    },
+    {
+     "q": {
+      "it": "Ti chiederanno una prova: su che cosa sei più forte?",
+      "en": "They may ask for a trial: what are you best at?"
+     },
+     "how": {
+      "it": "Porta foto dei tuoi lavori, con il permesso di chi c’è dentro.",
+      "en": "Bring photos of your work, with the permission of whoever is in them."
+     }
+    }
+   ]
+  },
+  {
+   "id": "farm",
+   "isco": [
+    "6",
+    "92"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Che colture o animali conosci, e in quale stagione hai lavorato?",
+      "en": "Which crops or animals do you know, and in which season did you work?"
+     },
+     "how": {
+      "it": "Quanti ettari o capi, e con quali macchine.",
+      "en": "How many hectares or head, and with which machines."
+     }
+    },
+    {
+     "q": {
+      "it": "Come lavori con il caldo, il freddo o la pioggia?",
+      "en": "How do you work in heat, cold or rain?"
+     },
+     "how": {
+      "it": "Di’ come ti proteggi. Poi chiedi orari e alloggio.",
+      "en": "Say how you protect yourself. Then ask about hours and housing."
+     }
+    }
+   ]
+  },
+  {
+   "id": "legal",
+   "isco": [
+    "261",
+    "3411"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come affronti una norma di un Paese che non conosci?",
+      "en": "How do you approach a rule from a country you do not know?"
+     },
+     "how": {
+      "it": "Dove la cerchi, a chi chiedi, quando ti fidi.",
+      "en": "Where you look it up, whom you ask, when you trust it."
+     }
+    },
+    {
+     "q": {
+      "it": "Spiegaci una questione complicata come a un cliente.",
+      "en": "Explain something complicated to us as you would to a client."
+     },
+     "how": {
+      "it": "Preparane una, in due minuti, senza sigle.",
+      "en": "Prepare one, in two minutes, with no abbreviations."
+     }
+    }
+   ]
+  },
+  {
+   "id": "social",
+   "isco": [
+    "2635",
+    "3412",
+    "2634"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come metti un limite a chi stai aiutando?",
+      "en": "How do you set a limit with someone you are helping?"
+     },
+     "how": {
+      "it": "Un caso vero, senza dettagli che lo facciano riconoscere.",
+      "en": "A real case, with no details that could identify them."
+     }
+    },
+    {
+     "q": {
+      "it": "Che cosa fai quando un caso ti pesa?",
+      "en": "What do you do when a case weighs on you?"
+     },
+     "how": {
+      "it": "Di’ con chi ne parli: è una domanda sincera, non una trappola.",
+      "en": "Say whom you talk to: it is an honest question, not a trap."
+     }
+    }
+   ]
+  },
+  {
+   "id": "science",
+   "isco": [
+    "211",
+    "213",
+    "3212",
+    "314"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un esperimento o una misura non torna: che cosa fai?",
+      "en": "An experiment or a measurement does not add up: what do you do?"
+     },
+     "how": {
+      "it": "Come controlli strumento, campione e metodo, in quest’ordine.",
+      "en": "How you check instrument, sample and method, in that order."
+     }
+    },
+    {
+     "q": {
+      "it": "Come lasci traccia di quello che fai?",
+      "en": "How do you keep a record of what you do?"
+     },
+     "how": {
+      "it": "Quaderno, programma, chi lo rilegge.",
+      "en": "Notebook, software, who reads it again."
+     }
+    }
+   ]
+  }
+ ],
+ "back": {
+  "range": {
+   "it": "Qual è la fascia di stipendio per questo posto?",
+   "en": "What is the pay range for this job?"
+  },
+  "contract": {
+   "it": "Il contratto è a tempo indeterminato? Quanto dura il periodo di prova?",
+   "en": "Is the contract permanent? How long is the trial period?"
+  },
+  "mode": {
+   "it": "Quanti giorni in sede, e da quali Paesi si può lavorare negli altri?",
+   "en": "How many days on site, and from which countries can one work on the others?"
+  },
+  "shifts": {
+   "it": "Come sono i turni, e con quanto anticipo si sanno?",
+   "en": "What are the shifts like, and how far ahead are they known?"
+  },
+  "help": {
+   "it": "Aiutate chi si trasferisce: alloggio dei primi giorni, viaggio, pratiche?",
+   "en": "Do you help people who move: first days’ housing, travel, paperwork?"
+  },
+  "tongue": {
+   "it": "In che lingua si lavora ogni giorno, e con chi lavorerei?",
+   "en": "Which language is used every day, and whom would I work with?"
+  },
+  "first": {
+   "it": "Che cosa dovrei aver fatto dopo tre mesi, perché siate contenti?",
+   "en": "What should I have done after three months for you to be happy?"
+  },
+  "next": {
+   "it": "Quali sono i prossimi passi, e quando mi fate sapere?",
+   "en": "What are the next steps, and when will I hear from you?"
+  }
+ },
+ "before": {
+  "call": {
+   "it": "Prova il collegamento il giorno prima, con lo stesso computer o telefono.",
+   "en": "Test the call the day before, on the same computer or phone."
+  },
+  "site": {
+   "it": "Leggi il loro sito e un articolo recente che parla di loro.",
+   "en": "Read their website and one recent article about them."
+  },
+  "text": {
+   "it": "Tieni aperti l’annuncio e il CV che hai mandato: proprio quello.",
+   "en": "Keep the posting and the CV you sent open: that very one."
+  },
+  "aloud": {
+   "it": "Rispondi a voce, non solo con la testa: due minuti a domanda.",
+   "en": "Answer aloud, not just in your head: two minutes a question."
+  }
+ },
+ "rules": [
+  {
+   "only": [
+    "AT",
+    "BE",
+    "BG",
+    "CY",
+    "CZ",
+    "DE",
+    "DK",
+    "EE",
+    "ES",
+    "FI",
+    "FR",
+    "GR",
+    "HR",
+    "HU",
+    "IE",
+    "IT",
+    "LT",
+    "LU",
+    "LV",
+    "MT",
+    "NL",
+    "PL",
+    "PT",
+    "RO",
+    "SE",
+    "SI",
+    "SK"
+   ],
+   "it": "Le nuove regole europee dicono che il datore di lavoro ti informa dello stipendio di partenza o della fascia, nell’annuncio o prima del colloquio, e che non può chiederti quanto guadagnavi. Le applica la legge di ogni Paese, che può essere in ritardo.",
+   "en": "New European rules say that an employer tells you the starting pay or its range, in the posting or before the interview, and may not ask what you used to earn. Each country’s own law applies them, and it may be late.",
+   "source": "Commissione europea: le nuove regole sulla trasparenza retributiva",
+   "source_en": "European Commission: new EU rules on pay transparency",
+   "url": "https://commission.europa.eu/news-and-media/news/new-eu-rules-pay-transparency-explained-2026-06-05_en",
+   "checked": "2026-12-29"
+  }
+ ],
+ "zones": {
+  "AT": "Europe/Vienna",
+  "BE": "Europe/Brussels",
+  "BG": "Europe/Sofia",
+  "CH": "Europe/Zurich",
+  "CY": "Asia/Nicosia",
+  "CZ": "Europe/Prague",
+  "DE": "Europe/Berlin",
+  "DK": "Europe/Copenhagen",
+  "EE": "Europe/Tallinn",
+  "ES": "Europe/Madrid",
+  "FI": "Europe/Helsinki",
+  "FR": "Europe/Paris",
+  "GB": "Europe/London",
+  "GR": "Europe/Athens",
+  "HR": "Europe/Zagreb",
+  "HU": "Europe/Budapest",
+  "IE": "Europe/Dublin",
+  "IS": "Atlantic/Reykjavik",
+  "IT": "Europe/Rome",
+  "LI": "Europe/Vaduz",
+  "LT": "Europe/Vilnius",
+  "LU": "Europe/Luxembourg",
+  "LV": "Europe/Riga",
+  "MT": "Europe/Malta",
+  "NL": "Europe/Amsterdam",
+  "NO": "Europe/Oslo",
+  "PL": "Europe/Warsaw",
+  "PT": "Europe/Lisbon",
+  "RO": "Europe/Bucharest",
+  "SE": "Europe/Stockholm",
+  "SI": "Europe/Ljubljana",
+  "SK": "Europe/Bratislava",
+  "RS": "Europe/Belgrade",
+  "AL": "Europe/Tirane",
+  "BA": "Europe/Sarajevo",
+  "ME": "Europe/Podgorica",
+  "MK": "Europe/Skopje",
+  "MD": "Europe/Chisinau",
+  "UA": "Europe/Kyiv",
+  "TR": "Europe/Istanbul",
+  "MC": "Europe/Monaco",
+  "AD": "Europe/Andorra",
+  "SM": "Europe/San_Marino"
+ }
+}
