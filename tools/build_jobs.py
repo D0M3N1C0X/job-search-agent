@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import re
 import sys
-import unicodedata
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -29,6 +28,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).
 from build_where import FREE, HOME, READS, Tally, full_time, slug  # noqa: E402
 
 from jsa.score import detect_seniority  # noqa: E402
+from jsa.towns import A_COUNTRY, OF_A_TOWN, plain  # noqa: E402
 
 FEWEST = 3        # different postings a page needs to exist
 LISTED = 8        # and to be offered to search engines, from at least two employers: below it says too little
@@ -45,18 +45,6 @@ COUNTRIES = {
     "NL": "nei Paesi Bassi", "NO": "in Norvegia", "PL": "in Polonia", "PT": "in Portogallo", "RO": "in Romania", "RS": "in Serbia",
     "SE": "in Svezia", "SI": "in Slovenia", "SK": "in Slovacchia",
 }
-# How employers' boards write each country, to tell it from the town beside it. The two-letter code is known already.
-ALSO_WRITTEN = {
-    "AT": "austria osterreich aut", "BE": "belgium belgie belgique bel", "BG": "bulgaria bgr", "CH": "switzerland schweiz suisse che",
-    "CY": "cyprus cyp", "CZ": "czechia czech-republic cze", "DE": "germany deutschland deu ger", "DK": "denmark danmark dnk",
-    "EE": "estonia eesti est", "ES": "spain espana esp", "FI": "finland suomi fin", "FR": "france fra",
-    "GB": "united-kingdom uk gbr great-britain england scotland wales northern-ireland", "GR": "greece hellas grc", "HR": "croatia hrvatska hrv",
-    "HU": "hungary magyarorszag hun", "IE": "ireland irl", "IS": "iceland isl", "LI": "liechtenstein lie", "LT": "lithuania lietuva ltu",
-    "LU": "lux", "LV": "latvia lva", "MT": "malta mlt", "NL": "netherlands the-netherlands nederland nld holland", "NO": "norway norge nor",
-    "PL": "poland polska pol", "PT": "portugal prt", "RO": "romania rou", "RS": "serbia srb", "SE": "sweden sverige swe",
-    "SI": "slovenia svn", "SK": "slovakia slovak-republic svk",
-}
-_A_COUNTRY = frozenset(" ".join(ALSO_WRITTEN.values()).split()) | {"luxemburg", "italy", "israel", "usa", "united-states", "turkey", "ukraine"}
 # Towns an Italian knows by another name, under the ways postings write them. A town of another country on the list of a
 # posting open in several is left out of this country's page.
 TOWNS = {
@@ -96,7 +84,6 @@ _ITALIAN = {way: (country, name) for country, names in TOWNS.items() for name, w
 # What a board puts where the town goes: how one works there, or the name of a shop, an office, a cost centre.
 _NO_TOWN = re.compile(r"\d|\b(?:remote|hybrid|home[- ]?office|offsite|flexible|field|worldwide|emea|europe|eu|nationwide|multiple|various|"
                       r"several|locations?|headquarters?|community|region)\b", re.I)
-_OF_A_TOWN = re.compile(r"\s+(?:offices?|hq|store|outlet|city|area)$", re.I)
 # "(m/w/d)", "H/F", "[F/H/X]": for whom the job is open, which is everyone.
 _MARK = r"(?:[mwfhdvxnbgka]|gn|nb|div|divers|div\.)"
 _OPEN_TO_ALL = re.compile(rf"\s*[(\[]\s*(?:{_MARK}(?:\s*[/|,*\-–:]\s*{_MARK})+|all genders?|gn|mwd)\s*[)\]]"
@@ -104,17 +91,10 @@ _OPEN_TO_ALL = re.compile(rf"\s*[(\[]\s*(?:{_MARK}(?:\s*[/|,*\-–:]\s*{_MARK})+
 NOT_LINKED = ("Chef",)   # counted on docs/dove/, but its postings are the cook's: one page for both
 
 
-def plain(text: str) -> str:
-    """Lower case, no accents, hyphens for what is not a letter: how names are compared here."""
-    text = text.translate(str.maketrans({"ł": "l", "Ł": "l", "ø": "o", "Ø": "o", "ß": "ss", "æ": "ae", "đ": "d"}))
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
-    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
-
-
 def town(place: str, country: str) -> str:
     """The town in one place a board wrote ("Germany - Osnabrueck", "LS Berlin, Berlin, Germany"); "" when it names none."""
-    parts = [_OF_A_TOWN.sub("", p.strip()) for p in re.split(r",|/|\s[-–]\s|\s?\|\s?|[()]", place)]
-    parts = [p for p in parts if plain(p) and plain(p) not in _A_COUNTRY and plain(p) != country.lower() and not _NO_TOWN.search(p)]
+    parts = [OF_A_TOWN.sub("", p.strip()) for p in re.split(r",|/|\s[-–]\s|\s?\|\s?|[()]", place)]
+    parts = [p for p in parts if plain(p) and plain(p) not in A_COUNTRY and plain(p) != country.lower() and not _NO_TOWN.search(p)]
     longer = [p for p in parts if not re.fullmatch(r"[A-Z]{1,3}", p)]
     if not longer:
         return ""

@@ -622,6 +622,66 @@ class TextsApart(EngineCase):
         self.assertIsNotNone(self.engine.detail("j1"))
 
 
+class TwoPeopleTests(EngineCase):
+    """The search of who leaves with the person, over the postings already read."""
+
+    MINE = {"countries": ["IT"], "remote": True, "languages": [{"code": "it", "level": "native"}, {"code": "en", "level": "C1"}]}
+
+    def setUp(self):
+        super().setUp()
+        self.engine.load_esco(["en", "it"])
+        self.call = lambda method, *args: json.loads(dispatch(self.engine, method, json.dumps(args)))
+        code = self.engine.find("HR Advisor")[0]["code"]
+        self.engine.configure({**self.MINE, "occupations": [code]})
+        self.engine.load_feed(["IT", "remote"])
+        self.scored(self.engine)
+        self.theirs = {**self.MINE, "languages": [{"code": "en", "level": "B2"}], "years": 1, "occupations": [self.engine.find("Software Engineer")[0]["code"]]}
+
+    def scored(self, engine):
+        while not engine.score()["done"]:
+            pass
+        return engine.results()
+
+    def search_theirs(self):
+        self.call("other", "configure", [self.theirs])
+        while not self.call("other", "score", [500])["done"]:
+            pass
+        return self.call("other", "results", [])
+
+    def test_the_two_searches_do_not_mix(self):
+        before = self.engine.results()
+        theirs = self.search_theirs()
+        self.assertEqual(self.engine.results(), before)
+        self.assertEqual([r["title"] for r in theirs], ["Software Engineer"])
+        self.assertEqual(self.engine.companion.profile["years_experience"], 1)
+        self.assertIsNone(self.engine.profile["years_experience"])
+
+    def test_the_second_gives_what_it_would_alone(self):
+        alone = Engine(esco_fixture.packed(), self.feed, today="2026-12-08")
+        alone.load_esco(["en", "it"])
+        alone.configure(self.theirs)
+        alone.load_feed(["IT", "remote"])
+        self.assertEqual(self.search_theirs(), json.loads(json.dumps(self.scored(alone))))
+
+    def test_a_feed_read_again_is_read_again_for_both(self):
+        self.search_theirs()
+        self.engine.load_feed(["remote"])
+        self.assertEqual(self.search_theirs(), [])
+        self.assertIs(self.engine.companion.postings, self.engine.postings)
+
+    def test_the_towns_with_work_for_both(self):
+        theirs = [r["id"] for r in self.search_theirs()]
+        out = self.call("together", [r["id"] for r in self.engine.results()], theirs)
+        [italy] = out["countries"]
+        self.assertEqual([italy["country"], italy["theirs"]], ["IT", 1])
+        self.assertEqual([(t["name"], t["mine"], t["theirs"]) for t in italy["towns"]], [("Milan", ["j1", "j3"], ["j2"])])
+
+    def test_the_second_search_cannot_read_the_feed(self):
+        for method in ("load_feed", "load_esco", "other", "together", "__init__"):
+            with self.subTest(method), self.assertRaises(ValueError):
+                self.engine.other(method, [])
+
+
 class WhatIsMissing(EngineCase):
     """Engine.gaps: the count itself is tested in tests/test_gaps.py, here what the page gets of it."""
 

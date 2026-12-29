@@ -45,6 +45,7 @@ from .models import Job, Score, canonical
 from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, YEARS_REVIEW_AT, Reading, Sift, could_reach, detect_seniority,
                     job_title, languages_asked, names_the_job, score_all)
 from .sources.ats import EUROPE
+from .towns import AROUND_KM, Placed, Towns, together
 from .words import WordIndex
 from .worth import prices, usual, usual_abroad, worth
 
@@ -239,6 +240,8 @@ class Engine:
         self.requirements = Requirements()
         self._gaps: Gaps | None = None
         self._gaps_left: list[str] = []
+        self.companion: Engine | None = None        # the search of who leaves with the person, over the same postings
+        self._towns: Towns | None = None
 
     # -------------------------------------------------------------- ESCO
 
@@ -769,6 +772,34 @@ class Engine:
         return {"done": True, "languages": languages, "asked": self._gaps.asked(self.ui), "read": self._gaps.read,
                 "rows": [self._row(i, self.scores[i][0]) for g in languages for i in g["asked"]]}
 
+    # ------------------------------------------------------ two people
+
+    def other(self, method: str, args: list[Any]) -> Any:
+        """A call to the search of who leaves with the person: their job, languages and years, over the postings already
+        read. It is an engine of its own, so that neither search changes the other's list."""
+        if method not in OTHERS:
+            raise ValueError(f"no such call: {method}")
+        if self.companion is None:
+            self.companion = Engine(self.esco_dir, self.feed_dir, self.today)
+        theirs = self.companion
+        if theirs.esco is not self.esco or theirs.postings is not self.postings:
+            # The texts lent to the postings are one list for both: whoever loads the feed again takes them all back.
+            for name in ("esco", "esco_languages", "postings", "words", "_shards", "_numbered", "_newest", "_lent", "_texts", "_texts_before"):
+                setattr(theirs, name, getattr(self, name))
+            theirs.restart()
+        theirs.ui = self.ui
+        return getattr(theirs, method)(*args)
+
+    def together(self, mine: list[str], theirs: list[str]) -> dict[str, Any]:
+        """Where both would find work: the countries and, in each, the towns with these postings of the one and those of
+        the other, a town with the ones around it. `placed` is how many of them name their town."""
+        if self._towns is None:
+            self._towns = Towns()
+        sides = [[Placed(i, str(p.get("country", "")), self._towns.find(str(p.get("location", "")), str(p.get("country", ""))))
+                  for i in ids if (p := self.postings.get(i)) is not None] for ids in (mine, theirs)]
+        return {"countries": together(*sides, self.ui), "around": AROUND_KM,
+                "placed": [sum(p.town is not None for p in side) for side in sides]}
+
     def holds(self, job_ids: list[str]) -> list[str]:
         """Which of these postings the search has read: the page can open them, in the list or not."""
         return [i for i in job_ids if i in self.postings]
@@ -874,7 +905,9 @@ class Engine:
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "occupations_of", "forget_cv",
                    "suggestions", "find", "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near",
                    "load_texts", "score", "score_low", "results", "gaps", "holds", "detail", "compare", "letter",
-                   "letter_line", "letter_opening", "letter_file", "export"})
+                   "letter_line", "letter_opening", "letter_file", "export", "other", "together"})
+# What the second search answers: everything but reading the feed and the names of the jobs, which both share.
+OTHERS = CALLS - {"load_esco", "read_shard", "load_feed", "languages_for", "shards", "other", "together", "export"}
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
