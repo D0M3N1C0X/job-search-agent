@@ -5,7 +5,10 @@
 <meta name="description" content="Registrazione, tasse, sanità, casa e banca per un italiano che va a lavorare in Belgio, con le fonti ufficiali. Più i numeri: stipendio netto 32.900 €, potere d’acquisto +6% rispetto all’Italia.">
 <meta property="og:title" content="Trasferirsi in Belgio da italiano: Abroadway">
 <meta property="og:description" content="Registrazione, tasse, sanità, casa e banca per un italiano che va a lavorare in Belgio, con le fonti ufficiali. Più i numeri: stipendio netto 32.900 €, potere d’acquisto +6% rispetto all’Italia.">
-<meta property="og:image" content="../img/social-preview.png">
+<meta property="og:image" content="https://d0m3n1c0x.github.io/job-search-agent/img/countries/belgio.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../brand/mark.svg" type="image/svg+xml">
@@ -25,7 +28,7 @@
  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light dark;
  --bg:#FFFFFF;--card:#FFFFFF;--card-2:#F1F2F3;--hall:#F1F2F3;--ink:#121519;--body:#3E464F;--muted:#5E6670;--line:#E3E6E9;
- --field:#7A838D;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
+ --field:#7A838D;--bar:#2B3038;--bar-home:#89929C;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
  --night:#1C2026;--night2:#262B32;--night3:#3A414B;--night-text:#D9DDE2;--night-ink:#C3C9D0;--night-muted:#9DA6B0;
  --board-edge:#1C2026;--flap:#2B3038;--flap-lo:#252A31;--seam:#111418;--flap-ink:#F4F4F1;--flap-dim:#A3ACB6;
  --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06);
@@ -33,7 +36,7 @@
  --glass-board:rgba(28,32,38,0.8);--glass-board-edge:rgba(255,255,255,0.16)}
 @media (prefers-color-scheme:dark){:root{
  --bg:#101317;--card:#191D23;--card-2:#22272F;--hall:#171B20;--ink:#F1F3F5;--body:#B9C0C8;--muted:#98A1AB;--line:#2A2F37;
- --field:#6B7480;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
+ --field:#6B7480;--bar:#C3CAD1;--bar-home:#666F7A;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
  --glass:rgba(16,19,23,0.8);--glass-edge:rgba(255,255,255,0.1);--glass-hi:rgba(255,255,255,0.06);
  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
@@ -193,6 +196,19 @@ section.countries{padding-top:88px;padding-bottom:88px}
  text-decoration:none;font-weight:600;font-size:15px}
 .guides-row a:hover{border-color:var(--ink)}
 .guides-row a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* The guides, each with the drawing of its country: a wall on a wide page, a line to swipe on a phone. */
+.posters{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}
+.posters a{display:block;border-radius:12px;overflow:hidden;background:#1C2026;color:#F4F4F1;text-decoration:none;
+ font-weight:750;font-stretch:78%;font-size:19px;line-height:1.1}
+.posters img{display:block;width:100%;height:auto;aspect-ratio:1/1.1;object-fit:cover;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.posters span{position:relative;display:block;padding:11px 12px 13px;background:#1C2026;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.posters a:hover img{transform:scale(1.05)}
+.guides{padding-top:88px}.guides .note{max-width:44em}
+@media (max-width:900px){.posters{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:min(38vw,170px);gap:10px;
+ margin-inline:calc(-1*clamp(16px,4vw,40px));padding:0 clamp(16px,4vw,40px) 10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:clamp(16px,4vw,40px)}
+ .posters li{scroll-snap-align:start}.guides{padding-top:64px}}
+@media (prefers-reduced-motion:reduce){.posters img{transition:none}.posters a:hover img{transform:none}}
+@media (forced-colors:active){.posters a{border:1px solid CanvasText}}
 .j-list{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 clamp(24px,4vw,56px)}
 .j-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;min-height:48px;padding:12px 0;border-top:1px solid var(--line);
  text-decoration:none;font-size:18px;font-weight:650}
@@ -266,30 +282,29 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
  .lamp{border:1px solid CanvasText}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
-.g-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:40px;align-items:center;
+.g-hero{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px clamp(40px,6vw,88px);align-items:center;
  padding-top:40px;padding-bottom:72px}
 .g-hero .kicker{font-size:17px;font-weight:700;color:var(--link)}
 .g-hero h1{margin:8px 0 0;font-size:clamp(48px,6.4vw,92px);line-height:.94;font-stretch:72%}
 .g-hero .lede{margin-top:18px}
 .g-hero .count{font-size:16px;margin-top:12px}
-.g-photo{position:relative;width:100%;border-radius:16px;overflow:hidden;aspect-ratio:4/5;max-height:560px;background:var(--card-2)}
-.g-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.g-figs{background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);border-radius:14px;padding:18px 20px;
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.g-photo .g-figs{position:absolute;left:16px;right:16px;bottom:16px;background:var(--glass-board);border-color:var(--glass-board-edge);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.25);
- -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
-.g-figs div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
-.g-figs span{font-size:13px;color:var(--night-ink)}
-.g-figs .g-cap{grid-column:1/-1;margin:2px 0 0;font-size:12px;color:var(--night-muted)}
-.g-figs b{font-size:clamp(24px,2.4vw,32px);font-weight:800;font-stretch:72%;line-height:1;font-variant-numeric:tabular-nums}
-.g-board{display:flex;flex-direction:column;gap:18px;background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);
- border-radius:18px;padding:clamp(20px,3vw,32px)}
-.g-board .sign{padding:0 0 14px}
-.g-board .huge i{font-size:clamp(72px,9vw,120px)}
-.g-board p{margin:0;font-size:18px;color:var(--night-text)}
-.g-board .g-cap{font-size:13px;color:var(--night-muted)}
-.g-board .g-figs{padding:16px 0 0;border:0;border-top:1px solid var(--night3);border-radius:0}
+.g-art{display:block;width:100%;height:auto;aspect-ratio:300/380;max-height:620px;object-fit:cover;object-position:50% var(--at);border-radius:18px}
+.g-money{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px clamp(40px,6vw,88px);align-items:start;padding-bottom:72px}
+.g-money h2{font-size:clamp(30px,3.6vw,46px)}
+.g-money .huge{margin-top:22px}
+.g-money .huge i{font-size:clamp(72px,8vw,108px)}
+.g-money .say{margin:16px 0 0;font-size:19px;line-height:1.45;max-width:24em}
+.g-money .cap{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--muted);max-width:34em}
+.g-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(24px,3vw,44px);margin:6px 0 0}
+.g-bars h3{margin:0 0 10px;font-size:17px;font-weight:600;font-stretch:100%;letter-spacing:0;line-height:1.3;color:var(--body)}
+.g-bars p{display:flex;align-items:center;gap:12px;margin:0}
+.g-bars p+p{margin-top:8px}
+.g-bars i{flex:none;height:32px;width:calc((100% - 104px)*var(--w));min-width:4px;border-radius:0 6px 6px 0;background:var(--bar)}
+.g-bars .worth i{background:var(--accent)}
+.g-bars b{font-size:21px;font-weight:750;font-stretch:85%;white-space:nowrap;font-variant-numeric:tabular-nums}
+.g-bars .home i{height:14px;border-radius:0 4px 4px 0;background:var(--bar-home)}
+.g-bars .home span{font-size:15px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (forced-colors:active){.g-bars i{background:CanvasText;forced-color-adjust:none}}
 .g-sec{padding-top:56px}.g-jobs{padding-top:0;padding-bottom:64px}
 .g-sec h2{font-size:clamp(30px,3.6vw,46px)}
 .g-sec .sub{margin:8px 0 0;color:var(--muted);font-size:17px}
@@ -310,19 +325,13 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px 24px;flex-wrap:
 .gaps h3{margin:0 0 8px;font-size:21px}
 .gaps ul{margin:0;padding-left:20px;color:var(--warn);line-height:1.6}
 .disclaimer{margin:40px 0 0;font-size:14px;color:var(--muted);max-width:760px;line-height:1.6}
-.others-h{font-size:28px;margin:48px 0 0}
-.otherguides{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-.otherguides a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);
- background:var(--card);text-decoration:none;font-weight:600;font-size:15px}
-.otherguides a:hover{border-color:var(--ink)}
-.otherguides a[aria-current]{background:var(--night);border-color:var(--night);color:var(--flap-ink)}
+.others-h{font-size:clamp(28px,3.2vw,40px);margin:56px 0 0}
 footer.g-foot{margin-top:72px}
 @media (max-width:640px){.steps li{padding:16px 16px 14px 60px}.steps li::before{left:14px;top:16px;width:30px;height:30px;font-size:17px}
- .steps p{font-size:16px}.before{padding:20px 14px}.g-photo .g-figs{left:10px;right:10px;bottom:10px;padding:14px}}
-.g-photo .g-cap{color:var(--night-ink)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g-photo .g-figs{background:var(--night)}}
-@media (prefers-reduced-transparency:reduce){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media (prefers-contrast:more){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
+ .steps p{font-size:16px}.before{padding:20px 14px}.g-bars{grid-template-columns:minmax(0,1fr);gap:26px}}
+@media (max-width:900px){.g-hero,.g-money{grid-template-columns:minmax(0,1fr)}
+ .g-hero{gap:26px;padding-top:0;padding-bottom:56px}
+ .g-art{order:-1;aspect-ratio:300/258;width:100vw;max-width:none;max-height:64vh;margin:0 calc(50% - 50vw);border-radius:0}}
 </style></head><body>
 <header class="top"><div class="wrap bar">
   <a class="brand" href="../index.html"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></svg><span>Abroadway</span></a>
@@ -339,14 +348,14 @@ footer.g-foot{margin-top:72px}
     <div class="ctas"><a class="btn btn-accent" href="../app/">Trova offerte per il tuo CV</a>
       <a class="btn btn-line" href="../demo/">Apri la demo</a></div>
   </div>
-  <div class="g-board">
-    <div class="sign"><h2>Da Italia a Belgio</h2><span>Eurostat, dati nazionali</span></div>
+  <img class="g-art" style="--at:12%" src="../img/countries/belgio.svg" alt="Disegno: le case a gradoni lungo un canale e, dietro, la torre civica." width="300" height="380">
+</section>
+<section class="wrap g-money" aria-labelledby="money-h">
+  <div><h2 id="money-h">Che cosa ti resta</h2>
     <span class="fl huge" aria-hidden="true"><i data-c="+">+</i><i data-c="6">6</i><i data-c="%">%</i></span>
-    <p><span class="sr">+6% </span>di potere d’acquisto per lo stipendio netto medio, già tolti i prezzi.</p>
-    <div class="g-figs"><div><span>Netto Belgio</span><b>32.900 €</b></div>
-      <div><span>Prezzi</span><b>+19%</b></div><div><span>Disoccupazione</span><b>6,2%</b></div></div>
-    <p class="g-cap">Stipendi e prezzi 2022, disoccupazione 2025. Medie a tempo pieno, per chi vive solo.</p>
-  </div>
+    <p class="say"><span class="sr">+6% </span>di potere d’acquisto rispetto all’Italia, con lo stipendio netto medio e i prezzi di lì.</p>
+    <p class="cap">Eurostat: stipendi e prezzi 2022, disoccupazione 2025. Medie a tempo pieno, per chi vive solo.</p></div>
+  <div class="g-bars"><div><h3>Netto medio in un anno</h3><p><i style='--w:1.000'></i><b><span class='sr'>Belgio: </span>32.900 €</b></p><p class='home'><i style='--w:0.793'></i><span>Italia 26.100 €</span></p></div><div class='worth'><h3>Quanto vale ai prezzi italiani</h3><p><i style='--w:1.000'></i><b><span class='sr'>Belgio: </span>27.700 €</b></p><p class='home'><i style='--w:0.942'></i><span>Italia 26.100 €</span></p></div><div><h3>Prezzi, con l’Italia a 100</h3><p><i style='--w:1.000'></i><b><span class='sr'>Belgio: </span>119</b></p><p class='home'><i style='--w:0.842'></i><span>Italia 100</span></p></div><div><h3>Disoccupazione</h3><p><i style='--w:1.000'></i><b><span class='sr'>Belgio: </span>6,2%</b></p><p class='home'><i style='--w:0.984'></i><span>Italia 6,1%</span></p></div></div>
 </section>
 <!-- lavoro:BE -->
 <section class="wrap"><div class="before"><h2>Prima di partire, dall’Italia</h2><ol class='steps'><li><p>Se ti trasferisci all’estero per più di dodici mesi, devi dichiararlo al consolato italiano della zona in cui vai a vivere entro novanta giorni: è l’iscrizione all’AIRE.</p><a href='https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1988-10-27;470~art6' rel='noopener'>Fonte: Legge 470/1988, art. 6 (Normattiva) ↗</a></li><li><p>Chi va all’estero per un periodo non superiore a dodici mesi non si iscrive all’AIRE.</p><a href='https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1988-10-27;470~art1' rel='noopener'>Fonte: Legge 470/1988, art. 1, comma 8 (Normattiva) ↗</a></li></ol></div></section>
@@ -355,7 +364,7 @@ footer.g-foot{margin-top:72px}
   <div class='gaps'><h3>Cosa non abbiamo ancora verificato</h3><ul><li>Cauzione: cambia per regione (Bruxelles, Fiandre, Vallonia); non ancora verificata regione per regione.</li><li>Residenza fiscale: non ancora verificata su una fonte ufficiale.</li></ul></div>
   <p class="disclaimer">Informazioni generali, verificate sulle fonti ufficiali il 9 ottobre 2026. I numeri del paese sono di Eurostat, anno 2022, per un lavoratore single con retribuzione media. Questa guida non sostituisce un consulente: prima di agire, apri il link della fonte e controlla che nulla sia cambiato.</p>
   <h2 class="others-h">Altre guide</h2>
-  <div class="otherguides"><a href='austria.html'>Austria</a><a href='belgio.html' aria-current="page">Belgio</a><a href='bulgaria.html'>Bulgaria</a><a href='cechia.html'>Cechia</a><a href='croazia.html'>Croazia</a><a href='estonia.html'>Estonia</a><a href='francia.html'>Francia</a><a href='germania.html'>Germania</a><a href='irlanda.html'>Irlanda</a><a href='lettonia.html'>Lettonia</a><a href='lituania.html'>Lituania</a><a href='lussemburgo.html'>Lussemburgo</a><a href='paesi-bassi.html'>Paesi Bassi</a><a href='polonia.html'>Polonia</a><a href='portogallo.html'>Portogallo</a><a href='romania.html'>Romania</a><a href='slovacchia.html'>Slovacchia</a><a href='slovenia.html'>Slovenia</a><a href='spagna.html'>Spagna</a><a href='svizzera.html'>Svizzera</a><a href='ungheria.html'>Ungheria</a></div>
+  <ul class='posters'><li><a href='../paesi/austria.html'><img src='../img/countries/austria.svg' alt='' width='300' height='380' loading='lazy'><span>Austria</span></a></li><li><a href='../paesi/bulgaria.html'><img src='../img/countries/bulgaria.svg' alt='' width='300' height='380' loading='lazy'><span>Bulgaria</span></a></li><li><a href='../paesi/cechia.html'><img src='../img/countries/cechia.svg' alt='' width='300' height='380' loading='lazy'><span>Cechia</span></a></li><li><a href='../paesi/croazia.html'><img src='../img/countries/croazia.svg' alt='' width='300' height='380' loading='lazy'><span>Croazia</span></a></li><li><a href='../paesi/estonia.html'><img src='../img/countries/estonia.svg' alt='' width='300' height='380' loading='lazy'><span>Estonia</span></a></li><li><a href='../paesi/francia.html'><img src='../img/countries/francia.svg' alt='' width='300' height='380' loading='lazy'><span>Francia</span></a></li><li><a href='../paesi/germania.html'><img src='../img/countries/germania.svg' alt='' width='300' height='380' loading='lazy'><span>Germania</span></a></li><li><a href='../paesi/irlanda.html'><img src='../img/countries/irlanda.svg' alt='' width='300' height='380' loading='lazy'><span>Irlanda</span></a></li><li><a href='../paesi/lettonia.html'><img src='../img/countries/lettonia.svg' alt='' width='300' height='380' loading='lazy'><span>Lettonia</span></a></li><li><a href='../paesi/lituania.html'><img src='../img/countries/lituania.svg' alt='' width='300' height='380' loading='lazy'><span>Lituania</span></a></li><li><a href='../paesi/lussemburgo.html'><img src='../img/countries/lussemburgo.svg' alt='' width='300' height='380' loading='lazy'><span>Lussemburgo</span></a></li><li><a href='../paesi/paesi-bassi.html'><img src='../img/countries/paesi-bassi.svg' alt='' width='300' height='380' loading='lazy'><span>Paesi Bassi</span></a></li><li><a href='../paesi/polonia.html'><img src='../img/countries/polonia.svg' alt='' width='300' height='380' loading='lazy'><span>Polonia</span></a></li><li><a href='../paesi/portogallo.html'><img src='../img/countries/portogallo.svg' alt='' width='300' height='380' loading='lazy'><span>Portogallo</span></a></li><li><a href='../paesi/romania.html'><img src='../img/countries/romania.svg' alt='' width='300' height='380' loading='lazy'><span>Romania</span></a></li><li><a href='../paesi/slovacchia.html'><img src='../img/countries/slovacchia.svg' alt='' width='300' height='380' loading='lazy'><span>Slovacchia</span></a></li><li><a href='../paesi/slovenia.html'><img src='../img/countries/slovenia.svg' alt='' width='300' height='380' loading='lazy'><span>Slovenia</span></a></li><li><a href='../paesi/spagna.html'><img src='../img/countries/spagna.svg' alt='' width='300' height='380' loading='lazy'><span>Spagna</span></a></li><li><a href='../paesi/svizzera.html'><img src='../img/countries/svizzera.svg' alt='' width='300' height='380' loading='lazy'><span>Svizzera</span></a></li><li><a href='../paesi/ungheria.html'><img src='../img/countries/ungheria.svg' alt='' width='300' height='380' loading='lazy'><span>Ungheria</span></a></li></ul>
 </section>
 </main>
 <footer class="g-foot"><div class="wrap">

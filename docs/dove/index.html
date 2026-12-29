@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'sha256-rPEHkPDcZeBVfDfry8YewCufVsmI+73BmpyKojKtW0g='; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; style-src 'sha256-+jaAPQUTffUsSUG+50rqSyKFCuuUQcGxRr1vm343tyc='; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dove ti conviene andare a lavorare in Europa: Abroadway</title>
 <meta name="description" content="Scrivi il tuo lavoro e vedi in quale Paese europeo conviene andare: quanto vale lo stipendio rispetto all’Italia, quante offerte ci sono oggi, quante sono in inglese o in italiano.">
@@ -31,7 +31,7 @@
  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light dark;
  --bg:#FFFFFF;--card:#FFFFFF;--card-2:#F1F2F3;--hall:#F1F2F3;--ink:#121519;--body:#3E464F;--muted:#5E6670;--line:#E3E6E9;
- --field:#7A838D;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
+ --field:#7A838D;--bar:#2B3038;--bar-home:#89929C;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
  --night:#1C2026;--night2:#262B32;--night3:#3A414B;--night-text:#D9DDE2;--night-ink:#C3C9D0;--night-muted:#9DA6B0;
  --board-edge:#1C2026;--flap:#2B3038;--flap-lo:#252A31;--seam:#111418;--flap-ink:#F4F4F1;--flap-dim:#A3ACB6;
  --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06);
@@ -39,7 +39,7 @@
  --glass-board:rgba(28,32,38,0.8);--glass-board-edge:rgba(255,255,255,0.16)}
 @media (prefers-color-scheme:dark){:root{
  --bg:#101317;--card:#191D23;--card-2:#22272F;--hall:#171B20;--ink:#F1F3F5;--body:#B9C0C8;--muted:#98A1AB;--line:#2A2F37;
- --field:#6B7480;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
+ --field:#6B7480;--bar:#C3CAD1;--bar-home:#666F7A;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
  --glass:rgba(16,19,23,0.8);--glass-edge:rgba(255,255,255,0.1);--glass-hi:rgba(255,255,255,0.06);
  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
@@ -199,6 +199,19 @@ section.countries{padding-top:88px;padding-bottom:88px}
  text-decoration:none;font-weight:600;font-size:15px}
 .guides-row a:hover{border-color:var(--ink)}
 .guides-row a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* The guides, each with the drawing of its country: a wall on a wide page, a line to swipe on a phone. */
+.posters{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}
+.posters a{display:block;border-radius:12px;overflow:hidden;background:#1C2026;color:#F4F4F1;text-decoration:none;
+ font-weight:750;font-stretch:78%;font-size:19px;line-height:1.1}
+.posters img{display:block;width:100%;height:auto;aspect-ratio:1/1.1;object-fit:cover;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.posters span{position:relative;display:block;padding:11px 12px 13px;background:#1C2026;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.posters a:hover img{transform:scale(1.05)}
+.guides{padding-top:88px}.guides .note{max-width:44em}
+@media (max-width:900px){.posters{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:min(38vw,170px);gap:10px;
+ margin-inline:calc(-1*clamp(16px,4vw,40px));padding:0 clamp(16px,4vw,40px) 10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:clamp(16px,4vw,40px)}
+ .posters li{scroll-snap-align:start}.guides{padding-top:64px}}
+@media (prefers-reduced-motion:reduce){.posters img{transition:none}.posters a:hover img{transform:none}}
+@media (forced-colors:active){.posters a{border:1px solid CanvasText}}
 .j-list{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 clamp(24px,4vw,56px)}
 .j-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;min-height:48px;padding:12px 0;border-top:1px solid var(--line);
  text-decoration:none;font-size:18px;font-weight:650}

@@ -365,9 +365,8 @@ def leaving_section(country: str, s: Site, root: str, regulated: bool = False) -
         facts.append(("Tasse, sanità, casa e banca", f"I passi, con le fonti ufficiali, sono nella <a href='{root}paesi/{guide['slug']}.html'>guida per trasferirti {where}</a>."))
     if not facts:
         return ""
-    city = (guide or {}).get("city")
-    photo = (f"<a class='j-photo' href='{root}paesi/{guide['slug']}.html'><img src='{root}img/cities/{city}-1-900.webp' alt='' width='900' height='1200' loading='lazy'>"
-             f"<span>Trasferirsi {where}</span></a>") if guide and city else ""
+    photo = (f"<a class='j-photo' href='{root}paesi/{guide['slug']}.html'><img src='{root}img/countries/{guide['slug']}.svg' alt='' width='300' height='380' loading='lazy'>"
+             f"<span>Trasferirsi {where}</span></a>") if guide else ""
     cards = "".join(f"<div><h3>{title}</h3><p>{text}</p></div>" for title, text in facts)
     return f"<section class='wrap j-sec j-leave{'' if photo else ' plain'}'><div><h2>Prima di partire</h2><div class='j-facts'>{cards}</div></div>{photo}</section>"
 

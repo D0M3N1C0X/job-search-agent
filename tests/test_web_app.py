@@ -161,10 +161,12 @@ SITE_TEXT = [("night-ink", "night"), ("night-muted", "night"), ("night-text", "n
              ("flap-ink", "flap"), ("flap-dim", "flap"), ("night-text", "night3"), ("night-muted", "night2"),
              ("warn", "warn-bg")]
 UI = [("field", "card"), ("field", "bg"), ("link", "bg"), ("link", "card")]
+# The bars of a guide: the country's, what its pay is worth, and Italy's.
+GUIDE_UI = [("bar", "bg"), ("accent", "bg"), ("bar-home", "bg")]
 # What sits on each glass: the top bar's text, and the board's on the action bar or on a photo.
 GLASS = {"app": [("glass", ("ink", "body")), ("glass-board", ("flap-ink",))],
          "home": [("glass", ("ink", "body"))],
-         "guide": [("glass", ("ink", "body")), ("glass-board", ("flap-ink", "night-ink"))]}
+         "guide": [("glass", ("ink", "body"))]}
 
 
 def site_css(path: Path) -> str:
@@ -193,6 +195,12 @@ class Colours(unittest.TestCase):
             for fg, bg in APP_UI:
                 ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
                 self.assertGreaterEqual(ratio, 3.0, f"app, {theme}: --{fg} on --{bg} is {ratio:.2f}:1")
+
+    def test_the_bars_of_a_guide(self):
+        for theme, tokens in themes(self.pages["guide"][0]).items():
+            for fg, bg in GUIDE_UI:
+                ratio = contrast(colour(tokens[fg]), colour(tokens[bg]))
+                self.assertGreaterEqual(ratio, 3.0, f"guide, {theme}: --{fg} on --{bg} is {ratio:.2f}:1")
 
     def test_what_is_read_sits_on_solid_surfaces(self):
         for page, (css, _) in self.pages.items():

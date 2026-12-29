@@ -42,14 +42,14 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 966 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 974 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
-  <img alt="The web app on a phone, three screens for a Python developer: the 3,500 jobs that fit out of 89,242 read, best first; how many are in each country, on a map that filters them; and one in Budapest that scored 98 out of 100, with its pay, what that pay is worth in Italy, and what speaks for it." src="docs/img/app-flow-light.webp">
+  <img alt="The web app on a phone, four screens for a Python developer: the start, with one field for a job title and a departures board of jobs in demand; the 4,251 jobs that fit out of 88,799 read, best first; the routes from Italy to every country that has some, with a plane on its way to Germany and what the pay is worth there; and a job in Budapest that scored 98 out of 100, with its pay and what that pay is worth in Italy." src="docs/img/app-flow-light.webp">
 </picture>
 
-<sub>An invented Python developer in Milan who wants to move, against the real feed of 24 December 2026.</sub>
+<sub>An invented Python developer in Milan who wants to move, against the real feed of 27 December 2026.</sub>
 
 **No CV, one question: where does my job pay to go?** [A page of its own](https://d0m3n1c0x.github.io/job-search-agent/where/)
 answers for 119 jobs in 30 countries, from what the pay buys there (Eurostat), tonight's openings and the language they are
