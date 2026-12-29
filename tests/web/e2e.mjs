@@ -552,9 +552,9 @@ if (worker) {
 
 // Every request: this site, GET, and nothing of the CV in it. The one exception is the visit count, when the
 // build has one: a GET to its address with the page's path, and nothing else.
-const nothingLeft = () => {
-  for (const r of requests) {
-    for (const word of CV_WORDS) check(!r.url.includes(word) && !r.body.includes(word), `the CV's "${word}" left in ${r.url}`);
+const nothingLeft = (seen = requests, words = CV_WORDS) => {
+  for (const r of seen) {
+    for (const word of words) check(!decodeURIComponent(r.url).includes(word) && !r.body.includes(word), `the CV's "${word}" left in ${r.url}`);
     check(r.method === 'GET', `request with ${r.method}: ${r.url}`);
     if (COUNT && r.url.startsWith(`${COUNT}?`)) {
       check(/^\?p=\/[a-z0-9/._-]*$/.test(r.url.slice(COUNT.length)), `the visit count sent more than a page's path: ${r.url}`);
@@ -1839,7 +1839,7 @@ async function tailoring(options, where) {
   await page.setInputFiles('#r-cv', reading);
   await page.waitForSelector('#r-sheet h4', {state: 'attached', timeout: 60000});
   check((await sheet()).includes(said[0]) && await page.locator('#jobs > .job').count() > 0, `chosen again, the CV is not on the sheet, or took the search with it (${where})`);
-  check(!sent.some((r) => !r.url.startsWith(ORIGIN) || r.method !== 'GET' || [...CV_WORDS, 'Beekeeping'].some((w) => decodeURIComponent(r.url).includes(w))), `the CV, or a word of it, left the page (${where})`);
+  nothingLeft(sent, [...CV_WORDS, ...said, 'by hand', 'Beekeeping']);
   check(!wrong.length, `errors with the CV: ${wrong.join(' | ')} (${where})`);
   await context.close();
 }
