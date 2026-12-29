@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 972 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 962 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -253,7 +253,7 @@ All of it in one command: `jsa run` (add `--serve` to open the dashboard when it
 ### In the browser
 
 [The web app](https://d0m3n1c0x.github.io/job-search-agent/app/) is the same
-engine with nothing to install. Drop a CV, or type a job title; it shows what it
+engine with nothing to install. Type a job, or drop a CV; it shows what it
 read (occupations, skills, countries, languages, years) so you can correct it,
 then scores the postings of the night's feed, from employers' own boards, in the
 countries you chose and lists them best first, with the reason for each score. It is
@@ -264,10 +264,10 @@ the guide to moving there. Filters for country, pay, language and work mode that
 how many jobs each choice leaves, "more like this" and "not for me", and the list as a
 CSV. Italian and English, keyboard and screen reader friendly, usable on a phone.
 
-**Something to look at before you give anything.** The first screen is a board of
-real postings from the night's feed, one per employer and per kind of work, those
-in a language the page speaks and with the pay stated first. Any of them can start a search: "Jobs like this" takes
-its occupation and its country.
+**Something to look at before you give anything.** The first screen asks one thing,
+your job, and beside it a departure board shows jobs people look for with how many
+are open tonight. The count is made by the same engine as the results, so a tap on
+"Nurse, 470" opens a list of 470.
 
 **The applications, on your device alone.** Save a job, mark it as sent, answered,
 at interview, offered or closed; one screen lists them all, what needs you first,

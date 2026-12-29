@@ -1,7 +1,7 @@
-"""What the web app shows before a CV and beside the results: the board of real jobs, and the map of Europe.
+"""What the web app shows before a CV and beside the results: the board of jobs with their numbers, and the map of Europe.
 
-tools/build_board.py picks the board's postings by rule; tools/build_map.py drew docs/app/map.js. How they behave
-in a page is tests/web/e2e.mjs's job.
+tools/build_board.py counts the board's jobs; tools/build_map.py drew docs/app/map.js. How they behave in a page, and that
+a tap finds as many jobs as the board said, is tests/web/e2e.mjs's job.
 """
 
 import json
@@ -17,125 +17,61 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_board  # noqa: E402
 import build_map  # noqa: E402
 
-from jsa.esco import Esco  # noqa: E402
 from jsa.feed import write_json_gz  # noqa: E402
 from jsa.sources.ats import EUROPE  # noqa: E402
 
-TEXT = "Everyday work, described at the length a real posting has. " * 10
+APP = (ROOT / "docs" / "app" / "app.js").read_text(encoding="utf-8")
 
 
-def posting(n, title, **changed):
-    base = {"id": f"p{n}", "title": title, "company": f"Employer {n}", "location": "Milano, Italia", "country": "IT", "remote": "onsite",
-            "url": f"https://jobs.example.org/{n}", "description": TEXT, "description_cut": False, "pay": None, "source": "lever",
-            "posted_at": "2026-12-10", "verified": "2026-12-21",
+def posting(n, title, country):
+    return {"id": f"p{n}", "title": title, "company": f"Employer {n}", "location": {"IT": "Milano, Italia", "DE": "Berlin, Deutschland"}[country],
+            "country": country, "remote": "onsite", "url": f"https://jobs.example.org/{n}", "description": "Everyday work, described at length. " * 10,
+            "description_cut": False, "pay": None, "source": "lever", "posted_at": "2026-12-10", "verified": "2026-12-21",
             "fresh": {"age_days": 11, "label": "recent", "reopened": 0, "flags": []}}
-    return {**base, **changed}
 
 
-class Choice(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.esco = Esco.load(["en", "it"])
+class Board(unittest.TestCase):
+    def write(self, tmp, postings, **kw):
+        countries = {}
+        for code in ("IT", "DE"):
+            jobs = [p for p in postings if p["country"] == code]
+            write_json_gz(Path(tmp) / f"jobs-{code}.json.gz", {"version": 1, "jobs": jobs})
+            countries[code] = {"file": f"jobs-{code}.json.gz", "jobs": len(jobs)}
+        index = {"generated": "2026-12-21T05:00:00", "postings": len(postings), "boards": {"ok": 7}, "countries": countries}
+        return build_board.write_board(Path(tmp), index, workers=1, **kw)
 
-    def titles(self, postings, **kw):
-        return [p["title"] for p, _ in build_board.choose(postings, self.esco, **kw)]
-
-    def test_what_cannot_stand_on_the_board(self):
-        self.assertTrue(build_board.fits(posting(1, "Accountant")))
-        old = {"age_days": 90, "label": "old", "reopened": 0, "flags": []}
-        for what, changed in {
-            "a title in capitals": {"title": "ACCOUNTANT WANTED"}, "a title too long for a row": {"title": "Accountant " * 8},
-            "no place": {"location": ""}, "a text too short to open": {"description": "Apply now."},
-            "a link that is not a web address": {"url": "javascript:alert(1)"}, "months old": {"fresh": old},
-            "opened again": {"fresh": {**old, "age_days": 3, "reopened": 2}}, "flagged": {"fresh": {**old, "age_days": 3, "flags": ["evergreen"]}},
-            "a place in the United States": {"location": "Mobile, AL"}, "the same in the title": {"title": "Accountant (Fort Myers, FL)"},
-        }.items():
-            self.assertFalse(build_board.fits(posting(1, "Accountant") | changed), what)
-
-    def test_a_european_place_is_not_taken_for_an_american_one(self):
-        for place in ("Milano, MI", "Palermo, Italia", "Almere, NL", "Paris, FR", "Wien, AT", "Bruxelles, BE"):
-            if place != "Milano, MI":       # Michigan and Milan write the same: better one posting fewer
-                self.assertTrue(build_board.fits(posting(1, "Accountant", location=place)), place)
-
-    def test_pay_first_then_the_newest(self):
-        paid = {"annual_low_eur": 40000, "annual_high_eur": 50000, "snippet": "not for the board"}
-        newer = {"age_days": 2, "label": "new", "reopened": 0, "flags": []}
-        self.assertEqual(self.titles([posting(1, "Accountant"), posting(2, "Civil engineer", fresh=newer), posting(3, "Graphic designer", pay=paid)]),
-                         ["Graphic designer", "Civil engineer", "Accountant"])
-        self.assertEqual(build_board.pay_of(posting(3, "x", pay=paid)), {"annual_low_eur": 40000, "annual_high_eur": 50000})
-
-    def test_the_languages_the_page_speaks_come_before_the_pay(self):
-        paid = {"annual_low_eur": 40000, "annual_high_eur": 50000}
-        german = "Wir suchen eine Person für das Team und bieten dir einen Platz, an dem du mit uns wachsen kannst. " * 6
-        self.assertEqual(self.titles([posting(1, "Graphic designer", pay=paid, description=german), posting(2, "Accountant")]),
-                         ["Accountant", "Graphic designer"])
-
-    def test_one_for_each_employer_and_kind_of_work(self):
-        self.assertEqual(self.titles([posting(1, "Accountant"), posting(2, "Civil engineer", company="employer 1"),
-                                      posting(3, "Financial analyst"), posting(4, "Software developer"), posting(5, "Web developer")]),
-                         ["Accountant", "Software developer"])
-
-    def test_only_titles_that_name_an_occupation(self):
-        # "Jobs like this" searches the row's occupation, so a title that names none, or names it in passing, stays out.
-        self.assertEqual(self.titles([posting(1, "Ninja of growth"), posting(2, "Accountant")]), ["Accountant"])
-
-    def test_no_more_than_the_limit(self):
-        many = [posting(1, "Accountant"), posting(2, "Civil engineer"), posting(3, "Graphic designer")]
-        self.assertEqual(len(self.titles(many, limit=2)), 2)
-
-
-class Mix(unittest.TestCase):
-    def row(self, n, country, company, kind):
-        return {"id": f"{country}{n}", "country": country, "company": company, "kind": kind, "title": f"{kind} {company}"}
-
-    def test_every_country_before_any_second(self):
-        boards = {c: [self.row(n, c, f"{c}{n}", f"{c}{n}") for n in range(2)] for c in ("DE", "FR", "IT", "NL", "ES", "PL")}
-        self.assertEqual(build_board.mix(boards, list(boards))[:6], ["DE0", "FR0", "IT0", "NL0", "ES0", "PL0"])
-
-    def test_the_same_posting_in_two_countries_goes_by_once(self):
-        boards = {"DE": [self.row(1, "DE", "Acme", "251")], "FR": [self.row(1, "FR", "Acme", "251")]}
-        self.assertEqual(build_board.mix(boards, ["DE", "FR"]), ["DE1"])
-
-    def test_the_same_kind_of_work_waits_its_turn(self):
-        boards = {"DE": [self.row(1, "DE", "Acme", "251")], "FR": [self.row(1, "FR", "Bolt", "251")], "IT": [self.row(1, "IT", "Casa", "222")]}
-        self.assertEqual(build_board.mix(boards, ["DE", "FR", "IT"]), ["DE1", "IT1", "FR1"])
-
-
-class Files(unittest.TestCase):
-    def test_rows_are_light_and_texts_apart(self):
+    def test_each_language_counts_where_its_page_looks(self):
+        jobs = (("Contabile", "Accountant"), ("Commesso", ""), ("Infermiere", "Nurse"))
+        postings = [posting(1, "Accountant", "IT"), posting(2, "Accountant", "DE"), posting(3, "Accountant", "DE"), posting(4, "Nurse", "DE")]
         with tempfile.TemporaryDirectory() as tmp:
-            feed = Path(tmp)
-            write_json_gz(feed / "jobs-IT.json.gz", {"version": 1, "jobs": [posting(1, "Accountant"), posting(2, "Ninja of growth")]})
-            write_json_gz(feed / "jobs-DE.json.gz", {"version": 1, "jobs": []})
-            index = {"generated": "2026-12-21", "postings": 2, "boards": {"ok": 2}, "countries": {"IT": {"jobs": 2}, "DE": {"jobs": 0}, "remote": {"jobs": 0}}}
-            build_board.write_board(feed, index)
-            board = json.loads((feed / "board.json").read_text(encoding="utf-8"))
-            self.assertEqual((board["postings"], board["employers"], board["mix"], list(board["countries"])), (2, 2, ["p1"], ["IT"]))
-            row = board["countries"]["IT"]["rows"][0]
-            self.assertEqual(row["trade"]["en"], "accountant")
-            self.assertNotIn(TEXT[:40], json.dumps(board))
-            self.assertEqual(json.loads((feed / "board" / "IT.json").read_text(encoding="utf-8")), {"p1": {"text": TEXT, "cut": False}})
-
-    def test_a_text_kept_apart_counts_as_the_posting_s(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            feed = Path(tmp)
-            (feed / "texts").mkdir()
-            write_json_gz(feed / "jobs-PL.json.gz", {"version": 1, "jobs": [
-                posting(1, "Accountant", country="PL", location="Kraków, Polska", description="", text_in=0),
-                posting(2, "Civil engineer", country="PL", location="Kraków, Polska", description="", text_in=1)]})
-            write_json_gz(feed / "texts" / "0.json.gz", {"texts": {"p1": {"text": TEXT, "cut": True}}})
-            board = build_board.write_board(feed, {"countries": {"PL": {"jobs": 2}}})
-            self.assertEqual(board["mix"], ["p1"])          # the other's file is not there: a posting without a text
-            self.assertEqual(json.loads((feed / "board" / "PL.json").read_text(encoding="utf-8")), {"p1": {"text": TEXT, "cut": True}})
+            board = self.write(tmp, postings, jobs=jobs, least=2)
+            # In Italian, Italy is left out; a job with too few open has no row, nor has one with no name in the language.
+            self.assertEqual((board["it"], board["en"]), ([["Contabile", 2]], [["Accountant", 3]]))
+            self.assertEqual((board["generated"], board["postings"], board["employers"]), ("2026-12-21", 4, 7))
+            self.assertEqual(json.loads((Path(tmp) / "board.json").read_text(encoding="utf-8")), board)
 
     def test_a_feed_with_nothing_in_it_gives_an_empty_board(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(build_board.write_board(Path(tmp), {})["mix"], [])
+            board = build_board.write_board(Path(tmp), {})
+            self.assertEqual((board["it"], board["en"], board["postings"]), ([], [], 0))
             self.assertTrue((Path(tmp) / "board.json").exists())
 
-    def test_the_trades_are_named_in_every_language_of_the_page(self):
-        words = (ROOT / "docs" / "app" / "i18n.js").read_text(encoding="utf-8")
-        self.assertEqual(set(build_board.NAMES), set(re.findall(r"^  ([a-z]{2}): \{$", words, re.M)))
+    def test_every_job_names_an_occupation_and_fits_the_flaps(self):
+        for title, language, occupations in build_board.searches(build_board.JOBS):
+            self.assertTrue(occupations, f"{title} ({language}) names no occupation: its row would search nothing")
+            self.assertLessEqual(len(title), build_board.FLAPS, title)
+        for place in (0, 1):
+            names = [pair[place] for pair in build_board.JOBS if pair[place]]
+            self.assertEqual(len(names), len(set(names)))
+
+    def test_the_page_and_the_builder_agree(self):
+        flaps, digits = map(int, re.search(r"BOARD_FLAPS = \[(\d+), (\d+)\]", APP).groups())
+        self.assertEqual(flaps, build_board.FLAPS)
+        self.assertGreaterEqual(digits, len("9,999"))
+        self.assertIn(f"s.score >= best * {build_board.SECOND}", APP)       # when a second occupation is searched too
+        self.assertIn("board.version !== 2", APP)
+        rows = int(re.search(r"BOARD_ROWS = \[(\d+), \d+\]", APP).group(1))
+        self.assertGreater(len([1 for pair in build_board.JOBS if pair[1]]), rows)
 
 
 class Map(unittest.TestCase):

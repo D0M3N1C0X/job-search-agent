@@ -38,46 +38,45 @@
   <!-- 1. Start: a CV, or a job title -->
   <section id="view-start" aria-labelledby="h-start">
     <div class="start-in">
-      <h1 id="h-start" data-i18n="h1">Le offerte giuste per il tuo CV, in tutta Europa.</h1>
+      <h1 id="h-start" data-i18n="h1">Il tuo lavoro, in&nbsp;tutta&nbsp;Europa.</h1>
       <p class="lede" data-i18n="lede"></p>
       <p id="feed-note" class="note" role="status" hidden></p>
+      <form id="title-form" class="ask">
+        <label class="visually-hidden" for="title-input" data-i18n="title_label">Che lavoro fai?</label>
+        <div class="ask-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21"/></svg>
+          <input id="title-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search" data-i18n-ph="title_label" required>
+          <button class="btn btn-accent" type="submit" data-i18n="title_go">Cerca</button>
+        </div>
+        <p class="ask-where"><label for="title-where" data-i18n="where_at">Dove:</label> <select id="title-where"></select></p>
+      </form>
       <div id="drop" class="drop">
-        <p class="drop-title" data-i18n="drop_title">Trascina qui il tuo CV</p>
-        <p class="drop-or" data-i18n="drop_or">oppure</p>
-        <label class="btn btn-accent" for="cv"><span data-i18n="drop_pick">Scegli il tuo CV</span></label>
-        <input id="cv" class="file" type="file" accept=".pdf,.docx,.doc,.odt,.rtf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.oasis.opendocument.text,application/rtf,text/rtf,text/plain" aria-describedby="drop-types private">
+        <label class="btn btn-light" for="cv">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6v18h12V7zM14 3v4h4M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5"/></svg>
+          <span class="drop-pick" data-i18n="drop_pick">Oppure parti dal CV</span><span class="drop-here" data-i18n="drop_here">Lascia qui il CV</span></label>
+        <input id="cv" class="file" type="file" accept=".pdf,.docx,.doc,.odt,.rtf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.oasis.opendocument.text,application/rtf,text/rtf,text/plain" aria-describedby="drop-types">
         <p id="drop-types" class="small" data-i18n="drop_types"></p>
       </div>
-      <form id="title-form" class="title-form">
-        <h2 data-i18n="no_cv">Non hai il CV a portata di mano?</h2>
-        <label for="title-input" data-i18n="title_label">Scrivi il mestiere che cerchi</label>
-        <div class="row title-row">
-          <input id="title-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search" data-i18n-ph="title_ph" required>
-          <select id="title-where" data-i18n-aria="where_label" aria-label="Dove"></select>
-          <button class="btn btn-night" type="submit" data-i18n="title_go">Cerca</button>
-        </div>
-      </form>
     </div>
 
-    <!-- Real jobs from the night's feed, for whoever wants to look before handing over a CV. -->
+    <!-- What is open tonight, job by job: a row is a search already typed (tools/build_board.py). -->
     <section id="board" class="depart" aria-labelledby="board-h" hidden>
       <div class="dep-head">
-        <h2 id="board-h" data-i18n="board_h">Aperte stanotte</h2>
-        <label><span class="visually-hidden" data-i18n="board_country">Offerte da mostrare: Paese</span>
-          <select id="board-country"></select></label>
+        <h2 id="board-h" data-i18n="board_h">Aperte adesso all’estero</h2>
+        <p data-i18n="board_p"></p>
       </div>
-      <ol id="board-rows" class="dep-rows"></ol>
+      <ul id="board-rows" class="dep-rows"></ul>
       <div class="dep-foot">
         <p id="board-line"></p>
-        <button id="board-more" class="dep-more" type="button" data-i18n="board_more">Altre offerte</button>
+        <button id="board-more" class="dep-more" type="button" data-i18n="board_more">Altri lavori</button>
       </div>
     </section>
 
     <div class="start-more">
       <p class="to-where"><span data-i18n="where_ask"></span> <a href="../dove/" data-i18n="where_go" data-i18n-href="where_url"></a></p>
-      <p id="private" class="private"><span data-i18n="private_short"></span></p>
       <details class="how">
-        <summary data-i18n="private_more">Come fai a esserne sicuro</summary>
+        <summary data-i18n="private_more">Il CV non esce dal tuo dispositivo: come controllare</summary>
+        <p data-i18n="private_short"></p>
         <p data-i18n="private_body"></p>
       </details>
     </div>
