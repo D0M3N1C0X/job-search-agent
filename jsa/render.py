@@ -115,7 +115,7 @@ def build_cv(
 
         elif section == "skills":
             groups = overlay.skill_groups or track.get("skill_groups", [])
-            if not groups:
+            if not any((profile.get("skill_groups", {}).get(key) or {}).get("items") for key in groups):
                 continue
             doc.section("Core skills")
             for key in groups:
@@ -128,6 +128,8 @@ def build_cv(
                 doc.paragraph(f"{group['label']}: " + " · ".join(items), style="Bullet")
 
         elif section == "experience":
+            if not profile.get("experience"):
+                continue
             doc.section("Professional experience")
             for role in profile.get("experience", []):
                 selected = overlay.select.get(role["company"])
@@ -167,6 +169,8 @@ def build_cv(
                     doc.bullet(bullet)
 
         elif section == "education":
+            if not profile.get("education"):
+                continue
             doc.section("Education")
             for entry in profile.get("education", []):
                 grade = f" — {entry['grade']}" if entry.get("grade") else ""
@@ -194,9 +198,12 @@ def build_cv(
                     doc.meta(entry.get("location", ""))
 
         elif section == "languages":
-            doc.section("Languages & certifications")
             langs = " · ".join(f"{l['name']} ({l['level']})" for l in profile.get("languages", []))
-            doc.paragraph(langs, style="Bullet")
+            if not langs and not profile.get("certifications"):
+                continue
+            doc.section("Languages & certifications")
+            if langs:
+                doc.paragraph(langs, style="Bullet")
             for cert in profile.get("certifications", []):
                 doc.bullet(cert)
 

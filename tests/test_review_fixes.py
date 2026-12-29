@@ -318,7 +318,7 @@ class TestDailyRunSurvivesARemovedPosting(unittest.TestCase):
         from jsa import daily
 
         job = mock.Mock(title="HR Specialist", company="Acme")
-        cfg = mock.Mock(profile={"preferences": {"prepare": {"per_week": 3}}})
+        cfg = mock.Mock(leftovers=[], profile={"preferences": {"prepare": {"per_week": 3}}})
         store = mock.Mock()
         store.db.execute.return_value.fetchone.return_value = [0]
         store.best_scores.return_value = [{"id": "gone"}, {"id": "kept"}]

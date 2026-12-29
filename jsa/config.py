@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +55,47 @@ def _load_json(path: Path, *, what: str) -> Any:
         raise ConfigError(f"{what} could not be read: {path}\n  {exc}") from exc
 
 
+@lru_cache(maxsize=1)
+def _example() -> tuple[dict[str, Any], dict[str, Any]]:
+    """The example's profile and its answers to application forms: an invented person's."""
+    profile, answers = (json.loads((EXAMPLE_DIR / name).read_text(encoding="utf-8")) for name in ("profile.json", "answers.json"))
+    return profile, answers
+
+
+def leftovers(profile: dict[str, Any], answers: dict[str, Any]) -> list[str]:
+    """What a person's profile still says of the example's invented one: their degree, their projects, their phone.
+
+    Until 1.5.0 `jsa import` started from the example, and `jsa init` copies it to be edited: whatever nobody replaced
+    would go into a CV as true. The example as it is, name and all, is the demo and mixes nothing."""
+    example, example_answers = _example()
+    who, invented = profile.get("identity", {}), example["identity"]
+    if all(who.get(k) == invented[k] for k in ("name", "email")):
+        return []
+
+    def shared(key: str) -> bool:
+        mine = profile.get(key) or []
+        return any(entry in mine for entry in example[key])
+
+    names = {p["name"] for p in example["projects"]["items"]}
+    groups = [g["items"] for g in example["skill_groups"].values()]
+    found = [f"identity.{k}" for k in ("name", "email", "phone", "linkedin", "github") if who.get(k) and who[k] == invented[k]]
+    found += [key for key in ("experience", "education", "certifications") if shared(key)]
+    if any(p.get("name") in names for p in (profile.get("projects") or {}).get("items", [])):
+        found.append("projects")
+    if any(text in example["summaries"].values() for text in (profile.get("summaries") or {}).values()):
+        found.append("summaries")
+    if any(g.get("items") in groups for g in (profile.get("skill_groups") or {}).values()):
+        found.append("skill_groups")
+    same_tongues = profile.get("languages") == example["languages"]
+    if any(answers.get(k) and answers[k] == example_answers[k] for k in ("linkedin", "github", "portfolio_note")) \
+            or (answers.get("languages") == example_answers["languages"] and not same_tongues):
+        found.append("answers.json")
+    # Two people may well speak the same languages: they only count beside something else.
+    if found and same_tongues:
+        found.append("languages")
+    return found
+
+
 REQUIRED = [
     ("identity", "who you are — name, email, phone"),
     ("preferences", "where you will work and what would rule a posting out"),
@@ -83,7 +125,7 @@ def validate(profile: dict[str, Any], tracks: list[dict[str, Any]], path: Path) 
     warnings = []
     if not profile.get("experience"):
         warnings.append("no experience entries — generated CVs will be nearly empty")
-    if not profile.get("summaries"):
+    if not any((profile.get("summaries") or {}).values()):
         warnings.append("no summary — the CV will start straight at the skills")
     if not any(g.get("items") for g in profile.get("skill_groups", {}).values()):
         warnings.append("no skills listed — the ATS keyword check has nothing to compare")
@@ -135,6 +177,16 @@ class Config:
     demo: bool
     warnings: list[str] = field(default_factory=list)
     catalogue: list[dict[str, Any]] = field(default_factory=list)
+    leftovers: list[str] = field(default_factory=list)      # what is still the example person's, in someone else's profile
+
+    def only_own(self) -> None:
+        """Before a document is built: refuse while the profile still says things of the example's invented person."""
+        if self.leftovers:
+            raise ConfigError(
+                f"This profile still holds details of the example's invented person: {', '.join(self.leftovers)}.\n"
+                f"  A document built from it would say things that are not true of you. It is in {self.home}",
+                f"Write your own in their place or delete them, or start again from your CV: `{COMMAND} import <your CV> --force`.",
+            )
 
     def boards(self) -> list[dict[str, Any]]:
         """Every board to fetch: the personal watchlist, then the catalogue.
@@ -243,10 +295,14 @@ def load(explicit: str | os.PathLike[str] | None = None) -> Config:
         data = _load_json(watchlist_path, what="watchlist.json")
         watchlist = data.get("companies", []) if isinstance(data, dict) else []
 
+    warnings = validate(profile, tracks, home / "profile.json")
+    answers = home / "answers.json"
+    left = [] if demo else leftovers(profile, _load_json(answers, what="answers.json") if answers.exists() else {})
+    if left:
+        warnings.append(f"still the example's invented person, not you: {', '.join(left)} — no document is built until they are yours")
     return Config(
         home=home, profile=profile, tracks=tracks, watchlist=watchlist, demo=demo,
-        warnings=validate(profile, tracks, home / "profile.json"),
-        catalogue=load_catalogue(),
+        warnings=warnings, catalogue=load_catalogue(), leftovers=left,
     )
 
 

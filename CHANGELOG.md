@@ -298,6 +298,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **`jsa import` no longer leaves the example's invented person in your profile.** It started
+  from the example, so whatever a CV did not say (a degree, certificates, projects, a phone
+  number, links, some of the skills) stayed there as if it were yours, and `answers.json` was
+  copied whole. A new profile now starts empty: the example gives only the settings, and the
+  answers a CV cannot give are marked TODO. **If you ran `jsa import` or `jsa init` before,
+  run `jsa doctor`:** it names what is still the example's, and `jsa apply`, `jsa docs` and the
+  daily round build no document until it is replaced. The web app was never affected: it has
+  always started from an empty profile.
+- A section of the generated CV with nothing in it no longer leaves its heading behind.
 - **Loaded again, the page stays where it was.** A phone short of memory loads a page again
   on its own, and the moving plan, the applications and the preparation for an interview
   then gave way to the first screen or to the results. Each now comes back as it was, with

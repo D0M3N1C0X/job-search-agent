@@ -14,6 +14,7 @@ it reports its own gaps instead of quietly inventing structure.
 
 from __future__ import annotations
 
+import copy
 import io
 import re
 import struct
@@ -1059,10 +1060,52 @@ def parse(text: str, source: str = "") -> Draft:
     return draft
 
 
-def to_profile(draft: Draft, base: dict[str, Any]) -> dict[str, Any]:
-    """Merge a draft into the example profile's shape, keeping its defaults."""
-    import copy
+TODO = "TODO — yours to write."
 
+
+def starting_profile(example: dict[str, Any], tracks: list[dict[str, Any]]) -> dict[str, Any]:
+    """A profile with the example's settings and nothing of its person, for a CV to be read into.
+
+    The example is somebody invented. Whatever says who they are, what they did or where they would live starts empty,
+    so that what a CV does not say stays unsaid instead of being theirs."""
+    settings = {k: copy.deepcopy(v) for k, v in example["preferences"].items() if k not in ("locations_preferred", "language_gates")}
+    # The CV's skills go under one heading, one that every track shows.
+    shown = [t.get("skill_groups") or [] for t in tracks]
+    group = next((k for k in (shown[0] if shown else []) if all(k in keys for keys in shown)), "hr_core")
+    return {
+        "identity": {k: "" for k in ("name", "headline", "location", "citizenship", "relocation", "phone", "email", "linkedin", "github")},
+        "years_experience": None,
+        "summaries": {t.get("summary_key", t["id"]): "" for t in tracks},
+        "skill_groups": {group: {"label": "Skills", "items": []}},
+        "experience": [], "projects": {"note": "", "items": []}, "education": [], "research": [], "additional_experience": [],
+        "languages": [], "certifications": [],
+        "preferences": {"locations_preferred": [], **settings, "language_gates": []},
+        "search": {**copy.deepcopy(example["search"]), "linkedin_queries": []},
+    }
+
+
+def starting_answers(draft: Draft) -> dict[str, Any]:
+    """The questions every application form asks: answered where the CV answers them, and still to write where not."""
+    return {
+        "_comment": "Written by `jsa import`. What starts with TODO the CV does not say: write it once, and it is in every packet.",
+        "work_authorisation": TODO,
+        "current_location": draft.location or TODO,
+        "relocation": TODO,
+        "remote_preference": TODO,
+        "notice_period": TODO,
+        "salary_expectation": TODO,
+        "earliest_start": TODO,
+        "languages": ", ".join(f"{lang['name']} ({lang['level']})" for lang in draft.languages) or TODO,
+        "driving_licence": TODO,
+        "why_this_company": "AUTO — written per application; see the cover letter.",
+        "linkedin": draft.linkedin,
+        "github": draft.github,
+        "references": "Available on request.",
+    }
+
+
+def to_profile(draft: Draft, base: dict[str, Any]) -> dict[str, Any]:
+    """What the CV says, written into `base`. What it does not say stays as `base` has it: pass one that is nobody's."""
     profile = copy.deepcopy(base)
     profile["_comment"] = ("Imported from a CV by `jsa import`, then edited by hand. "
                            "Factual only — the tailoring overlay may select and reorder "
