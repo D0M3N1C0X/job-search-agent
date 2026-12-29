@@ -46,6 +46,14 @@ you set up by hand (profile, tracks, database) needs attention.
   it asks for against yours, how you would work, the years, why it fits, and the moving
   guide. The highest worth is marked, what a posting does not say is said not to be
   there, and a job opened from the comparison closes back onto it.
+- **Send a job to somebody.** "Send", on an opened job, makes a ticket of it: an image
+  with the route on the flaps, the title, the employer, the pay and what it is worth in
+  Italy, to hand to another app or to save, and a link. The link opens the posting on
+  any phone in an instant, before the engine: whoever gets it can save it, or look for
+  similar jobs, which are those of the occupation the feed read in its title. If the job
+  is gone by then, the page says so, with its name and country ready to be searched.
+  The ticket has nothing of yours on it, and the link names the posting alone, in the
+  part of the address that is not sent to the server; the privacy page says so.
 - **What is new since your last visit comes first.** With "Remember my choices" on,
   the list opens with the jobs that were not there last time, under a heading with
   the date, and then the ones you had seen, each group best first. When there is
@@ -230,6 +238,9 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **An error says what happened, in one line.** When something in the engine failed, the
+  page showed Python's whole account of it; now it shows the line that says why, and
+  the rest goes to the browser's console.
 - **A job typed alone was read as a beginner's.** Who had not said their years of
   experience counted as having none, and lost the postings that ask for some. On the
   feed of 27 December an accountant saw 667 jobs instead of 853, a Python developer

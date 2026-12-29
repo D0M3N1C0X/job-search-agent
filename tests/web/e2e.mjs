@@ -15,6 +15,7 @@
 //     app, on the home page, on a country guide, where it pays to go and on the pages of jobs;
 //   - the page scrolls sideways on a phone, or the job dialog loses keyboard focus;
 //   - jobs put side by side say something else than their cards, do not fit a phone, or a fourth pushes one out unasked;
+//   - a job sent carries anything but the posting's own words, or does not open for who has never been here;
 //   - a cover letter is not what the person chose and wrote, or any word of it is kept on the device or sent;
 //   - the first screen has no real jobs on it before a CV, or one of them does not open, or does not lead to a search;
 //   - the map and the countries beside it do not count, or do not filter, what the list shows;
@@ -28,6 +29,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { serve } from './serve.mjs';
 
 const require = createRequire(import.meta.url);
@@ -782,6 +784,86 @@ await page.selectOption('#f-sort', 'score');
   check(await page.$$eval('#jobs .marks .save-mark:nth-child(2)[aria-pressed="true"]', (els) => els.length) === 0, 'a card still says it is being compared');
   await page.click('#f-clear');
   await page.selectOption('#f-sort', 'score');
+}
+
+// ------------------------------------------------------------------ a job sent to somebody, and as they get it
+// An image with the posting's words alone, and a link that opens the posting, before any engine, for who has never been here.
+{
+  const job = await page.$eval('#jobs .job:has(.like) .open', (e) => ({id: e.dataset.id, title: e.textContent}));
+  await page.click(`#jobs .open[data-id="${job.id}"]`);
+  await page.waitForSelector('#detail[open]');
+  await page.click('#d-send');
+  await page.waitForSelector('#send[open]');
+  await page.click('#send-copy');
+  await page.waitForFunction((said) => document.querySelector('#send-said').textContent === said, en.send_copied);
+  job.link = await page.evaluate(() => window.navigator.clipboard.readText());
+  await axe(page, 'a job to send, desktop');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#send-save')]);
+  const png = await readFile(await file.path());
+  check(/^abroadway-[a-z0-9-]+\.png$/.test(file.suggestedFilename()), `the ticket is called ${file.suggestedFilename()}`);
+  check(png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1350 && png.length > 40000, `the ticket is ${png.readUInt32BE(16)} by ${png.readUInt32BE(20)}, ${png.length} bytes`);
+  const label = await page.getAttribute('#send-card', 'aria-label');
+  check(label.startsWith(job.title) && label.includes(await page.$eval('#d-body .strip', (e) => e.textContent.match(/€[\d,–€]+/)[0])), `who cannot see the ticket hears "${label}"`);
+  const facts = new URL(job.link.replace('#', '?')).searchParams;
+  check([...facts.keys()].join() === 'offer,in,job' && facts.get('offer') === job.id && facts.get('job') === job.title && job.link.startsWith(`${ORIGIN}/app/#`),
+    `the link of a job sent is ${job.link}`);
+  // Back closes the ticket and leaves the job; forward does not bring back what was closed.
+  await page.goBack();
+  await page.waitForSelector('#send', {state: 'hidden'});
+  check(await page.isVisible('#detail'), 'back from the ticket closed the job too');
+  await page.goForward();
+  await page.waitForFunction(() => (window.history.state || {}).open === 'detail');
+  check(!(await page.isVisible('#send')) && await page.isVisible('#detail'), 'forward brought back a ticket that was closed');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#detail', {state: 'hidden'});
+  await page.waitForFunction(() => !(window.history.state || {}).open);
+
+  const context = await newContext({...devices['iPhone 13'], locale: 'it-IT', reducedMotion: 'reduce'});
+  const asked = watch(context);
+  const phone = await context.newPage();
+  phone.on('pageerror', (e) => errors.push(String(e)));
+  await phone.addInitScript(() => {
+    window.navigator.canShare = () => true;
+    window.navigator.share = async (what) => { window.shared = {text: what.text, files: what.files.map((f) => `${f.type} ${f.size > 40000}`)}; };
+  });
+  // The first is remote in all of Europe: it belongs to no country, and neither does its link.
+  const {id, title} = JSON.parse(gunzipSync(await readFile(join(SITE, 'app/feed/jobs-remote.json.gz')))).jobs[0];
+  for (const one of [{id, title, link: `${ORIGIN}/app/#offer=${id}`}, job]) {
+    await phone.goto('about:blank');
+    asked.length = 0;
+    await phone.goto(one.link);
+    await phone.waitForSelector('#detail[open] .description');
+    check(await phone.textContent('#d-title') === one.title && !(await phone.isVisible('#d-body .score')), 'the job received is another, or has a score nobody worked out');
+    check(!asked.some((r) => /worker\.js|pyodide|engine/.test(r.url)) && asked.filter((r) => /feed\/jobs-/.test(r.url)).length === 1, 'a job received takes the engine, or more than its own list');
+    check(!asked.some((r) => (r.url + r.body).includes(one.id)), 'the site is told which job was sent');
+    // Sent on, from a phone: the ticket goes to another app, with the same link.
+    await phone.click('#d-send');
+    await phone.click('#send-share:not([hidden])');
+    const shared = await phone.evaluate(() => window.shared);
+    check(shared.files.join() === 'image/png true' && shared.text.startsWith(one.title), `another app gets ${JSON.stringify(shared)}`);
+    check(shared.text.includes(`#offer=${one.id}&`) && shared.text.includes('&in=') === (one === job), `a job sent on has the link ${shared.text.split('\n').pop()}`);
+    if (one === job) await axe(phone, 'a job to send, phone');
+    await phone.click('#send-x');
+    await phone.waitForSelector('#send', {state: 'hidden'});
+  }
+  check(await phone.evaluate(() => document.querySelector('#detail').scrollWidth <= document.querySelector('#detail').clientWidth), 'a job received scrolls sideways');
+  await axe(phone, 'a job received, phone');
+  await phone.click('#d-close');
+  await phone.waitForFunction(() => !window.location.hash);
+  check(await phone.isVisible('#view-start'), 'a job received, closed, does not leave the first screen');
+  // No longer open: said, with the same job and country ready to be searched.
+  await phone.goto(job.link.replace(job.id, 'gone'));
+  await phone.waitForSelector('#offer-note:not([hidden])');
+  check(await phone.inputValue('#title-input') === job.title && await phone.inputValue('#title-where') === facts.get('in'), 'a job no longer open does not leave its name and its country to search');
+  await axe(phone, 'a job no longer open, phone');
+  // And from one received to the others like it.
+  await phone.goto(job.link);
+  await phone.waitForSelector('#detail[open] .d-like');
+  await phone.click('.d-like');
+  await phone.waitForSelector('#jobs[aria-busy="false"] > .job', {timeout: 120000});
+  const places = await phone.$$eval('#jobs .trip', (els) => [...new Set(els.map((e) => e.dataset.country))]);
+  check(places.every((c) => c === facts.get('in') || c === 'remote'), `the jobs like one in ${facts.get('in')} are in ${places}`);
+  await context.close();
 }
 
 // Erasing asks once more when applications would go, then leaves nothing; a copy brings them back, a wrong file nothing.

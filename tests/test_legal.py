@@ -96,6 +96,18 @@ class TrueOfTheCode(unittest.TestCase):
         self.assertNotIn("note", event)
         self.assertIn("never your notes", legal.privacy("en")["sections"][2][1][3])
 
+    def test_a_job_sent_is_the_posting_alone(self):
+        # The link names the posting; the ticket is drawn from it and from its row, and never from what the person said.
+        app = text("app/app.js")
+        link = re.search(r"function offerLink\(p\) \{(.*?)\n\}", app, re.S).group(1)
+        self.assertEqual(set(re.findall(r"\bp\.(\w+)", link)), {"id", "country", "title"})
+        facts = re.search(r"function ticketFacts\(\{p, row\}\) \{(.*?)\n\}", app, re.S).group(1)
+        self.assertEqual(set(re.findall(r"\bS\.(\w+)", facts)), {"lang"})
+        self.assertEqual(set(re.findall(r"\brow\.(\w+)", facts)), {"worth", "language"})
+        for lang, said in (("it", "il tuo dispositivo disegna un biglietto con ciò che dice l’annuncio"),
+                           ("en", "your device draws a ticket with what the posting says")):
+            self.assertIn(said, legal.privacy(lang)["sections"][2][1][3])
+
     def test_the_visit_is_dates_only(self):
         # Besides the settings, the device keeps the feed's date at the last visit and the one before: never ids.
         app = text("app/app.js")

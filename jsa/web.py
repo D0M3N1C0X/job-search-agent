@@ -345,6 +345,14 @@ class Engine:
                         "titles": titles[:3], "skills": s.skills[:6]})
         return out
 
+    def occupations_of(self, codes: str) -> list[dict[str, Any]]:
+        """The same for the occupations the feed read in a posting's title (`Esco.names_in`), the best first: "offers
+        like this one" asks for them, and a title in German needs no German names here."""
+        esco = self._loaded()
+        found = dict.fromkeys(esco.find(code) for code in codes.lstrip("?").split())
+        known = [o for o in found if o is not None][:SUGGESTIONS]
+        return [{**self._occupation(o), "score": len(known) - i, "own": "", "titles": [], "skills": []} for i, o in enumerate(known)]
+
     def _own_name(self, occupation: int, titles: list[str]) -> str:
         """The person's own word for the occupation, when it is one of its names and nothing else: "mulettista", where
         the classification says "operatore di carrelli elevatori a forcella"."""
@@ -862,10 +870,10 @@ class Engine:
 
 
 # The calls the page's worker may make, by name.
-CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "forget_cv", "suggestions", "find",
-                   "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near", "load_texts", "score",
-                   "score_low", "results", "gaps", "holds", "detail", "compare", "letter", "letter_line",
-                   "letter_opening", "letter_file", "export"})
+CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "occupations_of", "forget_cv",
+                   "suggestions", "find", "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near",
+                   "load_texts", "score", "score_low", "results", "gaps", "holds", "detail", "compare", "letter",
+                   "letter_line", "letter_opening", "letter_file", "export"})
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
