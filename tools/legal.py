@@ -30,7 +30,7 @@ from jsa import public_site  # noqa: E402
 
 CONTACT = ""                         # the public address, e.g. privacy@<the Abroadway domain>
 CONTACT_MISSING = "[indirizzo email da definire]"
-UPDATED = {"it": "28 dicembre 2026", "en": "28 December 2026"}
+UPDATED = {"it": "29 dicembre 2026", "en": "29 December 2026"}
 OWNER = "Domenico Perroni"
 REPO = "https://github.com/D0M3N1C0X/job-search-agent"
 E2E = f"{REPO}/blob/main/tests/web/e2e.mjs"
@@ -141,7 +141,10 @@ def privacy(lang: str) -> dict:
                     "Il promemoria settimanale è un file per il calendario creato dal tuo dispositivo: noi non sappiamo che "
                     "esiste. Lo stesso vale per la data di una candidatura, come un colloquio. «Apri in Google Calendar» apre una "
                     "pagina di Google con quei dati nel suo indirizzo (il mestiere e il link, oppure l’offerta, l’azienda e la data, "
-                    "mai le note), e Google li riceve secondo la sua informativa, solo se premi quel pulsante.",
+                    "mai le note), e Google li riceve secondo la sua informativa, solo se premi quel pulsante. "
+                    "Quando mandi un’offerta a qualcuno, il tuo dispositivo disegna un biglietto con ciò che dice l’annuncio, e niente "
+                    "di te. Il link che lo accompagna nomina solo l’offerta, dopo il «#»: una parte dell’indirizzo che il browser "
+                    "non invia a chi ospita il sito. A chi lo mandi, noi non lo sappiamo.",
                     "Se scrivi una lettera di presentazione nell’app, il testo, le righe del CV, il nome e i contatti "
                     "restano nella pagina finché è aperta: non vengono conservati né inviati. Il file Word lo crea il "
                     "browser. «Traducile con il browser», dove il browser lo offre, traduce le righe sul dispositivo: chi "
@@ -241,7 +244,10 @@ def privacy(lang: str) -> dict:
                 "The weekly reminder is a calendar file your device makes: we do not know that it exists. So is the date of an "
                 "application, such as an interview. “Open in Google Calendar” opens a page of Google’s with those facts in its "
                 "address (the job’s name and the link, or the posting, the company and the date, never your notes), and Google "
-                "receives them under its own privacy notice, only if you press it.",
+                "receives them under its own privacy notice, only if you press it. When you send a job to somebody, "
+                "your device draws a ticket with what the posting says, and nothing of yours. The link that goes with it names the posting "
+                "alone, after the “#”: a part of the address the browser does not send to the site’s host. Whom you send it to, "
+                "we do not know.",
                 "If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts "
                 "stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. "
                 "“Translate them with the browser”, where a browser offers it, translates the lines on the device: whoever "

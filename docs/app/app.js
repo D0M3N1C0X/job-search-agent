@@ -71,6 +71,7 @@ const el = (tag, attrs = {}, ...children) => {
 };
 const SVG = 'http://www.w3.org/2000/svg';
 const ICONS = {
+  send: 'M12 15V4M8 7.5l4-4 4 4M7 11.5H5V20h14v-8.5h-2',
   save: 'M6 4h12v16l-6-4-6 4z',
   more: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 8v8M8 12h8',
   less: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM8 12h8',
@@ -139,6 +140,10 @@ const S = {
   letters: {}, letterLang: {}, signature: {},
   opener: null, runId: 0,
   step: 0, arriving: false, // where the screen is in the browser's history; arriving from a link or a last visit, the results are the first
+  passing: false,           // a step of the history gone over without stopping
+  shown: null,              // the job open now, {p, row}: what its ticket says
+  sending: null,            // its ticket: {url, text, name, file}
+  after: null,              // what comes once an offer received is closed: the last visit's search, when there is one
 };
 
 function pickLang() {
@@ -381,22 +386,29 @@ function stepOn(state, instead = false) {
   history[instead ? 'replaceState' : 'pushState']({...state, n: S.step}, '');
 }
 
-function openOver(dialog) {
+// One takes the place of another; `above`, it opens over it, and "back" closes it alone.
+function openOver(dialog, above = false) {
   if (!dialog.open) dialog.showModal();
-  if ((history.state || {}).open !== dialog.id) stepOn({view: S.view, open: dialog.id}, Boolean((history.state || {}).open));
+  if ((history.state || {}).open !== dialog.id) stepOn({view: S.view, open: dialog.id}, !above && Boolean((history.state || {}).open));
 }
 
-// Closed by hand: its step stays behind as one more of the screen under it, passed over on the way back.
+// Closed by hand: its step stays behind as one more of what is under it, passed over on the way back.
 function closedOver(dialog) {
-  if ((history.state || {}).open === dialog.id) stepOn({view: S.view}, true);
+  if ((history.state || {}).open !== dialog.id) return;
+  const under = $('dialog[open]');
+  stepOn(under ? {view: S.view, open: under.id} : {view: S.view}, true);
 }
 
 function onHistory(event) {
   const {view = 'start', open = '', n = 0} = event.state || {};
   const back = n < S.step;
   S.step = n;
-  const over = $('dialog[open]');
-  if (over && over.id !== open) { over.close(); if (view === S.view) return; }
+  if (S.passing) { S.passing = false; return; }
+  // "Forward" to a ticket since closed: it is not opened again, and the page stays where it was.
+  if (open === 'send' && !$('#send').open) { S.passing = true; history.back(); return; }
+  const over = [...document.querySelectorAll('dialog[open]')].filter((dialog) => dialog.id !== open);
+  over.forEach((dialog) => dialog.close());
+  if (over.length && view === S.view) return;
   if (view === S.view) { history[back ? 'back' : 'forward'](); return; }
   // A list or a review no longer there, erased from the device in the meantime.
   const gone = (view === 'results' && !S.analysed && !S.scoring) || (view === 'review' && !S.choices.length);
@@ -510,6 +522,101 @@ async function fromLink(facts) {
   }
 }
 
+/* ---------------------------------------------------- an offer received */
+// The link of a ticket: which posting, in which country's list, and what it was called, for when it is gone. After the #,
+// so no server is told; and nothing of who sends it.
+function offerLink(p) {
+  const what = new URLSearchParams({offer: p.id, ...(p.country ? {in: p.country} : {}), job: String(p.title).slice(0, 120)});
+  return `${location.origin}${location.pathname}#${what}`;
+}
+
+// A list of the feed, read by the page itself: one offer does not take the engine, and a phone shows it at once.
+async function unpacked(path) {
+  const answered = await fetch(`feed/${path}?v=${encodeURIComponent(S.build.id || '')}`, {cache: 'no-cache'});
+  if (!answered.ok) throw new Error(`${path}: HTTP ${answered.status}`);
+  const bytes = new Uint8Array(await answered.arrayBuffer());
+  const packed = bytes[0] === 0x1f && bytes[1] === 0x8b;       // or the server has opened it already
+  return new Response(packed ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')) : bytes).json();
+}
+
+const forgetAddress = () => history.replaceState(history.state, '', location.pathname + location.search);
+
+async function fromOffer(facts) {
+  const asked = linked();
+  const id = asked.get('offer').trim();
+  const to = asked.get('in') || '';
+  say(T('offer_loading'));
+  let p = null, why = 'offer_failed';
+  try {
+    await facts;
+    const list = S.feed.countries[Object.hasOwn(S.feed.countries, to) ? to : 'remote'];
+    p = list ? (await unpacked(list.file)).jobs.find((x) => x.id === id) : null;
+    why = 'offer_gone';
+  } catch (e) {
+    console.warn('offer:', e.message);
+  }
+  say('');
+  if (S.view !== 'start' || S.asked) return;         // the person has gone on to a search of their own
+  if (!p) { insteadOf(asked.get('job') || '', to, why); return; }
+  if (p.text_in != null) p.description = null;       // it comes apart, a moment later
+  S.shown = {p, row: {}};
+  S.opener = null;
+  S.openerId = id;
+  $('#d-body').replaceChildren(...receivedView(id, p));
+  openDialog(p);
+  if (p.description != null) return;
+  try {
+    const {text, cut} = (await unpacked(`texts/${p.text_in}.json.gz`)).texts[id];
+    Object.assign(p, {description: text, description_cut: cut});
+  } catch {
+    p.description = '';
+  }
+  const text = $('#d-body .d-text');
+  if (S.openerId === id && text) text.replaceWith(textView(p));
+}
+
+// Gone, or out of reach: the first screen says so, with the same job and country ready to be searched.
+function insteadOf(job, to, why) {
+  forgetAddress();
+  $('#title-input').value = job.trim().slice(0, 120);
+  if (S.feed && to !== 'remote' && Object.hasOwn(S.feed.countries || {}, to)) {
+    Object.assign(S.settings, {countries: [to], abroad: false});
+    S.countriesAll = false;
+  }
+  renderWhere();
+  $('#offer-note').textContent = T(why);
+  $('#offer-note').hidden = false;
+}
+
+function receivedView(id, p) {
+  const url = safeUrl(p.url);
+  const save = () => {
+    $('#d-body').replaceChildren(...receivedView(id, p));
+    $('#d-body [data-tile="save"]').focus();
+  };
+  return [
+    ticket(p),
+    el('div', {class: 'd-actions'},
+      el('div', {class: 'd-main'}, url ? el('a', {class: 'btn btn-accent d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
+        icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null,
+      el('button', {type: 'button', class: 'btn btn-light d-like', onclick: () => searchLike(p)}, icon('find'), T('offer_like'))),
+      el('div', {class: 'quick'}, saveTile(id, p, save))),
+    el('p', {class: 'small d-who', text: T('offer_who', {boards: num((S.feed.boards || {}).ok || 0)})}),
+    textView(p),
+    el('p', {class: 'small', text: sourceLine(p)}),
+  ];
+}
+
+// The same job in the same country, or in all of Europe when it is remote. Straight to the list when the feed is sure of
+// which job the title names; otherwise the review asks.
+function searchLike(p) {
+  S.after = null;
+  closeDetail();
+  Object.assign(S.settings, {countries: p.country ? [p.country] : [], abroad: false, remote: true});
+  S.countriesAll = !p.country;
+  fromTitle(p.title, {go: 'exact', names: p.names || ''});
+}
+
 /* --------------------------------------------------------------- start */
 // What a file's name and size are enough to refuse, before the engine is asked: "" when there is nothing against it.
 function refusedAtSight(file) {
@@ -613,8 +720,9 @@ function expect(title) {
 
 // `shown`: the words to say back, when they are not the title. `only`: the occupation meant, when it is known. `go`:
 // straight to the jobs, 'always' or only when the title is 'exact', the name of an occupation. Otherwise the review asks.
-async function fromTitle(title, {shown = title, only = '', go = ''} = {}) {
+async function fromTitle(title, {shown = title, only = '', go = '', names = ''} = {}) {
   clearAlert();
+  $('#offer-note').hidden = true;
   if (go) {
     Object.assign(S.filters, FILTERS_CLEAR);        // another job: what narrowed the list before it would only hide some
     expect(shown);
@@ -628,7 +736,7 @@ async function fromTitle(title, {shown = title, only = '', go = ''} = {}) {
     }
     // Bound for the results, the countries' lists set out at once.
     const now = go && early();
-    const out = await ask('fromTitle', {title, settings: {...S.settings, countries: now ? searched() : S.settings.countries, ui: S.lang}, feed: now ? S.feed : null});
+    const out = await ask('fromTitle', {title, names, settings: {...S.settings, countries: now ? searched() : S.settings.countries, ui: S.lang}, feed: now ? S.feed : null});
     // "Java developer": the language in the title is the first skill, in the place of the one an earlier title gave.
     const kept = (S.settings.skills || []).filter((s) => !(S.titled || []).includes(s));
     S.titled = out.skills.filter((s) => !kept.some((k) => k.toLowerCase() === s.toLowerCase()));
@@ -1756,6 +1864,7 @@ async function openDetail(id, opener, by = 0) {
     renderResults();
   }
   $('#d-body').replaceChildren(...detailView(id, d));
+  S.shown = {p: {...d.posting, pay: d.row.pay}, row: d.row};
   openDialog(d.posting, by);
   renderTurns(id);
 }
@@ -1839,7 +1948,7 @@ function compareView(list, next) {
     next ? el('p', {class: 'c-next', role: 'status', text: T('c_full', {title: next.row.title})}) : null,
     el('div', {class: `c-table n${list.length}`, role: 'table', 'aria-labelledby': 'c-h'},
       top(list.map(head)),
-      line('f_paid', ({row}) => { const pay = payParts(row); return pay ? said(pay.amount, pay.unit) : said(T('f_paid_none')); }),
+      line('f_paid', ({row}) => { const pay = payParts(row); return pay ? said(pay.amount, pay.unit) : el('span', {class: 'none', text: T('f_paid_none')}); }),
       line('c_net', ({worth: w}) => {
         const month = (n) => Math.round(n / 120) * 10;
         return w && said(ends(w.net[0], w.net[1]), T('c_month', {amount: ends(month(w.net[0]), month(w.net[1]))}));
@@ -1920,6 +2029,68 @@ function openDialog(p, by = 0) {
 function closeDetail() {
   const dialog = $('#detail');
   if (dialog.open) dialog.close();
+}
+
+/* ------------------------------------------------------ the ticket sent */
+// What an offer's ticket says (ticket.js draws it): the posting's own facts, in the page's language, and none of the
+// person's. Read in Italian it leaves from Italy; in another language, or for Italy itself, the board names the country.
+function ticketFacts({p, row}) {
+  const where = whereParts(p, false);
+  const pay = payParts(p);
+  const goes = S.lang === 'it' && p.country && p.country !== HOME;
+  const at = [where.place, goes ? where.name : p.country ? '' : where.name.charAt(0).toLowerCase() + where.name.slice(1)];
+  const how = p.country && {remote: 'remote', hybrid: 'hybrid', onsite: 'onsite'}[p.remote];
+  const since = p.posted_at || p.first_seen;
+  return {
+    id: p.id, title: p.title, line: [p.company, ...at].filter(Boolean).join(', '),
+    ...(goes ? {from: HOME, to: p.country} : {word: p.country ? country(p.country) : T('tk_remote')}),
+    pay: pay && {label: T('f_paid'), ...pay},
+    worth: row.worth ? {label: T('tk_worth'), amount: ends(row.worth.low, row.worth.high), unit: T('pay_unit')} : null,
+    cells: [how ? [T('tk_how'), T(how)] : null, row.language ? [T('tk_lang'), capital(language(row.language))] : null,
+      since ? [T(p.posted_at ? 'f_since' : 'f_seen'), day(since)] : null].filter(Boolean),
+    name: 'Abroadway', tagline: T('tk_tagline'), address: `${location.host}${location.pathname}`.replace(/\/app\/.*$/, ''),
+  };
+}
+
+const fileName = (text) => text.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 40);
+
+async function openSend() {
+  const facts = ticketFacts(S.shown);
+  const said = [facts.title, facts.line].join(', ') + (facts.pay ? `: ${facts.pay.amount} ${facts.pay.unit}` : '');
+  const sending = {url: offerLink(S.shown.p), text: said, name: `abroadway-${fileName(facts.title) || 'offer'}.png`, file: null};
+  S.sending = sending;
+  const card = $('#send-card');
+  card.setAttribute('aria-label', said);
+  await window.JSA_TICKET.draw(card, facts);
+  $('#send-said').textContent = '';
+  openOver($('#send'), true);
+  $('#send-h').focus();
+  // Ready before it is asked for: a browser hands a file over only right after a tap.
+  const blob = await new Promise((done) => { card.toBlob(done, 'image/png'); });
+  sending.file = blob && new File([blob], sending.name, {type: 'image/png'});
+  const can = Boolean(sending.file && navigator.canShare && navigator.canShare({files: [sending.file]}));
+  $('#send-share').hidden = !can;
+  // Where the browser cannot hand the image to another app, saving it is the thing to press.
+  $('#send-save').className = `btn ${can ? 'btn-light' : 'btn-accent'}`;
+}
+
+async function shareTicket() {
+  const {file, text, url} = S.sending;
+  try {
+    await navigator.share({files: [file], text: `${text}\n${url}`});
+  } catch (e) {
+    if (e.name !== 'AbortError') copyOffer();
+  }
+}
+
+async function copyOffer() {
+  const {url} = S.sending;
+  try {
+    await navigator.clipboard.writeText(url);
+    $('#send-said').textContent = T('send_copied');
+  } catch {
+    $('#send-said').textContent = T('send_no_copy', {url});
+  }
 }
 
 // The top of a job: a strip of the board with what people look for first. Its score when it has one, then where,
@@ -2761,7 +2932,7 @@ async function letterDocx(draft) {
   const {parts} = draft;
   const file = await ask('letterFile', {letter: {name: draft.name, contact: draft.contact, company: parts.company, date: parts.date,
     subject: parts.subject, greeting: parts.greeting, paragraphs: letterParagraphs(draft), sign_off: parts.sign_off}});
-  const company = parts.company.normalize('NFKD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 40);
+  const company = fileName(parts.company);
   download(`${parts.language === 'it' ? 'lettera' : 'cover-letter'}${company ? `-${company}` : ''}.docx`,
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document', Uint8Array.from(window.atob(file), (c) => c.charCodeAt(0)));
   draft.kept = true;
@@ -3074,6 +3245,14 @@ function wire() {
     if (S.view === 'results') renderResults(S.scoring);
     (S.view === 'results' && !$('#dock-compare').hidden ? $('#dock-compare') : $(`#h-${S.view}`)).focus({preventScroll: true});
   });
+  $('#d-send').addEventListener('click', openSend);
+  const sending = $('#send');
+  $('#send-x').addEventListener('click', () => sending.close());
+  sending.addEventListener('click', (e) => { if (e.target === sending) sending.close(); });
+  sending.addEventListener('close', () => { closedOver(sending); $('#d-send').focus(); });
+  $('#send-share').addEventListener('click', shareTicket);
+  $('#send-save').addEventListener('click', () => { if (S.sending.file) download(S.sending.name, 'image/png', S.sending.file); });
+  $('#send-copy').addEventListener('click', copyOffer);
   $('#d-close').addEventListener('click', closeDetail);
   $('#d-prev').addEventListener('click', () => turnTo(-1));
   $('#d-next').addEventListener('click', () => turnTo(1));
@@ -3086,10 +3265,12 @@ function wire() {
   // Focus goes back to the job it came from: the same button, or the one drawn in its place after a change in the dialog.
   dialog.addEventListener('close', () => {
     closedOver(dialog);
+    if (linked().has('offer')) forgetAddress();
     // Drawn again first: the job just opened says so.
     if (S.view === 'apps') renderApps();
     else if (S.view === 'results') renderResults(S.scoring);
     if (S.compareBack) { S.compareBack = false; openCompare(); return; }
+    if (S.after) { const next = S.after; S.after = null; next(); return; }
     const seen = (node) => node && document.contains(node) && node.offsetParent !== null;
     const back = (seen(S.opener) && S.opener)
       || document.querySelector(`main section:not([hidden]) [data-id="${CSS.escape(String(S.openerId))}"]`) || $(`#h-${S.view}`);
@@ -3106,8 +3287,19 @@ function wire() {
   }).observe(document.body, {childList: true, subtree: true});
 }
 
+// The last search again: its board at once, and the jobs as soon as the engine has them.
+function resume() {
+  S.autostart = true;
+  S.arriving = true;
+  startEngine();
+  expect('');
+  say(T('welcome_back'));
+}
+
 history.scrollRestoration = 'manual';       // each screen is put back where it was left (show)
 window.addEventListener('popstate', onHistory);
+// Another link opened in the same tab changes only what follows the #: the page starts again from it.
+window.addEventListener('hashchange', () => { if (!history.state && ['offer', 'job'].some((x) => linked().has(x))) location.reload(); });
 wire();
 applyLang();
 show('start');
@@ -3115,14 +3307,12 @@ loadBoard();
 const facts = loadFacts();
 const back = restore();
 renderNav();
-if ((linked().get('job') || '').trim()) {
+if ((linked().get('offer') || '').trim()) {
+  S.after = back ? resume : null;
+  fromOffer(facts);
+} else if ((linked().get('job') || '').trim()) {
   fromLink(facts);
 } else if (back) {
-  // The last search again: its board at once, and the jobs as soon as the engine has them.
-  S.autostart = true;
-  S.arriving = true;
-  startEngine();
-  expect('');
-  say(T('welcome_back'));
+  resume();
 }
 })();

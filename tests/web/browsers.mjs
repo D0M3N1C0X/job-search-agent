@@ -3,8 +3,9 @@
 //   BROWSERS=firefox,webkit node tests/web/browsers.mjs SITE_DIR [SCREENSHOTS_DIR]
 //
 // e2e.mjs checks everything in Chromium. This checks that the same way works where the engine, the files and the
-// layout are another browser's: the CV is read, jobs come, one opens, a letter is written and saved as a Word file,
-// the weekly reminder downloads, the job saved is still there after a reload, nothing scrolls sideways, no error.
+// layout are another browser's: the CV is read, jobs come, one opens, makes its ticket and is found again from its link,
+// a letter is written and saved as a Word file, the weekly reminder downloads, the job saved is still there after a
+// reload, nothing scrolls sideways, no error.
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { serve } from './serve.mjs';
@@ -89,9 +90,29 @@ async function journey(name, form, options) {
     check(!await page.isVisible('#alert'), `the page says "${await page.textContent('#alert')}"`);
     await narrow('results');
     await saved(() => page.click('#remind-ics'), /\.ics$/);
+    const job = await page.$eval('#jobs .job', (e) => ({id: e.querySelector('.open').dataset.id, title: e.querySelector('.open').textContent, to: e.querySelector('.trip').dataset.country}));
     await page.locator('#jobs .open').first().click();
     await page.waitForSelector('dialog#detail[open]');
     await narrow('job');
+    // As a ticket to send: drawn by this browser too, with the board's graphite, the red and the white of the paper on it.
+    await page.click('#d-send');
+    await page.waitForSelector('#send[open]');
+    await narrow('ticket');
+    await saved(() => page.click('#send-save'), /^abroadway-.*\.png$/);
+    const inks = await page.$eval('#send-card', (card) => {
+      const {data} = card.getContext('2d').getImageData(540, 0, 1, card.height);
+      const seen = (r, g, b) => data.some((_, i) => i % 4 === 0 && Math.abs(data[i] - r) + Math.abs(data[i + 1] - g) + Math.abs(data[i + 2] - b) < 12);
+      return {graphite: seen(28, 31, 38), red: seen(215, 38, 30), white: seen(255, 255, 255)};
+    });
+    check(inks.graphite && inks.red && inks.white, `the ticket is drawn with ${JSON.stringify(inks)}`);
+    await page.click('#send-x');
+    await page.waitForSelector('#send', {state: 'hidden'});
+    // Its link, in a page of its own: the job is there before any engine.
+    const got = await context.newPage();
+    await got.goto(`${origin}/app/#offer=${job.id}&in=${job.to}&job=${encodeURIComponent(job.title)}`);
+    await got.waitForSelector('#detail[open] .description', {timeout: 20000});
+    check(await got.textContent('#d-title') === job.title, `the link of "${job.title}" opens "${await got.textContent('#d-title')}"`);
+    await got.close();
     await page.click('#d-body [data-tile="save"]');
     await page.waitForSelector('#d-body [data-tile="save"][aria-pressed="true"]');
     await page.click('.d-letter');

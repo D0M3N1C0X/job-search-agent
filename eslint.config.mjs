@@ -9,7 +9,7 @@ const browser = Object.fromEntries([
 ].map((name) => [name, "readonly"]));
 const app = Object.fromEntries([
   ...Object.keys(browser), "Worker", "MutationObserver", "Node", "DataTransfer", "performance", "TextEncoder",
-  "HTMLDialogElement", "FileReader", "ResizeObserver",
+  "HTMLDialogElement", "FileReader", "ResizeObserver", "File", "Response", "Path2D", "DecompressionStream",
 ].map((name) => [name, "readonly"]));
 const worker = Object.fromEntries([
   "self", "fetch", "URL", "Request", "Response", "XMLHttpRequest", "console", "setTimeout", "clearTimeout",
@@ -37,13 +37,13 @@ export default [
     rules,
   },
   {
-    files: ["docs/app/app.js", "docs/app/i18n.js", "docs/app/map.js"],
+    files: ["docs/app/app.js", "docs/app/i18n.js", "docs/app/map.js", "docs/app/ticket.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: app },
     rules,
   },
   {
     files: ["docs/dove/where.js"],
-    languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: { ...app, Image: "readonly", File: "readonly", addEventListener: "readonly" } },
+    languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: { ...app, Image: "readonly", addEventListener: "readonly" } },
     rules,
   },
   {

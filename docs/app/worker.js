@@ -191,10 +191,13 @@ const commands = {
     await ensureReading(merged);
     return {...read, suggestions: call('suggestions')};
   },
-  async fromTitle({title, settings, feed}) {
+  // `names`: the occupations the feed has already read in the title, when it is a posting's.
+  async fromTitle({title, names, settings, feed}) {
     if (feed) ahead(settings, feed);
     const read = call('from_title', [title]);
     await ensureReading(settings);
+    const known = names ? call('occupations_of', [names]) : [];
+    if (known.length) return {ok: true, skills: read.skills, suggestions: known, exact: !names.startsWith('?'), close: []};
     const close = call('find', [title]);
     const suggestions = await inOtherLanguages(settings, () => call('suggestions'));
     // The title is an occupation's own name, in a language at hand: there is nothing to ask before searching.
@@ -297,9 +300,16 @@ const commands = {
 };
 
 const ready = start().catch((e) => {
-  status('failed', {error: String(e && e.message || e)});
+  status('failed', {error: reason(e)});
   throw e;
 });
+
+// What went wrong, in a line: of Python's own account of an error the last one says it, and the rest is for the console.
+function reason(e) {
+  const said = String(e && e.message || e).trim();
+  if (said.includes('\n')) console.warn(said);
+  return said.split('\n').pop();
+}
 
 self.onmessage = async (event) => {
   const {id, cmd, args} = event.data;
@@ -308,6 +318,6 @@ self.onmessage = async (event) => {
     const result = await commands[cmd](args || {}, id);
     post({type: 'result', id, ok: true, result});
   } catch (e) {
-    post({type: 'result', id, ok: false, error: String(e && e.message || e)});
+    post({type: 'result', id, ok: false, error: reason(e)});
   }
 };

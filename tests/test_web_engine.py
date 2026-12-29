@@ -190,6 +190,14 @@ class Occupations(EngineCase):
             self.assertEqual((first["code"], first["exact"], first["own"]), (code, False, ""), "a misspelt job is a guess")
         self.assertEqual(engine.find("asdfgh qwertyuiop"), [])
 
+    def test_a_posting_leads_to_its_own_occupations(self):
+        """"Offers like this one": what the feed read in the title, sure or not, the best first and each once."""
+        self.engine.load_esco(["en"])
+        found = self.engine.occupations_of("?2411.1 9999.9 2423.3 2411.1")
+        self.assertEqual([o["code"] for o in found], ["2411.1", "2423.3"])
+        self.assertGreater(found[0]["score"], found[1]["score"])
+        self.assertEqual(self.engine.occupations_of("?"), [])
+
     def test_find_says_whether_the_title_was_known(self):
         self.engine.load_esco(["en"])
         self.assertTrue(self.engine.find("recruiter")[0]["exact"])

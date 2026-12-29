@@ -41,6 +41,7 @@
       <h1 id="h-start" data-i18n="h1">Il tuo lavoro, in&nbsp;tutta&nbsp;Europa.</h1>
       <p class="lede" data-i18n="lede"></p>
       <p id="feed-note" class="note" role="status" hidden></p>
+      <p id="offer-note" class="note" role="status" hidden></p>
       <form id="title-form" class="ask">
         <label class="visually-hidden" for="title-input" data-i18n="title_label">Che lavoro fai?</label>
         <div class="ask-box">
@@ -349,6 +350,8 @@
     <div class="d-bar">
       <div id="d-bar-in" class="d-bar-in"></div>
       <div class="d-end">
+        <button id="d-send" class="d-send" type="button" data-i18n-aria="send_h" aria-label="Manda questa offerta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V4M8 7.5l4-4 4 4M7 11.5H5V20h14v-8.5h-2"/></svg>
+          <span data-i18n="send">Manda</span></button>
         <div id="d-turns" class="d-turns" role="group" aria-label="Altre offerte" data-i18n-aria="turns" hidden>
           <button id="d-prev" type="button" data-i18n-aria="turn_prev" aria-label="Offerta precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
           <span id="d-at" aria-live="polite"></span>
@@ -369,6 +372,22 @@
       <button id="c-close" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
     </div>
     <div id="c-body"></div>
+  </div>
+</dialog>
+
+<!-- One offer as a ticket to send: the image is drawn here (ticket.js), on the person's own device. -->
+<dialog id="send" class="send" aria-labelledby="send-h">
+  <div class="send-head">
+    <h2 id="send-h" tabindex="-1" data-i18n="send_h">Manda questa offerta</h2>
+    <button id="send-x" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+  </div>
+  <canvas id="send-card" class="send-card" width="1080" height="1350" role="img"></canvas>
+  <div class="send-do">
+    <button id="send-share" class="btn btn-accent" type="button" data-i18n="send_share">Condividi il biglietto</button>
+    <button id="send-save" class="btn btn-light" type="button" data-i18n="send_save">Salva l’immagine</button>
+    <button id="send-copy" class="btn btn-light" type="button" data-i18n="send_copy">Copia il link</button>
+    <p id="send-said" class="send-said" role="status"></p>
+    <p class="small" data-i18n="send_private">Nel biglietto non c’è niente di te: né il CV né il tuo punteggio.</p>
   </div>
 </dialog>
 
@@ -393,6 +412,7 @@
 </footer>
 <script src="i18n.js"></script>
 <script src="map.js"></script>
+<script src="ticket.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
