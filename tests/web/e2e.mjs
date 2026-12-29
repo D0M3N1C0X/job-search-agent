@@ -858,6 +858,8 @@ await page.selectOption('#f-sort', 'score');
     check(!asked.some((r) => (r.url + r.body).includes(one.id)), 'the site is told which job was sent');
     // Sent on, from a phone: the ticket goes to another app, with the same link.
     await phone.click('#d-send');
+    const [sheet, screen] = await phone.$eval('#send', (d) => [d.getBoundingClientRect().width, document.documentElement.clientWidth]);
+    check(sheet === screen, `on a phone the ticket's sheet is ${sheet}px wide on a screen of ${screen}`);
     await phone.click('#send-share:not([hidden])');
     const shared = await phone.evaluate(() => window.shared);
     check(shared.files.join() === 'image/png true' && shared.text.startsWith(one.title), `another app gets ${JSON.stringify(shared)}`);
