@@ -8,7 +8,6 @@
 'use strict';
 
 const I18N = window.JSA_I18N;
-const MAP = window.JSA_MAP;
 const LOCALES = {it: 'it-IT', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', pl: 'pl-PL'};
 const STORE = 'jsa-web';
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -1519,7 +1518,7 @@ function speakIt(code) {
 /* ----------------------------------------------------------------- map */
 const REMOTE = 'remote';        // how the country filter names the jobs that belong to no country
 const placeName = (code) => (code === REMOTE ? T('remote_europe') : country(code));
-const PLACES_FIRST = 8;
+const PLACES_FIRST = 6;
 
 // How many jobs each country has under the filters in force, the country's own aside: what a tap on it will show.
 function placeCounts() {
@@ -1528,8 +1527,14 @@ function placeCounts() {
   return [...counts].sort((a, b) => b[1] - a[1] || placeName(a[0]).localeCompare(placeName(b[0]), locale()));
 }
 
-// Four steps of red by share of the largest count: more jobs, brighter country.
-const step = (n, most) => (!n ? 0 : n >= most * 0.5 ? 4 : n >= most * 0.2 ? 3 : n >= most * 0.05 ? 2 : 1);
+// How the pay of the jobs on show compares with Italy's in each country, on average: of the occupation the list is narrowed
+// to, or of all those searched when the figures put them in one group. Otherwise there is no one number to give.
+function payThere() {
+  const asked = S.filters.occ === '' ? S.tracks : [S.tracks[S.filters.occ]];
+  const [first, ...rest] = asked.map((t) => (t && t.usual) || null);
+  return first && rest.every((u) => u && u.group === first.group) ? first : null;
+}
+const percent = (n) => new Intl.NumberFormat(locale(), {style: 'percent', signDisplay: 'exceptZero'}).format(n / 100);
 
 function renderPlaces() {
   const counts = placeCounts();
@@ -1543,11 +1548,22 @@ function renderPlaces() {
   if (box.hidden) return;
   const n = Object.fromEntries(counts);
   const total = counts.reduce((sum, [, c]) => sum + c, 0);
+  const pay = payThere();
+  // Beside the count, what a job like this pays there next to Italy: said in full to who hears the page.
+  const paid = (code) => {
+    if (!pay || !code || code === REMOTE || code === HOME) return null;
+    const vs = pay.vs[code];
+    return el('span', {class: vs === undefined ? 'place-pay none' : 'place-pay'}, vs === undefined ? T('place_unknown') : percent(vs),
+      el('span', {class: 'visually-hidden', text: ` ${T('place_pay')}`}));
+  };
   const button = (code, name, count) => el('li', {}, el('button', {type: 'button', class: 'place', 'data-place': code,
-    'aria-pressed': String(code === chosen), onclick: () => choosePlace(code)}, el('span', {text: name}), ' ', el('b', {text: num(count)})));
+    'aria-pressed': String(code === chosen), onclick: () => choosePlace(code), onpointerenter: () => routes().light(code), onpointerleave: () => routes().light('')},
+  codeFlaps(code ? (code === REMOTE ? 'EU' : code) : '  '), el('span', {class: 'place-name', text: name}), ' ', el('b', {text: num(count)}), ' ', paid(code)));
   const shown = S.allPlaces ? counts : counts.slice(0, PLACES_FIRST);
   if (chosen && !shown.some(([code]) => code === chosen)) shown.push([chosen, n[chosen] || 0]);
-  $('#place-list').hidden = $('#map-say').hidden = waiting;
+  $('#place-list').hidden = waiting;
+  $('#place-note').hidden = waiting || !pay;
+  $('#place-note').textContent = pay ? T('place_note', {year: pay.year}) : '';
   $('#place-list').classList.toggle('all', Boolean(S.allPlaces));
   $('#place-list').replaceChildren(button('', T('places_all'), total), ...shown.map(([code, count]) => button(code, placeName(code), count)),
     ...(counts.length > PLACES_FIRST ? [el('li', {class: 'place-more'}, el('button', {type: 'button', class: 'place-toggle', 'aria-expanded': String(Boolean(S.allPlaces)),
@@ -1556,7 +1572,10 @@ function renderPlaces() {
   const guide = guideLink(chosen);
   $('#place-guide').hidden = !guide;
   $('#place-guide').replaceChildren(...(guide ? [el('span', {text: `${placeName(chosen)}: `}), guide] : []));
-  drawMap(n);
+  $('#map-land').dataset.counts = JSON.stringify(n);
+  routes().draw(n, chosen === REMOTE ? '' : chosen);
+  placeCard(chosen, n[chosen] || 0, pay);
+  sayPlace('');
 }
 
 function choosePlace(code) {
@@ -1566,82 +1585,47 @@ function choosePlace(code) {
   persist();
   const again = $(`#place-list [data-place="${S.filters.country}"]`);
   if (again) again.focus({preventScroll: true});
+  // On a phone the country's card, clear of the bar at the bottom.
+  if (S.filters.country && $('#place-card').offsetParent) $('#place-card').scrollIntoView({behavior: window.matchMedia(STILL).matches ? 'auto' : 'smooth', block: 'nearest'});
 }
 
-function svgNode(tag, attrs, ...children) {
-  const node = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  node.append(...children);
-  return node;
+// The map, made the first time it is needed.
+let drawing = null;
+function routes() {
+  drawing = drawing || window.JSA_ROUTES.make($('#map-land'), {choose: choosePlace, over: sayPlace, text: num});
+  return drawing;
 }
 
-// The map says nothing the buttons do not: it is hidden from screen readers, and a tap on it does what they do.
-function drawMap(n) {
-  const land = $('#map-land');
-  const most = Math.max(1, ...Object.entries(n).filter(([code]) => code !== REMOTE).map(([, c]) => c));
+// Under the map unfolded on a phone, where the list of countries is a line to swipe: the country chosen, as an arrival.
+function placeCard(code, count, pay) {
+  const card = $('#place-card');
+  card.hidden = !code || code === REMOTE;
+  if (card.hidden) return;
+  const vs = pay && code !== HOME ? pay.vs[code] : undefined;
+  card.replaceChildren(...[codeFlaps(code), el('p', {}, el('b', {text: placeName(code)}), ' ',
+    [T(count === 1 ? 'place_jobs_one' : 'place_jobs', {n: num(count)}),
+      vs === undefined ? '' : T(vs > 0 ? 'place_more' : vs < 0 ? 'place_less' : 'place_same', {n: S.lang === 'it' ? withArticle(Math.abs(vs)) : Math.abs(vs)})].filter(Boolean).join(' ')),
+  el('div', {class: 'place-go'}, count ? el('button', {type: 'button', class: 'btn btn-accent', text: T(count === 1 ? 'place_see_one' : 'place_see', {n: num(count)}),
+    onclick: () => { $('#jobs').scrollIntoView({behavior: window.matchMedia(STILL).matches ? 'auto' : 'smooth', block: 'start'}); const first = $('#jobs .open'); if (first) first.focus({preventScroll: true}); }}) : null,
+  guideLink(code, T('place_guide'), 'btn btn-board'))].filter(Boolean));
+}
+
+// The line under the map: the country under the mouse, or how many jobs are abroad and what a tap does.
+function sayPlace(code) {
+  const n = JSON.parse($('#map-land').dataset.counts || '{}');
   const chosen = S.filters.country;
-  const shapes = Object.entries(MAP.countries).map(([code, c]) => {
-    const count = n[code] || 0;
-    const live = count || code === chosen;
-    const attrs = {class: `land m${step(count, most)}${code === chosen ? ' on' : ''}${live ? ' live' : ''}${c.size < 60 ? ' little' : ''}`, 'data-code': code};
-    // Malta or Luxembourg would be a speck: a dot stands on it, large enough to see and to touch.
-    const small = c.size < 14 && live ? [svgNode('circle', {cx: c.x, cy: c.y, r: 11})] : [];
-    const g = svgNode('g', attrs, svgNode('path', {d: c.d}), ...small);
-    if (live) {
-      g.addEventListener('click', () => choosePlace(code));
-      g.addEventListener('pointerenter', () => sayPlace(code, count));
-      g.addEventListener('pointerleave', () => sayPlace(chosen, n[chosen] || 0));
-    }
-    return g;
-  });
-  // The chosen country last, so that its outline lies over its neighbours'.
-  shapes.sort((a, b) => a.classList.contains('on') - b.classList.contains('on'));
-  land.replaceChildren(svgNode('svg', {viewBox: `0 0 ${MAP.width} ${MAP.height}`, focusable: 'false'},
-    svgNode('path', {class: 'around', d: MAP.around}), ...shapes), el('div', {class: 'map-counts'}));
-  land.dataset.counts = JSON.stringify(n);
-  labelMap();
-  sayPlace(chosen, n[chosen] || 0);
-}
-
-// The counts on the map, the largest first, each only where it covers none already there.
-function labelMap() {
-  const land = $('#map-land');
-  const layer = $('.map-counts', land);
-  if (!layer) return;
-  const n = JSON.parse(land.dataset.counts || '{}');
-  const width = land.clientWidth, scale = width / MAP.width;
-  const placed = [];
-  layer.replaceChildren();
-  if (!width) return;
-  for (const [code, count] of Object.entries(n).sort((a, b) => b[1] - a[1])) {
-    const c = MAP.countries[code];
-    if (!c) continue;
-    const text = num(count);
-    const w = text.length * 8 + 6, h = 18;
-    const box = {l: c.x * scale - w / 2, t: c.y * scale - h / 2};
-    // The chosen country is there to be seen, and its number is in the line below: a small one carries none.
-    if (code === S.filters.country && c.size * scale < w * 1.6) continue;
-    // Beside a small country, not over it.
-    if (c.size * scale < w * 0.7) box.t -= h / 2 + c.size * scale / 2 + 4;
-    if (placed.some((q) => box.l < q.l + q.w && box.l + w > q.l && box.t < q.t + h && box.t + h > q.t)) continue;
-    placed.push({...box, w});
-    const label = el('span', {class: `m${step(count, Math.max(...Object.values(n)))}`, text});
-    label.style.left = `${box.l}px`;
-    label.style.top = `${box.t}px`;
-    label.style.width = `${w}px`;
-    layer.append(label);
-  }
-}
-
-function sayPlace(code, count) {
-  $('#map-say').textContent = code ? T(count === 1 ? 'map_say_one' : 'map_say', {place: placeName(code), n: num(count)}) : T('map_hint');
+  const abroad = Object.entries(n).filter(([c]) => c !== HOME && c !== REMOTE);
+  const jobs = abroad.reduce((sum, [, c]) => sum + c, 0);
+  $('#map-say').textContent = code ? T(n[code] === 1 ? 'map_say_one' : 'map_say', {place: placeName(code), n: num(n[code] || 0)})
+    : chosen ? T('map_again')
+      : abroad.length > 1 ? `${T('map_abroad', {n: num(jobs), c: num(abroad.length)})} ${T('map_hint')}`
+        : abroad.length ? T('map_hint') : T('map_wait');
 }
 
 function toggleMap() {
   const open = $('#map').classList.toggle('unfolded');
-  const button = $('#map-toggle');
-  button.setAttribute('aria-expanded', String(open));
-  labelMap();
+  $('#map-toggle').setAttribute('aria-expanded', String(open));
+  if (open) $('#places').scrollIntoView({behavior: window.matchMedia(STILL).matches ? 'auto' : 'smooth', block: 'start'});
 }
 
 function toggleFresh() {
@@ -2117,8 +2101,8 @@ function ticket(p, scored = null, worth = null) {
 }
 
 // What moving there takes, from the site's guides: written for people who leave from Italy.
-const guideLink = (code) => (GUIDES[code] ? el('a', {class: 'guide-link', href: `../paesi/${GUIDES[code]}.html`, target: '_blank', rel: 'noopener'},
-  T('guide_link'), el('span', {class: 'visually-hidden', text: `: ${country(code)} ${T('new_tab_note')}`})) : null);
+const guideLink = (code, said = T('guide_link'), look = 'guide-link') => (GUIDES[code] ? el('a', {class: look, href: `../paesi/${GUIDES[code]}.html`, target: '_blank', rel: 'noopener'},
+  said, el('span', {class: 'visually-hidden', text: `: ${country(code)} ${T('new_tab_note')}`})) : null);
 
 function saveTile(id, p, then) {
   const on = Boolean(S.saved[id]);
@@ -3234,7 +3218,6 @@ function wire() {
   $('#board-more').addEventListener('click', () => { S.boardFrom += $('#board-rows').children.length; renderBoard(true); });
   besideBoard.addEventListener('change', () => renderBoard());
   $('#map-toggle').addEventListener('click', toggleMap);
-  new ResizeObserver(labelMap).observe($('#map-land'));
   const pair = $('#compare');
   $('#c-close').addEventListener('click', () => pair.close());
   pair.addEventListener('click', (e) => { if (e.target === pair) pair.close(); });

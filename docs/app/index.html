@@ -174,7 +174,8 @@
       </div>
     </div>
 
-    <!-- Where the jobs are: the map, and the same countries as buttons beside it. Both set the country filter. -->
+    <!-- Where the jobs are: a map of routes from Italy (routes.js), and the same countries as buttons beside it. Both set the
+         country filter. -->
     <section id="places" class="places" aria-labelledby="places-h" hidden>
       <div class="places-head">
         <h2 id="places-h" data-i18n="places_h">Dove sono</h2>
@@ -182,9 +183,11 @@
       </div>
       <div id="map" class="map">
         <div id="map-land" class="map-land" aria-hidden="true"></div>
+        <div id="place-card" class="place-card" hidden></div>
         <p id="map-say" class="map-say" aria-hidden="true"></p>
       </div>
       <ul id="place-list" class="place-list"></ul>
+      <p id="place-note" class="place-note" hidden></p>
       <p id="place-guide" class="place-guide" hidden></p>
     </section>
 
@@ -412,6 +415,7 @@
 </footer>
 <script src="i18n.js"></script>
 <script src="map.js"></script>
+<script src="routes.js"></script>
 <script src="ticket.js"></script>
 <script src="app.js"></script>
 </body>

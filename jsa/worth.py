@@ -83,6 +83,14 @@ def worth(country: str, low: float | None, high: float | None, basis: str = "", 
     }
 
 
+def usual_abroad(isco: str) -> dict[str, Any] | None:
+    """What `usual` says of every country that has the figure: {"vs": {"AT": 15, …}, "group", "year"}."""
+    data = _figures()
+    group = data["stand_in"].get(isco[:1], isco[:1])
+    vs = {country: groups[group] for country, groups in data["usual"].items() if group in groups}
+    return {"vs": vs, "group": group, "year": data["usual_year"]} if vs else None
+
+
 def usual(country: str, isco: str) -> dict[str, Any] | None:
     """What jobs of this ISCO major group are worth there next to Italy, in percent: an average, not this offer.
 

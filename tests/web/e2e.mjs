@@ -675,6 +675,17 @@ check(whole > 0 && whole === await listed(), `the map counts ${whole} jobs, the 
 const parts = await page.$$eval('#place-list [data-place]:not([data-place=""]) b', (els) => els.map((e) => Number(e.textContent.replace(/\D/g, ''))));
 check(parts.reduce((a, b) => a + b, 0) === whole, `the countries add up to ${parts.reduce((a, b) => a + b, 0)}, not ${whole}`);
 await axe(page, 'results with the map, desktop');
+// A route for every country with jobs but Italy, the heaviest to the one with the most, and beside each country in the
+// list what a job like this is paid there next to Italy.
+const settled = () => page.waitForFunction(() => !document.querySelector('.map-land.moving'));
+await settled();
+const abroadNow = await page.$eval('#map-land', (e) => Object.entries(JSON.parse(e.dataset.counts)).filter(([c]) => c !== 'IT' && c !== 'remote').sort((a, b) => b[1] - a[1]));
+const lines = await page.$$eval('.route', (els) => els.map((e) => [e.dataset.code, Number(e.firstElementChild.getAttribute('stroke-width'))]));
+check(lines.map(([c]) => c).sort().join() === abroadNow.map(([c]) => c).sort().join(), `routes to ${lines.map(([c]) => c)}, jobs in ${abroadNow.map(([c]) => c)}`);
+check(lines.every(([, w]) => w <= lines.find(([c]) => c === abroadNow[0][0])[1]), `the heaviest route does not go to ${abroadNow[0][0]}`);
+check(await page.$eval('.map-say', (e) => e.textContent).then((t) => t.startsWith(`${abroadNow.reduce((n, [, c]) => n + c, 0)} jobs in ${abroadNow.length} countries`)), `under the map: "${await page.textContent('.map-say')}"`);
+const besideThem = await page.$$eval('#place-list [data-place] .place-pay', (els) => els.map((e) => e.firstChild.textContent));
+check(besideThem.length > 0 && besideThem.every((t) => /^[+-]?\d+%$/.test(t) || t === en.place_unknown), `pay beside the countries reads ${besideThem.join(', ')}`);
 const spot = await page.$eval('.land[data-code="ES"] path', (e) => {
   const box = e.getBoundingClientRect();
   return {x: box.left + box.width * 0.5, y: box.top + box.height * 0.45};
@@ -684,6 +695,13 @@ check(await page.$eval('#f-country', (e) => e.value) === 'ES', 'a click on Spain
 check(await listed() === await placeCount('ES'), `Spain has ${await placeCount('ES')} jobs on the map and ${await listed()} in the list`);
 check(await page.$$eval('#jobs .job .trip', (els) => els.every((e) => e.dataset.country === 'ES')), 'with Spain chosen, other countries are listed');
 check(await page.$eval('.land.on', (e) => e.dataset.code) === 'ES', 'Spain is not marked on the map');
+check(await page.$$eval('.flight .plane', (els) => els.length) === 1, 'no plane leaves for Spain');
+await settled();
+check(await page.$eval('.map-counts .on', (e) => e.dataset.code) === 'ES', 'the number of Spain does not stand out on the map');
+// Its number on the map is as good as the country: pressed, it brings all of Europe back, and the plane is gone.
+await page.click('.map-counts .on');
+check(await listed() === whole && !(await page.$('.flight .plane')), 'a click on the number of Spain did not bring the whole list back');
+await page.click('#place-list [data-place="ES"]');
 await page.click('#place-list [data-place="ES"]');
 check(await listed() === whole, 'Spain, pressed again, did not bring the whole list back');
 // Beside each choice of a filter, the jobs it would leave: chosen, the list has that many, also with another filter on.
@@ -781,7 +799,9 @@ await page.selectOption('#f-sort', 'score');
     await page.waitForFunction((n) => !document.querySelector('#compare').open || document.querySelectorAll('#compare .c-title').length < n, left);
   }
   check(!(await page.isVisible('#compare')) && !(await page.isVisible('#dock-compare')) && await page.isVisible('#dock-export'), 'the last job out, the comparison stays');
-  check(await page.$$eval('#jobs .marks .save-mark:nth-child(2)[aria-pressed="true"]', (els) => els.length) === 0, 'a card still says it is being compared');
+  // The list is told when the comparison has closed, an event of its own.
+  await page.waitForFunction(() => !document.querySelector('#jobs .marks .save-mark:nth-child(2)[aria-pressed="true"]'), null, {timeout: 3000})
+    .catch(() => problems.push('a card still says it is being compared'));
   await page.click('#f-clear');
   await page.selectOption('#f-sort', 'score');
 }
@@ -1224,11 +1244,27 @@ async function byTitle(options, where) {
     await mobile.click('#map-toggle');
   }
   check(await mobile.isVisible('.land[data-code="DE"].live'), `the map does not show Germany (${where})`);
-  check(await mobile.$$eval('.map-counts span', (els) => els.length) === 2, `the map does not carry the two countries' counts (${where})`);
+  // The numbers are laid once the map has its size, on the next frame.
+  await mobile.waitForFunction(() => document.querySelectorAll('.map-counts span').length === 2, null, {timeout: 3000})
+    .catch(() => problems.push(`the map does not carry the two countries' counts (${where})`));
   await sideways('results with the map');
   // A country chosen on the map brings its moving guide.
   await mobile.click('#place-list [data-place="DE"]');
-  check(await mobile.$eval('#place-guide a', (e) => new URL(e.href).pathname) === '/paesi/germania.html', `Germany chosen, no guide to moving there (${where})`);
+  const guideTo = (sel) => mobile.$eval(`${sel} a`, (e) => new URL(e.href).pathname);
+  check(await guideTo('#place-guide') === '/paesi/germania.html', `Germany chosen, no guide to moving there (${where})`);
+  // Where the countries are a line to swipe, a card under the map says it all, clear of the bar at the bottom, and its
+  // button goes to the jobs.
+  if (await mobile.isVisible('#place-card')) {
+    check(!(await mobile.isVisible('#place-guide')) && await guideTo('#place-card') === '/paesi/germania.html', `the guide to Germany is there twice, or not at all (${where})`);
+    const card = await mobile.textContent('#place-card');
+    const many = await mobile.$eval('#place-list [data-place="DE"] b', (e) => e.textContent);
+    check(card.includes('Germania') && card.includes(`${many} offert`) && /% in (più|meno) che in Italia/.test(card), `the card of Germany reads "${card}"`);
+    await mobile.waitForFunction(() => document.querySelector('.place-go').getBoundingClientRect().bottom <= document.querySelector('#dock').getBoundingClientRect().top + 1, null, {timeout: 3000})
+      .catch(() => problems.push(`the bar at the bottom covers the card of Germany (${where})`));
+    await mobile.click('.place-go button');
+    await mobile.waitForFunction(() => { const r = document.querySelector('#jobs .job').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight / 2; }, null, {timeout: 3000})
+      .catch(() => problems.push(`"See the jobs" does not lead to them (${where})`));
+  }
   await axe(mobile, `results in one country, ${where}`);
   await mobile.click('#place-list [data-place="DE"]');
   await axe(mobile, `results with the map, ${where}`);

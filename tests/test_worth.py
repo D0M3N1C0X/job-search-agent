@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import pay_levels  # noqa: E402
 
-from jsa.worth import FIGURES, HOME, net_at, prices, usual, worth  # noqa: E402
+from jsa.worth import FIGURES, HOME, net_at, prices, usual, usual_abroad, worth  # noqa: E402
 
 DATA = json.loads(FIGURES.read_text(encoding="utf-8"))
 
@@ -104,6 +104,14 @@ class Usual(unittest.TestCase):
         self.assertIsNone(usual("GB", "2221"))
         self.assertIsNone(usual("AT", "6111"))
         self.assertIsNone(usual("DE", ""))
+
+    def test_every_country_at_once_says_what_each_says_alone(self):
+        for isco in ("1212", "5120", "6111"):
+            there = usual_abroad(isco)
+            self.assertEqual(there["vs"], {c: said["vs"] for c in DATA["usual"] if (said := usual(c, isco))})
+            self.assertEqual((there["group"], there["year"]), (usual("DE", isco)["group"], DATA["usual_year"]))
+            self.assertNotIn(HOME, there["vs"])
+        self.assertIsNone(usual_abroad(""))
 
 
 class Figures(unittest.TestCase):

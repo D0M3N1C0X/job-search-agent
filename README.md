@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 964 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 966 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -258,9 +258,10 @@ read (occupations, skills, countries, languages, years) so you can correct it,
 then scores the postings of the night's feed, from employers' own boards, in the
 countries you chose and lists them best first, with the reason for each score. It is
 made for people in Italy who want to work abroad: a CV from there starts from all of
-Europe but Italy, one from anywhere else from all of it. A map of Europe beside the
-list counts the jobs that fit in each country; a tap on one shows those alone, with
-the guide to moving there. Filters for country, pay, language and work mode that say
+Europe but Italy, one from anywhere else from all of it. A map beside the list
+draws a route from Italy to every country with jobs that fit, with how many there are
+and how such work is paid next to Italy; a tap on one shows those alone, with the
+guide to moving there. Filters for country, pay, language and work mode that say
 how many jobs each choice leaves, "more like this" and "not for me", and the list as a
 CSV. Italian and English, keyboard and screen reader friendly, usable on a phone.
 
