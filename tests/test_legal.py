@@ -94,7 +94,7 @@ class TrueOfTheCode(unittest.TestCase):
         self.assertIn("(the posting, where it stands, the dates and the notes you write)", legal.privacy("en")["sections"][2][1][2])
         event = re.search(r"function nextFacts\(id\) \{(.*?)\n\}", app, re.S).group(1)
         self.assertNotIn("note", event)
-        self.assertIn("never your notes", legal.privacy("en")["sections"][2][1][3])
+        self.assertIn("never your notes", legal.privacy("en")["sections"][2][1][4])
 
     def test_a_moving_plan_is_what_the_person_gave(self):
         app, plan = text("app/app.js"), text("app/plan.js")
@@ -119,6 +119,23 @@ class TrueOfTheCode(unittest.TestCase):
             self.assertIn(said, legal.privacy(lang)["sections"][2][1][2])
         self.assertEqual(re.findall(r"fetch\(([^?)]*)", interview), ["`interview.json"])
 
+    def test_the_copy_for_no_network_is_the_apps_own_pages(self):
+        worker, phone, i18n = text("app/sw.js"), text("app/phone.js"), text("app/i18n.js")
+        listed = re.findall(r"'([^']+)'", re.search(r"const SHELL = \[(.*?)\];", worker, re.S).group(1))
+        for name in listed:
+            self.assertNotRegex(name, r"feed|esco|pyodide|engine|build\.json", "only the app's own pages")
+        self.assertLess(sum((DOCS / "app" / name).stat().st_size for name in listed if name != "plan.json"), 1_000_000, "the notice says less than 1 MB")
+        # One way in: the list, at install. Nothing that is asked for later is ever added.
+        self.assertEqual(re.findall(r"\.(?:addAll|add|put)\(", worker.replace("kept.add(", "")), [".addAll("])
+        # Kept only for who has something to open, or has put the app on the home screen.
+        self.assertIn("S.remember && (kept() || installed())", phone)
+        for lang, said, button in (("it", "una copia delle pagine dell’app (meno di 1 MB)", "Cancella i miei dati"),
+                                   ("en", "a copy of the app’s own pages (less than 1 MB)", "Delete my data")):
+            told = legal.privacy(lang)["sections"][2][1][3]
+            self.assertIn(said, told)
+            self.assertIn(button, told)
+            self.assertIn(f"forget: '{button}'", i18n)
+
     def test_a_tailored_cv_stays_in_the_page(self):
         app, resume = text("app/app.js"), text("app/resume.js")
         self.assertNotIn("resumes", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
@@ -142,7 +159,7 @@ class TrueOfTheCode(unittest.TestCase):
         self.assertEqual(set(re.findall(r"\brow\.(\w+)", facts)), {"worth", "language"})
         for lang, said in (("it", "il tuo dispositivo disegna un biglietto con ciò che dice l’annuncio"),
                            ("en", "your device draws a ticket with what the posting says")):
-            self.assertIn(said, legal.privacy(lang)["sections"][2][1][3])
+            self.assertIn(said, legal.privacy(lang)["sections"][2][1][4])
 
     def test_the_visit_is_dates_only(self):
         # Besides the settings, the device keeps the feed's date at the last visit and the one before: never ids.

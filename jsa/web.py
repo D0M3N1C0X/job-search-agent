@@ -223,6 +223,7 @@ class Engine:
         self.tracks: list[dict[str, Any]] = []
         self.marks: dict[str, dict[str, str]] = {}
         self.postings: dict[str, dict[str, Any]] = {}
+        self._held: dict[str, dict[str, Any]] = {}  # the postings of applications that no search has loaded
         self._shards: dict[str, _Shard] = {}        # the feed files read
         self.words = WordIndex()                    # which postings have which words, and the postings by their number in it
         self._numbered: list[dict[str, Any]] = []
@@ -507,11 +508,23 @@ class Engine:
         self.restart()
         return {"ok": not missing, "postings": len(self.postings), "missing": missing, "generated": generated}
 
+    def hold(self, job_id: str, shard: str = "") -> bool:
+        """Whether the posting of an application is at hand: loaded by a search, or found now in this shard. On a device
+        the person's copy was just brought to there is an interview to prepare and no search yet."""
+        if not self._posting(job_id) and shard and self.read_shard(shard):
+            found = next((p for p in self._shards[shard].jobs if str(p["id"]) == job_id), None)
+            if found is not None:
+                self._held[job_id] = found
+        return self._posting(job_id) is not None
+
+    def _posting(self, job_id: str) -> dict[str, Any] | None:
+        return self.postings.get(job_id) or self._held.get(job_id)
+
     def texts_wanted(self, job_ids: list[str] | None = None) -> list[int]:
         """The numbered text files to fetch. Most boards' lists come without the postings' texts, which together are too
         heavy to send: the feed keeps them apart, forty to a file, and a posting says in which (`text_in`). Wanted are
         those of the postings whose title names an occupation searched, or of the postings asked for."""
-        chosen = [self.postings[i] for i in (self.named if job_ids is None else job_ids) if i in self.postings]
+        chosen = [p for i in (self.named if job_ids is None else job_ids) if (p := self._posting(i)) is not None]
         return sorted({p["text_in"] for p in chosen if _text_apart(p)})
 
     def texts_near(self) -> list[int]:
@@ -538,7 +551,7 @@ class Engine:
                 missing.append(number)
                 continue
             for job_id, row in texts.items():
-                posting = self.postings.get(job_id)
+                posting = self._posting(job_id)
                 if posting is None or posting.get("description") or not isinstance(row, dict) or not row.get("text"):
                     continue
                 posting["description"], posting["description_cut"] = str(row["text"]), bool(row.get("cut"))
@@ -927,7 +940,7 @@ class Engine:
     def interview(self, job_id: str, settings: dict[str, Any], job: dict[str, Any] | None = None) -> dict[str, Any] | None:
         """What an interview for one posting is likely to ask: see jsa/interview.py. `job` is what the device kept of an
         application whose posting is no longer in the list."""
-        posting = self.postings.get(job_id) or job
+        posting = self._posting(job_id) or job
         if posting is None:
             return None
         ranked = self._ranked(job_id) if job_id in self.postings else None
@@ -952,7 +965,7 @@ CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "occup
                    "suggestions", "find", "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near",
                    "load_texts", "score", "score_low", "results", "gaps", "holds", "detail", "compare", "letter",
                    "letter_line", "letter_opening", "letter_file", "resume", "resume_file", "interview", "export", "other",
-                   "together"})
+                   "together", "hold"})
 # What the second search answers: everything but reading the feed and the names of the jobs, which both share.
 OTHERS = CALLS - {"load_esco", "read_shard", "load_feed", "languages_for", "shards", "other", "together", "export"}
 

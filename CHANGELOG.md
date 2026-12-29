@@ -9,6 +9,16 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **The app on the phone, and with no network.** Once something is saved, the applications, a
+  moving plan, the budget and an interview open with no connection: the browser keeps the
+  app's own pages, about 1 MB, the same for everyone, and nothing of the person's
+  (`docs/app/sw.js`). With a network every page still comes from the network, so nobody is
+  left on an old version. A search says that it needs the connection and starts by itself
+  when it is back; an interview begun offline has the usual questions and gets the posting's
+  own later. On a phone the app says how to put it on the home screen, step by step on an
+  iPhone and with the browser's own question on Android, and on an iPhone it says to bring
+  the downloaded copy, since the app there has a memory apart from Safari's. Who only looks
+  is left nothing, and "Delete my data" takes the copy away too.
 - **What you need to leave.** From a job abroad or a moving plan, a budget in two sums: what
   to have set aside before leaving (the deposit, the rent and the living until the first pay,
   the journey) and what is left of the pay every month after that. The rent is always the

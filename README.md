@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 1067 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 1072 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -301,6 +301,10 @@ what was not checked is said too. What you tick stays on your device.
 deposit, the first months and the journey, then says what is left of that offer's pay every
 month, after the country's taxes and at its prices. The rule on the deposit comes with its
 source; the rent is always yours to give, because nobody publishes one worth trusting.
+
+**On the home screen, and with no network.** Put it on your phone like an app. Once you have
+saved something, your applications, the moving plan, the budget and the interview open on a
+train with no signal too; only a search needs the connection.
 
 **A job to send.** Every posting becomes a ticket, an image with its route, pay and
 employer, and a link that opens it for a friend in an instant, account or not. Neither

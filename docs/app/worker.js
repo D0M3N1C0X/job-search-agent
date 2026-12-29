@@ -55,6 +55,8 @@ for (const name of ['WebSocket', 'EventSource', 'WebTransport']) {
 let py = null;         // Pyodide
 let call = null;       // the Python dispatcher: call(method, json) -> json
 let build = {};
+let named = false;        // whether the names of the jobs were read, for a search or to understand what was typed
+let lists = {};           // the countries' lists of postings, by name: what the feed's index says of each
 const coming = new Map();   // where a file goes -> its download, begun or done
 
 // Whose search a question is about: the person's, or the one of who leaves with them (Engine.other).
@@ -97,6 +99,7 @@ async function start() {
   py.FS.mkdirTree('/feed/texts');
   for (const [name, data] of await names) py.FS.writeFile(`/esco/${name}`, data);
   const feedIndex = await feedIndexOrNull();
+  lists = (feedIndex && feedIndex.countries) || {};
   // Python looks for forgotten objects each time some hundreds are made. Here a hundred thousand postings and names are
   // made and all are kept: looking less often builds the index of the names in two thirds of the time.
   py.runPython(`
@@ -134,7 +137,21 @@ async function feedIndexOrNull() {
 async function ensureEsco(settings, more = [], reading = false) {
   const langs = call('languages_for', [settings, more, reading]);
   await Promise.all(langs.map((lang) => bring(`esco/labels-${lang}.json.gz`, `/esco/labels-${lang}.json.gz`)));
+  named = true;
   return call('load_esco', [langs]);
+}
+
+// Before any search, what kind of job an application is takes the names in its country's languages. A search that starts
+// meanwhile brings its own, which stay.
+async function namesFor(settings, country) {
+  if (named) return;
+  const langs = call('languages_for', [{...settings, countries: country ? [country] : []}]);
+  try {
+    await Promise.all(langs.map((lang) => bring(`esco/labels-${lang}.json.gz`, `/esco/labels-${lang}.json.gz`)));
+  } catch {
+    return;                                       // the questions every interview asks need none
+  }
+  if (!named) call('load_esco', [langs]);
 }
 
 const ensureReading = (settings, more = []) => ensureEsco(settings, more, true);
@@ -338,9 +355,14 @@ const commands = {
     return on('resume', [id, settings, language]);
   },
   async resumeFile({resume}) { return call('resume_file', [resume]); },
-  // `job` is what the device keeps of an application: its posting may be gone.
+  // `job` is what the device keeps of an application: its posting may be gone, or in a list that no search has read yet.
   async interview({id, settings, job, other}) {
     const on = search(other);
+    await namesFor(settings, job && job.country);
+    let held = on('hold', [id]);
+    for (const shard of [job && job.country, 'remote']) {
+      if (!held && Object.hasOwn(lists, shard) && !(await ensureFeed([shard], lists)).length) held = on('hold', [id, shard]);
+    }
     await readTexts([id], on);
     return on('interview', [id, settings, job]);
   },
@@ -364,6 +386,7 @@ const ready = start().catch((e) => {
   status('failed', {error: reason(e)});
   throw e;
 });
+ready.catch(() => {});            // said above, also when nobody has asked for anything yet
 
 // What went wrong, in a line: of Python's own account of an error the last one says it, and the rest is for the console.
 function reason(e) {
@@ -376,6 +399,10 @@ self.onmessage = async (event) => {
   const {id, cmd, args} = event.data;
   try {
     await ready;
+  } catch {
+    return;                       // said by start(): the page tells whoever is waiting
+  }
+  try {
     const result = await commands[cmd](args || {}, id);
     post({type: 'result', id, ok: true, result});
   } catch (e) {

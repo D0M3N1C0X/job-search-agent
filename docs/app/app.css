@@ -847,6 +847,42 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
 .t-open svg{width:16px;height:16px;transition:transform .2s ease}
 .t-open[aria-expanded=true] svg{transform:rotate(180deg)}
 
+/* With no network, on every screen: a line of the board, with what still works */
+.away{margin:18px 0 22px;padding:10px 10px 10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-radius:16px;background:var(--board);
+ border:1px solid var(--board-edge);color:var(--night-ink);font-size:15px;line-height:1.45}
+.away>svg{flex:none;width:24px;height:24px;color:var(--route)}
+.away p{margin:0;padding:4px 6px;flex:1 1 200px;text-wrap:pretty}
+.away b{color:var(--flap-ink)}
+.away :focus-visible{outline-color:var(--flap-ink)}
+.btn-flap{min-height:44px;padding:0 16px;font-size:15px;color:var(--flap-ink);background:var(--board-line)}
+.btn-flap:hover{color:var(--flap-ink);background:var(--board-2)}
+.start-in .marks-box{max-width:640px}
+
+/* As an app of the phone: the icon where it will be, then how */
+.aboard{margin-top:34px;display:grid;grid-template-columns:196px minmax(0,1fr);border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.aboard-band{background:var(--chosen);display:flex;align-items:flex-end;justify-content:center;padding-top:24px}
+.aboard-band svg{display:block;width:132px;height:168px}
+.aboard-phone{fill:#1C2026;stroke:var(--board-edge)}
+.aboard-glass{fill:var(--card)}
+@media (prefers-color-scheme:dark){.aboard-phone{fill:#0B0D10}.aboard-glass{fill:#3A414B}.aboard-tiles{fill:#4A525D}}
+.aboard-tiles{fill:var(--line)}
+.aboard-in{padding:24px 26px;max-width:660px}
+.aboard h2{margin:0;font-size:24px}
+.aboard h2:focus{outline:0}
+.aboard p{margin:8px 0 0;color:var(--body);text-wrap:pretty}
+.aboard .btn-night{margin-top:16px}
+#phone-steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:step;display:grid;gap:12px}
+#phone-steps li{counter-increment:step;display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;line-height:1.45}
+#phone-steps li::before{content:counter(step);display:grid;place-items:center;height:32px;border-radius:5px;font-weight:700;font-stretch:72%;font-size:19px;color:var(--flap-ink);
+ background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
+#phone-steps li div{padding-top:4px}
+#phone-steps .btn{display:flex;margin-top:10px;width:max-content}
+#phone-steps+.small{margin-top:16px}
+#phone-steps .share{display:inline-grid;place-items:center;width:26px;height:26px;margin:0 2px;border-radius:7px;background:var(--card-2);color:var(--ink);vertical-align:-7px}
+#phone-steps .share svg{width:17px;height:17px}
+.foot-phone{font:inherit;padding:0;border:0;background:none;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.foot-phone:not([hidden])::before{content:"· ";display:inline-block;margin-right:4px;text-decoration:none}
+
 /* 5. the moving plan: the board says how far it is and what is due, the list below is ticked with a thumb */
 .note-line:empty{display:none}
 .note-line{margin:22px 0 0;color:var(--body)}
@@ -1345,6 +1381,15 @@ dialog.wide .close{z-index:2}
   .l-bar .tile{padding:0 10px}
   .reading .l-note{display:none}
   .wide:not(.reading) :is(.sheet,#l-count),.reading .l-parts{display:none}
+  .away{flex-wrap:wrap;padding:10px}
+  .away p{flex-basis:calc(100% - 50px)}
+  .away .btn{flex:1 1 0;width:auto;min-width:0}
+  .away.short{flex-wrap:nowrap}
+  .away.short p{flex:1 1 0}
+  .away.short .btn{flex:none}
+  .aboard{grid-template-columns:1fr}
+  .aboard-band{height:138px;overflow:hidden;align-items:flex-start;padding-top:18px}
+  .aboard-in{padding:20px 18px 22px}
   .apps-sum .zero,.apps-board.one .apps-sum,.apps-board.one:not(.dates){display:none}
   .apps-board.one #apps-dates h2{border-top:0}
   .dock-btn{min-width:0;padding:0 14px}

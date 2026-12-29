@@ -30,7 +30,7 @@ from jsa import public_site  # noqa: E402
 
 CONTACT = ""                         # the public address, e.g. privacy@<the Abroadway domain>
 CONTACT_MISSING = "[indirizzo email da definire]"
-UPDATED = {"it": "29 dicembre 2026", "en": "29 December 2026"}
+UPDATED = {"it": "30 dicembre 2026", "en": "30 December 2026"}
 OWNER = "Domenico Perroni"
 REPO = "https://github.com/D0M3N1C0X/job-search-agent"
 E2E = f"{REPO}/blob/main/tests/web/e2e.mjs"
@@ -140,6 +140,10 @@ def privacy(lang: str) -> dict:
                     "restano solo la lingua della pagina e il fatto che hai detto di no. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
                     "con il pulsante nell’app o svuotando i dati del sito nel browser. «Scarica una copia» salva offerte, "
                     "candidature, piani e colloqui in un file sul tuo computer o telefono, che resta tuo.",
+                    "Perché candidature, piani e colloqui si aprano anche senza rete, da quando salvi qualcosa, o aggiungi l’app "
+                    "alla schermata iniziale, il browser tiene anche una copia delle pagine dell’app (meno di 1 MB): è uguale per tutti "
+                    "e non contiene niente di tuo, né il CV né le offerte. «Cancella i miei dati» toglie anche quella. L’app sulla schermata "
+                    "iniziale di un iPhone ha una memoria separata da quella di Safari: per portarci ciò che hai salvato serve la copia scaricata.",
                     "Il promemoria settimanale è un file per il calendario creato dal tuo dispositivo: noi non sappiamo che "
                     "esiste. Lo stesso vale per la data di una candidatura, come un colloquio, e per le scadenze di un piano di trasferimento. «Apri in Google Calendar» apre una "
                     "pagina di Google con quei dati nel suo indirizzo (il mestiere e il link, oppure l’offerta, l’azienda e la data, "
@@ -245,6 +249,10 @@ def privacy(lang: str) -> dict:
                 "device”: only the page’s language and your no are kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
                 "in your browser. “Download a copy” saves your postings, applications, plans and interviews to a file on your own device.",
+                "So that applications, plans and interviews open with no network too, from when you save something, or add the app to "
+                "the home screen, the browser also keeps a copy of the app’s own pages (less than 1 MB): it is the same for everyone "
+                "and holds nothing of yours, neither the CV nor the postings. “Delete my data” removes it as well. The app on an "
+                "iPhone’s home screen has a memory apart from Safari’s: to bring there what you saved you need the downloaded copy.",
                 "The weekly reminder is a calendar file your device makes: we do not know that it exists. So is the date of an "
                 "application, such as an interview, and so are the deadlines of a moving plan. “Open in Google Calendar” opens a page of Google’s with those facts in its "
                 "address (the job’s name and the link, or the posting, the company and the date, never your notes), and Google "

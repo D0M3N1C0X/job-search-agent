@@ -23,6 +23,8 @@
 //   - two people who search together do not get the towns with work for both, or one's search changes the other's;
 //   - a moving plan counts a day wrong, does not say where a rule is written, or is not kept, copied, put in a calendar and erased as asked;
 //   - what it takes to leave does not add up, reads "1.200" as one euro and twenty, taxes a pay unlike the engine, or is not kept with its plan;
+//   - with no network the applications, a plan or an interview do not open, a search is not refused in words, or more than the
+//     app's own pages is kept for then, or any of it stays when the person erases everything;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says;
 //   - "What you lack" does not count the jobs it then lists, or forgets what the person said they have or speak;
@@ -1700,6 +1702,127 @@ async function leaving(options, where) {
   await context.close();
 }
 await Promise.all([leaving(devices['iPhone 13'], 'phone'), leaving({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
+
+// No network: the site itself is turned off, which a browser does not know of beforehand. Only who has something of theirs
+// to open is given the copy that opens then; and it is the app's own pages, nothing of the person's and no offers.
+async function offline(options, where, phone) {
+  const context = await newContext({...options, locale: 'it-IT', reducedMotion: 'reduce'});
+  const seen = watch(context);
+  let site = await serve(SITE);
+  const at = site.origin, wrong = [];
+  const open = async (path) => { const p = await context.newPage(); p.on('pageerror', (e) => wrong.push(String(e))); await p.goto(`${at}${path}`); return p; };
+  const text = (p, selector) => p.$eval(selector, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const copies = (p) => p.evaluate(async () => {
+    const files = [];
+    for (const name of await window.caches.keys()) for (const r of await (await window.caches.open(name)).keys()) files.push(new URL(r.url).pathname);
+    return {files, worker: Boolean(await window.navigator.serviceWorker.getRegistration('./'))};
+  });
+  const word = 'Zibibbo';
+
+  let page = await open('/app/');
+  await atRest(page);
+  await page.click('#title-input');
+  const looked = await copies(page);
+  check(!looked.worker && !looked.files.length, `who only looks is left a copy of the app (${where})`);
+
+  // An application for a real posting, a job saved and a plan come from another device; the app then keeps its own pages.
+  const {id} = JSON.parse(gunzipSync(await readFile(join(SITE, 'app/feed/jobs-DE.json.gz')))).jobs[0];
+  const job = (title, extra = {}) => ({title, company: 'Azienda di Prova', location: 'Berlin', country: 'DE', url: 'https://jobs.example.org/1', ...extra});
+  const copy = {app: 'abroadway', v: 1, date: '2026-12-01', saved: {a1: job('Data Analyst')}, plans: {DE: {dates: {}, done: {}, own: []}},
+    apps: {[id]: job('Data Engineer', {steps: [{s: 'sent', d: '2026-12-01'}, {s: 'interview', d: '2026-12-10'}], note: word})}};
+  await page.click('#nav-apps');
+  await page.setInputFiles('#apps-file', {name: 'abroadway.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(copy))});
+  await page.waitForSelector('#apps-list .app-row');
+  await page.evaluate(() => window.navigator.serviceWorker.ready);
+  const kept = await copies(page);
+  check(kept.files.includes('/app/index.html') && kept.files.includes('/app/plan.json') && kept.files.includes('/fonts/archivo-latin.woff2'), `the copy lacks a page or its type (${where}): ${kept.files}`);
+  check(!kept.files.some((f) => /feed|esco|pyodide|engine|build\.json/.test(f)), `the copy has more than the app's pages (${where}): ${kept.files}`);
+  check(!await page.evaluate(async (w) => {
+    for (const name of await window.caches.keys()) for (const r of await (await window.caches.open(name)).matchAll()) if ((await r.text()).includes(w)) return true;
+    return false;
+  }, word), `something the person wrote is in the copy of the pages (${where})`);
+
+  // How to put it on the phone: by hand on an iPhone, with the browser's own question where there is one.
+  check(await page.isVisible('#apps-phone') === phone && await page.isVisible('#foot-phone') === phone, `the app is ${phone ? 'not ' : ''}offered as an app (${where})`);
+  if (phone) {
+    check((await page.$$('#phone-steps li')).length === 4 && /sette giorni/.test(await text(page, '#phone-note')), `an iPhone is not told how (${where}): ${await text(page, '#apps-phone')}`);
+    await axe(page, `the app on the phone, ${where}`);
+  }
+  await page.evaluate(() => window.dispatchEvent(Object.assign(new window.Event('beforeinstallprompt'), {prompt() { window.asked = true; }, userChoice: Promise.resolve({outcome: 'accepted'})})));
+  await page.click('#phone-add');
+  check(await page.evaluate(() => window.asked === true) && !await page.isVisible('#phone-add'), `the browser's question is not asked, or can be asked twice (${where})`);
+  await page.close();
+
+  // Away.
+  const port = Number(new URL(at).port);
+  site.server.closeAllConnections();
+  await new Promise((done) => site.server.close(done));
+  page = await open('/app/');
+  await page.waitForSelector('#away:not([hidden])', {timeout: 15000});
+  check(/Sei senza rete/.test(await text(page, '#away')) && !await page.isVisible('#alert'), `with no network the page says: ${await text(page, 'main')} (${where})`);
+  await axe(page, `no network, ${where}`);
+  await page.fill('#title-input', 'Cuoco');
+  await page.keyboard.press('Enter');
+  check(await page.evaluate(() => document.activeElement.id) === 'away-again' && await page.isVisible('#view-start') && !await page.isVisible('#alert'), `a search with no network is not refused in place (${where})`);
+  await page.click('#away-again');
+  await page.waitForFunction(() => /non c’è ancora/.test(document.querySelector('#status').textContent), null, {timeout: 5000});
+  await page.click('#away-apps');
+  check((await page.$$('#apps-list .app-row')).length === 2 && (await text(page, '#apps-list')).includes(word), `the applications do not open with no network (${where})`);
+  await page.click('#apps-plans .btn');
+  await page.waitForSelector('#plan-in:not([hidden])');
+  await page.click('#plan-money .m-open');
+  await page.fill('#m-pay', '48000');
+  await page.fill('#m-rent', '1200');
+  await page.fill('#m-living', '700');
+  await page.waitForFunction(() => /\d/.test(document.querySelector('#m-total b').textContent), null, {timeout: 5000}).catch(() => {});
+  check(/\d/.test(await text(page, '#m-total b')), `the budget does not add up with no network (${where})`);
+  await page.click('#d-close');
+  await page.click('#nav-apps');
+  await page.click('#apps-list .prep-open');
+  await page.waitForSelector('#prep-qs .q-row');
+  const few = (await page.$$('#prep-qs .q-row')).length;
+  check(/Sei senza rete: intanto/.test(await text(page, '#prep-gone')), `the interview does not say what is missing (${where}): ${await text(page, '#prep-gone')}`);
+  if (!await page.isVisible('#prep-qs .q-row:first-child textarea')) await page.click('#prep-qs .q-row:first-child summary');
+  await page.fill('#prep-qs .q-row:first-child textarea', `Risposta ${word}`);
+  await page.click('#h-prep');
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(wide <= 1, `with no network the page scrolls sideways (${where}): ${wide}px`);
+
+  // Back: the page picks up by itself, and the interview begun with the usual questions gets its own.
+  site = await serve(SITE, port);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.evaluate(() => window.dispatchEvent(new window.Event('online')));
+  await page.waitForSelector('#away', {state: 'hidden', timeout: 15000});
+  await page.waitForFunction((n) => document.querySelectorAll('#prep-qs .q-row').length > n, few, {timeout: 60000}).catch(() => {});
+  const prep = await page.evaluate(() => Object.values(JSON.parse(window.localStorage.getItem('jsa-web')).preps)[0]);
+  check((prep.isco || prep.written) && prep.qs.length > few && await page.isHidden('#prep-gone') && Object.values(prep.notes).join().includes(word), `what was written with no network is lost, or the job's own questions never come (${where}): ${JSON.stringify(prep).slice(0, 200)}`);
+  check(seen.every((r) => r.method === 'GET' && !r.url.includes(word) && (r.url.startsWith(at) || r.url.startsWith('blob:') || r.url.includes('goatcounter'))), `the copy, or what fills it, asks for something else (${where})`);
+
+  // Erased, the copy goes with the rest.
+  await page.$eval('#forget', (b) => { b.click(); b.click(); });
+  await page.waitForFunction(async () => !(await window.caches.keys()).length && !(await window.navigator.serviceWorker.getRegistration('./')), null, {timeout: 10000}).catch(() => {});
+  const left = await copies(page);
+  check(!left.worker && !left.files.length, `"delete my data" leaves the copy of the app (${where}): ${JSON.stringify(left).slice(0, 200)}`);
+  check(!wrong.length, `errors with no network: ${wrong.join(' | ')} (${where})`);
+  await context.close();
+
+  // Put on an iPhone, the app starts empty: it says how to bring back what was in the browser, and can open with no network at once.
+  if (phone) {
+    const fresh = await newContext({...options, locale: 'it-IT', reducedMotion: 'reduce'});
+    await fresh.addInitScript(() => Object.defineProperty(window.navigator, 'standalone', {value: true}));
+    const app = await fresh.newPage();
+    await app.goto(`${at}/app/#open=apps`);
+    await app.waitForSelector('#view-apps:not([hidden])');
+    await app.click('#apps-back');
+    await app.waitForSelector('#phone-first:not([hidden])');
+    check(!await app.isVisible('#foot-phone') && await app.evaluate(() => window.navigator.serviceWorker.ready.then(() => true)), `the app on the home screen offers itself again (${where})`);
+    await axe(app, `the app just added, ${where}`);
+    await fresh.close();
+  }
+  site.server.closeAllConnections();
+  site.server.close();
+}
+await Promise.all([offline(devices['iPhone 13'], 'phone', true), offline({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark', false)]);
 
 // Getting ready for an interview, from a job: the questions, the CV's own lines in the answers, the day, practising aloud.
 async function interviewing(options, where, cv) {

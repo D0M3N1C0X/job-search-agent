@@ -623,6 +623,24 @@ class TextsApart(EngineCase):
         self.assertEqual(after["row"], next(r for r in self.engine.results(True) if r["id"] == "j1"))
         self.assertEqual(self.engine.texts_wanted(), [], "what is here is not fetched again")
 
+    def test_an_interview_reads_its_own_posting_when_no_search_has(self):
+        # The copy was just brought to this device: there is an application, and nothing has been searched yet.
+        engine = Engine(esco_fixture.packed(), self.feed, today="2026-12-08")
+        engine.load_esco(["en"])
+        job = {"title": "HR Advisor", "country": "IT"}
+        self.assertEqual(engine.interview("j1", {}, job)["posting"], "")
+        self.assertFalse(engine.hold("j1"))
+        self.assertFalse(engine.hold("j1", "DE"), "a list that is not there")
+        self.assertFalse(engine.hold("gone", "IT"))
+        self.assertTrue(engine.hold("j1", "IT"))
+        self.assertEqual(engine.texts_wanted(["j1", "gone"]), [7])
+        engine.load_texts([7])
+        self.assertEqual(engine.interview("j1", {}, job)["posting"], "Employee relations and labour law. English.")
+        self.assertEqual((engine.postings, engine.results()), ({}, []), "it is not a search")
+        # And the search made after it finds the list as it was.
+        engine.load_feed(["IT"])
+        self.assertEqual(engine.postings["j1"]["description"], "")
+
     def test_the_next_search_starts_without_the_texts_of_the_last(self):
         # The lists are read once and kept: what one search fetched must not change what the next one finds.
         self.engine.load_texts([7, 8])
