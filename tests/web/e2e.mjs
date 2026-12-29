@@ -1168,7 +1168,9 @@ async function byTitle(options, where) {
     await mobile.click('#c-close');
     await mobile.waitForSelector('#compare', {state: 'hidden'});
   }
-  // A job opens wherever its card is touched, the pay included.
+  // A job opens wherever its card is touched, the pay included. The list is drawn again a moment after the comparison closes,
+  // together with its step of the history: a forced click does not wait for a card that is being replaced.
+  await mobile.waitForFunction(() => (window.history.state || {}).open !== 'compare');
   await mobile.locator('#jobs .trip').first().click({force: true});     // forced: the button of the title lies over the card
   await mobile.waitForSelector('dialog#detail[open]');
   await axe(mobile, `job dialog, ${where}`);
