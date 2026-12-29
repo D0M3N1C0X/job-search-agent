@@ -282,6 +282,7 @@ def cmd_docs(args: argparse.Namespace, cfg: config.Config,
     if job is None:
         print(f"No job matching {args.job_id!r}")
         return 1
+    cfg.only_own()
     overlay_data = read_json(args.overlay) if args.overlay else {}
     overlay = Overlay.from_dict(overlay_data)
     track_id = args.track or overlay.track or score_all(job, cfg.profile, cfg.tracks)[0].track

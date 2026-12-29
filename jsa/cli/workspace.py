@@ -35,7 +35,7 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 def cmd_import(args: argparse.Namespace) -> int:
     """Start from the CV you already have instead of a blank profile."""
-    from ..cvimport import UnreadableCV, parse, read_text, to_profile
+    from ..cvimport import UnreadableCV, parse, read_text, starting_answers, starting_profile, to_profile
 
     home = Path(args.path).expanduser() if args.path else config.workspace(args.home)
     target = home / "profile.json"
@@ -50,15 +50,24 @@ def cmd_import(args: argparse.Namespace) -> int:
         return 2
 
     draft = parse(text, how)
-    base = read_json(config.EXAMPLE_DIR / "profile.json")
-    profile = to_profile(draft, base)
+    tracks_file = home / "tracks.json"
+    if not tracks_file.exists():
+        tracks_file = config.EXAMPLE_DIR / "tracks.json"
+    example = read_json(config.EXAMPLE_DIR / "profile.json")
+    profile = to_profile(draft, starting_profile(example, read_json(tracks_file)["tracks"]))
+    wanted = draft.experience[0]["title"] if draft.experience else draft.headline
+    if wanted:
+        profile["search"]["linkedin_queries"] = [{"keywords": wanted, "location": "European Union", "period": "week"}]
 
     home.mkdir(parents=True, exist_ok=True)
     write_json(target, profile)
-    for name in (n for n in config.PROFILE_FILES if n != "profile.json"):
-        source = config.EXAMPLE_DIR / name
-        if source.exists() and not (home / name).exists():
-            shutil.copy(source, home / name)
+    # The tracks and the companies are a start for anyone. The answers are a person's: never the example's.
+    for name in ("tracks.json", "watchlist.json"):
+        if not (home / name).exists():
+            shutil.copy(config.EXAMPLE_DIR / name, home / name)
+    answers = home / "answers.json"
+    if not answers.exists() or read_json(answers) == read_json(config.EXAMPLE_DIR / "answers.json"):
+        write_json(answers, starting_answers(draft))
     for folder in ("inbox", "output"):
         (home / folder).mkdir(exist_ok=True)
 
@@ -85,7 +94,9 @@ def cmd_import(args: argparse.Namespace) -> int:
     if draft.missing:
         print(colour(f"\nNot recognised: {', '.join(draft.missing)}.", YELLOW))
     print("\nA CV has no schema, so read the file before trusting it — especially the")
-    print("experience bullets and the dates. Then:")
+    print("experience bullets and the dates. What the CV does not say is left empty, and")
+    print(f"{answers.name} marks with TODO the answers only you can give. Then:")
+    print("  jsa occupations       what your CV points to: add the jobs to search for (the tracks start with HR ones)")
     print("  jsa setup --force     answer questions instead, if the import missed too much")
     print("  jsa probe <slug> --add / jsa run")
     return 0

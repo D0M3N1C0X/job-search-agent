@@ -478,6 +478,7 @@ def prepare_packet(cfg: Any, store: Any, job: Job, *, track_id: str | None = Non
     from .render import Overlay, ats_check, build_cover, build_cv, build_cv_pdf, output_name
     from .score import score_all
 
+    cfg.only_own()
     best = score_all(job, cfg.profile, cfg.tracks)[0]
     track = cfg.track(track_id or best.track)
     overlay_data = overlay_data or {}

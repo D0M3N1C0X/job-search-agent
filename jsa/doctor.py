@@ -83,7 +83,9 @@ def run_checks(*, home: str | Path | None = None, port: int = 8765,
             "Run `jsa setup` to make it yours." if demo else "",
         )
         for warning in loaded.warnings:
-            report.add("Profile", WARN, warning, "Run `jsa setup` to fill in the gaps.")
+            theirs = bool(loaded.leftovers) and warning is loaded.warnings[-1]
+            report.add("Profile", WARN, warning, "Write your own in profile.json and answers.json, or start again: `jsa import <your CV> --force`."
+                       if theirs else "Run `jsa setup` to fill in the gaps.")
         report.add("Tracks", OK if loaded.tracks else FAIL,
                    ", ".join(t["id"] for t in loaded.tracks) or "none defined")
 

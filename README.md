@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 1051 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 1064 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -573,7 +573,11 @@ jsa run
 ```
 
 `jsa import` reads a CV and fills in identity, experience, education, skills and
-languages. The PDF reader is a real one: it follows each font's `/ToUnicode`
+languages. What the CV does not say is left empty, and the questions forms ask
+that only you can answer are marked TODO in `answers.json`: nothing of the
+example's invented person comes along, and a profile that still holds some of it
+(an older import, a half-edited `jsa init`) is told so and gets no documents until
+it is yours. The PDF reader is a real one: it follows each font's `/ToUnicode`
 map and reconstructs lines from the text cursor, because a PDF stores glyph
 codes at coordinates rather than words in lines — read naively, a Word export
 comes out as unbroken gibberish. Scanned PDFs still cannot be read, and it says

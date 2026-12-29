@@ -14,7 +14,7 @@ from unittest import mock
 
 from datetime import date
 
-from jsa.cvimport import (UnreadableCV, Draft, language_code, parse, read_bytes, read_text, to_profile,
+from jsa.cvimport import (UnreadableCV, language_code, parse, read_bytes, read_text, starting_profile, to_profile,
                           years_of_experience, _heading)
 from jsa import pdftext
 from jsa.docx import extract_text as docx_text
@@ -188,18 +188,13 @@ class TestRefusals(unittest.TestCase):
 
 
 class TestToProfile(unittest.TestCase):
-    def test_the_draft_fills_the_example_shape(self):
-        profile = to_profile(parse(ENGLISH, "text"), read_json(EXAMPLE))
+    def test_the_draft_fills_an_empty_profile(self):
+        profile = to_profile(parse(ENGLISH, "text"), starting_profile(read_json(EXAMPLE), []))
         self.assertEqual(profile["identity"]["name"], "ALEX RIVERA")
         self.assertEqual(profile["identity"]["email"], "alex@example.com")
         self.assertEqual(len(profile["experience"]), 2)
         self.assertIn("preferences", profile)          # defaults survive
         self.assertIn("NL", profile["preferences"]["countries_allowed"])
-
-    def test_an_empty_draft_leaves_the_example_untouched(self):
-        base = read_json(EXAMPLE)
-        profile = to_profile(Draft(), base)
-        self.assertEqual(profile["identity"]["name"], base["identity"]["name"])
 
 
 def minimal_pdf(text: str, compress: bool) -> bytes:

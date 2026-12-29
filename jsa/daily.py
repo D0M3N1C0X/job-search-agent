@@ -170,6 +170,9 @@ def prepare_best(cfg: Any, store: Store) -> list[dict[str, Any]]:
     per_week = int(settings.get("per_week") or 0)
     if per_week <= 0:
         return []
+    if cfg.leftovers:           # said once, not for every posting
+        log.warning("no packet prepared: the profile still holds details of the example's invented person (%s)", ", ".join(cfg.leftovers))
+        return []
     since = (datetime.now(timezone.utc) - timedelta(days=7)).replace(microsecond=0).isoformat()
     this_week = store.db.execute(
         "SELECT COUNT(DISTINCT job_id) FROM events WHERE kind = 'status:ready' AND at >= ?",
