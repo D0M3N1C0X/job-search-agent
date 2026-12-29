@@ -1,20 +1,26 @@
 {
  "country": "PT", "slug": "portogallo", "checked": "2026-10-09",
  "registration": [
-  {"text": "Se resti più di tre mesi, chiedi il certificato di registrazione di cittadino UE entro i 30 giorni successivi ai primi tre mesi dall'ingresso.",
-   "source": "gov.pt", "url": "https://www.gov.pt/servicos/pedir-o-certificado-de-registo-para-cidadao-da-ue-eee-suica-familiar-de-nacional-da-ue-eee-suica"},
+  {"text": "Se resti più di tre mesi, chiedi alla câmara municipal del luogo in cui vivi il certificato di registrazione di cittadino UE, entro i 30 giorni successivi ai primi tre mesi dall'ingresso.",
+   "en": "If you stay more than three months, you ask the câmara municipal of the place you live in for the EU citizen's registration certificate, within the 30 days that follow the first three months from entering.",
+   "source": "AIMA", "url": "https://aima.gov.pt/pt/nacionais-ue-e-familiares/nacionais-ue/certificado-de-registo-para-nacionais-ue", "checked": "2026-12-29",
+   "do": [{"id": "stay", "it": "Chiedi alla câmara municipal il certificato di registrazione", "en": "Ask the câmara municipal for the registration certificate", "when": "later", "by": {"from": "arrival", "months": 3, "days": 30}}]},
   {"text": "Da cittadino UE con un indirizzo in Portogallo puoi chiedere con un'unica domanda il codice fiscale (NIF), il numero di previdenza (NISS) e il numero del servizio sanitario (SNS), in uno dei 12 Espaços Cidadão abilitati.",
-   "source": "gov.pt", "url": "https://www.gov.pt/servicos/pedir-os-numeros-de-identificacao-fiscal-seguranca-social-e-nacional-de-utente-saude-para-estrangeiros"}
+   "en": "As an EU citizen with an address in Portugal you can ask in one go for the tax number (NIF), the social security number (NISS) and the health service number (SNS), at one of the 12 Espaços Cidadão that do it.",
+   "source": "gov.pt", "url": "https://www.gov.pt/servicos/pedir-os-numeros-de-identificacao-fiscal-seguranca-social-e-nacional-de-utente-saude-para-estrangeiros",
+   "do": [{"id": "numbers", "it": "Chiedi insieme NIF, NISS e numero SNS", "en": "Ask for the NIF, NISS and SNS number together", "when": "arrival"}]}
  ],
  "tax": [
   {"text": "Sei residente fiscale in Portogallo se ci resti più di 183 giorni, consecutivi o no, in un periodo di dodici mesi che inizia o finisce nell'anno. Conta ogni giorno in cui dormi nel paese.",
+   "en": "You are tax resident in Portugal if you stay more than 183 days, in a row or not, in any twelve months that begin or end in the year. Every day you sleep in the country counts.",
    "source": "Código do IRS, art. 16 (Portal das Finanças)", "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs16.aspx"}
  ],
  "health": [],
  "home": [
   {"text": "La cauzione può arrivare al massimo a due mensilità. Una riforma degli affitti approvata dal governo il 9 luglio 2026 potrebbe cambiare questa regola: verifica prima di firmare.",
+   "en": "The deposit can be at most two months' rent. A reform of rentals approved by the government on 9 July 2026 may change this rule: check before you sign.",
    "source": "Código Civil, art. 1076.º, n.º 2 (PGD Lisboa) e governo portoghese, 9 luglio 2026", "url": "https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?artigo_id=775A1076&ficha=1&nid=775&nversao=&pagina=1&so_miolo=&tabela=leis"}
  ],
- "gaps": ["Cauzione: la riforma degli affitti del 9 luglio 2026 non risulta ancora in vigore; da ricontrollare.",
-          "Dove si presenta la domanda di registrazione: una pagina indica la câmara municipal, gov.pt indica l'AIMA."]
+ "gaps": ["Cauzione: la riforma degli affitti del 9 luglio 2026 non risulta ancora in vigore; da ricontrollare."],
+ "gaps_en": ["Deposit: the rental reform of 9 July 2026 does not appear to be in force yet; to be checked again."]
 }

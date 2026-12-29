@@ -21,6 +21,7 @@
 //   - the map and the countries beside it do not count, or do not filter, what the list shows;
 //   - a search fetches the texts of jobs that do not fit, or a job opened stays without the text the feed has;
 //   - two people who search together do not get the towns with work for both, or one's search changes the other's;
+//   - a moving plan counts a day wrong, does not say where a rule is written, or is not kept, copied, put in a calendar and erased as asked;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says;
 //   - "What you lack" does not count the jobs it then lists, or forgets what the person said they have or speak;
@@ -1449,6 +1450,125 @@ async function together(options, where) {
   await context.close();
 }
 await Promise.all([together(devices['iPhone 13'], 'phone'), together({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
+
+// The moving plan, from a country's guide and from a job: the days it counts, what it keeps, what it hands to a calendar.
+async function moving(options, where) {
+  const context = await newContext({...options, locale: 'it-IT', reducedMotion: 'reduce', acceptDownloads: true});
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date('2027-01-10T10:00:00'));
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  const text = (selector) => page.$eval(selector, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const rowOf = (title) => page.locator('#plan-steps .p-row', {hasText: title});
+  const due = async (title) => (await rowOf(title).locator('.p-due').textContent()).replace(/\s+/g, ' ').trim();
+  const kept = () => page.evaluate(() => (JSON.parse(window.localStorage.getItem('jsa-web')) || {}).plans || {});
+  const sideways = async (view) => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(wide <= 1, `the page scrolls sideways (${view}, ${where}): ${wide}px`);
+  };
+
+  // From the guide: the plan at once, and nothing kept until the person does something.
+  await page.goto(`${ORIGIN}/paesi/germania.html`);
+  await page.click('.g-plan a');
+  await page.waitForSelector('#plan-steps .p-row', {timeout: 15000});
+  check(await text('#h-plan') === 'Piano di trasferimento: Germania', `the guide leads to "${await text('#h-plan')}" (${where})`);
+  check(!page.url().includes('plan='), `the address keeps the country: ${page.url()} (${where})`);
+  check(Object.keys(await kept()).length === 0, `a plan only looked at is kept (${where})`);
+  check(await due('Fai la Anmeldung') === 'Entro 14 giorni da quando entri in casa', `with no dates the rule reads "${await due('Fai la Anmeldung')}" (${where})`);
+  await axe(page, `a plan just opened, ${where}`);
+  await sideways('a plan just opened');
+
+  // The dates, and the days counted from them; a year half typed is not a date.
+  await page.fill('#p-home', '0202-02-10');
+  check(!(await kept()).DE, `a year being typed is kept as a date (${where})`);
+  await page.fill('#p-arrival', '2027-02-01');
+  check(/^Entro lun 15 feb 2027, tra 36 giorni$/.test(await due('Fai la Anmeldung')), `with the arrival alone the Anmeldung is "${await due('Fai la Anmeldung')}" (${where})`);
+  await page.fill('#p-home', '2027-02-10');
+  check(/^Entro mer 24 feb 2027/.test(await due('Fai la Anmeldung')), `with the home the Anmeldung is "${await due('Fai la Anmeldung')}" (${where})`);
+  check(/^Entro dom 2 mag 2027/.test(await due('Iscriviti all’AIRE')), `the AIRE is "${await due('Iscriviti all’AIRE')}" (${where})`);
+  check(/22 ?giorni all’arrivo/.test(await text('#plan-sum')), `the board says "${await text('#plan-sum')}" (${where})`);
+
+  // Ticked where it stands, set aside, put back; one's own thing with its day comes first on the board.
+  const first = page.locator('#plan-steps input[type=checkbox]').first();
+  await first.focus();
+  await page.keyboard.press('Space');
+  check(await page.evaluate(() => document.activeElement.checked === true), `a tick loses the keyboard's place (${where})`);
+  check(/1 ?fatta su 10/.test(await text('#plan-sum')), `one ticked is "${await text('#plan-sum')}" (${where})`);
+  await rowOf('Chiedi a EURES').locator('summary').click();
+  check(/Fonte: EURES: mobilità mirata.*letta il 29 dic 2026/.test(await rowOf('Chiedi a EURES').locator('.p-source').textContent()), `a step does not say where it is written (${where})`);
+  await page.evaluate(() => window.scrollTo(0, 0));      // no box half under the bar at the top
+  await axe(page, `a plan under way, ${where}`);
+  await rowOf('Chiedi a EURES').locator('.app-off').click();
+  check(/su 9/.test(await text('#plan-sum')) && await page.evaluate(() => /Rimettila/.test(document.activeElement.textContent)), `a step set aside still counts: "${await text('#plan-sum')}" (${where})`);
+  await page.fill('#p-own', 'Disdire la palestra');
+  await page.fill('#p-own-date', '2027-01-20');
+  await page.press('#p-own', 'Enter');
+  check(/^20 ?GEN.*Disdire la palestra/i.test(await text('#plan-next li')), `the board starts with "${await text('#plan-next li')}" (${where})`);
+  await page.click('#plan-next li:nth-child(2) button');
+  check(await page.evaluate(() => /Anmeldung/.test(document.activeElement.closest('.p-row').textContent)), `a deadline on the board does not lead to its step (${where})`);
+  await axe(page, `a plan with one's own things, ${where}`);
+  await sideways('a plan with one\'s own things');
+  const now = (await kept()).DE;
+  check(now.arrival === '2027-02-01' && now.home === '2027-02-10' && now.done.contract === 1 && now.done.eures === 2 && now.own[0].t === 'Disdire la palestra', `the device keeps ${JSON.stringify(now)} (${where})`);
+
+  // The calendar: one event a deadline, whole days, as RFC 5545 wants the lines.
+  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#plan-ics')]);
+  const ics = await readFile(await file.path(), 'utf8');
+  const events = ics.split('BEGIN:VEVENT').slice(1);
+  check(file.suggestedFilename() === 'trasferimento-de.ics' && events.length === 3, `the calendar gets ${events.length} dates in ${file.suggestedFilename()} (${where})`);
+  check(/DTSTART;VALUE=DATE:20270224\r\nDTEND;VALUE=DATE:20270225/.test(ics) && /UID:plan-de-address@abroadway/.test(ics) && new Set(ics.match(/UID:.*/g)).size === 3, `the calendar's dates are not the plan's (${where})`);
+  check(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75) && ics.match(/BEGIN:VCALENDAR/g).length === 1, `the calendar file breaks its own rules (${where})`);
+
+  // Among the applications, in the copy, back from it; then taken away, in two taps.
+  await page.click('#nav-apps');
+  await page.waitForFunction(() => /Fatte: 1 su 10/.test(document.querySelector('#apps-plans').textContent), null, {timeout: 5000}).catch(() => check(false, `the applications do not say how far a plan is (${where})`));
+  await axe(page, `the applications with a plan, ${where}`);
+  const [copy] = await Promise.all([page.waitForEvent('download'), page.click('#apps-export')]);
+  check(JSON.parse(await readFile(await copy.path(), 'utf8')).plans.DE.done.contract === 1, `the copy leaves the plan behind (${where})`);
+  await page.click('#apps-plans button');
+  await page.waitForSelector('#plan-steps .p-row');
+  await page.click('#plan-off');
+  check(Boolean((await kept()).DE), `one tap erases a plan (${where})`);
+  await page.click('#plan-off');
+  check(!(await kept()).DE && await page.isVisible('#view-apps') && await page.isHidden('#apps-plans'), `a plan erased is still there (${where})`);
+  await page.setInputFiles('#apps-file', await copy.path());
+  await page.waitForFunction(() => /Germania/.test(document.querySelector('#apps-plans').textContent), null, {timeout: 5000}).catch(() => check(false, `the copy does not bring the plan back (${where})`));
+
+  // From a job: the plan is for it, and the browser's own button goes back to the jobs.
+  await page.click('#apps-back');
+  await page.fill('#title-input', 'Data analyst');
+  await page.press('#title-input', 'Enter');
+  await page.waitForSelector('#jobs[aria-busy="false"] > .job', {timeout: 120000});
+  await page.click('#place-list [data-place="NL"]');
+  await page.click('#jobs .open >> nth=0');
+  await page.waitForSelector('#detail[open] .plan-link');
+  const title = await text('#d-title');
+  await axe(page, `a job that leads to a plan, ${where}`);
+  await page.click('#detail .plan-link');
+  await page.waitForSelector('#plan-steps .p-row');
+  check(/Paesi Bassi/.test(await text('#h-plan')) && (await text('#plan-job')).includes(title), `from "${title}" the plan is "${await text('#h-plan')}", ${await text('#plan-job')} (${where})`);
+  await page.fill('#p-arrival', '2027-03-01');
+  check((await kept()).NL.job.title === title && /^Entro sab 6 mar 2027/.test(await due('Iscriviti al c')), `the plan forgets the job, or says "${await due('Iscriviti al c')}" (${where})`);
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('#view-results').hidden, null, {timeout: 5000}).catch(() => check(false, `from a plan the way back is not to the jobs (${where})`));
+  await page.goForward();
+  await page.waitForFunction(() => /Paesi Bassi/.test(document.querySelector('#view-plan:not([hidden]) #h-plan')?.textContent || ''), null, {timeout: 5000}).catch(() => check(false, `forward again, the plan is not there (${where})`));
+
+  // The days themselves: month ends, weekends, and a copy that was tampered with.
+  const sums = await page.evaluate(() => {
+    const {due: last, clean, merge} = window.JSA_PLAN;
+    return [last({from: 'arrival', months: 3}, {arrival: '2026-11-30'}), last({from: 'arrival', months: 3, days: 30}, {arrival: '2027-01-31'}), last({from: 'arrival', workdays: 10}, {arrival: '2027-01-08'}),
+      last({from: 'arrival', days: 14, before: 'work'}, {arrival: '2027-02-01', work: '2027-02-08'}), last({from: 'arrival', days: 14, before: 'work'}, {arrival: '2027-02-01'}),
+      last({from: 'work', days: -21}, {work: '2027-03-01'}), last({from: 'home', days: 3}, {}), last(undefined, {arrival: '2027-02-01'}),
+      JSON.stringify(clean({DE: {arrival: 'soon', done: {contract: 1, x: 7, '<b>': 1}, own: [{t: ' a ', d: 'x'}, {t: ''}, 3]}, nope: {}, FR: 4})),
+      merge({done: {a: 1}, own: [{t: 'x'}]}, {arrival: '2027-01-01', done: {a: 2, b: 1}, own: [{t: 'x'}, {t: 'y'}]}).own.length];
+  });
+  check(JSON.stringify(sums) === JSON.stringify(['2027-02-28', '2027-05-30', '2027-01-22', '2027-02-07', '2027-02-15', '2027-02-08', '', '',
+    '{"DE":{"arrival":"","work":"","home":"","done":{"contract":1},"own":[{"t":"a","d":"","ok":false}],"job":null}}', 2]), `the days are counted as ${JSON.stringify(sums)} (${where})`);
+  check(!wrong.length, `errors with a moving plan: ${wrong.join(' | ')} (${where})`);
+  await context.close();
+}
+await Promise.all([moving(devices['iPhone 13'], 'phone'), moving({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
 
 // ------------------------------------------------------------------ the home page, a guide and the legal pages, light and dark
 for (const colorScheme of ['light', 'dark']) {

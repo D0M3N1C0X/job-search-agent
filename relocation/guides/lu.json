@@ -1,30 +1,23 @@
 {
- "country": "LU",
- "slug": "lussemburgo",
- "checked": "2026-10-09",
+ "country": "LU", "slug": "lussemburgo", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Se resti più di tre mesi chiedi l'attestazione di registrazione al comune di residenza entro tre mesi dall'arrivo. Ricevuti i documenti, il comune te la consegna subito.",
-   "source": "Legge del 29 agosto 2008, art. 8 (Legilux)",
-   "url": "https://legilux.public.lu/eli/etat/leg/loi/2008/08/29/n1/jo"
-  }
+  {"text": "Se resti più di tre mesi chiedi l'attestazione di registrazione al comune di residenza entro tre mesi dall'arrivo. Ricevuti i documenti, il comune te la consegna subito.",
+   "en": "If you stay more than three months you ask the municipality you live in for the registration certificate within three months of arriving. Once it has the documents, it gives it to you at once.",
+   "source": "Legge del 29 agosto 2008, art. 8 (Legilux)", "url": "https://legilux.public.lu/eli/etat/leg/loi/2008/08/29/n1/jo",
+   "do": [{"id": "commune", "it": "Chiedi al comune l'attestazione di registrazione", "en": "Ask the municipality for the registration certificate", "when": "arrival", "by": {"from": "arrival", "months": 3}}]}
  ],
  "tax": [],
  "health": [
-  {
-   "text": "Entro otto giorni dal tuo primo giorno di lavoro il datore di lavoro ti iscrive al Centre commun de la sécurité sociale (CCSS).",
-   "source": "Guichet.lu",
-   "url": "https://guichet.public.lu/fr/entreprises/ressources-humaines/securite-sociale/affiliation-salarie-resident.html"
-  }
+  {"text": "Entro otto giorni dal tuo primo giorno di lavoro il datore di lavoro ti iscrive al Centre commun de la sécurité sociale (CCSS).",
+   "en": "Within eight days of your first day of work your employer registers you with the Centre commun de la sécurité sociale (CCSS).",
+   "source": "Guichet.lu", "url": "https://guichet.public.lu/fr/entreprises/ressources-humaines/securite-sociale/affiliation-salarie-resident.html", "checked": "2026-12-29",
+   "do": [{"id": "health", "it": "Controlla che il datore di lavoro ti abbia iscritto al CCSS", "en": "Check that your employer registered you with the CCSS", "when": "arrival", "by": {"from": "work", "days": 8}}]}
  ],
  "home": [
-  {
-   "text": "La garanzia per l'affitto non può superare due mensilità.",
-   "source": "Guichet.lu",
-   "url": "https://guichet.public.lu/fr/citoyens/logement/location/contrat-litige/conclure-contrat-bail-location.html"
-  }
+  {"text": "La garanzia per l'affitto non può superare due mensilità.",
+   "en": "The deposit for a rental cannot be more than two months' rent.",
+   "source": "Guichet.lu", "url": "https://guichet.public.lu/fr/citoyens/logement/location/contrat-litige/conclure-contrat-bail-location.html"}
  ],
- "gaps": [
-  "Residenza fiscale: non ancora verificata su una fonte ufficiale."
- ]
+ "gaps": ["Residenza fiscale: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["Tax residence: not yet verified on an official source."]
 }

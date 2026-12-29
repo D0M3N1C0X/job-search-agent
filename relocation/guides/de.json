@@ -1,44 +1,32 @@
 {
- "country": "DE",
- "slug": "germania",
- "checked": "2026-10-09",
+ "country": "DE", "slug": "germania", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Quando vai a vivere in un'abitazione hai due settimane per registrarti all'ufficio anagrafe (Meldebehörde): è la Anmeldung.",
-   "source": "Bundesmeldegesetz, § 17 (gesetze-im-internet.de)",
-   "url": "https://www.gesetze-im-internet.de/bmg/__17.html"
-  }
+  {"text": "Quando vai a vivere in un'abitazione hai due settimane per registrarti all'ufficio anagrafe (Meldebehörde): è la Anmeldung.",
+   "en": "When you move into a home you have two weeks to register with the registration office (Meldebehörde): it is the Anmeldung.",
+   "source": "Bundesmeldegesetz, § 17 (gesetze-im-internet.de)", "url": "https://www.gesetze-im-internet.de/bmg/__17.html", "checked": "2026-12-29",
+   "do": [{"id": "address", "it": "Fai la Anmeldung all'ufficio anagrafe", "en": "Do the Anmeldung at the registration office", "when": "arrival", "by": {"from": "home", "days": 14}}]}
  ],
  "tax": [
-  {
-   "text": "Dopo la Anmeldung ricevi per posta il codice fiscale tedesco (Steuer-Identifikationsnummer). Non serve chiederlo.",
-   "source": "Bundeszentralamt für Steuern",
-   "url": "https://bzst.de/DE/Service/LeichteSprache/steuerid/steuerid.html"
-  }
+  {"text": "Dopo la Anmeldung ricevi per posta il codice fiscale tedesco (Steuer-Identifikationsnummer). Non serve chiederlo.",
+   "en": "After the Anmeldung you receive the German tax number (Steuer-Identifikationsnummer) by post. You do not need to ask for it.",
+   "source": "Bundeszentralamt für Steuern", "url": "https://bzst.de/DE/Service/LeichteSprache/steuerid/steuerid.html",
+   "do": [{"id": "taxid", "it": "Controlla che arrivi per posta il codice fiscale tedesco", "en": "Check that the German tax number arrives by post", "when": "arrival"}]}
  ],
  "health": [
-  {
-   "text": "Chi vive in Germania deve avere un'assicurazione sanitaria.",
-   "source": "Versicherungsvertragsgesetz, § 193(3)",
-   "url": "https://www.gesetze-im-internet.de/vvg_2008/__193.html"
-  },
-  {
-   "text": "I dipendenti sono iscritti obbligatoriamente alla cassa pubblica (gesetzliche Krankenversicherung) fino a 77.400 euro lordi l'anno, la soglia del 2026; sopra, l'iscrizione non è più obbligatoria.",
-   "source": "Ministero federale della Salute",
-   "url": "https://www.bundesgesundheitsministerium.de/gesetzlich-versicherte"
-  }
+  {"text": "Chi vive in Germania deve avere un'assicurazione sanitaria.",
+   "en": "Whoever lives in Germany must have health insurance.",
+   "source": "Versicherungsvertragsgesetz, § 193(3)", "url": "https://www.gesetze-im-internet.de/vvg_2008/__193.html"},
+  {"text": "I dipendenti sono iscritti obbligatoriamente alla cassa pubblica (gesetzliche Krankenversicherung) fino a 77.400 euro lordi l'anno, la soglia del 2026; sopra, l'iscrizione non è più obbligatoria.",
+   "en": "Employees are compulsorily insured with the public fund (gesetzliche Krankenversicherung) up to 77,400 euros gross a year, the threshold for 2026; above it, it is no longer compulsory.",
+   "source": "Ministero federale della Salute", "url": "https://www.bundesgesundheitsministerium.de/gesetzlich-versicherte"}
  ],
  "home": [
-  {
-   "text": "La cauzione può essere al massimo di tre mensilità di affitto, spese escluse, e puoi pagarla in tre rate mensili.",
-   "source": "Codice civile tedesco (BGB), § 551",
-   "url": "https://www.gesetze-im-internet.de/bgb/__551.html"
-  },
-  {
-   "text": "Hai diritto a un conto base (Basiskonto) anche senza un indirizzo fisso, se risiedi legalmente nell'UE.",
-   "source": "Zahlungskontengesetz, § 31",
-   "url": "https://www.gesetze-im-internet.de/zkg/__31.html"
-  }
+  {"text": "La cauzione può essere al massimo di tre mensilità di affitto, spese escluse, e puoi pagarla in tre rate mensili.",
+   "en": "The deposit can be at most three months' rent, without the running costs, and you can pay it in three monthly instalments.",
+   "source": "Codice civile tedesco (BGB), § 551", "url": "https://www.gesetze-im-internet.de/bgb/__551.html"},
+  {"text": "Hai diritto a un conto base (Basiskonto) anche senza un indirizzo fisso, se risiedi legalmente nell'UE.",
+   "en": "You have a right to a basic account (Basiskonto) even without a fixed address, if you live legally in the EU.",
+   "source": "Zahlungskontengesetz, § 31", "url": "https://www.gesetze-im-internet.de/zkg/__31.html"}
  ],
  "gaps": []
 }

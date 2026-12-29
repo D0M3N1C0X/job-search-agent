@@ -1,13 +1,11 @@
 {
- "country": "LT",
- "slug": "lituania",
- "checked": "2026-10-09",
+ "country": "LT", "slug": "lituania", "checked": "2026-10-09",
  "registration": [],
  "tax": [],
  "health": [],
  "home": [],
- "gaps": [
-  "Registrazione e residenza fiscale: le pagine ufficiali lituane (dipartimento della migrazione e fisco) rifiutano il lettore automatico; da verificare.",
-  "Sanità e cauzione: non ancora verificate su una fonte ufficiale."
- ]
+ "gaps": ["Registrazione e residenza fiscale: le pagine ufficiali lituane (dipartimento della migrazione e fisco) rifiutano il lettore automatico; da verificare.",
+          "Sanità e cauzione: non ancora verificate su una fonte ufficiale."],
+ "gaps_en": ["Registration and tax residence: the official Lithuanian pages (migration department and tax office) refuse the automatic reader; to be verified.",
+             "Healthcare and deposit: not yet verified on an official source."]
 }

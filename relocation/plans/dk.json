@@ -1,0 +1,25 @@
+{
+ "country": "DK", "checked": "2026-12-29",
+ "registration": [
+  {"text": "Se resti più di tre mesi ti serve il documento di soggiorno UE: lo chiedi entro tre mesi dall'ingresso. Fai la domanda online, poi ti presenti di persona alla SIRI entro 30 giorni.",
+   "en": "If you stay more than three months you need the EU residence document: you apply within three months of entering. You apply online, then go to SIRI in person within 30 days.",
+   "source": "Life in Denmark", "url": "https://lifeindenmark.borger.dk/settle-in-denmark/residence-in-denmark/residence-in-denmark-for-eu-eea-swiss-citizens",
+   "do": [{"id": "stay", "it": "Chiedi il documento di soggiorno UE", "en": "Apply for the EU residence document", "when": "arrival", "by": {"from": "arrival", "months": 3}}]},
+  {"text": "Con il documento di soggiorno e un indirizzo stabile ti registri di persona in un centro servizi per i cittadini e ricevi il numero CPR. La tessera sanitaria arriva da sola, dopo due o tre settimane circa.",
+   "en": "With the residence document and a permanent address you register in person at a citizen service centre and receive the CPR number. The health card comes by itself, after about two to three weeks.",
+   "source": "Life in Denmark", "url": "https://lifeindenmark.borger.dk/theme/when-you-arrive",
+   "do": [{"id": "cpr", "it": "Registrati e ricevi il numero CPR", "en": "Register and receive the CPR number", "when": "arrival"}]}
+ ],
+ "tax": [
+  {"text": "Per lavorare ti serve la carta fiscale (skattekort), che si chiede con il numero CPR o con un numero fiscale.",
+   "en": "To work you need the tax card (skattekort), which you apply for with the CPR number or a tax number.",
+   "source": "Life in Denmark", "url": "https://lifeindenmark.borger.dk/theme/when-you-arrive",
+   "do": [{"id": "tax", "it": "Chiedi la carta fiscale (skattekort)", "en": "Apply for the tax card (skattekort)", "when": "arrival"}]}
+ ],
+ "health": [],
+ "home": [],
+ "gaps": ["Giorni a disposizione per registrarsi e ricevere il numero CPR: le pagine lette non li indicano.",
+          "Cauzione: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["Days you have to register and receive the CPR number: the pages read do not give them.",
+             "Deposit: not yet verified on an official source."]
+}

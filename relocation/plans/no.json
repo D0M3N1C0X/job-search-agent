@@ -1,0 +1,26 @@
+{
+ "country": "NO", "checked": "2026-12-29",
+ "skip_common": ["health", "home"],
+ "registration": [
+  {"text": "La Norvegia non è nell'UE, ma da cittadino UE non ti serve un permesso e puoi iniziare subito a lavorare. Se resti più di tre mesi ti registri alla polizia entro tre mesi dall'arrivo: è gratis.",
+   "en": "Norway is not in the EU, but as an EU citizen you need no permit and can start work at once. If you stay more than three months you register with the police within three months of arriving: it is free.",
+   "source": "UDI", "url": "https://www.udi.no/en/want-to-apply/residence-under-the-eueeu-regulations/employee-who-is-an-eueea-national/?c=ita",
+   "do": [{"id": "police", "it": "Registrati alla polizia", "en": "Register with the police", "when": "arrival", "by": {"from": "arrival", "months": 3}}]},
+  {"text": "Se resti più di sei mesi comunichi il trasferimento all'amministrazione fiscale (Skatteetaten).",
+   "en": "If you stay more than six months you report your move to the Tax Administration (Skatteetaten).",
+   "source": "Skatteetaten", "url": "https://www.skatteetaten.no/en/person/national-registry/moving/to-Norway/",
+   "do": [{"id": "move", "it": "Comunica il trasferimento a Skatteetaten", "en": "Report your move to Skatteetaten", "when": "arrival"}]}
+ ],
+ "tax": [
+  {"text": "Quasi tutti quelli che lavorano in Norvegia devono avere la tax deduction card e un numero di identificazione norvegese, che ricevi quando chiedi la carta o comunichi il trasferimento.",
+   "en": "Almost everyone who works in Norway must have a tax deduction card and a Norwegian identification number, which you receive when you apply for the card or report the move.",
+   "source": "Skatteetaten", "url": "https://www.skatteetaten.no/en/person/to-from-norway/to/work/tax-deduction-card/",
+   "do": [{"id": "tax", "it": "Chiedi la tax deduction card", "en": "Apply for the tax deduction card", "when": "arrival"}]}
+ ],
+ "health": [],
+ "home": [],
+ "gaps": ["Sanità, banca e cauzione: non ancora verificate su una fonte ufficiale.",
+          "Riconoscimento dei titoli di studio e delle professioni: non ancora verificato per questo paese."],
+ "gaps_en": ["Healthcare, bank and deposit: not yet verified on an official source.",
+             "Recognition of qualifications and professions: not yet verified for this country."]
+}

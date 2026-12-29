@@ -2,18 +2,24 @@
  "country": "FR", "slug": "francia", "checked": "2026-10-09",
  "registration": [
   {"text": "Da cittadino UE non hai bisogno di un permesso di soggiorno per lavorare in Francia. Puoi chiedere la carta di soggiorno «Citoyen UE/EEE/Suisse», gratuita, ma non è obbligatoria.",
+   "en": "As an EU citizen you need no residence permit to work in France. You can ask for the “Citoyen UE/EEE/Suisse” residence card, free, but it is not compulsory.",
    "source": "Service-Public.fr", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16003?lang=en"}
  ],
  "tax": [
   {"text": "Sei domiciliato fiscalmente in Francia se vale uno solo di questi criteri: la tua casa è in Francia, ci soggiorni almeno 183 giorni nell'anno, ci svolgi l'attività principale o ci hai il centro dei tuoi interessi economici.",
+   "en": "You are tax resident in France if just one of these holds: your home is in France, you stay there at least 183 days in the year, your main activity is there, or the centre of your economic interests is.",
    "source": "Service-Public.fr", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F62?lang=en"}
  ],
  "health": [
   {"text": "Se arrivi per lavorare e non hai un numero di previdenza sociale, ti rivolgi alla cassa malattia (CPAM) con documento d'identità e atto di nascita. Ricevi subito un numero provvisorio da dare al datore di lavoro.",
-   "source": "Service-Public.fr", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16467?lang=en"}
+   "en": "If you arrive to work and have no social security number, you turn to the health insurance fund (CPAM) with an identity document and your birth certificate. You receive a provisional number at once, to give to your employer.",
+   "source": "Service-Public.fr", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F16467?lang=en",
+   "do": [{"id": "birth", "it": "Procurati l'atto di nascita: lo chiede la CPAM", "en": "Get your birth certificate: the CPAM asks for it", "when": "before"},
+          {"id": "cpam", "it": "Chiedi alla CPAM il numero di previdenza sociale", "en": "Ask the CPAM for the social security number", "when": "arrival"}]}
  ],
  "home": [
   {"text": "Per un alloggio non arredato la cauzione non può superare un mese di affitto, spese escluse.",
+   "en": "For an unfurnished home the deposit cannot be more than one month's rent, without charges.",
    "source": "Service-Public.fr", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F39713/0"}
  ],
  "gaps": []

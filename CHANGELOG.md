@@ -9,6 +9,17 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **A moving plan, from the offer to the first months.** For 26 countries, the steps to
+  take before leaving, on arrival and later, from the job, the country's guide or an
+  application marked as offered. Three dates of yours (arrival, first day of work, home)
+  turn each legal deadline into a day: fourteen days from the home for the German
+  *Anmeldung*, ninety from the arrival for the Italian register of residents abroad. The
+  next ones stand on the departure board and go to a calendar in one file. Steps are
+  ticked, set aside or added, and the plan is kept on the device alone and carried in the
+  copy of the applications. Every step says which official page it was read on and when,
+  and what was not checked is listed as such: `relocation/plans/`, `relocation/guides/`
+  and their [register](relocation/guides/REGISTER.md). The 21 guides link their plan;
+  Portugal's now says where a residence is really registered.
 - **Two jobs, one move.** "Search as a couple", under the job on the first screen, asks
   what the person leaving with you does. The results open on the towns where both of you
   would find work, those with the most for whoever has less first: each town counts the

@@ -2,17 +2,24 @@
  "country": "NL", "slug": "paesi-bassi", "checked": "2026-10-09",
  "registration": [
   {"text": "Se resti più di quattro mesi devi iscriverti al comune in cui vivi entro cinque giorni dall'arrivo. Con l'iscrizione ricevi il BSN, che serve per sanità e tasse.",
-   "source": "Governo olandese (government.nl)", "url": "https://www.government.nl/faq/when-should-i-register-with-the-personal-records-database-as-a-resident"}
+   "en": "If you stay more than four months you must register with the municipality you live in within five days of arriving. With it you receive the BSN, needed for healthcare and tax.",
+   "source": "Governo olandese (government.nl)", "url": "https://www.government.nl/faq/when-should-i-register-with-the-personal-records-database-as-a-resident", "checked": "2026-12-29",
+   "do": [{"id": "address", "it": "Iscriviti al comune e ricevi il BSN", "en": "Register with the municipality and receive the BSN", "when": "arrival", "by": {"from": "arrival", "days": 5}}]}
  ],
  "tax": [],
  "health": [
   {"text": "Hai quattro mesi per stipulare l'assicurazione sanitaria olandese obbligatoria, con copertura dal giorno dell'arrivo. Se la fai dopo, le cure del periodo scoperto non sono rimborsate e rischi una multa.",
-   "source": "Governo olandese (government.nl)", "url": "https://www.government.nl/faq/health-insurance/when-do-i-need-to-take-out-health-insurance-if-i-come-to-live-in-the-netherlands"}
+   "en": "You have four months to take out the compulsory Dutch health insurance, with cover from the day you arrive. If you do it later, care in the uncovered period is not paid back and you risk a fine.",
+   "source": "Governo olandese (government.nl)", "url": "https://www.government.nl/faq/health-insurance/when-do-i-need-to-take-out-health-insurance-if-i-come-to-live-in-the-netherlands", "checked": "2026-12-29",
+   "do": [{"id": "health", "it": "Stipula l'assicurazione sanitaria olandese", "en": "Take out Dutch health insurance", "when": "later", "by": {"from": "arrival", "months": 4}}]}
  ],
  "home": [
   {"text": "Per i contratti dal 1° luglio 2023 la cauzione massima è di due mesi di affitto netto.",
+   "en": "For contracts from 1 July 2023 the deposit is at most two months' net rent.",
    "source": "Governo olandese — guida per inquilini", "url": "https://www.government.nl/themes/building-and-housing/housing/rented-housing/step-by-step-plan-for-tenants"}
  ],
  "gaps": ["Residenza fiscale: nelle fonti ufficiali lette non c'è una regola dei giorni; dipende dalle circostanze. Da completare.",
-          "Cauzione: una pagina FAQ del governo indica ancora tre mensilità senza distinguere la data del contratto."]
+          "Cauzione: una pagina FAQ del governo indica ancora tre mensilità senza distinguere la data del contratto."],
+ "gaps_en": ["Tax residence: the official sources read give no rule of the days; it depends on the circumstances. To be completed.",
+             "Deposit: one of the government's FAQ pages still gives three months' rent without telling contracts apart by date."]
 }

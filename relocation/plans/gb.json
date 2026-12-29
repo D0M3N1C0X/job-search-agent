@@ -1,0 +1,51 @@
+{
+ "country": "GB", "checked": "2026-12-29",
+ "skip_common": ["health", "home"],
+ "skip_steps": ["papers"],
+ "before": [
+  {"text": "Per lavorare nel Regno Unito ti serve un visto, anche da cittadino UE: ci vuole un'offerta di un datore di lavoro autorizzato dall'Home Office, e il visto dev'essere confermato prima del viaggio.",
+   "en": "To work in the United Kingdom you need a visa, also as an EU citizen: it takes an offer from an employer approved by the Home Office, and the visa must be confirmed before you travel.",
+   "source": "Home Office: guida per i lavoratori UE", "url": "https://assets.publishing.service.gov.uk/media/613777c68fa8f503bf93e345/The_UK_s_points-based_immigration_system_-_An_introduction_for_EU_EEA_and_Swiss_workers.pdf",
+   "do": [{"id": "sponsor", "it": "Chiedi al datore di lavoro se è autorizzato dall'Home Office", "en": "Ask the employer whether the Home Office has approved it", "when": "before"}]},
+  {"text": "Con lo Skilled Worker visa lo stipendio dev'essere di almeno 41.700 sterline l'anno, o quello previsto per il tuo mestiere se è più alto; in alcuni casi ne bastano 33.400.",
+   "en": "With the Skilled Worker visa the pay must be at least £41,700 a year, or the going rate for your job if it is higher; in some cases £33,400 is enough.",
+   "source": "GOV.UK: Skilled Worker visa", "url": "https://www.gov.uk/skilled-worker-visa/your-job"},
+  {"text": "Puoi chiedere lo Skilled Worker visa fino a tre mesi prima dell'inizio del lavoro, ed entro tre mesi dal certificato di sponsorizzazione. Da fuori del Regno Unito la risposta arriva di solito in tre settimane.",
+   "en": "You can apply for the Skilled Worker visa up to three months before the job starts, and within three months of the certificate of sponsorship. From outside the United Kingdom the answer usually comes in three weeks.",
+   "source": "GOV.UK: Skilled Worker visa", "url": "https://www.gov.uk/skilled-worker-visa",
+   "do": [{"id": "visa", "it": "Chiedi il visto con il certificato di sponsorizzazione", "en": "Apply for the visa with the certificate of sponsorship", "when": "before", "by": {"from": "work", "days": -21}}]},
+  {"text": "Per entrare ti serve il passaporto: la carta d'identità è accettata solo in alcuni casi, per esempio per chi ha già il settled status.",
+   "en": "You need a passport to enter: an identity card is accepted only in some cases, for example for people who already have settled status.",
+   "source": "GOV.UK: cittadini UE in visita", "url": "https://www.gov.uk/guidance/visiting-the-uk-as-an-eu-eea-or-swiss-citizen",
+   "do": [{"id": "passport", "it": "Controlla che il passaporto sia valido, e fanne una copia", "en": "Check that your passport is valid, and copy it", "when": "before"}]}
+ ],
+ "registration": [
+  {"text": "Il National Insurance number serve per tasse e contributi. Lo chiedi quando sei già nel Regno Unito e può arrivare dopo quattro settimane; intanto puoi iniziare a lavorare.",
+   "en": "The National Insurance number is for tax and contributions. You apply once you are in the United Kingdom and it can take four weeks; in the meantime you can start work.",
+   "source": "GOV.UK: National Insurance number", "url": "https://www.gov.uk/apply-national-insurance-number",
+   "do": [{"id": "nin", "it": "Chiedi il National Insurance number", "en": "Apply for the National Insurance number", "when": "arrival"}]}
+ ],
+ "tax": [],
+ "health": [
+  {"text": "Con la domanda di visto si paga anche il contributo sanitario (healthcare surcharge), per ogni anno di permanenza.",
+   "en": "With the visa application you also pay the healthcare surcharge, for each year of your stay.",
+   "source": "GOV.UK: Skilled Worker visa", "url": "https://www.gov.uk/skilled-worker-visa"}
+ ],
+ "home": [
+  {"text": "In Inghilterra la cauzione può essere al massimo di cinque settimane di affitto, o di sei se l'affitto va da 50.000 a 100.000 sterline l'anno.",
+   "en": "In England the deposit can be at most five weeks' rent, or six if the rent is from £50,000 to £100,000 a year.",
+   "source": "GOV.UK: Tenant Fees Act 2019", "url": "https://www.gov.uk/guidance/tenant-fees-act-2019-guidance-for-tenants"},
+  {"text": "Il proprietario deve mettere la cauzione in un sistema di tutela approvato entro 30 giorni.",
+   "en": "The landlord must put the deposit in an approved protection scheme within 30 days.",
+   "source": "GOV.UK: tutela della cauzione", "url": "https://www.gov.uk/tenancy-deposit-protection",
+   "do": [{"id": "deposit", "it": "Controlla che la cauzione sia stata messa al sicuro", "en": "Check that your deposit has been protected", "when": "arrival", "by": {"from": "home", "days": 30}}]}
+ ],
+ "gaps": ["Tasse: non ancora verificate su una fonte ufficiale.",
+          "Importo del contributo sanitario: non verificato.",
+          "Scozia, Galles e Irlanda del Nord: le regole sulla cauzione possono essere diverse, non verificate.",
+          "Riconoscimento dei titoli di studio e delle professioni: non ancora verificato per questo paese."],
+ "gaps_en": ["Tax: not yet verified on an official source.",
+             "Amount of the healthcare surcharge: not verified.",
+             "Scotland, Wales and Northern Ireland: the rules on deposits may differ, not verified.",
+             "Recognition of qualifications and professions: not yet verified for this country."]
+}

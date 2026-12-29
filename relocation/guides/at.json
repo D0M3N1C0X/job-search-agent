@@ -1,35 +1,27 @@
 {
- "country": "AT",
- "slug": "austria",
- "checked": "2026-10-09",
+ "country": "AT", "slug": "austria", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Quando vai a vivere in un'abitazione hai tre giorni per registrarti all'ufficio anagrafe (Meldebehörde) con il Meldezettel.",
-   "source": "Meldegesetz 1991, § 3 (RIS)",
-   "url": "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10005799"
-  },
-  {
-   "text": "Se resti più di tre mesi devi comunicarlo all'autorità entro quattro mesi dall'ingresso; su richiesta ricevi l'Anmeldebescheinigung.",
-   "source": "Niederlassungs- und Aufenthaltsgesetz, § 53 (RIS)",
-   "url": "https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40149045/NOR40149045.html"
-  }
+  {"text": "Quando vai a vivere in un'abitazione hai tre giorni per registrarti all'ufficio anagrafe (Meldebehörde) con il Meldezettel.",
+   "en": "When you move into a home you have three days to register with the registration office (Meldebehörde), with the Meldezettel.",
+   "source": "Meldegesetz 1991, § 3 (RIS)", "url": "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10005799", "checked": "2026-12-29",
+   "do": [{"id": "address", "it": "Registra l'indirizzo con il Meldezettel", "en": "Register your address with the Meldezettel", "when": "arrival", "by": {"from": "home", "days": 3}}]},
+  {"text": "Se resti più di tre mesi devi comunicarlo all'autorità entro quattro mesi dall'ingresso; su richiesta ricevi l'Anmeldebescheinigung.",
+   "en": "If you stay more than three months you must tell the authority within four months of entering; on request you receive the Anmeldebescheinigung.",
+   "source": "Niederlassungs- und Aufenthaltsgesetz, § 53 (RIS)", "url": "https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40149045/NOR40149045.html", "checked": "2026-12-29",
+   "do": [{"id": "stay", "it": "Comunica che resti e chiedi l'Anmeldebescheinigung", "en": "Say that you are staying and ask for the Anmeldebescheinigung", "when": "later", "by": {"from": "arrival", "months": 4}}]}
  ],
  "tax": [
-  {
-   "text": "Se hai un'abitazione in Austria o ci soggiorni a lungo sei soggetto a imposta su tutto il reddito; dopo sei mesi di soggiorno lo diventi comunque, con effetto retroattivo dall'inizio.",
-   "source": "Ministero federale delle Finanze",
-   "url": "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/allgemeines-zur-lohn-und-einkommenssteuer/persoenliche-steuerpflicht.html"
-  }
+  {"text": "Se hai un'abitazione in Austria o ci soggiorni a lungo sei soggetto a imposta su tutto il reddito; dopo sei mesi di soggiorno lo diventi comunque, con effetto retroattivo dall'inizio.",
+   "en": "If you have a home in Austria, or stay there for long, you pay tax there on your whole income; after six months of stay you do in any case, going back to the beginning.",
+   "source": "Ministero federale delle Finanze", "url": "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/allgemeines-zur-lohn-und-einkommenssteuer/persoenliche-steuerpflicht.html"}
  ],
  "health": [
-  {
-   "text": "Il datore di lavoro deve iscriverti alla cassa malattia competente (ÖGK) prima del primo giorno di lavoro.",
-   "source": "Unternehmensserviceportal (usp.gv.at)",
-   "url": "https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/weitere-informationen-einstellen-von-personal/anmeldung-dienstnehmer.html"
-  }
+  {"text": "Il datore di lavoro deve iscriverti alla cassa malattia competente (ÖGK) prima del primo giorno di lavoro.",
+   "en": "Your employer must register you with the competent health insurance fund (ÖGK) before your first day of work.",
+   "source": "Unternehmensserviceportal (usp.gv.at)", "url": "https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/weitere-informationen-einstellen-von-personal/anmeldung-dienstnehmer.html",
+   "do": [{"id": "health", "it": "Chiedi al datore di lavoro la conferma dell'iscrizione all'ÖGK", "en": "Ask your employer to confirm that you are registered with the ÖGK", "when": "arrival", "by": {"from": "work", "days": -1}}]}
  ],
  "home": [],
- "gaps": [
-  "Cauzione dell'affitto: nessun limite verificato su una fonte ufficiale."
- ]
+ "gaps": ["Cauzione dell'affitto: nessun limite verificato su una fonte ufficiale."],
+ "gaps_en": ["Rental deposit: no limit verified on an official source."]
 }

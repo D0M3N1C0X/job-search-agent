@@ -96,6 +96,17 @@ class TrueOfTheCode(unittest.TestCase):
         self.assertNotIn("note", event)
         self.assertIn("never your notes", legal.privacy("en")["sections"][2][1][3])
 
+    def test_a_moving_plan_is_what_the_person_gave(self):
+        app, plan = text("app/app.js"), text("app/plan.js")
+        self.assertIn("plans: S.plans,", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
+        kept = re.search(r"const blank = \(\) => \(\{(.*?)\}\);", plan).group(1)
+        self.assertEqual(re.findall(r"(\w+): ", kept), ["arrival", "work", "home", "done", "own", "job"])
+        for lang, said in (("it", "i piani di trasferimento (il Paese, le date che scrivi, ciò che spunti e ciò che aggiungi, l’offerta da cui parti)"),
+                           ("en", "the moving plans (the country, the dates you give, what you tick and what you add, the posting you start from)")):
+            self.assertIn(said, legal.privacy(lang)["sections"][2][1][2])
+        # Nothing is sent: the rules of every country come in one file, whichever the country.
+        self.assertEqual(re.findall(r"fetch\(([^?)]*)", plan), ["`plan.json"])
+
     def test_a_job_sent_is_the_posting_alone(self):
         # The link names the posting; the ticket is drawn from it and from its row, and never from what the person said.
         app = text("app/app.js")

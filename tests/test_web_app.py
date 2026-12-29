@@ -7,13 +7,19 @@ asks for that no language has, an inline script the page's policy would block.
 
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
 from jsa.cvimport import READABLE, REASONS
 from jsa.score import SENIORITY_ORDER
 
-APP = Path(__file__).resolve().parent.parent / "docs" / "app"
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+from build_plan import DATES, TOPICS, WHEN  # noqa: E402
+
+APP = ROOT / "docs" / "app"
 _STRING = re.compile(r"'(?:[^'\\\n]|\\.)*'")
 
 
@@ -43,6 +49,7 @@ class Words(unittest.TestCase):
         cls.words = words()
         cls.page = (APP / "index.html").read_text(encoding="utf-8")
         cls.script = (APP / "app.js").read_text(encoding="utf-8")
+        cls.plan = (APP / "plan.js").read_text(encoding="utf-8")
 
     def test_italian_and_english_first(self):
         self.assertEqual(list(self.words)[:2], ["it", "en"])
@@ -66,6 +73,9 @@ class Words(unittest.TestCase):
     def test_every_key_the_page_names_exists(self):
         named = set(re.findall(r'data-i18n(?:-ph|-aria)?="([a-z0-9_]+)"', self.page))
         named |= set(re.findall(r"\bT\('([a-z0-9_]+)'", self.script))
+        named |= set(re.findall(r"'(plan_[a-z_]*[a-z])'", self.plan)) | set(re.findall(r"\bT\('([a-z0-9_]+)'", self.plan))
+        named |= {f"plan_{phase}" for phase in (*WHEN, "own")} | {f"plan_topic_{topic}" for topic in TOPICS}
+        named |= {f"plan_{kind}_{date}" for kind in ("date", "within") for date in DATES}
         named |= {f"lvl_{level}" for level in SENIORITY_ORDER}
         named |= {f"flag_{flag}" for flag in ("reposted", "evergreen", "agency")}       # jsa/freshness.py
         named |= {f"letter_{part}" for part in ("why_h", "lines_h", "gaps_h", "end_h", "sign_h", "name", "contact",
