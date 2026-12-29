@@ -1547,12 +1547,19 @@ async function moving(options, where) {
   await page.click('#detail .plan-link');
   await page.waitForSelector('#plan-steps .p-row');
   check(/Paesi Bassi/.test(await text('#h-plan')) && (await text('#plan-job')).includes(title), `from "${title}" the plan is "${await text('#h-plan')}", ${await text('#plan-job')} (${where})`);
+  check(!/(Netherlands|Paesi Bassi|, nl)\.?$/i.test(await text('#plan-job')), `the plan says the country twice: "${await text('#plan-job')}" (${where})`);
   await page.fill('#p-arrival', '2027-03-01');
   check((await kept()).NL.job.title === title && /^Entro sab 6 mar 2027/.test(await due('Iscriviti al c')), `the plan forgets the job, or says "${await due('Iscriviti al c')}" (${where})`);
   await page.goBack();
   await page.waitForFunction(() => !document.querySelector('#view-results').hidden, null, {timeout: 5000}).catch(() => check(false, `from a plan the way back is not to the jobs (${where})`));
   await page.goForward();
   await page.waitForFunction(() => /Paesi Bassi/.test(document.querySelector('#view-plan:not([hidden]) #h-plan')?.textContent || ''), null, {timeout: 5000}).catch(() => check(false, `forward again, the plan is not there (${where})`));
+  // Loaded again, by hand or by a phone short of memory: the plan is where it was, and the jobs are behind it.
+  await page.reload();
+  await page.waitForFunction(() => /Paesi Bassi/.test(document.querySelector('#view-plan:not([hidden]) #h-plan')?.textContent || '') && document.querySelector('#p-arrival')?.value === '2027-03-01', null, {timeout: 15000})
+    .catch(() => check(false, `loaded again, the page leaves the plan (${where})`));
+  if (where === 'phone') await page.goBack(); else await page.click('#plan-back');
+  await page.waitForSelector('#view-results:not([hidden]) #jobs[aria-busy="false"] > .job', {timeout: 120000}).catch(() => check(false, `loaded again on a plan, the jobs behind it are gone (${where})`));
 
   // The days themselves: month ends, weekends, and a copy that was tampered with.
   const sums = await page.evaluate(() => {
@@ -1690,9 +1697,11 @@ async function interviewing(options, where, cv) {
 
   // Another day, with no CV in the page: the answers are there, and the lines nobody used are not.
   await page.reload();
-  await page.click('#nav-apps');
+  check(await page.isVisible('#view-apps'), `loaded again, the page leaves the applications (${where})`);
   await page.click('#apps-list .prep-open');
   await page.waitForSelector('#prep-qs .q-row');
+  await page.reload();
+  await page.waitForSelector('#view-prep:not([hidden]) #prep-qs .q-row', {timeout: 60000}).catch(() => check(false, `loaded again, the page leaves the preparation (${where})`));
   check(await box.inputValue() === answer && await rows.first().locator('input[type=checkbox]').isChecked() && await page.isChecked('#prep-back input >> nth=0'), `after a reload the first answer is "${await box.inputValue()}" (${where})`);
   check(await page.inputValue('#prep-date') === '2027-01-20', `after a reload the day is "${await page.inputValue('#prep-date')}" (${where})`);
 
