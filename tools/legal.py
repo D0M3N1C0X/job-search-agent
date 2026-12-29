@@ -131,7 +131,7 @@ def privacy(lang: str) -> dict:
                     "Perché tu ritrovi la ricerca, con le offerte nuove in cima, il browser conserva nella sua memoria "
                     "locale ciò che hai scritto o confermato: mestieri, competenze, patenti, certificati e programmi che hai, paesi, "
                     "lavoro da remoto, lingue, anni di esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate e quelle aperte, le "
-                    "candidature che segni (l’offerta, a che punto è, le date e le note che scrivi) e la "
+                    "candidature che segni (l’offerta, a che punto è, le date e le note che scrivi), se cerchi in coppia il mestiere, le lingue e gli anni di esperienza di chi parte con te, e la "
                     "data dell’ultima lista di offerte che hai visto, per segnarti alla visita dopo quelle nuove. "
                     "Il CV non viene mai conservato. L’app lo dice sotto i risultati e lo spegni lì, con «Non salvarla», o "
                     "nella schermata della ricerca, togliendo la spunta a «Ricorda le mie scelte su questo dispositivo»: "
@@ -235,7 +235,7 @@ def privacy(lang: str) -> dict:
                 "typed or confirmed: occupations, skills, the licences, certificates and programs you have, countries, remote work, languages, "
                 "years of experience, city, the "
                 "postings you marked as more like this or not for me, filters, the postings you saved and those you opened, the applications you mark (the "
-                "posting, where it stands, the dates and the notes you write), and the date of the last "
+                "posting, where it stands, the dates and the notes you write), if you search as a couple the job, languages and years of experience of whoever moves with you, and the date of the last "
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. The app says so under the results, and you turn it "
                 "off there, with “Do not save it”, or on the search screen, by unticking “Remember my choices on this "
                 "device”: only the page’s language and your no are kept. None of it leaves "
@@ -355,6 +355,9 @@ def terms(lang: str) -> dict:
                     f"Il codice: licenza MIT ({a(REPO + '/blob/main/LICENSE', 'testo')}).",
                     f"Questo servizio usa la classificazione ESCO della Commissione europea ({a(ESCO, 'esco.ec.europa.eu')}).",
                     "I dati dei paesi: Eurostat, riutilizzabili citando la fonte.",
+                    f"Le città e dove si trovano: {a('https://www.geonames.org/', 'GeoNames')}, licenza "
+                    f"{a('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}, ridotte a quelle che servono; i loro nomi nelle altre lingue: "
+                    "Natural Earth, di pubblico dominio.",
                     "Le offerte: dalle bacheche pubbliche delle aziende, che ne restano titolari.",
                     "Le foto: Unsplash, con i nomi degli autori in fondo alla pagina principale. Il carattere Archivo: "
                     "SIL Open Font License.",
@@ -410,6 +413,9 @@ def terms(lang: str) -> dict:
                 f"The code: MIT licence ({a(REPO + '/blob/main/LICENSE', 'text')}).",
                 f"This service uses the ESCO classification of the European Commission ({a(ESCO, 'esco.ec.europa.eu')}).",
                 "Country data: Eurostat, reusable with the source credited.",
+                f"Towns and where they are: {a('https://www.geonames.org/', 'GeoNames')}, licensed "
+                f"{a('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}, cut down to the ones needed; their names in other languages: "
+                "Natural Earth, in the public domain.",
                 "Postings: from employers’ public job boards; they remain the employers’.",
                 "Photos: Unsplash, with the photographers named at the foot of the home page. The Archivo typeface: "
                 "SIL Open Font License.",

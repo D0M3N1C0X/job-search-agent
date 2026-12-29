@@ -20,6 +20,7 @@
 //   - the first screen has no real jobs on it before a CV, or one of them does not open, or does not lead to a search;
 //   - the map and the countries beside it do not count, or do not filter, what the list shows;
 //   - a search fetches the texts of jobs that do not fit, or a job opened stays without the text the feed has;
+//   - two people who search together do not get the towns with work for both, or one's search changes the other's;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says;
 //   - "What you lack" does not count the jobs it then lists, or forgets what the person said they have or speak;
@@ -1342,6 +1343,112 @@ async function byTitle(options, where) {
 await byTitle({...devices['iPhone 13']}, 'phone');
 await byTitle({...devices['iPhone 13'], colorScheme: 'dark'}, 'phone, dark');
 await byTitle({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark');
+
+// ------------------------------------------------------------------ two people leaving together
+// Someone in HR and a plumber: every country of the feed has work for both in one town, HR in three German ones more.
+async function together(options, where) {
+  const context = await newContext({...options, locale: 'it-IT', reducedMotion: 'reduce'});
+  const page = await context.newPage();
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  const text = (selector) => page.$eval(selector, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const texts = (selector) => page.$$eval(selector, (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+  const sideways = async (view) => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(wide <= 1, `the page scrolls sideways (${view}, ${where}): ${wide}px`);
+  };
+  const settled = () => page.waitForFunction(() => document.querySelector('#progress-box').hidden && !document.querySelector('#view-results').hidden
+    && !document.querySelector('#s-job').disabled, null, {timeout: 120000});
+  const kept = () => page.evaluate(() => JSON.parse(window.localStorage.getItem('jsa-web')).other);
+
+  await page.goto(`${ORIGIN}/app/`);
+  await page.click('#two-on');
+  check(await page.evaluate(() => document.activeElement.id) === 'two-input', `the second job is not where the person writes (${where})`);
+  await page.click('#two-off');
+  check(await page.isHidden('#two-box') && await page.evaluate(() => document.activeElement.id) === 'two-on', `the second job is not taken back (${where})`);
+  await page.click('#two-on');
+  await axe(page, `start with a second job, ${where}`);
+  await sideways('start with a second job');
+  await page.fill('#title-input', 'HR Business Partner');
+  await page.fill('#two-input', 'Idraulico');
+  await page.press('#two-input', 'Enter');
+  await page.waitForSelector('#duo-rows .duo-row', {timeout: 120000});
+  await settled();
+  const [, mine, theirs] = await texts('#sides button');
+  check(/ e Idraulico$/.test(await text('#h-results')) && /\d$/.test(mine) && /^Idraulico 10$/.test(theirs), `the two are "${mine}" and "${theirs}" (${where})`);
+  const names = await texts('.duo-name b');
+  check(['Berlino', 'Parigi', 'Amsterdam', 'Madrid', 'Cracovia'].every((n) => names.includes(n)) && !names.includes('Milano') && !names.includes('Amburgo'),
+    `the towns with work for both are ${names.join(', ')} (${where})`);
+  check(await text('.sum-n') === '5', `the towns with work for both are counted as ${await text('.sum-n')} (${where})`);
+  check(await page.isHidden('#jobs') && await page.isHidden('#filters'), `one's own list shows under the towns (${where})`);
+  await axe(page, `together, ${where}`);
+  await sideways('together');
+
+  // A country, then its town, then a job of each.
+  await page.click('#place-list [data-place="DE"]');
+  check((await texts('.duo-name b')).join() === 'Berlino', `Germany alone shows ${(await texts('.duo-name b')).join(', ')} (${where})`);
+  await page.click('.duo-row');
+  check(await page.getAttribute('.duo-row', 'aria-expanded') === 'true' && await page.evaluate(() => document.activeElement.matches('.duo-row')), `a town opened loses its place (${where})`);
+  const [ours, plumbers] = await page.$$eval('.duo-in section', (els) => els.map((e) => e.querySelectorAll('.duo-job').length));
+  check(ours === 3 && plumbers === 2, `Berlin opens to ${ours} jobs and ${plumbers} (${where})`);
+  await axe(page, `a town open, ${where}`);
+  await page.click('.duo-in section:nth-child(2) .duo-job');
+  await page.waitForSelector('#detail[open] #d-title');
+  check(/^Plumber/.test(await text('#d-title')) && !(await page.$('#d-body [data-tile="compare"]')), `the plumber's job opens as "${await text('#d-title')}" (${where})`);
+  await page.click('#d-close');
+  await page.waitForFunction(() => document.activeElement.matches('.duo-job'), null, {timeout: 5000}).catch(() => check(false, `a job closed loses its place in the town (${where})`));
+  const all = await text('.duo-in section:nth-child(1) .btn-board');
+  await page.click('.duo-in section:nth-child(1) .btn-board');
+  check(/Berlino/.test(await text('#gap-on-text')) && await page.getAttribute('#sides [data-tab="me"]', 'aria-pressed') === 'true', `all the jobs of a town are not a list (${where})`);
+  check((await text('#shown')).includes(all.match(/\d+/)[0]), `"${all}" leads to "${await text('#shown')}" (${where})`);
+  await page.click('#gap-off');
+
+  // One's own list, with its own filters and its own marks.
+  await page.click('#sides [data-tab="other"]');
+  check(await text('.sum-n') === '10' && await page.isVisible('#jobs .job'), `the plumber's list holds ${await text('.sum-n')} (${where})`);
+  check(await page.isHidden('#gap-on'), `the other's list is narrowed by one's own town (${where})`);
+  await axe(page, `the other's list, ${where}`);
+
+  // Another job, another language and some years, in the sheet: the search starts again and one's own list stays as it was.
+  await page.click('#s-job');
+  await page.waitForSelector('#partner[open]');
+  await axe(page, `who leaves too, ${where}`);
+  const fits = await page.$eval('#partner', (e) => { const r = e.getBoundingClientRect(); return [r.left >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight, r.width / window.innerWidth]; });
+  check(fits[0] && (!/^phone/.test(where) || fits[1] === 1), `the sheet does not fit the screen: ${fits[1]} (${where})`);
+  await page.fill('#p-title', 'infermeire zzz');
+  await page.click('#p-go');
+  await page.waitForSelector('#p-error:not([hidden])', {timeout: 60000});
+  check(/infermeire zzz/.test(await text('#p-error')) && await page.$eval('#partner', (e) => e.open), `a job nobody knows is searched for (${where})`);
+  await page.fill('#p-title', 'infermeire');
+  await page.click('#p-go');
+  await page.waitForSelector('#p-jobs input', {timeout: 60000}).catch(() => check(false, `a misspelt job has nothing near it (${where})`));
+  check((await texts('#p-jobs label')).includes('Infermiere generalista'), `near a misspelt nurse are ${(await texts('#p-jobs label')).join(', ')} (${where})`);
+  await page.fill('#p-title', 'Fornaio');
+  await page.selectOption('#p-language-add', 'de');
+  await page.fill('#p-years', '4');
+  await page.click('#p-go');
+  await page.waitForFunction(() => !document.querySelector('#partner').open && /Fornaio/.test(document.querySelector('#sides').textContent), null, {timeout: 90000});
+  await page.waitForSelector('#duo-rows .duo-row', {timeout: 120000});
+  await settled();
+  check((await texts('#sides button'))[1] === mine, `the other's job changed one's own list: "${(await texts('#sides button'))[1]}" (${where})`);
+  const stored = await kept();
+  check(stored.title === 'Fornaio' && stored.years === 4 && stored.languages.map((l) => l.code).join() === 'de', `the device keeps ${JSON.stringify(stored)} (${where})`);
+
+  // The next visit finds both; then one leaves the search, and nothing of them stays.
+  await page.reload();
+  await page.waitForSelector('#sides:not([hidden])', {timeout: 90000});
+  await settled();
+  check(/Fornaio/.test(await text('#h-results')), `the next visit is for "${await text('#h-results')}" (${where})`);
+  await page.click('#s-two');
+  await page.click('#p-off');
+  await page.waitForSelector('#sides', {state: 'hidden'});
+  await page.waitForSelector('#jobs[aria-busy="false"] > .job', {timeout: 120000});
+  check(!/Fornaio/.test(await text('#h-results')) && await page.isVisible('#filters') && !(await kept()), `the second search does not leave (${where})`);
+  check(await page.isVisible('#s-two'), `there is no way back to two (${where})`);
+  check(!wrong.length, `errors with two people: ${wrong.join(' | ')} (${where})`);
+  await context.close();
+}
+await Promise.all([together(devices['iPhone 13'], 'phone'), together({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
 
 // ------------------------------------------------------------------ the home page, a guide and the legal pages, light and dark
 for (const colorScheme of ['light', 'dark']) {

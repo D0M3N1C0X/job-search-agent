@@ -45,6 +45,7 @@ from .models import Job, Score, canonical
 from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, YEARS_REVIEW_AT, Reading, Sift, could_reach, detect_seniority,
                     job_title, languages_asked, names_the_job, score_all)
 from .sources.ats import EUROPE
+from .towns import AROUND_KM, Placed, Towns, together
 from .words import WordIndex
 from .worth import prices, usual, usual_abroad, worth
 
@@ -235,10 +236,13 @@ class Engine:
         self.low: list[str] = []            # read as far as it takes to know that they do not fit
         self.position = 0
         self._read = 0                      # how many of them were read in full
+        self._lent_seen = 0                 # how many of the lent texts the scoring knows of
         self._marks: Feedback | None = None
         self.requirements = Requirements()
         self._gaps: Gaps | None = None
         self._gaps_left: list[str] = []
+        self.companion: Engine | None = None        # the search of who leaves with the person, over the same postings
+        self._towns: Towns | None = None
 
     # -------------------------------------------------------------- ESCO
 
@@ -329,6 +333,7 @@ class Engine:
 
     def forget_cv(self) -> None:
         self.cv, self.sender = base_profile(), {}
+        self.companion = None
 
     # ------------------------------------------------------- occupations
 
@@ -535,8 +540,6 @@ class Engine:
                     continue
                 posting["description"], posting["description_cut"] = str(row["text"]), bool(row.get("cut"))
                 self._lent.append(posting)
-                if self._plan is not None and self._plan.within is not None:
-                    self._plan.within.add(job_id)          # its text is not in the index: it is to be read
                 read += 1
                 if job_id in self.scores:
                     self.scores[job_id] = self._score(job_id)
@@ -561,7 +564,7 @@ class Engine:
         self._plan = None
         self.scores = {}
         self.low = []
-        self.position = self._read = 0
+        self.position = self._read = self._lent_seen = 0
         self._gaps, self._gaps_left = None, []
 
     @property
@@ -652,6 +655,10 @@ class Engine:
         if self.position == 0:
             self._marks = self._feedback()
         order, named, within = self.plan.order, len(self.plan.named), self.plan.within
+        if within is not None:
+            # The texts lent since, by this search or by the one beside it, are not in the index: they are to be read.
+            within.update(str(p["id"]) for p in self._lent[self._lent_seen:])
+            self._lent_seen = len(self._lent)
         stop = named if self.position < named else len(order)
         read = 0
         while self.position < stop and read < max(1, batch):
@@ -769,6 +776,35 @@ class Engine:
         return {"done": True, "languages": languages, "asked": self._gaps.asked(self.ui), "read": self._gaps.read,
                 "rows": [self._row(i, self.scores[i][0]) for g in languages for i in g["asked"]]}
 
+    # ------------------------------------------------------ two people
+
+    def other(self, method: str, args: list[Any]) -> Any:
+        """A call to the search of who leaves with the person: their job, languages and years, over the postings already
+        read. It is an engine of its own, so that neither search changes the other's list."""
+        if method not in OTHERS:
+            raise ValueError(f"no such call: {method}")
+        if self.companion is None:
+            self.companion = Engine(self.esco_dir, self.feed_dir, self.today)
+        theirs = self.companion
+        theirs.ui, theirs.esco, theirs.esco_languages = self.ui, self.esco, self.esco_languages
+        if method == "configure":
+            # A new search, on the postings as they are now. The texts lent to them are one list for both: whoever loads
+            # the feed again takes them all back.
+            for name in ("postings", "words", "_shards", "_numbered", "_newest", "_lent", "_texts", "_texts_before"):
+                setattr(theirs, name, getattr(self, name))
+        return getattr(theirs, method)(*args)
+
+    def together(self, mine: list[str], theirs: list[str]) -> dict[str, Any]:
+        """Where both would find work: the countries and, in each, the towns with these postings of the one and those of
+        the other, a town with the ones around it. `placed` is how many of them name their town."""
+        if self._towns is None:
+            self._towns = Towns()
+        find = self._towns.find
+        first, second = ([Placed(i, str(p.get("country", "")), find(str(p.get("location", "")), str(p.get("country", ""))))
+                          for i in ids if (p := self.postings.get(i)) is not None] for ids in (mine, theirs))
+        return {"countries": together(first, second, self.ui), "around": AROUND_KM,
+                "placed": [sum(p.town is not None for p in side) for side in (first, second)]}
+
     def holds(self, job_ids: list[str]) -> list[str]:
         """Which of these postings the search has read: the page can open them, in the list or not."""
         return [i for i in job_ids if i in self.postings]
@@ -874,7 +910,9 @@ class Engine:
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "occupations_of", "forget_cv",
                    "suggestions", "find", "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near",
                    "load_texts", "score", "score_low", "results", "gaps", "holds", "detail", "compare", "letter",
-                   "letter_line", "letter_opening", "letter_file", "export"})
+                   "letter_line", "letter_opening", "letter_file", "export", "other", "together"})
+# What the second search answers: everything but reading the feed and the names of the jobs, which both share.
+OTHERS = CALLS - {"load_esco", "read_shard", "load_feed", "languages_for", "shards", "other", "together", "export"}
 
 
 def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
@@ -886,5 +924,5 @@ def dispatch(engine: Engine, method: str, args: str, data: Any = None) -> str:
     params = json.loads(args)
     if data is not None:
         raw = data.to_bytes() if hasattr(data, "to_bytes") else bytes(data)
-        params = [raw, *params]
+        params = [params[0], [raw, *params[1]]] if method == "other" else [raw, *params]
     return json.dumps(getattr(engine, method)(*params), ensure_ascii=False)

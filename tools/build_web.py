@@ -10,6 +10,7 @@ after the feed, and on every change to the site or the engine:
     docs/app/              -> _site/app/                the app's page, script and styles
     jsa/                   -> _site/app/engine.zip      the engine: the same Python the desktop app runs
     jsa/data/esco/         -> _site/app/esco/           ESCO, packed; the page fetches one language at a time
+    jsa/data/towns.json.gz -> _site/app/towns.json.gz   Europe's towns, for a search of two people; fetched by it alone
     the Pyodide package    -> _site/app/pyodide/        Python for the browser, pinned to PYODIDE_VERSION
     the night's feed       -> _site/app/feed/           index.json, sources.json, one file per country
     a search per job       -> _site/app/feed/board.json the first screen's board: jobs people look for, and how many are
@@ -67,6 +68,7 @@ DOCS = ROOT / "docs"
 PACKAGE = ROOT / "jsa"
 BUNDLE = "abroadway.mcpb"        # the server for AI assistants, ready for Claude Desktop: docs/assistants.md
 ESCO = PACKAGE / "data" / "esco"
+TOWNS = PACKAGE / "data" / "towns.json.gz"
 PYODIDE_VERSION = "314.0.8"
 # The npm tarball's integrity, as the registry publishes it; the workflow checks the download against it.
 PYODIDE_INTEGRITY = "sha512-74Wq1kXOC+CCEzAfxuRAO701nAcCMLjf8NrwvWpu8S41dVMXwXmLQ05dYB+F4e46AdnGo0oq7YHSVUpHsoarLQ=="
@@ -264,12 +266,14 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
     engine = engine_zip()
     (app / "engine.zip").write_bytes(engine)
     shutil.copytree(ESCO, app / "esco")
+    shutil.copyfile(TOWNS, app / TOWNS.name)
     if pyodide is not None:
         copy_pyodide(pyodide, app / "pyodide")
     write_board(app / "feed", index)
     (out / BUNDLE).write_bytes(bundle())
     esco = json.loads((ESCO / "index.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(engine)
+    digest.update(TOWNS.read_bytes())
     for name in ("app.js", "worker.js", "i18n.js", "map.js", "routes.js", "ticket.js", "app.css", "index.html"):
         digest.update((app / name).read_bytes())
     digest.update(json.dumps(index, sort_keys=True).encode())

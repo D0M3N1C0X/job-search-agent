@@ -57,6 +57,9 @@ let call = null;       // the Python dispatcher: call(method, json) -> json
 let build = {};
 const coming = new Map();   // where a file goes -> its download, begun or done
 
+// Whose search a question is about: the person's, or the one of who leaves with them (Engine.other).
+const search = (other) => (other ? (method, args = [], data = null) => call('other', [method, args], data) : call);
+
 const post = (msg) => self.postMessage(msg);
 const status = (stage, extra = {}) => post({type: 'status', stage, ...extra});
 
@@ -163,16 +166,43 @@ async function ensureFeed(shards, files) {
 
 // The texts the boards' lists leave out, forty to a file: only the files that hold a likely job's are fetched.
 // Says which could not be: those jobs are read by their title and place alone.
-async function readTexts(ids = null) {
-  return fetchTexts(call('texts_wanted', [ids]));
+async function readTexts(ids = null, on = call) {
+  return fetchTexts(on('texts_wanted', [ids]), on);
 }
 
-async function fetchTexts(wanted) {
+async function fetchTexts(wanted, on = call) {
   const failed = [];
   await Promise.all(wanted.map((n) =>
     bring(`feed/texts/${n}.json.gz`, `/feed/texts/${n}.json.gz`).catch(() => { failed.push(n); })));
   const here = wanted.filter((n) => !failed.includes(n));
-  return failed.concat(here.length ? call('load_texts', [here]).missing : []);
+  return failed.concat(here.length ? on('load_texts', [here]).missing : []);
+}
+
+// One search over the postings read: the person's own, or the one of who leaves with them. The likeliest jobs come
+// first, those whose title names the occupation, and the page is told as it goes.
+class Reader {
+  constructor(id, other = false) {
+    Object.assign(this, {id, other, on: search(other), unread: [], step: {done: false, named: false}, shownAt: 0});
+  }
+  // Until the jobs named are read, or all of them. The first results are shown at once, then again every few seconds.
+  async read(until) {
+    while (!this.step.done && !(until === 'named' && this.step.named)) {
+      this.step = this.on('score', [200]);
+      post({type: 'progress', id: this.id, other: this.other, stage: 'score', read: this.step.read, near: this.step.near});
+      if (!this.step.done && (this.shownAt === 0 || performance.now() - this.shownAt > 4000)) this.show();
+      await new Promise((resolve) => setTimeout(resolve, 0));   // lets a newer command in
+    }
+  }
+  show() {
+    this.shownAt = performance.now();
+    post({type: 'partial', id: this.id, other: this.other, rows: this.on('results'), scored: this.step.scored, total: this.step.total});
+  }
+  async texts() { this.unread.push(...await readTexts(null, this.on)); }
+  // The texts of the jobs next to the ones named, while the person already reads the list.
+  async textsNear() {
+    if (!this.step.done) this.unread.push(...await fetchTexts(this.on('texts_near'), this.on));
+  }
+  result(tracks) { return {rows: this.on('results'), tracks, unread: this.unread.length, total: this.step.total}; }
 }
 
 // The files a search of these countries reads, on their way while the job is still being looked up. Nobody waits for
@@ -221,8 +251,10 @@ const commands = {
     }));
     return {files: shards.length, missing: failed.filter(Boolean).length};
   },
-  async run({settings, feed, ids}, id) {
-    await ensureEsco(settings);
+  // `other`: the settings of who leaves with the person, searched over the same postings. The jobs named are read for
+  // both before the rest of either, so that the towns with work for both show as early as they can.
+  async run({settings, feed, ids, other}, id) {
+    await ensureEsco(settings, other ? other.languages.map((l) => l.code) : []);
     const configured = call('configure', [settings]);
     if (!configured.ok) return {ok: false, error: 'no occupation'};
     const available = Object.keys((feed && feed.countries) || {});
@@ -230,66 +262,82 @@ const commands = {
     post({type: 'progress', id, stage: 'feed', shards});
     const failed = await ensureFeed(shards, feed.countries);
     const loaded = call('load_feed', [shards.filter((s) => !failed.includes(s))]);
-    const unread = await readTexts();
-    let step = {done: false, scored: 0, total: loaded.postings};
-    let shownAt = 0;
-    let near = false;
+    const me = new Reader(id);
+    await me.texts();
     const started = performance.now();
-    while (!step.done) {
-      step = call('score', [200]);
-      post({type: 'progress', id, stage: 'score', read: step.read, near: step.near});
-      // The likeliest jobs come first, so the first results are shown at once, then again every few seconds.
-      if (!step.done && (shownAt === 0 || performance.now() - shownAt > 4000)) {
-        shownAt = performance.now();
-        post({type: 'partial', id, rows: call('results'), scored: step.scored, total: step.total});
-      }
-      // Then the texts of the jobs next to these, while the person already reads the list.
-      if (step.named && !step.done && !near) {
-        near = true;
-        unread.push(...await fetchTexts(call('texts_near')));
-      }
-      await new Promise((resolve) => setTimeout(resolve, 0));   // lets a newer command in
+    await me.read('named');
+    const them = other ? new Reader(id, true) : null;
+    const theirs = them && them.on('configure', [other]);
+    if (them) {
+      bring('towns.json.gz', '/engine/jsa/data/towns.json.gz').catch(() => {});     // asked for again by `together`
+      me.show();
+      await them.texts();
+      await them.read('named');
+      them.show();
     }
-    return {ok: true, rows: call('results'), here: call('holds', [ids]), tracks: configured.tracks,
-      missing: failed.concat(loaded.missing), unread: unread.length, total: step.total,
-      seconds: Math.round((performance.now() - started) / 100) / 10};
+    for (const reader of [me, them].filter(Boolean)) {
+      await reader.textsNear();
+      await reader.read('done');
+      if (them && reader === me) me.show();
+    }
+    return {ok: true, ...me.result(configured.tracks), other: them && them.result(theirs.tracks), here: call('holds', [ids]),
+      missing: failed.concat(loaded.missing), seconds: Math.round((performance.now() - started) / 100) / 10};
+  },
+  // Which job they do, from what was typed. Their engine reads it: the person's own CV stays where it is.
+  async otherTitle({title, settings}) {
+    const on = search(true);
+    await ensureReading(settings);
+    const {skills} = on('from_title', [title]);
+    const suggestions = await inOtherLanguages(settings, () => on('suggestions'));
+    return {skills, suggestions, close: suggestions.length ? [] : on('find', [title])};
+  },
+  // The countries and the towns with work for both.
+  async together({mine, theirs}) {
+    await bring('towns.json.gz', '/engine/jsa/data/towns.json.gz');
+    return call('together', [mine, theirs]);
   },
   // The jobs the search set aside, scored in full for whoever asks to see them all.
-  async rest(_, id) {
+  async rest({other}, id) {
+    const on = search(other);
     let step = {done: false};
     while (!step.done) {
-      step = call('score_low', [400]);
-      post({type: 'progress', id, stage: 'rest', read: step.scored, near: step.total});
+      step = on('score_low', [400]);
+      post({type: 'progress', id, other, stage: 'rest', read: step.scored, near: step.total});
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
-    return {rows: call('results', [true])};
+    return {rows: on('results', [true])};
   },
   // What would open more jobs, counted over the list just made, in steps: the person is already reading it.
-  async gaps() {
+  async gaps({other}) {
+    const on = search(other);
     let step = {done: false};
     while (!step.done) {
-      step = call('gaps', [150]);
+      step = on('gaps', [150]);
       await new Promise((resolve) => setTimeout(resolve, 0));
     }
     return step;
   },
-  async detail({id}) {
-    await readTexts([id]);
-    return call('detail', [id]);
+  async detail({id, other}) {
+    const on = search(other);
+    await readTexts([id], on);
+    return on('detail', [id]);
   },
-  async compare({ids}) {
-    await readTexts(ids);
-    return call('compare', [ids]);
+  async compare({ids, other}) {
+    const on = search(other);
+    await readTexts(ids, on);
+    return on('compare', [ids]);
   },
-  async letter({id, settings, language}) {
-    await readTexts([id]);
-    return call('letter', [id, settings, language]);
+  async letter({id, settings, language, other}) {
+    const on = search(other);
+    await readTexts([id], on);
+    return on('letter', [id, settings, language]);
   },
   // A CV read for its lines alone: what it says goes into the letter, and the search it would suggest is left out.
-  async letterCv({name, data, id, settings, language}) {
-    const read = call('read_cv', [name], data);
-    await readTexts([id]);
-    return read.ok ? {ok: true, letter: call('letter', [id, settings, language])} : {ok: false, reason: read.reason};
+  async letterCv({name, data, id, settings, language, other}) {
+    const on = search(other);
+    const read = on('read_cv', [name], data);
+    await readTexts([id], on);
+    return read.ok ? {ok: true, letter: on('letter', [id, settings, language])} : {ok: false, reason: read.reason};
   },
   // Lines the browser has translated come back as the sentences they make.
   async letterLine({line, title, company, language}) { return call('letter_line', [line, title, company, language]); },
