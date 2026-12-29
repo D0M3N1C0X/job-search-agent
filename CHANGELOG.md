@@ -9,6 +9,18 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **Your CV for this posting.** From a job, "Tailor the CV" puts the person's own CV in the
+  order the posting asks for: in each job the lines that answer it first, with the words of
+  the posting that say why, then the others, one tick away. It works across languages: an
+  Italian line about *saldatura* meets a posting about welding, through word pairs learnt
+  from the names ESCO gives the same skills and jobs (`jsa/bridge.py`), and only the pairs
+  that are sure are shown as a reason. A skill the posting names and the CV does not is a
+  question to the person, never written in. Lines can be taken out, moved and reworded;
+  headings, months and known job titles are said in English or Italian, and what is still in
+  the other language is marked and counted until someone translates it, or the browser does
+  on the device. The sheet shows it as it changes, about how many pages it takes, and it
+  comes out as a Word file with plain headings, no tables and no pictures, or as text. The CV
+  stays in the page: nothing of it is kept or sent (`jsa/tailor.py`).
 - **Ready for the interview.** From a job or an application, the questions this posting is
   likely to raise: the skills it names, two typical of the kind of job (39 families), the
   papers, the language and the years it asks for beyond yours, the move, the pay. Each says

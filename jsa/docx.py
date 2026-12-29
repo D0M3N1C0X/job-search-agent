@@ -68,7 +68,7 @@ def _style(style_id: str, name: str, *, size: int, bold: bool = False, caps: boo
     )
 
 
-def styles_xml(font: str = "Calibri", base_size: int = 10) -> str:
+def styles_xml(font: str = "Calibri", base_size: int = 10, language: str = "en-GB") -> str:
     styles = "".join([
         _style("Normal", "Normal", size=base_size, space_after=40, default=True),
         _style("Name", "Name", size=20, bold=True, space_after=20),
@@ -85,7 +85,7 @@ def styles_xml(font: str = "Calibri", base_size: int = 10) -> str:
 <w:docDefaults><w:rPrDefault><w:rPr>
 <w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}"/>
 <w:sz w:val="{base_size * 2}"/><w:szCs w:val="{base_size * 2}"/>
-<w:lang w:val="en-GB"/></w:rPr></w:rPrDefault></w:docDefaults>
+<w:lang w:val="{language}"/></w:rPr></w:rPrDefault></w:docDefaults>
 {styles}</w:styles>"""
 
 
@@ -117,6 +117,7 @@ class Document:
     author: str = ""
     font: str = "Calibri"
     base_size: int = 10
+    language: str = "en-GB"         # the one Word checks the spelling in
     body: list[str] = field(default_factory=list)
 
     # ------------------------------------------------------------- runs
@@ -203,7 +204,7 @@ class Document:
             z.writestr("[Content_Types].xml", CONTENT_TYPES)
             z.writestr("_rels/.rels", RELS)
             z.writestr("word/_rels/document.xml.rels", DOC_RELS)
-            z.writestr("word/styles.xml", styles_xml(self.font, self.base_size))
+            z.writestr("word/styles.xml", styles_xml(self.font, self.base_size, self.language))
             z.writestr("word/document.xml", self.document_xml())
             z.writestr(
                 "docProps/core.xml",

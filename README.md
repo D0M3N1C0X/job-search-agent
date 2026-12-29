@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 1024 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 1051 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -324,6 +324,15 @@ English or Italian, as a Word file or as text. A button copies the draft, your C
 lines and the posting for an AI you already use, without your name or contacts
 and with the instruction to make nothing up.
 
+**Your CV, tailored to the posting, with nothing made up.** In each job, the lines
+that answer the posting go first, each with the posting's words that put it there,
+also when the CV is in Italian and the posting in English or German: which words
+say the same is learnt from the names ESCO gives the same skills in both. Skills
+the posting names and the CV does not come as a question, never written in. Take
+lines out, move them, say them better, see the sheet as it changes, and download a
+Word file with the headings and dates in English or Italian. What is still in the
+other language is marked until somebody translates it.
+
 The CV is read in the browser by the Python package itself, run by
 [Pyodide](https://pyodide.org). The page and its worker fetch from the site and
 nowhere else, with GET only, and the worker refuses anything else a script inside
@@ -336,7 +345,7 @@ them (or of the letter you write), if the device keeps one, if the first results
 desktop or a phone.
 
 The desktop app adds what a browser tab cannot: your own boards and alerts, the
-CV and letter for each application, and the record of what you sent.
+documents kept with each application, and the record of what you sent.
 
 ### In an AI assistant
 
@@ -642,6 +651,8 @@ jsa/
 ├── worth.py       What an offer's pay abroad is worth in Italy, after tax and at Italian prices
 ├── gaps.py        What would open more jobs: languages, papers and programs, counted on the postings read
 ├── letters.py     The web app's cover letters: true parts by rule, the reason left to the person
+├── tailor.py      The web app's CV for one posting: the person's own lines in the order it asks for
+├── bridge.py      Which words of two languages say the same, learnt from ESCO's names
 ├── interview.py   What a posting is likely to make them ask, which CV lines answer it, and what it leaves unsaid
 ├── feedback.py    "More like this" / "not for me", read back into the score with its reason
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check

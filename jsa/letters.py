@@ -440,7 +440,8 @@ def outline(cv: dict[str, Any], sender: dict[str, str], posting: dict[str, Any],
 def letter_docx(letter: dict[str, Any]) -> bytes:
     """The letter as a Word file, from the text the person approved on the page."""
     name = str(letter.get("name", "")).strip()
-    doc = Document(title=str(letter.get("subject", ""))[:200], author=name, base_size=11)
+    doc = Document(title=str(letter.get("subject", ""))[:200], author=name, base_size=11,
+                   language="it-IT" if letter.get("language") == "it" else "en-GB")
     if name:
         doc.name(name)
     if contact := str(letter.get("contact", "")).strip():

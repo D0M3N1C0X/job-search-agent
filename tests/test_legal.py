@@ -119,6 +119,19 @@ class TrueOfTheCode(unittest.TestCase):
             self.assertIn(said, legal.privacy(lang)["sections"][2][1][2])
         self.assertEqual(re.findall(r"fetch\(([^?)]*)", interview), ["`interview.json"])
 
+    def test_a_tailored_cv_stays_in_the_page(self):
+        app, resume = text("app/app.js"), text("app/resume.js")
+        self.assertNotIn("resumes", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
+        for way_out in ("fetch(", "localStorage", "sessionStorage", "sendBeacon", "XMLHttpRequest", "save("):
+            self.assertNotIn(way_out, resume)
+        i18n = text("app/i18n.js")
+        for lang, said, button in (("it", "o adatti il CV a un’offerta", "Traduci il CV con il browser"),
+                                   ("en", "or tailor your CV to a posting", "Translate the CV with the browser")):
+            told = " ".join(legal.privacy(lang)["sections"][2][1])
+            self.assertIn(said, told)
+            self.assertIn(button, told)
+            self.assertIn(f"resume_translate_btn: '{button}'", i18n)
+
     def test_a_job_sent_is_the_posting_alone(self):
         # The link names the posting; the ticket is drawn from it and from its row, and never from what the person said.
         app = text("app/app.js")

@@ -1719,6 +1719,132 @@ async function interviewing(options, where, cv) {
 }
 await Promise.all([interviewing(devices['iPhone 13'], 'phone', true), interviewing({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark', false)]);
 
+// The CV for one posting, from a job: the person's own lines in the order it asks for, changed by hand, then a Word file.
+// Nothing of it is kept on the device: loaded again, the page asks for the CV.
+async function tailoring(options, where) {
+  const context = await newContext({...options, locale: 'it-IT', timezoneId: 'Europe/Rome', reducedMotion: 'reduce', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write']});
+  const sent = watch(context);
+  const page = await context.newPage();
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  const text = (selector) => page.$eval(selector, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const sheet = () => text('#r-sheet');
+  const marks = () => page.$$eval('#r-sheet mark', (els) => els.length);
+  const looks = async (view) => {
+    const wide = await page.$eval('#detail', (e) => e.scrollWidth - e.clientWidth);
+    check(wide <= 1, `the dialog scrolls sideways (${view}, ${where}): ${wide}px`);
+    await page.$eval('#detail', (e) => { e.scrollTop = 0; });
+    await axe(page, `${view}, ${where}`);
+  };
+  const word = async () => {
+    const [made] = await Promise.all([page.waitForEvent('download'), page.click('#r-docx')]);
+    check((await readFile(await made.path())).subarray(0, 2).toString() === 'PK', `the CV is not a Word file (${where})`);
+    return made.suggestedFilename();
+  };
+  const reading = {mimeType: 'text/plain', name: 'cv.txt', buffer: Buffer.from(CV)};
+
+  await page.goto(`${ORIGIN}/app/`);
+  await page.setInputFiles('#cv', reading);
+  await page.waitForSelector('#view-review:not([hidden])', {timeout: 120000});
+  await page.click('#review-form button[type=submit]');
+  await page.waitForSelector('#jobs[aria-busy="false"] > .job', {timeout: 180000});
+  await page.click('#place-list [data-place="DE"]');
+  await page.click('#jobs .open >> nth=3');           // an HR adviser: the posting names employment law, and the CV labour law
+  await page.waitForSelector('#detail[open] .d-cv');
+  check(await page.isVisible(options.isMobile ? '.d-cv .d-short' : '.d-cv .d-long'), `the button of the CV has no word on it (${where})`);
+  await page.click('.d-cv');
+  await page.waitForSelector('#r-sheet h4', {state: 'attached'});
+  check(await page.evaluate(() => document.activeElement.id === 'd-title') && /^Il tuo CV per /.test(await text('#d-title')), `the CV opens as "${await text('#d-title')}", or without the focus (${where})`);
+  check(!/\[object |undefined|null|NaN/.test(await text('#d-body')), `the CV shows a value of the code (${where})`);
+
+  // The lines are the CV's own, all there, each with a tick; the dates and the headings in the application's language.
+  const role = page.locator('.r-role').first(), lines = role.locator('.choice');
+  const said = await role.locator('.choice > label').allTextContents();
+  check(said.length === 2 && said.every((l) => CV.includes(l)), `the first job says ${said.join(' / ')} (${where})`);
+  check(/Experience.*HR Business Partner, Fabbrica Esempio S\.p\.A\..*March 2021 – present.*Education/.test(await sheet()), `the sheet says "${await sheet()}" (${where})`);
+  await looks('a CV just opened');
+  await lines.first().locator('input').uncheck();
+  check(!(await sheet()).includes(said[0]) && (await sheet()).includes(said[1]), `a line taken out stays in the CV (${where})`);
+  await lines.first().locator('input').check();
+  await role.locator('.r-up').click();
+  check(JSON.stringify(await role.locator('.choice > label').allTextContents()) === JSON.stringify([said[1], said[0]]) && (await sheet()).indexOf(said[1]) < (await sheet()).indexOf(said[0]), `"Sposta su" does not move the line (${where})`);
+  check(await lines.first().evaluate((e) => e.contains(document.activeElement)), `a line moved up loses the focus (${where})`);
+  await lines.first().locator('.r-edit').click();
+  await lines.first().locator('textarea').fill('Said <b>better</b> by hand.');
+  check((await sheet()).includes('Said <b>better</b> by hand.') && !(await sheet()).includes(said[1]), `words changed by hand do not reach the sheet (${where})`);
+  const second = page.locator('.r-role').nth(1);
+  await second.locator('.r-role-top input').uncheck();
+  check(!(await sheet()).includes('Esempio Servizi') && !(await second.locator('.r-role-in').isVisible()), `a job taken out stays in the CV (${where})`);
+
+  // Skills: only the person's own at first; what the posting names and the CV does not is asked, never written in.
+  const asked = page.locator('.r-ask .r-chip');
+  const name = (await asked.first().textContent()).trim();
+  check(await asked.first().getAttribute('aria-pressed') === 'false' && !(await sheet()).includes(name), `"${name}", which the CV does not say, is in it (${where})`);
+  await asked.first().click();
+  check((await sheet()).includes(name), `"${name}", said to be true, is not in the CV (${where})`);
+  for (let i = 0; i < 2; i++) {
+    await page.fill('#r-skill', ' Beekeeping ');
+    await page.press('#r-skill', 'Enter');
+  }
+  check((await sheet()).split('Beekeeping').length === 2, `a skill added twice is there ${(await sheet()).split('Beekeeping').length - 1} times (${where})`);
+  await page.locator('.r-chip', {hasText: 'Beekeeping'}).click();
+  check(!(await sheet()).includes('Beekeeping'), `a skill taken out stays (${where})`);
+  await looks('a CV under way');
+  if (options.isMobile) {
+    await page.click('[data-turn=read]');
+    check(await page.isVisible('#r-sheet') && !(await page.isVisible('.r-role >> nth=0')), `the preview does not take the place of the parts (${where})`);
+    await looks('the preview of a CV');
+  }
+  const english = await word();
+  check(/^cv-elena-zorvath-.+\.docx$/.test(english), `the CV is downloaded as ${english} (${where})`);
+  await page.click('#r-copy');
+  await page.waitForFunction(() => document.querySelector('#l-said').textContent === window.JSA_I18N.it.letter_copied);
+  const copied = await page.evaluate(() => window.navigator.clipboard.readText());
+  check(copied.includes('- Said <b>better</b> by hand.') && copied.includes('EXPERIENCE') && !copied.includes('Beekeeping'), `the copied CV is not the one on the sheet (${where})`);
+
+  // In Italian the CV's English lines are marked, until a browser that can translates them; the English one waits as it was.
+  await page.evaluate(() => Object.defineProperty(window, 'Translator', {configurable: true, value: {
+    availability: async () => 'available', create: async () => ({translate: async (t) => `Reso: ${t}`})}}));
+  await page.click('[data-cv-lang="it"]');
+  await page.waitForFunction(() => /Esperienza/.test((document.querySelector('#r-sheet') || {}).textContent));
+  const still = await marks();
+  check(still > 0 && (await text('#r-left')).includes(String(still)), `${still} parts are marked, and the page says "${await text('#r-left')}" (${where})`);
+  check(/marzo 2021 – oggi/.test(await sheet()), `the dates are not in Italian (${where})`);
+  await page.waitForSelector('#r-translate:not([hidden])', {state: 'attached'});
+  if (options.isMobile) await page.click('[data-turn=write]');
+  await looks('a CV to translate');
+  await page.click('#r-translate');
+  await page.waitForSelector('#r-translated');
+  check(await marks() === 0 && !(await text('#r-left')) && (await sheet()).includes(`Reso: ${said[0]}`), `after translating, ${await marks()} parts are marked (${where})`);
+  await word();
+  await page.click('[data-cv-lang="en"]');
+  await page.waitForFunction(() => /by hand/.test((document.querySelector('#r-sheet') || {}).textContent)).catch(() => check(false, `the English CV was lost by changing its language and back (${where})`));
+
+  // Nothing of it stays: not on the device, and loaded again the page asks for the CV, which leaves the search as it is.
+  const kept = await page.evaluate(() => JSON.stringify([{...window.localStorage}, {...window.sessionStorage}]));
+  check(![...CV_WORDS, ...said, 'by hand', 'Beekeeping'].some((w) => kept.includes(w)), `the device keeps words of the CV (${where})`);
+  await page.click('.l-back');
+  await page.waitForSelector('#d-body .d-cv');
+  await page.click('.d-cv');
+  await page.waitForFunction(() => /by hand/.test((document.querySelector('#r-sheet') || {}).textContent)).catch(() => check(false, `the CV was lost by going back to the job (${where})`));
+  await page.reload();
+  await page.waitForSelector('#jobs[aria-busy="false"] > .job', {timeout: 180000});
+  if (!(await page.$('#detail[open]'))) await page.click('#jobs .open >> nth=0');
+  await page.waitForSelector('#detail[open] .d-cv');
+  await page.click('.d-cv');
+  await page.waitForSelector('#r-cv', {state: 'attached'});
+  await looks('a CV to choose again');
+  await page.setInputFiles('#r-cv', {...reading, name: 'cv.png', mimeType: 'image/png'});
+  await page.waitForFunction(() => document.querySelector('#r-cv-error').textContent).catch(() => check(false, `a picture is taken for a CV (${where})`));
+  await page.setInputFiles('#r-cv', reading);
+  await page.waitForSelector('#r-sheet h4', {state: 'attached', timeout: 60000});
+  check((await sheet()).includes(said[0]) && await page.locator('#jobs > .job').count() > 0, `chosen again, the CV is not on the sheet, or took the search with it (${where})`);
+  check(!sent.some((r) => !r.url.startsWith(ORIGIN) || r.method !== 'GET' || [...CV_WORDS, 'Beekeeping'].some((w) => decodeURIComponent(r.url).includes(w))), `the CV, or a word of it, left the page (${where})`);
+  check(!wrong.length, `errors with the CV: ${wrong.join(' | ')} (${where})`);
+  await context.close();
+}
+await Promise.all([tailoring(devices['iPhone 13'], 'phone'), tailoring({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
+
 // ------------------------------------------------------------------ the home page, a guide and the legal pages, light and dark
 for (const colorScheme of ['light', 'dark']) {
   for (const [where, options] of [['desktop', {viewport: {width: 1280, height: 900}}], ['phone', devices['iPhone 13']]]) {

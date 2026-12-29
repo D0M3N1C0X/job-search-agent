@@ -5,6 +5,7 @@ test. What matters most: the settings it hands back for the page to keep never c
 the person, scoring reads those settings alone, and a shard that cannot be read is reported.
 """
 
+import base64
 import gzip
 import json
 import sys
@@ -99,6 +100,26 @@ class EngineCase(unittest.TestCase):
         while not self.engine.score_low(2)["done"]:
             pass
         return self.engine.results(everything=True)
+
+
+class TheCVForOnePosting(EngineCase):
+    def test_it_is_the_cv_in_memory_and_goes_with_it(self):
+        chosen = self.ready()
+        made = self.engine.resume("j1", chosen)
+        self.assertEqual((made["language"], made["company"], made["sender"]["name"]), ("en", "Company 1", "Elena Zorvath"))
+        self.assertEqual([line["text"] for line in made["roles"][0]["lines"]], ["Handled employee relations cases"])
+        self.assertEqual(made["roles"][0]["lines"][0]["why"], ["Employee relations"])
+        self.assertEqual((made["roles"][0]["start"], made["roles"][0]["end"]), ("March 2021", "February 2024"))
+        self.assertEqual(self.engine.resume("j1", chosen, "it")["roles"][0]["start"], "marzo 2021")
+        self.assertIsNone(self.engine.resume("nowhere", chosen))
+        self.engine.forget_cv()
+        left = self.engine.resume("j1", chosen)
+        self.assertFalse(left["has_cv"])
+        self.assertFalse([w for w in IDENTIFYING if w in json.dumps(left)])
+
+    def test_the_file_travels_as_text(self):
+        out = json.loads(dispatch(self.engine, "resume_file", json.dumps([{"language": "it", "name": "Elena", "roles": []}])))
+        self.assertEqual(base64.b64decode(out)[:2], b"PK")
 
 
 class ReadingACV(EngineCase):

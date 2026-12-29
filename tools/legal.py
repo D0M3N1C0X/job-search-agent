@@ -147,11 +147,11 @@ def privacy(lang: str) -> dict:
                     "Quando mandi un’offerta a qualcuno, il tuo dispositivo disegna un biglietto con ciò che dice l’annuncio, e niente "
                     "di te. Il link che lo accompagna nomina solo l’offerta, dopo il «#»: una parte dell’indirizzo che il browser "
                     "non invia a chi ospita il sito. A chi lo mandi, noi non lo sappiamo.",
-                    "Se scrivi una lettera di presentazione nell’app, il testo, le righe del CV, il nome e i contatti "
+                    "Se scrivi una lettera di presentazione nell’app, o adatti il CV a un’offerta, il testo, le righe del CV, il nome e i contatti "
                     "restano nella pagina finché è aperta: non vengono conservati né inviati. Il file Word lo crea il "
-                    "browser. «Traducile con il browser», dove il browser lo offre, traduce le righe sul dispositivo: chi "
+                    "browser. «Traducile con il browser» e «Traduci il CV con il browser», dove il browser lo offre, traducono sul dispositivo: chi "
                     "produce il browser riceve solo la richiesta di scaricare le lingue, la prima volta. "
-                    "Il pulsante «Copia per la tua IA» mette negli appunti la bozza, le righe del CV e "
+                    "Nella lettera, il pulsante «Copia per la tua IA» mette negli appunti la bozza, le righe del CV e "
                     "l’annuncio, senza nome né contatti nella firma; se li incolli in un altro servizio, li riceve chi "
                     "lo gestisce, secondo la sua informativa.",
                 ]),
@@ -252,11 +252,11 @@ def privacy(lang: str) -> dict:
                 "your device draws a ticket with what the posting says, and nothing of yours. The link that goes with it names the posting "
                 "alone, after the “#”: a part of the address the browser does not send to the site’s host. Whom you send it to, "
                 "we do not know.",
-                "If you write a cover letter in the app, its text, the lines of your CV, your name and your contacts "
+                "If you write a cover letter in the app, or tailor your CV to a posting, the text, the lines of your CV, your name and your contacts "
                 "stay in the page while it is open: they are neither kept nor sent. The browser makes the Word file. "
-                "“Translate them with the browser”, where a browser offers it, translates the lines on the device: whoever "
+                "“Translate them with the browser” and “Translate the CV with the browser”, where a browser offers it, translate on the device: whoever "
                 "makes the browser receives only the request to download the languages, the first time. "
-                "The “Copy for your AI” button puts the draft, the lines of your CV and the posting on the clipboard, "
+                "In the letter, the “Copy for your AI” button puts the draft, the lines of your CV and the posting on the clipboard, "
                 "without the name and contacts of the signature; if you paste them into another service, whoever runs "
                 "it receives them, under its own privacy notice.",
             ]),
