@@ -1257,6 +1257,11 @@ async function byTitle(options, where) {
   // Where the countries are a line to swipe, a card under the map says it all, clear of the bar at the bottom, and its
   // button goes to the jobs.
   if (await mobile.isVisible('#place-card')) {
+    const lit = await mobile.evaluate(() => {
+      document.querySelector('.land.live:not(.on)').dispatchEvent(new window.PointerEvent('pointerenter', {pointerType: 'mouse'}));
+      return document.querySelectorAll('.routes .lit').length;
+    });
+    check(!lit, `a finger's tap leaves another country's route lit, as if a mouse were there (${where})`);
     check(!(await mobile.isVisible('#place-guide')) && await guideTo('#place-card') === '/paesi/germania.html', `the guide to Germany is there twice, or not at all (${where})`);
     const card = await mobile.textContent('#place-card');
     const many = await mobile.$eval('#place-list [data-place="DE"] b', (e) => e.textContent);
