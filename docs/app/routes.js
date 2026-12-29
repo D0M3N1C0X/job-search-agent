@@ -78,7 +78,9 @@ function make(host, {choose, over, text}) {
 
   const alive = (code) => counts[code] > 0 || code === chosen;
   const tap = (code) => { if (alive(code)) choose(code); };
-  const enter = (code, e) => { if (e.pointerType === 'mouse' && alive(code)) { light(code); over(code); } };
+  // Where there is no mouse the browser makes one up after a tap, where the finger was, and the map has moved under it by then.
+  const hovers = window.matchMedia('(hover: hover)');
+  const enter = (code, e) => { if (hovers.matches && e.pointerType === 'mouse' && alive(code)) { light(code); over(code); } };
   const leave = () => { light(''); over(''); };
   const listen = (el, code) => {
     el.addEventListener('click', () => tap(code));
@@ -97,7 +99,7 @@ function make(host, {choose, over, text}) {
   host.replaceChildren(svg, layer);
 
   function light(code) {
-    for (const [c, route] of routes) route.classList.toggle('lit', c === code);
+    for (const [c, route] of routes) route.classList.toggle('lit', c === code && hovers.matches);
   }
 
   // The lines keep their weight on the screen however much of the map is in sight.

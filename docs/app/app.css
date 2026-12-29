@@ -248,7 +248,7 @@ legend + *{clear:both}
 .land.live path{fill:var(--has)}
 .land.home path{fill:var(--flap-ink)}
 .land.live{cursor:pointer}
-.land.live:hover path{stroke:var(--night-ink);stroke-width:3}
+@media (hover:hover){.land.live:hover path{stroke:var(--night-ink);stroke-width:3}}
 .land.on path{fill:var(--accent);stroke:var(--flap-ink);stroke-width:2.5}
 /* A country too small for a finger answers around itself. */
 .land circle{fill:transparent;pointer-events:none}
