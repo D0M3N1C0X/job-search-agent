@@ -49,7 +49,18 @@
           <input id="title-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search" data-i18n-ph="title_label" required>
           <button class="btn btn-accent" type="submit" data-i18n="title_go">Cerca</button>
         </div>
-        <p class="ask-where"><label for="title-where" data-i18n="where_at">Dove:</label> <select id="title-where"></select></p>
+        <!-- Two people leaving together: the second job, asked for only when wanted. -->
+        <div id="two-box" class="two-box" hidden>
+          <label class="visually-hidden" for="two-input" data-i18n="two_label">Che lavoro fa chi parte con te?</label>
+          <div class="ask-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            <input id="two-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search" data-i18n-ph="two_label" aria-describedby="two-note">
+            <button id="two-off" class="two-off" type="button" data-i18n-aria="two_off" aria-label="Togli il secondo mestiere">×</button>
+          </div>
+          <p id="two-note" class="small" data-i18n="two_note">Ti mostro le città dove c’è lavoro per tutti e due.</p>
+        </div>
+        <p class="ask-where"><label for="title-where" data-i18n="where_at">Dove:</label> <select id="title-where"></select>
+          <button id="two-on" class="two-on" type="button"><span aria-hidden="true">+</span> <span data-i18n="two_on">Cerca in coppia</span></button></p>
       </form>
       <div id="drop" class="drop">
         <label class="btn btn-light" for="cv">
@@ -144,6 +155,12 @@
         </div>
       </div>
 
+      <fieldset id="two">
+        <legend data-i18n="two_legend">Chi parte con te</legend>
+        <p id="r-two" class="small"></p>
+        <button id="r-two-btn" class="btn btn-light" type="button"></button>
+      </fieldset>
+
       <label class="check"><input id="remember" type="checkbox" checked aria-describedby="remember-help"> <span data-i18n="remember"></span></label>
       <p id="remember-help" class="small" data-i18n="remember_help"></p>
       <p id="remember-warn" class="field-error" role="status" hidden></p>
@@ -162,6 +179,8 @@
         <h1 id="h-results" tabindex="-1">Offerte per te</h1>
         <button id="s-job" class="edit" type="button" data-i18n-aria="change_job" aria-label="Cambia mestiere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3"/></svg></button>
       </div>
+      <!-- Two people: where both find work, or one's own list. -->
+      <div id="sides" class="sides" role="group" data-i18n-aria="two_sides" aria-label="Di chi sono le offerte" hidden></div>
       <!-- What is being searched, and the way to change each part of it. -->
       <ul id="search-line" class="search-line" aria-label="La tua ricerca" data-i18n-aria="search_line"></ul>
       <div id="summary" class="summary" hidden>
@@ -192,6 +211,25 @@
     </section>
 
     <div class="results-list">
+    <!-- Two people together: the towns with work for both, as departures. A row opens to the first jobs of each. -->
+    <section id="duo" class="duo" aria-labelledby="duo-h" hidden>
+      <div id="duo-board" class="duo-board">
+        <div class="dep-head">
+          <h2 id="duo-h" data-i18n="both_h">Dove trovate lavoro entrambi</h2>
+          <p data-i18n="both_p">Tocca una città per vedere le offerte di ognuno.</p>
+        </div>
+        <div id="duo-cols" class="duo-cols" aria-hidden="true"></div>
+        <ul id="duo-rows" class="duo-rows"></ul>
+        <div class="dep-foot">
+          <p id="duo-note"></p>
+          <button id="duo-more" class="dep-more" type="button" hidden></button>
+        </div>
+      </div>
+      <div id="duo-none" class="empty" hidden>
+        <p id="duo-none-text"></p>
+        <button id="duo-none-btn" class="btn btn-night" type="button"></button>
+      </div>
+    </section>
     <div id="marks-box" class="marks-box" hidden>
       <p id="marks-text"></p>
       <button id="rescore" class="btn btn-night" type="button" data-i18n="rescore">Ricalcola</button>
@@ -391,6 +429,32 @@
     <button id="send-copy" class="btn btn-light" type="button" data-i18n="send_copy">Copia il link</button>
     <p id="send-said" class="send-said" role="status"></p>
     <p class="small" data-i18n="send_private">Nel biglietto non c’è niente di te: né il CV né il tuo punteggio.</p>
+  </div>
+</dialog>
+
+<!-- Who leaves with the person: their job, languages and years. -->
+<dialog id="partner" class="f-sheet partner" aria-labelledby="p-h">
+  <div class="f-sheet-head">
+    <h2 id="p-h" tabindex="-1" data-i18n="two_legend">Chi parte con te</h2>
+    <button id="p-x" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+  </div>
+  <form id="partner-form" class="f-sheet-body" novalidate>
+    <label for="p-title" data-i18n="p_title">Che lavoro fa</label>
+    <input id="p-title" type="text" maxlength="120" autocomplete="off" aria-describedby="p-error">
+    <p id="p-error" class="field-error" role="alert" hidden></p>
+    <ul id="p-jobs" class="choices"></ul>
+    <h3 data-i18n="p_languages">Lingue che parla</h3>
+    <p class="small" data-i18n="p_languages_help"></p>
+    <ul id="p-language-list" class="langs"></ul>
+    <label for="p-language-add" class="visually-hidden" data-i18n="language_add">Aggiungi una lingua</label>
+    <select id="p-language-add"></select>
+    <label for="p-years" class="p-years" data-i18n="years_label">Anni di esperienza</label>
+    <input id="p-years" type="number" min="0" max="50" step="1" inputmode="numeric">
+    <p class="small" data-i18n="p_private">Non esce da questo dispositivo.</p>
+  </form>
+  <div class="f-sheet-foot">
+    <button id="p-go" class="btn btn-accent" type="submit" form="partner-form"></button>
+    <button id="p-off" class="btn btn-light" type="button" data-i18n="p_off">Togli</button>
   </div>
 </dialog>
 

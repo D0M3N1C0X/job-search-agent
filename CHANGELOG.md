@@ -9,6 +9,17 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **Two jobs, one move.** "Search as a couple", under the job on the first screen, asks
+  what the person leaving with you does. The results open on the towns where both of you
+  would find work, those with the most for whoever has less first: each town counts the
+  places within 30 km, opens to a few jobs of each, and leads to the whole list of one
+  or the other narrowed to it. The map and the countries count those towns. Beside
+  "Together" each of you has a list of your own, with its filters, its comparison and
+  its letters, and what one marks does not move the other's. Whoever moves with you can
+  have their languages and years of experience; the three stay on the device, and the
+  privacy page says so. The towns are GeoNames', 49,000 of them in half a megabyte that
+  only a search for two downloads, and nine postings in ten that say where they are find
+  theirs, whatever language they write it in.
 - **A drawing for every country guide.** The 21 guides open on a poster of their own,
   in the colours of the departure board: a tram between tiled walls for Portugal, the
   hairpin road for Romania, the island of Bled from above for Slovenia. Under it four

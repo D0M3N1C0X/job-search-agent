@@ -185,12 +185,12 @@ def together(mine: Iterable[Placed], theirs: Iterable[Placed], language: str = "
             if posting.country:
                 by_country.setdefault(posting.country, []).append(posting)
         sides.append(by_country)
-    out = []
+    out: list[dict[str, Any]] = []
     for country in sides[0].keys() & sides[1].keys():
         ours = sides[0][country], sides[1][country]
+        hubs = sorted(_hubs(*ours), key=lambda h: (-min(len(h[1]), len(h[2])), -len(h[1]) - len(h[2]), h[0].name(language)))
         towns = [{"name": town.name(language), "around": len({p.town for p in (*a, *b)}) - 1,
-                  "mine": [p.id for p in a], "theirs": [p.id for p in b]} for town, a, b in _hubs(*ours)]
-        towns.sort(key=lambda t: (-min(len(t["mine"]), len(t["theirs"])), -len(t["mine"]) - len(t["theirs"]), t["name"]))
+                  "mine": [p.id for p in a], "theirs": [p.id for p in b]} for town, a, b in hubs]
         out.append({"country": country, "mine": len(ours[0]), "theirs": len(ours[1]), "towns": towns})
     out.sort(key=lambda c: (not c["towns"], -min(c["mine"], c["theirs"]), -c["mine"] - c["theirs"], c["country"]))
     return out

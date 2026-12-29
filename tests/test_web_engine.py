@@ -663,6 +663,17 @@ class TwoPeopleTests(EngineCase):
         alone.load_feed(["IT", "remote"])
         self.assertEqual(self.search_theirs(), json.loads(json.dumps(self.scored(alone))))
 
+    def test_a_text_lent_by_one_search_is_read_by_the_other(self):
+        # The jobs named are read for both first, then the rest of each: the texts of the one come while the other waits.
+        self.call("other", "configure", [self.theirs])
+        self.call("other", "score", [1])
+        theirs = self.engine.companion
+        self.assertIsNotNone(theirs.plan.within)
+        theirs.plan.within.discard("j1")
+        self.engine._lent.append(self.engine.postings["j1"])
+        self.call("other", "score", [500])
+        self.assertIn("j1", theirs.plan.within)
+
     def test_a_feed_read_again_is_read_again_for_both(self):
         self.search_theirs()
         self.engine.load_feed(["remote"])
@@ -675,6 +686,21 @@ class TwoPeopleTests(EngineCase):
         [italy] = out["countries"]
         self.assertEqual([italy["country"], italy["theirs"]], ["IT", 1])
         self.assertEqual([(t["name"], t["mine"], t["theirs"]) for t in italy["towns"]], [("Milan", ["j1", "j3"], ["j2"])])
+
+    def test_a_list_stays_open_when_the_names_of_the_jobs_are_loaded_again(self):
+        [found] = self.search_theirs()
+        self.engine.load_esco(["en"])               # what looking up a job in the review does
+        self.assertEqual(self.call("other", "detail", [found["id"]])["score"], found["score"])
+
+    def test_the_second_has_a_cv_of_its_own_and_both_are_forgotten(self):
+        self.engine.from_title("HR Advisor")
+        cv = CV.replace("Elena", "Marta")
+        read = json.loads(dispatch(self.engine, "other", json.dumps(["read_cv", ["marta.txt"]]), cv.encode()))
+        self.assertTrue(read["ok"])
+        self.assertEqual(self.engine.companion.sender["name"], "Marta Zorvath")
+        self.assertEqual(self.engine.sender, {})
+        self.engine.forget_cv()
+        self.assertIsNone(self.engine.companion)
 
     def test_the_second_search_cannot_read_the_feed(self):
         for method in ("load_feed", "load_esco", "other", "together", "__init__"):
