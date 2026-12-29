@@ -15,7 +15,7 @@
  "home": [
   {"text": "Il padrone di casa non può chiedere una cauzione superiore a un mese di affitto.",
    "en": "The landlord cannot ask for a deposit of more than one month's rent.",
-   "source": "Residential Tenancies Board", "url": "https://rtb.ie/renting/rights-responsibilities/security-deposits/"}
+   "source": "Residential Tenancies Board", "url": "https://rtb.ie/renting/rights-responsibilities/security-deposits/", "deposit": 1}
  ],
  "gaps": []
 }

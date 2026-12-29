@@ -17,7 +17,12 @@
    "do": [{"id": "tax", "it": "Registrati per la A-skatt", "en": "Register for A-tax", "when": "arrival"}]}
  ],
  "health": [],
- "home": [],
- "gaps": ["Cauzione: non ancora verificata su una fonte ufficiale."],
- "gaps_en": ["Deposit: not yet verified on an official source."]
+ "home": [
+  {"text": "La legge non fissa un massimo per la cauzione: le proposte di limitarla non sono ancora in vigore.",
+   "en": "The law sets no maximum for the deposit: the proposals to limit it are not in force yet.",
+   "source": "Governo svedese, proposta Ds 2023:32", "url": "https://www.regeringen.se/rattsliga-dokument/departementsserien-och-promemorior/2023/12/ds-202332/",
+   "checked": "2026-12-29", "deposit": 3}
+ ],
+ "gaps": [],
+ "gaps_en": []
 }

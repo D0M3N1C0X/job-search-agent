@@ -18,9 +18,14 @@
    "do": [{"id": "tax", "it": "Chiedi la tax deduction card", "en": "Apply for the tax deduction card", "when": "arrival"}]}
  ],
  "health": [],
- "home": [],
- "gaps": ["Sanità, banca e cauzione: non ancora verificate su una fonte ufficiale.",
+ "home": [
+  {"text": "La cauzione può arrivare al massimo a sei mensilità di affitto, secondo l'opuscolo del ministero del 2008.",
+   "en": "The deposit can be at most six months' rent, according to the ministry's leaflet of 2008.",
+   "source": "Governo norvegese, opuscolo sulla cauzione (2008)", "url": "https://www.regjeringen.no/globalassets/upload/krd/vedlegg/boby/veiledninger_og_brosjyrer/fem_depositum-.pdf",
+   "checked": "2026-12-29", "deposit": 3}
+ ],
+ "gaps": ["Sanità e banca: non ancora verificate su una fonte ufficiale. Cauzione: letto l'opuscolo del 2008, non la legge in vigore.",
           "Riconoscimento dei titoli di studio e delle professioni: non ancora verificato per questo paese."],
- "gaps_en": ["Healthcare, bank and deposit: not yet verified on an official source.",
+ "gaps_en": ["Healthcare and bank: not yet verified on an official source. Deposit: read in the leaflet of 2008, not in the law in force.",
              "Recognition of qualifications and professions: not yet verified for this country."]
 }

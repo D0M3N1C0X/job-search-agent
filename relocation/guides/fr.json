@@ -20,7 +20,7 @@
  "home": [
   {"text": "Per un alloggio non arredato la cauzione non può superare un mese di affitto, spese escluse.",
    "en": "For an unfurnished home the deposit cannot be more than one month's rent, without charges.",
-   "source": "Service-Public.fr", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F39713/0"}
+   "source": "Service-Public.fr", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F39713/0", "deposit": 2}
  ],
  "gaps": []
 }

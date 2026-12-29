@@ -2576,6 +2576,7 @@ function detailView(id, d) {
     mark ? el('p', {class: 'small', role: 'status', text: mark === 'more' ? T('marked_more') : T('marked_less')}) : null,
     stagePicker(id, p),
     worthView(p, d),
+    leaveView(id, p, d.row),
     el('div', {class: 'd-grid'},
       el('details', {class: 'd-why', open: wide}, el('summary', {}, el('h3', {text: T('why', {score: d.score})})),
         S.tracks.length > 1 ? el('p', {class: 'small', text: T('why_track', {name: called(d.track)})}) : null,
@@ -2606,6 +2607,15 @@ function worthView(p, d) {
       line('worth_same', ends(w.low, w.high), 'sum')),
     I18N.en[extra] ? el('p', {class: 'small', text: T(extra)}) : null,
     el('p', {class: 'small'}, T('worth_note', {year: w.year, prices: w.prices_year}), w.rough ? ` ${T('worth_rough')}` : '', ' ', out(PAY_HOW, 'worth_how')));
+}
+
+/* What it takes to leave for this offer (money.js): its pay, its country's rule on the deposit, the person's own numbers. */
+function leaveView(id, p, row) {
+  if (!/^[A-Z]{2}$/.test(p.country || '') || p.country === HOME) return null;
+  const pay = payOf(row), location = whereParts(p, false).place, net = Boolean(pay && row.pay.basis === 'net');
+  const paid = pay && (pay.low || pay.high) ? {low: pay.low, high: pay.high, net} : null;
+  return el('section', {class: 'worth m-invite'}, el('h3', {text: T('money_card_h')}), budgets.card(p.country, {id, p, paid, town: location.split(',')[0].trim(),
+    job: {title: p.title, company: p.company || '', location}, said: paid ? `${ends(paid.low, paid.high)} ${T(net ? 'pay_unit_net' : 'pay_unit')}` : ''}));
 }
 
 /* The posting's text, laid out as its author meant it: the feed keeps lines and bullets, not the headings and
@@ -3180,6 +3190,16 @@ function showLetter(draft) {
 function showWide() {
   $('#detail').classList.remove('sheet-job');
   $('#detail').classList.add('wide');
+}
+
+// The same sheet over the moving plan too, where no job is open: `title` is what its bar says once the heading is gone.
+function showOver(title) {
+  const dialog = $('#detail');
+  dialog.classList.remove('reading');
+  showWide();
+  $('#d-bar-in').replaceChildren(el('p', {class: 'd-bar-co', text: ''}), el('p', {class: 'd-bar-title', 'aria-hidden': 'true', text: title}));
+  if (!dialog.open) { S.openerId = null; $('#d-turns').hidden = true; openOver(dialog); }
+  dialog.scrollTop = 0;
 }
 
 // On a phone the parts and the sheet take turns: two buttons in the top bar say which. None when there is no sheet yet.
@@ -3797,6 +3817,7 @@ function wire() {
     // Drawn again first: the job just opened says so.
     if (S.view === 'apps') renderApps();
     else if (S.view === 'results') renderResults(busy());
+    else if (S.view === 'plan') { planner.refresh(S.plan); S.opener = $('#plan-money .m-open'); }
     if (S.compareBack) { S.compareBack = false; openCompare(); return; }
     if (S.after) { const next = S.after; S.after = null; next(); return; }
     const seen = (node) => node && document.contains(node) && node.offsetParent !== null;
@@ -3850,7 +3871,7 @@ async function fromPlan(facts, code, under = 'start') {
 
 // Made last: it takes the helpers above.
 const planner = window.JSA_PLAN.make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays, num, flaps, codeFlaps, country, locale, icon, guideLink, download, icsLines,
-  changed: () => {}, leave: closePlan, seek: seekIn, look: (code) => `${location.origin}${location.pathname}#plan=${code}`});
+  moneyCard: (code) => budgets.card(code), changed: () => {}, leave: closePlan, seek: seekIn, look: (code) => `${location.origin}${location.pathname}#plan=${code}`});
 
 const interviews = window.JSA_INTERVIEW.make({$, el, T, S, HOME, persist, today, day, num, flaps, turnFlaps, country, icon,
   ask: (id, job) => askOf('interview', {id, settings: letterSettings(), job}), record: jobRecord, where: (job) => { const at = whereParts(job, false); return [at.place, at.name]; },
@@ -3860,6 +3881,10 @@ const interviews = window.JSA_INTERVIEW.make({$, el, T, S, HOME, persist, today,
 const resumes = window.JSA_RESUME.make({$, el, T, S, I18N, num, icon, askOf, ask, settings: () => ({...letterSettings(), languages: person().languages}), language, takeTurns,
   showDialog: showWide, back: (id) => openDetail(id, S.opener), signature: () => S.signature[S.side], accept: CV_FILES.map((ext) => `.${ext}`).join(),
   refused: (file, reason) => (file ? refusedAtSight(file) : T(CV_REFUSED[reason] || 'cv_failed')), download, fileName});
+
+const budgets = window.JSA_MONEY.make({$, el, T, S, HOME, num, euros, turnFlaps, codeFlaps, country, locale, icon, day, planner, planButton, how: PAY_HOW,
+  extra: (code) => (I18N.en[`worth_extra_${code.toLowerCase()}`] ? T(`worth_extra_${code.toLowerCase()}`) : ''),
+  showDialog: showOver, back: (id) => openDetail(id, S.opener), close: closeDetail});
 
 history.scrollRestoration = 'manual';       // each screen is put back where it was left (show)
 window.addEventListener('popstate', onHistory);

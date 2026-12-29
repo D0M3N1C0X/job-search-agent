@@ -23,7 +23,7 @@
  "home": [
   {"text": "La cauzione può essere al massimo di tre mensilità di affitto, spese escluse, e puoi pagarla in tre rate mensili.",
    "en": "The deposit can be at most three months' rent, without the running costs, and you can pay it in three monthly instalments.",
-   "source": "Codice civile tedesco (BGB), § 551", "url": "https://www.gesetze-im-internet.de/bgb/__551.html"},
+   "source": "Codice civile tedesco (BGB), § 551", "url": "https://www.gesetze-im-internet.de/bgb/__551.html", "deposit": 3},
   {"text": "Hai diritto a un conto base (Basiskonto) anche senza un indirizzo fisso, se risiedi legalmente nell'UE.",
    "en": "You have a right to a basic account (Basiskonto) even without a fixed address, if you live legally in the EU.",
    "source": "Zahlungskontengesetz, § 31", "url": "https://www.gesetze-im-internet.de/zkg/__31.html"}

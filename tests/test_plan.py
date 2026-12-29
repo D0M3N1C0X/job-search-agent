@@ -47,6 +47,9 @@ DEADLINES: dict[str, dict[str, str]] = {
     "SK": {"police": "arrival+10wd", "stay": "arrival+3m+30d", "health": "work+8d"},
 }
 
+# The months of rent the budget counts as a deposit, as each country's rule was read: changed only after reading it again.
+DEPOSITS = {"AT": 3, "BE": 3, "CH": 3, "CZ": 3, "DE": 3, "ES": 2, "FI": 3, "FR": 2, "GB": 1.2, "IE": 1, "LU": 2, "LV": 2, "NL": 2, "NO": 3, "PL": 3, "PT": 2, "SE": 3, "SK": 3}
+
 
 def said(by: dict) -> str:
     n = "".join(f"+{by[k]}{unit}" if by[k] >= 0 else f"{by[k]}{unit}" for k, unit in (("months", "m"), ("days", "d"), ("workdays", "wd")) if k in by)
@@ -105,6 +108,28 @@ class TestPlans(unittest.TestCase):
         for code, days in told.items():
             self.assertEqual(days.pop("aire"), "arrival+90d", code)
         self.assertEqual(told, DEADLINES)
+
+    def test_the_deposits(self):
+        told = {code: [f["deposit"] for f in plan["facts"] if "deposit" in f] for code, plan in self.countries.items()}
+        self.assertEqual({code: months[0] for code, months in told.items() if months}, DEPOSITS)
+        self.assertEqual([code for code, months in told.items() if len(months) > 1], [], "two rules on the deposit of one country")
+
+    def test_a_country_without_a_rule_on_the_deposit_says_so(self):
+        for code, plan in self.countries.items():
+            if code not in DEPOSITS:
+                self.assertRegex(" ".join(plan["gaps"]["it"]).lower(), r"caparra|cauzione|deposito", code)
+
+    def test_the_budget_has_the_pay_the_prices_and_the_currency(self):
+        money = self.made["money"]
+        self.assertEqual({code for code in self.countries if code not in money["countries"]}, set())
+        for code, there in money["countries"].items():
+            self.assertEqual(there["points"], sorted(there["points"]), code)
+            self.assertGreater(there["prices"], 30, code)
+        for code, currency in money["currency"].items():
+            self.assertGreater(money["rates"][currency], 0, code)
+        self.assertEqual(money["currency"]["CH"], "CHF")
+        self.assertNotIn("DE", money["currency"])
+        self.assertNotIn("IT", money["countries"])
 
     def test_the_file_says_the_same_as_the_plans_and_no_fact_twice(self):
         with tempfile.TemporaryDirectory() as folder:

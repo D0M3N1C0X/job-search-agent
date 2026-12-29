@@ -2,8 +2,9 @@
    source: the facts come from plan.json (tools/build_plan.py writes it from relocation/), the days are counted here from
    the dates the person gives, and what they tick stays on their device, in `S.plans` of app.js.
 
-   A plan is {arrival, work, home, done: {id: 1 done | 2 not for me}, own: [{t, d, ok}], job: {title, company, location}}: only what
-   the person gave. Days are 'YYYY-MM-DD' all along, counted at noon UTC, so no clock change moves them.
+   A plan is {arrival, work, home, done: {id: 1 done | 2 not for me}, own: [{t, d, ok}], job: {title, company, location},
+   money: money.js's budget}: only what the person gave. Days are 'YYYY-MM-DD' all along, counted at noon UTC, so no
+   clock change moves them.
 
    JSA_PLAN.due(by, plan)       the last day for a step, or '' while the date it counts from is not known
    JSA_PLAN.clean(kept)         the plans as a device or a copy holds them, less whatever is not as this version writes it
@@ -70,7 +71,7 @@ function clean(kept) {
       .map((x) => ({t: text(x.t, OWN_LONG).trim(), d: real(x.d) ? x.d : '', ok: x.ok === true}));
     const job = p.job && typeof p.job === 'object' && text(p.job.title, 300)
       ? {title: text(p.job.title, 300), company: text(p.job.company, 300), location: text(p.job.location, 300)} : null;
-    out[code] = {...Object.fromEntries(['arrival', 'work', 'home'].map((k) => [k, real(p[k]) ? p[k] : ''])), done: Object.fromEntries(done), own, job};
+    out[code] = {...Object.fromEntries(['arrival', 'work', 'home'].map((k) => [k, real(p[k]) ? p[k] : ''])), done: Object.fromEntries(done), own, job, money: window.JSA_MONEY.clean(p.money)};
   }
   return out;
 }
@@ -78,11 +79,11 @@ function clean(kept) {
 // Two copies of the same plan: what is done in either is done, and this device's own dates hold.
 function merge(mine, other) {
   const said = new Set(mine.own.map((x) => x.t));
-  return {arrival: mine.arrival || other.arrival, work: mine.work || other.work, home: mine.home || other.home, job: mine.job || other.job,
+  return {arrival: mine.arrival || other.arrival, work: mine.work || other.work, home: mine.home || other.home, job: mine.job || other.job, money: mine.money || other.money,
     done: {...other.done, ...mine.done}, own: [...mine.own, ...other.own.filter((x) => !said.has(x.t))].slice(0, OWN_MOST)};
 }
 
-function make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays, num, flaps, codeFlaps, country, locale, icon, guideLink, download, icsLines, changed, leave, look, seek}) {
+function make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays, num, flaps, codeFlaps, country, locale, icon, guideLink, download, icsLines, changed, leave, look, seek, moneyCard}) {
   let data = null, asking = null;
   let sure = false;               // "Delete the plan" has been tapped once
 
@@ -99,7 +100,7 @@ function make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays
   const rules = (code) => (known(code) ? data.countries[code] : data.union.includes(code) ? data.eu : data.other);
   const factsOf = (code) => rules(code).facts.map((i) => data.facts[i]);
   const said = (x) => x[S.lang] || x.it;
-  const blank = () => ({arrival: '', work: '', home: '', done: {}, own: [], job: null});
+  const blank = () => ({arrival: '', work: '', home: '', done: {}, own: [], job: null, money: null});
   const planOf = (code) => S.plans[code] || blank();
 
   // The steps of a country with the last day for each, the person's own after them.
@@ -263,6 +264,7 @@ function make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays
     $('#plan-new').hidden = known(code);
     $('#plan-new').textContent = T('plan_new', {country: country(code)});
     dates(code);
+    $('#plan-money').replaceChildren(...moneyCard(code));
     lists(code);
     board(code);
     const notes = factsOf(code).filter((f) => !f.do.length);
@@ -273,6 +275,20 @@ function make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays
     const seekable = S.feed && S.feed.countries && Object.hasOwn(S.feed.countries, code);
     $('#plan-more').replaceChildren(...[guideLink(code, T('plan_guide'), 'btn btn-light'),
       seekable ? el('button', {type: 'button', class: 'btn btn-light', onclick: () => seek(code), text: T('plan_seek')}) : null].filter(Boolean));
+  }
+
+  // What the budget reads of a country: pay and prices, the currency, the rule on the deposit.
+  function facts(code) {
+    if (!data) return null;
+    const {countries, home, prices_year, currency} = data.money;
+    const there = countries[code] || {points: null, prices: null, year: null};
+    return {...there, home, prices_year, cur: currency[code] || 'EUR', rule: factsOf(code).find((f) => f.deposit) || null};
+  }
+
+  // A budget is part of the country's plan: the first number typed starts one, for the offer it was opened from.
+  function keepMoney(code, money, job) {
+    if (job && !S.plans[code]) S.planJob = {country: code, job: {title: job.title, company: job.company, location: job.location}};
+    edit(code, (plan) => { plan.money = money; });
   }
 
   // The screen is there at once, with its title; the steps as soon as they are read.
@@ -321,7 +337,7 @@ function make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays
     $('#plan-keep').addEventListener('click', () => { S.remember = true; persist(); board(S.plan); });
   }
 
-  return {render, load, wire, count: (code) => (data ? count(code) : null), next: (code) => (data ? waiting(code)[0] : null)};
+  return {render, load, wire, facts, refresh: (code) => { if (data) paint(code); }, keep: keepMoney, rates: () => (data ? data.money.rates : {}), count: (code) => (data ? count(code) : null), next: (code) => (data ? waiting(code)[0] : null)};
 }
 
 window.JSA_PLAN = {make, due, clean, merge};

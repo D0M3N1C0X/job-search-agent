@@ -13,9 +13,14 @@
    "source": "Sicurezza sociale belga", "url": "https://www.socialsecurity.be/citizen/fr/sante/s-affilier-a-une-mutualite",
    "do": [{"id": "health", "it": "Iscriviti a una mutualité", "en": "Join a mutualité", "when": "arrival"}]}
  ],
- "home": [],
- "gaps": ["Cauzione: cambia per regione (Bruxelles, Fiandre, Vallonia); non ancora verificata regione per regione.",
+ "home": [
+  {"text": "A Bruxelles la cauzione non può superare due mensilità di affitto, spese escluse, per i contratti firmati o rinnovati dal 1° novembre 2024, e non si paga in contanti.",
+   "en": "In Brussels the deposit cannot be more than two months' rent, without charges, for leases signed or renewed from 1 November 2024, and it is not paid in cash.",
+   "source": "Regione di Bruxelles (be.brussels)", "url": "https://be.brussels/fr/logement/location/bail-dhabitation/garantie-locative",
+   "checked": "2026-12-29", "deposit": 3}
+ ],
+ "gaps": ["Cauzione: in Fiandre e in Vallonia la regola è un'altra; non ancora verificata su una fonte ufficiale.",
           "Residenza fiscale: non ancora verificata su una fonte ufficiale."],
- "gaps_en": ["Deposit: it changes by region (Brussels, Flanders, Wallonia); not yet verified region by region.",
+ "gaps_en": ["Deposit: Flanders and Wallonia have rules of their own; not yet verified on an official source.",
              "Tax residence: not yet verified on an official source."]
 }

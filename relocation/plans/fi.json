@@ -17,9 +17,12 @@
    "do": [{"id": "tax", "it": "Chiedi la carta fiscale e dalla al datore di lavoro", "en": "Apply for the tax card and give it to your employer", "when": "arrival"}]}
  ],
  "health": [],
- "home": [],
- "gaps": ["Scadenza per registrare il diritto di soggiorno: la pagina letta non la indica.",
-          "Cauzione: non ancora verificata su una fonte ufficiale."],
- "gaps_en": ["Deadline for registering the right of residence: the page read does not give one.",
-             "Deposit: not yet verified on an official source."]
+ "home": [
+  {"text": "La cauzione non può superare tre mensilità di affitto.",
+   "en": "The deposit cannot be more than three months' rent.",
+   "source": "Autorità finlandese per la concorrenza e i consumatori (KKV)", "url": "https://www.kkv.fi/en/consumer-affairs/housing/rental-apartments/security-deposit-for-a-rented-apartment/",
+   "checked": "2026-12-29", "deposit": 3}
+ ],
+ "gaps": ["Scadenza per registrare il diritto di soggiorno: la pagina letta non la indica."],
+ "gaps_en": ["Deadline for registering the right of residence: the page read does not give one."]
 }

@@ -35,10 +35,7 @@ Every fact published in the guides and in the app's moving plan, with the source
 | registration | [Niederlassungs- und Aufenthaltsgesetz, § 53 (RIS)](https://www.ris.bka.gv.at/Dokumente/Bundesnormen/NOR40149045/NOR40149045.html) | 2026-12-29 |
 | tax | [Ministero federale delle Finanze](https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/allgemeines-zur-lohn-und-einkommenssteuer/persoenliche-steuerpflicht.html) | 2026-10-09 |
 | health | [Unternehmensserviceportal (usp.gv.at)](https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/weitere-informationen-einstellen-von-personal/anmeldung-dienstnehmer.html) | 2026-10-09 |
-
-**Gaps**
-
-- Cauzione dell'affitto: nessun limite verificato su una fonte ufficiale.
+| home | [Portale dello Stato austriaco (oesterreich.gv.at)](https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/3/1/Seite.210221) | 2026-12-29 |
 
 ## BE
 
@@ -46,10 +43,11 @@ Every fact published in the guides and in the app's moving plan, with the source
 |---|---|---|
 | registration | [Servizio pubblico federale Interno (IBZ)](https://ibz.be/en/registration-and-reporting-obligation-general) | 2026-12-29 |
 | health | [Sicurezza sociale belga](https://www.socialsecurity.be/citizen/fr/sante/s-affilier-a-une-mutualite) | 2026-10-09 |
+| home | [Regione di Bruxelles (be.brussels)](https://be.brussels/fr/logement/location/bail-dhabitation/garantie-locative) | 2026-12-29 |
 
 **Gaps**
 
-- Cauzione: cambia per regione (Bruxelles, Fiandre, Vallonia); non ancora verificata regione per regione.
+- Cauzione: in Fiandre e in Vallonia la regola è un'altra; non ancora verificata su una fonte ufficiale.
 - Residenza fiscale: non ancora verificata su una fonte ufficiale.
 
 ## BG
@@ -84,10 +82,11 @@ Every fact published in the guides and in the app's moving plan, with the source
 | registration | [Portale della pubblica amministrazione ceca](https://portal.gov.cz/en/sluzby-vs/registration-certificate-of-an-eu-citizen-S6224) | 2026-10-09 |
 | tax | [Portale della pubblica amministrazione ceca](https://portal.gov.cz/en/informace/personal-income-taxes-INF-293) | 2026-10-09 |
 | health | [Portale della pubblica amministrazione ceca](https://portal.gov.cz/en/sluzby-vs/employers-notification-of-the-employees-entry-into-employment-S686) | 2026-10-09 |
+| home | [Difensore civico ceco, opuscolo sull'affitto (gennaio 2026)](https://www.ochrance.cz/letaky/najem-bytu/najem-bytu.pdf) | 2026-12-29 |
 
 **Gaps**
 
-- Cauzione: il ministero della Giustizia indica un massimo di sei mensilità, ma la sua pagina non supera il controllo del certificato di sicurezza; da verificare sul testo di legge.
+- Cauzione: una pagina del ministero della Giustizia indica ancora sei mensilità invece di tre.
 
 ## DE
 
@@ -196,12 +195,13 @@ Every fact published in the guides and in the app's moving plan, with the source
 | Topic | Source | Read on |
 |---|---|---|
 | registration | [Ufficio per la cittadinanza e la migrazione (PMLP)](https://www.pmlp.gov.lv/en/what-residence-documents-are-issued-union-citizens-and-their-family-members) | 2026-10-09 |
+| home | [Legge lettone sull'affitto delle abitazioni, art. 12](https://likumi.lv/ta/id/322216-print) | 2026-12-29 |
 
 **Gaps**
 
 - Scadenza della registrazione: non verificata.
 - Residenza fiscale: nelle pagine del fisco lettone lette compare solo la regola dei trattati, non quella nazionale.
-- Sanità e cauzione: non ancora verificate su una fonte ufficiale.
+- Sanità: non ancora verificata su una fonte ufficiale.
 
 ## NL
 
@@ -274,11 +274,12 @@ Every fact published in the guides and in the app's moving plan, with the source
 |---|---|---|
 | registration | [Slovensko.sk](https://www.slovensko.sk/en/life-situation/life-situation/_residence-of-union-citizens-an) | 2026-12-29 |
 | health | [Slovensko.sk](https://www.slovensko.sk/en/life-situation/life-situation/_social-and-health-insurance-fo/) | 2026-12-29 |
+| home | [Legge slovacca 98/2014 sugli affitti brevi, § 5](https://static.slov-lex.sk/static/SK/ZZ/2014/98/20160701.print.html) | 2026-12-29 |
 
 **Gaps**
 
 - Residenza fiscale: la pagina ufficiale letta non la definisce.
-- Cauzione: nessun limite generale verificato per gli affitti privati.
+- Cauzione: nessun limite generale verificato per gli affitti privati, e la legge sugli affitti brevi cambia nel 2027.
 
 ## DK (moving plan)
 
@@ -300,11 +301,11 @@ Every fact published in the guides and in the app's moving plan, with the source
 | registration | [Migri](https://migri.fi/en/registration-of-right-of-residence) | 2026-12-29 |
 | tax | [Vero Skatt](https://www.vero.fi/en/individuals/tax-cards-and-tax-returns/arriving_in_finland/work_in_finland/finnish-employer/) | 2026-12-29 |
 | tax | [Vero Skatt](https://www.vero.fi/en/individuals/tax-cards-and-tax-returns/arriving_in_finland/work_in_finland/) | 2026-12-29 |
+| home | [Autorità finlandese per la concorrenza e i consumatori (KKV)](https://www.kkv.fi/en/consumer-affairs/housing/rental-apartments/security-deposit-for-a-rented-apartment/) | 2026-12-29 |
 
 **Gaps**
 
 - Scadenza per registrare il diritto di soggiorno: la pagina letta non la indica.
-- Cauzione: non ancora verificata su una fonte ufficiale.
 
 ## GB (moving plan)
 
@@ -333,10 +334,11 @@ Every fact published in the guides and in the app's moving plan, with the source
 | registration | [UDI](https://www.udi.no/en/want-to-apply/residence-under-the-eueeu-regulations/employee-who-is-an-eueea-national/?c=ita) | 2026-12-29 |
 | registration | [Skatteetaten](https://www.skatteetaten.no/en/person/national-registry/moving/to-Norway/) | 2026-12-29 |
 | tax | [Skatteetaten](https://www.skatteetaten.no/en/person/to-from-norway/to/work/tax-deduction-card/) | 2026-12-29 |
+| home | [Governo norvegese, opuscolo sulla cauzione (2008)](https://www.regjeringen.no/globalassets/upload/krd/vedlegg/boby/veiledninger_og_brosjyrer/fem_depositum-.pdf) | 2026-12-29 |
 
 **Gaps**
 
-- Sanità, banca e cauzione: non ancora verificate su una fonte ufficiale.
+- Sanità e banca: non ancora verificate su una fonte ufficiale. Cauzione: letto l'opuscolo del 2008, non la legge in vigore.
 - Riconoscimento dei titoli di studio e delle professioni: non ancora verificato per questo paese.
 
 ## SE (moving plan)
@@ -346,7 +348,4 @@ Every fact published in the guides and in the app's moving plan, with the source
 | registration | [Skatteverket](https://www.skatteverket.se/servicelankar/otherlanguages/englishengelska/individualsandemployees/newinswedenandwillbeemployedhere.4.2cf1b5cd163796a5c8bb087.html) | 2026-12-29 |
 | registration | [Skatteverket](https://www.skatteverket.se/movingtosweden) | 2026-12-29 |
 | tax | [Skatteverket](https://www.skatteverket.se/servicelankar/otherlanguages/englishengelska/individualsandemployees/newinswedenandwillbeemployedhere.4.2cf1b5cd163796a5c8bb087.html) | 2026-12-29 |
-
-**Gaps**
-
-- Cauzione: non ancora verificata su una fonte ufficiale.
+| home | [Governo svedese, proposta Ds 2023:32](https://www.regeringen.se/rattsliga-dokument/departementsserien-och-promemorior/2023/12/ds-202332/) | 2026-12-29 |

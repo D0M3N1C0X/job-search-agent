@@ -8,11 +8,16 @@
  ],
  "tax": [],
  "health": [],
- "home": [],
+ "home": [
+  {"text": "La cauzione non può superare due mensilità di affitto.",
+   "en": "The deposit cannot be more than two months' rent.",
+   "source": "Legge lettone sull'affitto delle abitazioni, art. 12", "url": "https://likumi.lv/ta/id/322216-print",
+   "checked": "2026-12-29", "deposit": 2}
+ ],
  "gaps": ["Scadenza della registrazione: non verificata.",
           "Residenza fiscale: nelle pagine del fisco lettone lette compare solo la regola dei trattati, non quella nazionale.",
-          "Sanità e cauzione: non ancora verificate su una fonte ufficiale."],
+          "Sanità: non ancora verificata su una fonte ufficiale."],
  "gaps_en": ["Deadline for registering: not verified.",
              "Tax residence: the pages of the Latvian tax office that were read give only the rule of the treaties, not the national one.",
-             "Healthcare and deposit: not yet verified on an official source."]
+             "Healthcare: not yet verified on an official source."]
 }

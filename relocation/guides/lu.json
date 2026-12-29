@@ -16,7 +16,7 @@
  "home": [
   {"text": "La garanzia per l'affitto non può superare due mensilità.",
    "en": "The deposit for a rental cannot be more than two months' rent.",
-   "source": "Guichet.lu", "url": "https://guichet.public.lu/fr/citoyens/logement/location/contrat-litige/conclure-contrat-bail-location.html"}
+   "source": "Guichet.lu", "url": "https://guichet.public.lu/fr/citoyens/logement/location/contrat-litige/conclure-contrat-bail-location.html", "deposit": 2}
  ],
  "gaps": ["Residenza fiscale: non ancora verificata su una fonte ufficiale."],
  "gaps_en": ["Tax residence: not yet verified on an official source."]

@@ -23,7 +23,7 @@
  "home": [
   {"text": "La cauzione non può superare dodici mensilità di affitto, calcolate sull'affitto in vigore alla firma.",
    "en": "The deposit cannot be more than twelve months' rent, worked out on the rent in force when you sign.",
-   "source": "Legge sulla tutela dei diritti degli inquilini, art. 6.1 (testo unico 2020, Dz.U. 2020 poz. 611)", "url": "https://eli.gov.pl/api/acts/DU/2020/611/text/T/D20200611L.pdf"}
+   "source": "Legge sulla tutela dei diritti degli inquilini, art. 6.1 (testo unico 2020, Dz.U. 2020 poz. 611)", "url": "https://eli.gov.pl/api/acts/DU/2020/611/text/T/D20200611L.pdf", "deposit": 3}
  ],
  "gaps": ["Cauzione: letto il testo unico del 2020; non verificato se modificato dopo."],
  "gaps_en": ["Deposit: the 2020 consolidated text was read; not verified whether it was changed later."]

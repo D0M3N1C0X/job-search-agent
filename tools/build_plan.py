@@ -17,6 +17,9 @@ A fact with something to do about it carries `do`, a list of steps:
             "months": 3, "days": 14, "workdays": 10, "before": "work"}. "before" keeps it ahead of another of the
             dates, when that comes first. In doubt between two readings of a rule, the earlier day.
 
+A fact with `deposit` is the country's rule on the deposit of a rented home, and says how many months' rent the budget
+counts (docs/app/money.js): the rule's figure, or three where the law allows more or sets none.
+
 docs/app/plan.js counts the days and draws the screen.
 """
 
@@ -24,9 +27,15 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from jsa.pay import LOCAL_CURRENCY, REFERENCE_RATES  # noqa: E402
+from jsa.worth import FIGURES, HOME  # noqa: E402
+
 GUIDES = ROOT / "relocation" / "guides"
 PLANS = ROOT / "relocation" / "plans"
 TOPICS = ("before", "registration", "tax", "health", "home")
@@ -80,6 +89,10 @@ def facts(source: dict, country: str, skip: tuple[str, ...] | list[str] = (), ow
             if fact.get("do") and not steps:
                 continue
             kept = {"topic": topic, "it": fact["text"], "en": fact["en"], "do": steps}
+            if "deposit" in fact:
+                if topic != "home" or not 0 < fact["deposit"] <= 3:
+                    raise PlanError(f"{country} {topic}: a deposit of {fact['deposit']} months")
+                kept["deposit"] = fact["deposit"]
             if not fact.get("advice"):
                 kept |= {"source": fact["source"], "source_en": in_english(fact["source"]), "url": fact["url"], "checked": fact.get("checked", source["checked"])}
             out.append(kept)
@@ -100,6 +113,18 @@ def country_plan(code: str, country: dict | None, general: dict, common: dict) -
     return {"facts": listed, "gaps": {"it": mine.get("gaps", []) + general["gaps"], "en": mine.get("gaps_en", []) + general["gaps_en"]}}
 
 
+def pay_levels() -> dict:
+    """What the budget needs to know of a country's pay and prices, from the same figures as "What it is worth in Italy"."""
+    data = json.loads(FIGURES.read_text(encoding="utf-8"))
+    return {
+        "home": data["countries"][HOME]["prices"], "prices_year": data["prices_year"],
+        "countries": {code: {"points": sorted(c["points"]), "prices": c["prices"], "year": c["year"]} for code, c in sorted(data["countries"].items()) if code != HOME},
+        "currency": {code: cur for code, cur in sorted(LOCAL_CURRENCY.items()) if cur != "EUR" and code != "UK"},
+        # Units per euro, for when the night's postings bring none of their own.
+        "rates": REFERENCE_RATES,
+    }
+
+
 def plans() -> dict:
     general, common = read(PLANS / "general.json"), read(GUIDES / "common.json")
     files = [p for p in [*sorted(GUIDES.glob("*.json")), *sorted(PLANS.glob("*.json"))] if p.stem not in ("common", "general", "sources")]
@@ -118,6 +143,7 @@ def plans() -> dict:
         "eu": country_plan("MT", None, general, common),
         "other": country_plan("", None, general, common),
         "union": sorted(EU),
+        "money": pay_levels(),
     }
 
 
