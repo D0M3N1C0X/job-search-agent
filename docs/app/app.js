@@ -480,14 +480,27 @@ function onHistory(event) {
   over.forEach((dialog) => dialog.close());
   if (over.length && view === S.view) return;
   if (view === S.view) { history[back ? 'back' : 'forward'](); return; }
-  // A list or a review no longer there, erased from the device in the meantime.
-  const gone = (view === 'results' && !half('me').analysed && !busy()) || (view === 'review' && !S.choices.length);
-  show(gone ? 'start' : view, 'back');
-  if (S.view === 'results') renderResults(busy());
+  show(stillThere(view), 'back');
+  if (S.view === 'results') renderList();
   else if (S.view === 'apps') renderApps();
   else if (S.view === 'review') renderReview();
   else if (S.view === 'plan') { S.plan = event.state.plan; planner.render(S.plan); }
   else if (S.view === 'prep') interviews.render(event.state.prep);
+}
+
+// The screen asked for, or the first one where there is no list or review to show: erased from the device in the
+// meantime, or never read. A search about to be read again behind another screen (standAgain) counts as there.
+const stillThere = (view) => ((view === 'results' && !half('me').analysed && !busy() && !S.autostart) || (view === 'review' && !S.choices.length) ? 'start' : view);
+function renderList() {
+  if (S.autostart) setOut();
+  renderResults(busy());
+}
+
+// Out of a screen that opened over another, by its own button.
+function goBackTo(view) {
+  if (view === 'apps') renderApps();
+  show(stillThere(view));
+  if (S.view === 'results') renderList();
 }
 
 /* ------------------------------------------------------------ language */
@@ -2872,16 +2885,13 @@ const planButton = (code, p = null, look = 'guide-link') => (/^[A-Z]{2}$/.test(c
 function openPlan(code, p = null) {
   S.planFrom = S.view === 'plan' ? S.planFrom : S.view;
   S.plan = code;
-  if (p) S.planJob = {country: code, job: {title: p.title, company: p.company || '', location: p.location || ''}};
+  if (p) S.planJob = {country: code, job: {title: p.title, company: p.company || '', location: whereParts(p, false).place}};
   planner.render(code);
   show('plan');
 }
 
 function closePlan() {
-  const to = {results: 'results', review: 'review', apps: 'apps'}[S.planFrom] || 'start';
-  if (to === 'apps') renderApps();
-  show(to);
-  if (to === 'results') renderResults(busy());
+  goBackTo({results: 'results', review: 'review', apps: 'apps'}[S.planFrom] || 'start');
 }
 
 // From a plan to the jobs of its country: the first screen, with the country chosen.
@@ -2901,10 +2911,7 @@ const prepButton = (id, p, look) => el('button', {type: 'button', class: `${look
 }}, icon('talk'), T(S.preps[id] ? 'prep_open' : 'prep_make'), el('span', {class: 'visually-hidden', text: `: ${(p || trackOf(id)).title}`}));
 
 function closePrep() {
-  const to = S.prepFrom === 'results' ? 'results' : S.prepFrom === 'apps' || Object.keys(S.apps).length ? 'apps' : 'start';
-  if (to === 'apps') renderApps();
-  show(to);
-  if (to === 'results') renderResults(busy());
+  goBackTo(S.prepFrom === 'results' ? 'results' : S.prepFrom === 'apps' || Object.keys(S.apps).length ? 'apps' : 'start');
 }
 
 // What the posting pays, as the preparation keeps it: euros a year, and what they are worth in Italy.
@@ -2953,7 +2960,7 @@ function openApps() {
   renderApps();
   show('apps');
 }
-function closeApps() { show(S.before === 'results' || S.before === 'review' ? S.before : 'start'); if (S.view === 'results') renderResults(); }
+function closeApps() { goBackTo(S.before === 'results' || S.before === 'review' ? S.before : 'start'); }
 
 function renderApps() {
   // What needs the person first, what is over last.
@@ -3806,13 +3813,28 @@ function resume() {
   say(T('welcome_back'));
 }
 
+// The page loaded again, by hand or by a phone short of memory, on a screen that needs nothing but this device: that
+// screen comes back, and the last search, where there is one, is read behind it (onStatus). False for the others.
+function standAgain({view = '', plan = '', prep = ''}, facts, searched) {
+  const plans = view === 'plan' && isCode(plan);
+  if (!plans && view !== 'apps' && !(view === 'prep' && trackOf(prep))) return false;
+  const under = searched ? 'results' : 'start';
+  Object.assign(S, {arriving: true, before: under, prepFrom: 'apps', autostart: searched});
+  if (searched) startEngine();
+  if (plans) { fromPlan(facts, plan, under); return true; }
+  if (view === 'apps') renderApps(); else interviews.open(prep, null);
+  show(view);
+  return true;
+}
+
 // A link from a country's guide, #plan=DE: the plan at once, with no engine and no search.
-async function fromPlan(facts) {
-  const code = linked().get('plan');
-  history.replaceState(null, '', location.pathname + location.search);
+const isCode = (code) => /^[A-Z]{2}$/.test(code || '');
+async function fromPlan(facts, code, under = 'start') {
+  forgetAddress();
   S.arriving = true;
   await facts;
   openPlan(code);
+  S.planFrom = under;
 }
 
 // Made last: it takes the helpers above.
@@ -3828,6 +3850,8 @@ history.scrollRestoration = 'manual';       // each screen is put back where it 
 window.addEventListener('popstate', onHistory);
 // Another link opened in the same tab changes only what follows the #: the page starts again from it.
 window.addEventListener('hashchange', () => { if (!history.state && ['offer', 'job', 'plan'].some((x) => linked().has(x))) location.reload(); });
+const stood = history.state || {};          // where this page was, when it is loaded again
+S.step = stood.n || 0;
 wire();
 applyLang();
 show('start');
@@ -3835,14 +3859,14 @@ loadBoard();
 const facts = loadFacts();
 const back = restore();
 renderNav();
-if (/^[A-Z]{2}$/.test(linked().get('plan') || '')) {
-  fromPlan(facts);
+if (isCode(linked().get('plan'))) {
+  fromPlan(facts, linked().get('plan'));
 } else if ((linked().get('offer') || '').trim()) {
   S.after = back ? resume : null;
   fromOffer(facts);
 } else if ((linked().get('job') || '').trim()) {
   fromLink(facts);
-} else if (back) {
+} else if (!standAgain(stood, facts, back) && back) {
   resume();
 }
 })();

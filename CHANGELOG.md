@@ -286,6 +286,12 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- **Loaded again, the page stays where it was.** A phone short of memory loads a page again
+  on its own, and the moving plan, the applications and the preparation for an interview
+  then gave way to the first screen or to the results. Each now comes back as it was, with
+  the last search read behind it, and "back" leads where it led before.
+- The plan made from a job named its country twice when the posting wrote only its code
+  ("Le Plessis-Robinson, fr").
 - The board of dates in "Your applications" printed a job's title one word to a line, over
   the words beside it, since the first screen was redrawn. It reads again as it did.
 - "What would open more jobs" counted Spark where a company's ideas "spark innovation" or
