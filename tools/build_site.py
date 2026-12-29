@@ -28,7 +28,9 @@ from jsa.public_site import SITE  # noqa: E402
 from jsa.store import Store  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_jobs  # noqa: E402  (tools/build_jobs.py: how Italian says "in" each country)
 import build_where  # noqa: E402  (tools/build_where.py: the jobs of "Dove ti conviene andare")
+import guide_art  # noqa: E402  (tools/guide_art.py: the drawings of the guides)
 import legal  # noqa: E402  (tools/legal.py: the privacy notice and the terms)
 import where_page  # noqa: E402  (tools/where_page.py: docs/dove/ and docs/where/)
 
@@ -108,7 +110,8 @@ COPY = {
         "d_jobs_none": "Per ora nessuna azienda del catalogo ha offerte aperte qui.",
         "d_top": "Chi ha più offerte:",
         "d_guide": "Guida al trasferimento", "d_app": "Cerca offerte per il tuo CV", "d_close": "Chiudi",
-        "guides_label": "Le guide per trasferirsi:",
+        "guides_h": "Come ci si trasferisce, Paese per Paese.",
+        "guides_p": "Residenza, tasse, sanità, casa e banca, con la fonte ufficiale di ogni passo.",
         "cities_h": "Sei città, sei conti diversi.",
         "cities_p": "Potere d'acquisto rispetto all'Italia. Tocca una città per vedere i suoi conti.",
         "photos": "Foto su Unsplash di",
@@ -181,7 +184,8 @@ COPY = {
         "d_jobs_none": "No employer in the catalogue has open jobs here yet.",
         "d_top": "Most jobs:",
         "d_guide": "Moving guide (in Italian)", "d_app": "Find jobs for your CV", "d_close": "Close",
-        "guides_label": "Moving guides (in Italian):",
+        "guides_h": "How to move, country by country.",
+        "guides_p": "Registration, tax, healthcare, home and bank, each step with its official source. The guides are in Italian.",
         "cities_h": "Six cities, six different sums.",
         "cities_p": "Purchasing power compared with Italy. Tap a city to see its sums.",
         "photos": "Photos on Unsplash by",
@@ -278,7 +282,7 @@ CSS = """
  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light dark;
  --bg:#FFFFFF;--card:#FFFFFF;--card-2:#F1F2F3;--hall:#F1F2F3;--ink:#121519;--body:#3E464F;--muted:#5E6670;--line:#E3E6E9;
- --field:#7A838D;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
+ --field:#7A838D;--bar:#2B3038;--bar-home:#89929C;--link:#B11E17;--accent:#D7261E;--on-accent:#FFFFFF;
  --night:#1C2026;--night2:#262B32;--night3:#3A414B;--night-text:#D9DDE2;--night-ink:#C3C9D0;--night-muted:#9DA6B0;
  --board-edge:#1C2026;--flap:#2B3038;--flap-lo:#252A31;--seam:#111418;--flap-ink:#F4F4F1;--flap-dim:#A3ACB6;
  --warn:#5B4A2E;--warn-bg:#FFF4E5;--shadow:0 1px 2px rgba(18,21,25,.06),0 8px 24px rgba(18,21,25,.06);
@@ -286,7 +290,7 @@ CSS = """
  --glass-board:rgba(28,32,38,0.8);--glass-board-edge:rgba(255,255,255,0.16)}
 @media (prefers-color-scheme:dark){:root{
  --bg:#101317;--card:#191D23;--card-2:#22272F;--hall:#171B20;--ink:#F1F3F5;--body:#B9C0C8;--muted:#98A1AB;--line:#2A2F37;
- --field:#6B7480;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
+ --field:#6B7480;--bar:#C3CAD1;--bar-home:#666F7A;--link:#FF7A70;--board-edge:#363C45;--warn:#F5D9A8;--warn-bg:#2E2410;
  --glass:rgba(16,19,23,0.8);--glass-edge:rgba(255,255,255,0.1);--glass-hi:rgba(255,255,255,0.06);
  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3)}}
 *{box-sizing:border-box;min-width:0}
@@ -446,6 +450,19 @@ section.countries{padding-top:88px;padding-bottom:88px}
  text-decoration:none;font-weight:600;font-size:15px}
 .guides-row a:hover{border-color:var(--ink)}
 .guides-row a.all{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* The guides, each with the drawing of its country: a wall on a wide page, a line to swipe on a phone. */
+.posters{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:14px}
+.posters a{display:block;border-radius:12px;overflow:hidden;background:#1C2026;color:#F4F4F1;text-decoration:none;
+ font-weight:750;font-stretch:78%;font-size:19px;line-height:1.1}
+.posters img{display:block;width:100%;height:auto;aspect-ratio:1/1.1;object-fit:cover;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.posters span{position:relative;display:block;padding:11px 12px 13px;background:#1C2026;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.posters a:hover img{transform:scale(1.05)}
+.guides{padding-top:88px}.guides .note{max-width:44em}
+@media (max-width:900px){.posters{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:min(38vw,170px);gap:10px;
+ margin-inline:calc(-1*clamp(16px,4vw,40px));padding:0 clamp(16px,4vw,40px) 10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:clamp(16px,4vw,40px)}
+ .posters li{scroll-snap-align:start}.guides{padding-top:64px}}
+@media (prefers-reduced-motion:reduce){.posters img{transition:none}.posters a:hover img{transform:none}}
+@media (forced-colors:active){.posters a{border:1px solid CanvasText}}
 .j-list{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 clamp(24px,4vw,56px)}
 .j-list a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;min-height:48px;padding:12px 0;border-top:1px solid var(--line);
  text-decoration:none;font-size:18px;font-weight:650}
@@ -856,9 +873,6 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
         for name, url in authors)
 
     _common, guides = load_guides()
-    guide_links = "".join(f'<a href="paesi/{g["slug"]}.html">{escape(by_code[g["country"]]["name"])}</a>'
-                          for g in sorted((g for g in guides if g["country"] in by_code),
-                                          key=lambda g: by_code[g["country"]]["name"]))
     details = country_details(countries, catalogue, guides, lang)
     panel = panel_html(details[DEFAULT_COUNTRY], c)
     data = {r["code"]: {"vs": r["vs"], "neg": r["neg"], "net": r["net"], "prices": r["prices"],
@@ -968,7 +982,12 @@ def page(lang: str, catalogue: dict, countries: dict) -> str:
 <section class="wrap cities" aria-labelledby="cities-h">
   <div class="head"><h2 id="cities-h">{escape(c['cities_h'])}</h2><p>{escape(c['cities_p'])}</p></div>
   <div class="strip">{strip}</div>
-  <div class="guides-row"><span>{escape(c['guides_label'])}</span>{guide_links}</div>
+</section>
+
+<section class="wrap guides" aria-labelledby="guides-h">
+  <h2 id="guides-h">{escape(c['guides_h'])}</h2>
+  <p class="note">{escape(c['guides_p'])}</p>
+  {posters_html(guides, {code: r["name"] for code, r in by_code.items()}, "")}
 </section>
 
 <section class="how" aria-labelledby="how-h">
@@ -1016,30 +1035,29 @@ TOPICS = [
     ("home", "Casa e banca", "Cauzione dell’affitto e conto corrente."),
 ]
 GUIDE_CSS = """
-.g-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:40px;align-items:center;
+.g-hero{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px clamp(40px,6vw,88px);align-items:center;
  padding-top:40px;padding-bottom:72px}
 .g-hero .kicker{font-size:17px;font-weight:700;color:var(--link)}
 .g-hero h1{margin:8px 0 0;font-size:clamp(48px,6.4vw,92px);line-height:.94;font-stretch:72%}
 .g-hero .lede{margin-top:18px}
 .g-hero .count{font-size:16px;margin-top:12px}
-.g-photo{position:relative;width:100%;border-radius:16px;overflow:hidden;aspect-ratio:4/5;max-height:560px;background:var(--card-2)}
-.g-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.g-figs{background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);border-radius:14px;padding:18px 20px;
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.g-photo .g-figs{position:absolute;left:16px;right:16px;bottom:16px;background:var(--glass-board);border-color:var(--glass-board-edge);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.25);
- -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
-.g-figs div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
-.g-figs span{font-size:13px;color:var(--night-ink)}
-.g-figs .g-cap{grid-column:1/-1;margin:2px 0 0;font-size:12px;color:var(--night-muted)}
-.g-figs b{font-size:clamp(24px,2.4vw,32px);font-weight:800;font-stretch:72%;line-height:1;font-variant-numeric:tabular-nums}
-.g-board{display:flex;flex-direction:column;gap:18px;background:var(--night);color:var(--flap-ink);border:1px solid var(--board-edge);
- border-radius:18px;padding:clamp(20px,3vw,32px)}
-.g-board .sign{padding:0 0 14px}
-.g-board .huge i{font-size:clamp(72px,9vw,120px)}
-.g-board p{margin:0;font-size:18px;color:var(--night-text)}
-.g-board .g-cap{font-size:13px;color:var(--night-muted)}
-.g-board .g-figs{padding:16px 0 0;border:0;border-top:1px solid var(--night3);border-radius:0}
+.g-art{display:block;width:100%;height:auto;aspect-ratio:300/380;max-height:620px;object-fit:cover;object-position:50% var(--at);border-radius:18px}
+.g-money{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px clamp(40px,6vw,88px);align-items:start;padding-bottom:72px}
+.g-money h2{font-size:clamp(30px,3.6vw,46px)}
+.g-money .huge{margin-top:22px}
+.g-money .huge i{font-size:clamp(72px,8vw,108px)}
+.g-money .say{margin:16px 0 0;font-size:19px;line-height:1.45;max-width:24em}
+.g-money .cap{margin:14px 0 0;font-size:14px;line-height:1.5;color:var(--muted);max-width:34em}
+.g-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px clamp(24px,3vw,44px);margin:6px 0 0}
+.g-bars h3{margin:0 0 10px;font-size:17px;font-weight:600;font-stretch:100%;letter-spacing:0;line-height:1.3;color:var(--body)}
+.g-bars p{display:flex;align-items:center;gap:12px;margin:0}
+.g-bars p+p{margin-top:8px}
+.g-bars i{flex:none;height:32px;width:calc((100% - 104px)*var(--w));min-width:4px;border-radius:0 6px 6px 0;background:var(--bar)}
+.g-bars .worth i{background:var(--accent)}
+.g-bars b{font-size:21px;font-weight:750;font-stretch:85%;white-space:nowrap;font-variant-numeric:tabular-nums}
+.g-bars .home i{height:14px;border-radius:0 4px 4px 0;background:var(--bar-home)}
+.g-bars .home span{font-size:15px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (forced-colors:active){.g-bars i{background:CanvasText;forced-color-adjust:none}}
 .g-sec{padding-top:56px}.g-jobs{padding-top:0;padding-bottom:64px}
 .g-sec h2{font-size:clamp(30px,3.6vw,46px)}
 .g-sec .sub{margin:8px 0 0;color:var(--muted);font-size:17px}
@@ -1060,19 +1078,13 @@ GUIDE_CSS = """
 .gaps h3{margin:0 0 8px;font-size:21px}
 .gaps ul{margin:0;padding-left:20px;color:var(--warn);line-height:1.6}
 .disclaimer{margin:40px 0 0;font-size:14px;color:var(--muted);max-width:760px;line-height:1.6}
-.others-h{font-size:28px;margin:48px 0 0}
-.otherguides{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-.otherguides a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);
- background:var(--card);text-decoration:none;font-weight:600;font-size:15px}
-.otherguides a:hover{border-color:var(--ink)}
-.otherguides a[aria-current]{background:var(--night);border-color:var(--night);color:var(--flap-ink)}
+.others-h{font-size:clamp(28px,3.2vw,40px);margin:56px 0 0}
 footer.g-foot{margin-top:72px}
 @media (max-width:640px){.steps li{padding:16px 16px 14px 60px}.steps li::before{left:14px;top:16px;width:30px;height:30px;font-size:17px}
- .steps p{font-size:16px}.before{padding:20px 14px}.g-photo .g-figs{left:10px;right:10px;bottom:10px;padding:14px}}
-.g-photo .g-cap{color:var(--night-ink)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.g-photo .g-figs{background:var(--night)}}
-@media (prefers-reduced-transparency:reduce){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media (prefers-contrast:more){.g-photo .g-figs{background:var(--night);-webkit-backdrop-filter:none;backdrop-filter:none}}
+ .steps p{font-size:16px}.before{padding:20px 14px}.g-bars{grid-template-columns:minmax(0,1fr);gap:26px}}
+@media (max-width:900px){.g-hero,.g-money{grid-template-columns:minmax(0,1fr)}
+ .g-hero{gap:26px;padding-top:0;padding-bottom:56px}
+ .g-art{order:-1;aspect-ratio:300/258;width:100vw;max-width:none;max-height:64vh;margin:0 calc(50% - 50vw);border-radius:0}}
 """
 
 def load_guides() -> tuple[dict, list[dict]]:
@@ -1080,6 +1092,47 @@ def load_guides() -> tuple[dict, list[dict]]:
     guides = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(GUIDES.glob("*.json"))
               if p.name != "common.json"]
     return common, guides
+
+
+def posters_html(guides: list[dict], names: dict[str, str], root: str) -> str:
+    """The guides as posters, in the order of the countries' names. The name says it all, so the drawing is mute."""
+    shown = sorted((g for g in guides if g["country"] in names), key=lambda g: names[g["country"]])
+    return "<ul class='posters'>" + "".join(
+        f"<li><a href='{root}paesi/{g['slug']}.html'><img src='{root}img/countries/{g['slug']}.svg' alt='' "
+        f"width='{guide_art.WIDTH}' height='{guide_art.HEIGHT}' loading='lazy'><span>{escape(names[g['country']])}</span></a></li>"
+        for g in shown) + "</ul>"
+
+
+def money_html(row: dict, countries: dict) -> str:
+    """What pay and prices make of a move: four pairs of bars, the country's over Italy's."""
+    here, home = countries["countries"][row["code"]]["facts"], countries["countries"]["IT"]["facts"]
+    name, net, italy = escape(row["name"]), here["net_earnings"]["value"], home["net_earnings"]["value"]
+    worth = round(italy * (1 + row["vs_value"] / 100), -2)
+    prices = 100 * here["price_level"]["value"] / home["price_level"]["value"]
+
+    def bars(title: str, value: float, against: float, say, kind: str = "") -> str:
+        top = max(value, against)
+        return (f"<div{kind}><h3>{title}</h3>"
+                f"<p><i style='--w:{value / top:.3f}'></i><b><span class='sr'>{name}: </span>{say(value)}</b></p>"
+                f"<p class='home'><i style='--w:{against / top:.3f}'></i><span>Italia {say(against)}</span></p></div>")
+
+    def euros(value: float) -> str:
+        return money(value, "it")
+
+    charts = [bars("Netto medio in un anno", net, italy, euros),
+              bars("Quanto vale ai prezzi italiani", worth, italy, euros, " class='worth'"),
+              bars("Prezzi, con l’Italia a 100", prices, 100, lambda v: f"{v:.0f}")]
+    out_of_work = "."
+    if row["unemployment"] is not None and "unemployment" in home:
+        charts.append(bars("Disoccupazione", row["unemployment"], home["unemployment"]["value"], lambda v: plain_pct(v, "it")))
+        out_of_work = f", disoccupazione {row['unemployment_year']}."
+    return f"""<section class="wrap g-money" aria-labelledby="money-h">
+  <div><h2 id="money-h">Che cosa ti resta</h2>
+    <span class="fl huge{' neg' if row['neg'] else ''}" aria-hidden="true">{flaps(row['vs'], len(row['vs']))}</span>
+    <p class="say"><span class="sr">{row['vs']} </span>di potere d’acquisto rispetto all’Italia, con lo stipendio netto medio e i prezzi di lì.</p>
+    <p class="cap">Eurostat: stipendi e prezzi {row['year']}{out_of_work} Medie a tempo pieno, per chi vive solo.</p></div>
+  <div class="g-bars">{''.join(charts)}</div>
+</section>"""
 
 
 def steps_html(items: list[dict]) -> str:
@@ -1091,11 +1144,9 @@ def steps_html(items: list[dict]) -> str:
 def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, countries: dict) -> str:
     code = guide["country"]
     row = {r["code"]: r for r in country_rows(countries, "it")}[code]
-    name = row["name"]
-    city_slug = guide["city"]
+    where = build_jobs.COUNTRIES[code]
     hiring = [e for e in catalogue["companies"] if code in e.get("countries", {})]
     roles = sum(e["countries"][code] for e in hiring)
-    alt = next((a["it"][0] for slug, _c, _n, a in CITIES if slug == city_slug), "")
     checked = long_date(guide["checked"], "it")
     sections = []
     for key, title, sub in TOPICS:
@@ -1105,32 +1156,9 @@ def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, c
             sections.append(f"<section class='wrap g-sec'><h2>{title}</h2><p class='sub'>{sub}</p>{steps_html(items)}</section>")
     gaps = "".join(f"<li>{escape(typo(g))}</li>" for g in guide.get("gaps", []))
     names = {r["code"]: r["name"] for r in country_rows(countries, "it")}
-    current = ' aria-current="page"'
-    others = "".join(
-        f"<a href='{g['slug']}.html'{current if g is guide else ''}>{escape(names[g['country']])}</a>"
-        for g in sorted(guides, key=lambda g: names[g["country"]]))
     css = CSS.replace("url(fonts/", "url(../fonts/") + GUIDE_CSS
-    figs = (f'<div class="g-figs"><div><span>Potere d’acquisto</span><b>{row["vs"]}</b></div>'
-            f'<div><span>Netto medio</span><b>{row["net"]}</b></div>'
-            f'<div><span>Prezzi</span><b>{row["prices"]}</b></div>'
-            f'<p class="g-cap">Potere d’acquisto e prezzi rispetto all’Italia. Eurostat {row["year"]}.</p></div>')
-    if city_slug:
-        visual = f"""<div class="g-photo">
-    <img src="../img/cities/{city_slug}-1-900.webp" srcset="../img/cities/{city_slug}-1-480.webp 480w, ../img/cities/{city_slug}-1-900.webp 900w" sizes="(max-width:860px) 100vw, 560px" alt="{escape(alt)}" width="900" height="1200">
-    {figs}
-  </div>"""
-    else:
-        unemployment = plain_pct(row['unemployment'], 'it') if row['unemployment'] is not None else '–'
-        visual = f"""<div class="g-board">
-    <div class="sign"><h2>Da Italia a {escape(name)}</h2><span>Eurostat, dati nazionali</span></div>
-    <span class="fl huge{' neg' if row['neg'] else ''}" aria-hidden="true">{flaps(row['vs'], len(row['vs']))}</span>
-    <p><span class="sr">{row['vs']} </span>di potere d’acquisto per lo stipendio netto medio, già tolti i prezzi.</p>
-    <div class="g-figs"><div><span>Netto {escape(name)}</span><b>{row['net']}</b></div>
-      <div><span>Prezzi</span><b>{row['prices']}</b></div><div><span>Disoccupazione</span><b>{unemployment}</b></div></div>
-    <p class="g-cap">Stipendi e prezzi {row['year']}, disoccupazione {row['unemployment_year'] or 'non pubblicata'}. Medie a tempo pieno, per chi vive solo.</p>
-  </div>"""
-    title = f"Trasferirsi in {name} da italiano: {NAME}"
-    desc = (f"Registrazione, tasse, sanità, casa e banca per un italiano che va a lavorare in {name}, "
+    title = f"Trasferirsi {where} da italiano: {NAME}"
+    desc = (f"Registrazione, tasse, sanità, casa e banca per un italiano che va a lavorare {where}, "
             f"con le fonti ufficiali. Più i numeri: stipendio netto {row['net']}, potere d’acquisto {row['vs']} rispetto all’Italia.")
     return f"""<!doctype html>
 <html lang="it"><head><meta charset="utf-8">
@@ -1139,7 +1167,10 @@ def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, c
 <meta name="description" content="{escape(desc)}">
 <meta property="og:title" content="{escape(title)}">
 <meta property="og:description" content="{escape(desc)}">
-<meta property="og:image" content="{'../img/cities/' + city_slug + '-1-900.webp' if city_slug else '../img/social-preview.png'}">
+<meta property="og:image" content="{SITE}/img/countries/{guide['slug']}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101317" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../brand/mark.svg" type="image/svg+xml">
@@ -1155,21 +1186,22 @@ def guide_page(guide: dict, common: dict, guides: list[dict], catalogue: dict, c
 <section class="wrap g-hero">
   <div>
     <span class="kicker">Guida al trasferimento</span>
-    <h1>Lavorare in {escape(name)} da italiano.</h1>
+    <h1>Lavorare {escape(where)} da italiano.</h1>
     <p class="lede">I passi per sistemarti: registrazione, tasse, sanità, casa e banca. Ogni frase rimanda alla fonte ufficiale da cui è presa.</p>
-    <p class="lede count">{len(hiring)} aziende del nostro catalogo assumono in {escape(name)}, con {f"{roles:,}".replace(",", ".")} offerte aperte.</p>
+    <p class="lede count">{len(hiring)} aziende del nostro catalogo assumono {escape(where)}, con {f"{roles:,}".replace(",", ".")} offerte aperte.</p>
     <div class="ctas"><a class="btn btn-accent" href="../app/">Trova offerte per il tuo CV</a>
       <a class="btn btn-line" href="../demo/">Apri la demo</a></div>
   </div>
-  {visual}
+  <img class="g-art" style="--at:{guide_art.FOCUS.get(code, 50)}%" src="../img/countries/{guide['slug']}.svg" alt="{escape(guide_art.SAYS[code])}" width="{guide_art.WIDTH}" height="{guide_art.HEIGHT}">
 </section>
+{money_html(row, countries)}
 {jobs_place(code)}<section class="wrap"><div class="before"><h2>Prima di partire, dall’Italia</h2>{steps_html(common['before'])}</div></section>
 {''.join(sections)}
 <section class="wrap">
   {f"<div class='gaps'><h3>Cosa non abbiamo ancora verificato</h3><ul>{gaps}</ul></div>" if gaps else ""}
   <p class="disclaimer">Informazioni generali, verificate sulle fonti ufficiali il {checked}. I numeri del paese sono di Eurostat, anno {row['year']}, per un lavoratore single con retribuzione media. Questa guida non sostituisce un consulente: prima di agire, apri il link della fonte e controlla che nulla sia cambiato.</p>
   <h2 class="others-h">Altre guide</h2>
-  <div class="otherguides">{others}</div>
+  {posters_html([g for g in guides if g is not guide], names, "../")}
 </section>
 </main>
 <footer class="g-foot"><div class="wrap">
@@ -1273,9 +1305,11 @@ def main() -> int:
 
     common, guides = load_guides()
     (DOCS / "paesi").mkdir(exist_ok=True)
+    (DOCS / "img" / "countries").mkdir(exist_ok=True)
     for guide in guides:
         (DOCS / "paesi" / f"{guide['slug']}.html").write_text(
             guide_page(guide, common, guides, catalogue, countries), encoding="utf-8")
+        (DOCS / "img" / "countries" / f"{guide['slug']}.svg").write_text(guide_art.drawing(guide["country"]), encoding="utf-8")
     (GUIDES / "REGISTER.md").write_text(register(common, guides), encoding="utf-8")
 
     esco = Esco.load(["en", "it"])

@@ -9,6 +9,14 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **A drawing for every country guide.** The 21 guides open on a poster of their own,
+  in the colours of the departure board: a tram between tiled walls for Portugal, the
+  hairpin road for Romania, the island of Bled from above for Slovenia. Under it four
+  pairs of bars set the country against Italy: net pay, what it is worth at Italian
+  prices, prices, unemployment. The home pages show all the guides as a wall of
+  posters, the pages of jobs carry the poster of their country, and a guide's link
+  shared in a chat shows its own picture. The drawings are code, in
+  `tools/guide_art.py`, 15 KB for the 21 of them once compressed.
 - **A first screen that asks one thing.** One field, your job, with where to look under
   it, and a button for a CV; a file can also be let go anywhere on the page. Beside it
   the departure board shows jobs people look for, each with how many are open tonight:
@@ -245,6 +253,7 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Fixed
 
+- The guide for the Netherlands says "nei Paesi Bassi", as Italian does.
 - **An error says what happened, in one line.** When something in the engine failed, the
   page showed Python's whole account of it; now it shows the line that says why, and
   the rest goes to the browser's console.

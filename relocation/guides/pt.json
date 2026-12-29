@@ -1,5 +1,5 @@
 {
- "country": "PT", "slug": "portogallo", "city": "lisbona", "checked": "2026-10-09",
+ "country": "PT", "slug": "portogallo", "checked": "2026-10-09",
  "registration": [
   {"text": "Se resti più di tre mesi, chiedi il certificato di registrazione di cittadino UE entro i 30 giorni successivi ai primi tre mesi dall'ingresso.",
    "source": "gov.pt", "url": "https://www.gov.pt/servicos/pedir-o-certificado-de-registo-para-cidadao-da-ue-eee-suica-familiar-de-nacional-da-ue-eee-suica"},

@@ -1,7 +1,6 @@
 {
  "country": "CH",
  "slug": "svizzera",
- "city": "",
  "checked": "2026-10-09",
  "skip_common": [
   "health",
