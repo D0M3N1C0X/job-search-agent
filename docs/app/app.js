@@ -43,6 +43,7 @@ const PLATFORMS = {greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', sma
   teamtailor: 'Teamtailor'};
 // The filters as a first visit has them: what "Clear the filters" goes back to. The order of the list is not a filter.
 const PHONE = '(max-width: 560px)';
+const COMPARED = 3;           // jobs side by side, at most
 const OPENED_KEPT = 500;      // of the jobs opened, the last ones are remembered
 const FILTERS_CLEAR = {level: 'review', country: '', pay: '', lang: '', mode: '', occ: '', search: '', saved: false, fresh: false, gap: ''};
 // The least a year an offer may pay, as the filter lists it: only the steps that would leave some offers out are shown.
@@ -81,6 +82,7 @@ const ICONS = {
   lang: 'M4 5h16v11H10l-5 4v-4H4z',
   date: 'M4 6h16v14H4zM4 10.5h16M8 3.5v4M16 3.5v4',
   note: 'M5 4h14v16H5zM8.5 9h7M8.5 12.5h7M8.5 16h4',
+  compare: 'M4 5h6v14H4zM14 5h6v14h-6z',
   find: 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21',
 };
 function icon(name, filled = false) {
@@ -103,6 +105,9 @@ const S = {
   lang: pickLang(),
   unfolded: new Set(),       // the cards whose other towns are open
   opened: new Set(),         // the jobs the person has opened, kept with the search: a card says so
+  compare: [],               // the jobs put side by side, by id: in this page's memory alone
+  compareNext: '',           // the fourth, waiting for one of the three to go
+  compareBack: false,        // a job opened from the comparison goes back to it
   order: [],                 // the list's jobs in its order, for going from one to the next
   called: {},                // the jobs searched, by the classification's name: what the person calls them
   ready: false, build: {}, feed: null,
@@ -1264,6 +1269,7 @@ function renderFilters() {
   $('#f-new').checked = f.fresh;
   $('#f-new-box').hidden = !freshCount() && !f.fresh;
   $('#dock-saved').setAttribute('aria-pressed', String(f.saved));
+  renderDock();
 }
 
 // The filters behind "More filters": under the line, or on a phone all together in the sheet.
@@ -1325,8 +1331,7 @@ function renderResults(partial = false) {
     items.unshift(el('li', {class: 'job-group new'}, el('h2', {text: T(fresher === 1 ? 'group_new_one' : 'group_new', {n: num(fresher), date})})));
   }
   $('#jobs').replaceChildren(...items);
-  $('#no-results').hidden = rows.length > 0 || S.scoring;
-  if (!rows.length && !S.scoring) renderEmpty();
+  renderEmpty(rows.length);
   $('#f-sheet-go').textContent = !rows.length ? T('f_go_none') : T(rows.length === 1 ? 'f_go_one' : 'f_go', {n: num(rows.length)});
   $('#shown').classList.toggle('all', !activeFilters() && !S.filters.gap);
   $('#shown').textContent = rows.length ? T('shown', {shown: num(postings(shown)), total: num(rows.length)}) : '';
@@ -1584,20 +1589,47 @@ function toggleFresh() {
   if (chip) chip.focus();
 }
 
-function renderEmpty() {
+// Under a list that holds nothing, or next to nothing in the countries asked for: what to do about it.
+const FEW = 5;
+
+function renderEmpty(found) {
   const f = S.filters;
-  let text = 'no_results', action = 'f_reset';
-  if (f.saved && !Object.keys(S.saved).length) [text, action] = ['no_saved', 'show_all'];
+  const plain = !activeFilters() && !f.gap;
+  const here = plain && S.analysed > 0 && S.settings.countries.length > 0;
+  const box = $('#no-results');
+  box.hidden = S.scoring || found > (here ? FEW : 0);
+  // Nothing found and nothing narrowing it: the filters have nothing to act on.
+  $('#view-results').classList.toggle('nothing', !S.scoring && !found && plain);
+  if (box.hidden) return;
+  let text = 'no_results', action = 'f_reset', other = '';
+  if (found) [text, action] = ['few_here', 'wider'];
+  else if (f.saved && !Object.keys(S.saved).length) [text, action] = ['no_saved', 'show_all'];
   else if (!S.analysed) [text, action] = ['no_results', 'change'];
-  else if (!activeFilters()) [text, action] = ['no_results_none', 'show_rejected'];
-  $('#no-results-text').textContent = T(text);
-  const button = $('#no-results-btn');
-  button.dataset.action = action;
-  button.textContent = T(action);
+  else if (here) [text, action, other] = ['no_results_here', 'wider', 'show_rejected'];
+  else if (plain) [text, action] = ['no_results_none', 'show_rejected'];
+  $('#no-results-text').textContent = T(text, {where: whereSaid()});
+  for (const [id, does] of [['#no-results-btn', action], ['#no-results-other', other]]) {
+    const button = $(id);
+    button.hidden = !does;
+    button.dataset.action = does;
+    button.textContent = does ? T(does) : '';
+  }
+}
+
+// The same search in every country, without going back to the start. Italy stays out of it for who reads in Italian,
+// unless it was one of the countries asked for.
+function widen() {
+  S.settings.abroad = S.lang === 'it' && !S.settings.countries.includes(HOME);
+  S.countriesAll = !S.settings.abroad;
+  S.settings.countries = [];
+  persist();
+  run();
+  $('#h-results').focus();
 }
 
 function emptyAction(action) {
   if (action === 'change') { renderReview(); show('review'); return; }
+  if (action === 'wider') { widen(); return; }
   if (action === 'show_all') S.filters.saved = false;
   else if (action === 'show_rejected') S.filters.level = 'all';
   else Object.assign(S.filters, FILTERS_CLEAR);
@@ -1695,7 +1727,7 @@ function card(row, also = [], key = '') {
       el('div', {class: 'body'},
         el('h2', {id: titleId}, el('button', {type: 'button', class: 'open', 'data-id': row.id, onclick: (e) => openDetail(row.id, e.currentTarget)}, row.title)),
         el('p', {class: 'meta'}, el('strong', {text: row.company}), about.map((a) => el('span', {text: a})))),
-      saveMark(row),
+      el('div', {class: 'marks'}, saveMark(row), compareMark(row)),
       el('div', {class: `trip${pay ? ' paid' : ''}`, 'data-country': row.country || 'remote'},
         codeFlaps(row.country),
         el('p', {class: 'where'}, el('strong', {text: where.place || where.name}),
@@ -1709,6 +1741,36 @@ function card(row, also = [], key = '') {
 }
 
 // Saved from the list, without opening the job.
+// Into the comparison or out of it. With three in it already, it opens and asks which one leaves its place.
+function pickToCompare(id) {
+  if (S.compare.includes(id)) S.compare = S.compare.filter((other) => other !== id);
+  else if (S.compare.length < COMPARED) S.compare.push(id);
+  else { S.compareNext = id; toCompare(); return; }
+  renderDock();
+}
+
+function compareMark(row) {
+  const on = S.compare.includes(row.id);
+  return el('button', {type: 'button', class: 'save-mark', 'aria-pressed': String(on), 'aria-label': `${T('compare')}: ${row.title}, ${row.company}`, title: T('compare'),
+    onclick: (e) => {
+      const button = e.currentTarget;
+      pickToCompare(row.id);
+      if (S.compare.includes(row.id) === on) return;
+      const now = compareMark(row);
+      button.replaceWith(now);
+      now.focus();
+    }}, icon('compare', on));
+}
+
+// The last place of the action bar is the comparison's, as long as a job is in it.
+function renderDock() {
+  // Another search: what is no longer in the list leaves the comparison.
+  if (!S.scoring && S.rows.length) S.compare = S.compare.filter((id) => S.rows.some((r) => r.id === id));
+  $('#dock-compare').hidden = !S.compare.length;
+  $('#dock-export').hidden = Boolean(S.compare.length);
+  $('#dock-compare-n').textContent = num(S.compare.length);
+}
+
 function saveMark(row) {
   const on = Boolean(S.saved[row.id]);
   return el('button', {type: 'button', class: 'save-mark', 'aria-pressed': String(on), 'aria-label': `${T('save')}: ${row.title}, ${row.company}`,
@@ -1742,11 +1804,129 @@ async function openDetail(id, opener, by = 0) {
   renderTurns(id);
 }
 
+/* ------------------------------------------------------- side by side */
+// From the list, or from a job open over it: that one closes first.
+function toCompare() {
+  if (!$('#detail').open) { openCompare(); return; }
+  S.compareBack = true;
+  closeDetail();
+}
+
+async function openCompare() {
+  const wanted = [...S.compare, ...(S.compareNext ? [S.compareNext] : [])];
+  const list = await ask('compare', {ids: wanted});
+  if (!list || !list.length) { S.compare = []; S.compareNext = ''; renderDock(); if ($('#compare').open) $('#compare').close(); return; }
+  // One no longer in the list, after another search, is not in the comparison either.
+  const next = list.find((x) => x.row.id === S.compareNext);
+  const three = list.filter((x) => x !== next);
+  S.compare = three.map((x) => x.row.id);
+  $('#c-body').replaceChildren(...compareView(three, next));
+  const dialog = $('#compare');
+  if (!dialog.open) { openOver(dialog); dialog.scrollTop = 0; }
+  $('#c-h').focus({preventScroll: true});
+}
+
+function dropCompared(id) {
+  S.compare = S.compare.filter((other) => other !== id);
+  if (S.compareNext) { S.compare.push(S.compareNext); S.compareNext = ''; }
+  openCompare();
+}
+
+function openCompared(id) {
+  S.compareBack = true;
+  $('#compare').close();
+  openDetail(id, null);
+}
+
+// A table with the jobs across and what to choose by down the side; on a phone what each line is about goes above it.
+function compareView(list, next) {
+  const paid = list.filter((x) => x.worth);
+  const middle = (x) => x.worth.low + x.worth.high;
+  const most = Math.max(...paid.map(middle), 0);
+  const best = paid.length > 1 && paid.filter((x) => middle(x) === most).length === 1 ? paid.find((x) => middle(x) === most) : null;
+  const pct = (n) => new Intl.NumberFormat(locale(), {style: 'percent', signDisplay: 'exceptZero'}).format(n / 100);
+  const said = (strong, more) => [el('strong', {text: strong}), more ? el('span', {text: more}) : null];
+  const line = (key, cell, cls = '', none = 'f_paid_none') => {
+    const cells = list.map((x) => [cell(x)].flat(Infinity).filter(Boolean));
+    return cells.some((c) => c.length) ? el('div', {class: `c-line ${cls}`.trim(), role: 'row'}, el('div', {class: 'c-what', role: 'rowheader', text: T(key)}),
+      cells.map((c) => el('div', {class: 'c-cell', role: 'cell'}, c.length ? c : el('span', {class: 'none', text: T(none)})))) : null;
+  };
+  const head = (x) => {
+    const {row} = x;
+    const where = whereParts(row);
+    return el('div', {class: 'c-job', role: 'columnheader'},
+      el('div', {class: 'c-top'}, codeFlaps(row.country),
+        el('button', {type: 'button', class: 'c-drop', 'aria-label': T('c_drop', {title: row.title}), onclick: () => dropCompared(row.id)}, '×')),
+      el('button', {type: 'button', class: 'c-title', onclick: () => openCompared(row.id)}, row.title),
+      el('p', {class: 'c-co', text: row.company}),
+      el('p', {class: 'c-where', text: [where.place, where.name].filter(Boolean).join(', ')}),
+      el('p', {class: `score s-${row.verdict}`}, el('span', {class: 'n', text: String(row.score)}), el('span', {class: 'v', text: T(VERDICT[row.verdict])})));
+  };
+  const top = (cells) => el('div', {class: 'c-line c-head', role: 'row'}, el('div', {class: 'c-what', role: 'columnheader'}, el('span', {class: 'visually-hidden', text: T('c_offer')})), cells);
+  const notes = el('div', {class: 'c-notes'});
+  const add = addSaved();
+  if (list.length === 1) {
+    return [el('div', {class: 'c-table n2', role: 'table', 'aria-labelledby': 'c-h'}, top([head(list[0]),
+      el('div', {class: 'c-slot', role: 'columnheader'}, icon('compare'), el('p', {text: T('c_one')}), el('button', {type: 'button', class: 'btn btn-light', onclick: () => $('#compare').close()}, T('c_back')))])), add].filter(Boolean);
+  }
+  const year = (paid[0] || {worth: null}).worth;
+  if (year) {
+    notes.append(el('p', {}, T('worth_note', {year: year.year, prices: year.prices_year}), ' ',
+      el('a', {href: PAY_HOW, target: '_blank', rel: 'noopener'}, T('worth_how'), el('span', {class: 'visually-hidden', text: ` ${T('new_tab_note')}`}))));
+    for (const code of new Set(paid.map((x) => x.row.country.toLowerCase()))) if (I18N.en[`worth_extra_${code}`]) notes.append(el('p', {text: T(`worth_extra_${code}`)}));
+    notes.append(el('p', {text: T('c_month_note')}));
+    for (const x of paid.filter((p) => p.worth.rough)) notes.append(el('p', {text: T('c_rough', {title: x.row.title})}));
+  }
+  const usual = list.find((x) => x.usual);
+  if (usual) notes.append(el('p', {text: T('c_usual_note', {year: usual.usual.year})}));
+  return [
+    next ? el('p', {class: 'c-next', role: 'status', text: T('c_full', {title: next.row.title})}) : null,
+    el('div', {class: `c-table n${list.length}`, role: 'table', 'aria-labelledby': 'c-h'},
+      top(list.map(head)),
+      line('f_paid', ({row}) => { const pay = payParts(row); return pay ? said(pay.amount, pay.unit) : said(T('f_paid_none')); }),
+      line('c_net', ({worth: w}) => {
+        const month = (n) => Math.round(n / 120) * 10;
+        return w && said(ends(w.net[0], w.net[1]), T('c_month', {amount: ends(month(w.net[0]), month(w.net[1]))}));
+      }),
+      line('c_prices', ({row, prices: p}) => (!p ? (row.country ? null : said(T('c_prices_any'))) : p.vs ? said(pct(p.vs), T('c_prices_vs')) : said(T('c_prices_same')))),
+      line('worth_h', (x) => {
+        if (x.worth) return [...said(ends(x.worth.low, x.worth.high), T('pay_unit')), bar(middle(x) / most), x === best ? el('span', {class: 'c-best', text: T('c_best')}) : null];
+        return x.usual && said(pct(x.usual.vs), T('c_usual'));
+      }, 'c-worth'),
+      line('c_lang', ({row, asks}) => [row.language ? el('strong', {text: T('why_written', {lang: language(row.language)})}) : null,
+        asks.map((a) => {
+          const met = a.codes.some((code) => speaks(code, a.level));
+          const unknown = !S.settings.languages.length;
+          return el('span', {class: `c-ask ${unknown ? '' : met ? 'met' : 'short'}`.trim()}, icon(unknown ? 'lang' : met ? 'fits' : 'stop'),
+            el('span', {text: T('c_ask', {lang: a.codes.map(language).join(T('c_or')), level: a.level === 'native' ? T('level_native') : a.level})}));
+        })]),
+      line('f_how', ({row}) => ['remote', 'hybrid', 'onsite'].includes(row.remote) && said(T(row.remote))),
+      line('c_years', ({row, years: n}) => n && said(T(n === 1 ? 'c_years_one' : 'c_years_n', {n: num(n)}), row.years && row.years[1] != null ? T('c_years_more', {n: num(row.years[1])}) : '')),
+      line('c_fits', ({row}) => (row.skills || []).length && el('span', {}, el('b', {text: T(row.own ? 'why_own' : 'why_trade')}), ` ${row.skills.join(', ')}`)),
+      line('c_since', ({row}) => (row.posted || row.first_seen) && said(day(row.posted || row.first_seen))),
+      line('c_guide', ({row}) => (row.country ? guideLink(row.country) : el('span', {text: T('c_prices_any')})), '', 'c_guide_none'),
+      el('div', {class: 'c-line c-last', role: 'row'}, el('div', {class: 'c-what', role: 'rowheader'}, el('span', {class: 'visually-hidden', text: T('c_see')})),
+        list.map(({row}) => el('div', {class: 'c-cell', role: 'cell'}, el('button', {type: 'button', class: 'btn btn-light', onclick: () => openCompared(row.id)}, T('c_see'), el('span', {class: 'visually-hidden', text: `: ${row.title}`}))))),
+    ),
+    add, notes.childNodes.length ? notes : null,
+  ].filter(Boolean);
+}
+
+const bar = (part) => el('span', {class: 'bar', 'aria-hidden': 'true'}, el('i', {'data-w': String(part)}));
+const speaks = (code, level) => S.settings.languages.some((l) => l.code === code && LEVELS.indexOf(l.level) >= LEVELS.indexOf(level));
+
+// While there is room, the saved jobs of this list are a tap away.
+function addSaved() {
+  const list = S.compare.length < COMPARED ? S.rows.filter((r) => S.saved[r.id] && !S.compare.includes(r.id)).slice(0, 4) : [];
+  return list.length ? el('section', {class: 'c-add'}, el('h3', {text: T('c_saved')}), el('ul', {}, list.map((r) => el('li', {},
+    el('button', {type: 'button', class: 'town', onclick: () => { S.compare.push(r.id); openCompare(); }}, r.title, el('span', {text: ` ${r.company}`})))))) : null;
+}
+
 // From one job to the next without going back to the list, in the list's order.
 function renderTurns(id) {
   const at = S.view === 'results' ? S.order.indexOf(id) : -1;
   const box = $('#d-turns');
-  box.hidden = at < 0 || S.order.length < 2;
+  box.hidden = at < 0 || S.order.length < 2 || S.compareBack;
   if (box.hidden) return;
   $('#d-prev').disabled = at === 0;
   $('#d-next').disabled = at === S.order.length - 1;
@@ -1819,7 +1999,7 @@ function saveTile(id, p, then) {
 }
 
 const tile = (name, label, pressed, onclick) => el('button', {type: 'button', class: 'tile', 'data-tile': name,
-  'aria-pressed': pressed ? 'true' : 'false', onclick}, icon(name, pressed && name === 'save'), el('span', {text: label}));
+  'aria-pressed': pressed ? 'true' : 'false', onclick}, icon(name, pressed && (name === 'save' || name === 'compare')), el('span', {text: label}));
 
 const sourceLine = (p) => (p.source ? T('fact_source', {source: PLATFORMS[String(p.source).toLowerCase()] || capital(String(p.source))}) : '');
 
@@ -1859,7 +2039,9 @@ function detailView(id, d) {
       el('div', {class: 'quick'},
         saveTile(id, p, () => refreshDetail(id, 'save')),
         tile('more', T('more_like'), mark === 'more', () => { setMark(id, p, mark === 'more' ? '' : 'more'); refreshDetail(id, 'more'); }),
-        tile('less', T('not_for_me'), mark === 'less', () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id, 'less'); }))),
+        tile('less', T('not_for_me'), mark === 'less', () => { setMark(id, p, mark === 'less' ? '' : 'less'); refreshDetail(id, 'less'); }),
+        tile('compare', T('compare'), S.compare.includes(id), () => { pickToCompare(id); if (!S.compareNext) refreshDetail(id, 'compare'); }))),
+    S.compare.includes(id) ? el('p', {class: 'small', role: 'status'}, T('c_in', {n: num(S.compare.length)}), ' ', el('button', {type: 'button', class: 'as-link', onclick: toCompare}, T('c_open'))) : null,
     mark ? el('p', {class: 'small', role: 'status', text: mark === 'more' ? T('marked_more') : T('marked_less')}) : null,
     stagePicker(id, p),
     worthView(p, d),
@@ -2866,7 +3048,7 @@ function wire() {
   }
   $('#filter-form').addEventListener('submit', (e) => e.preventDefault());
   $('#gap-off').addEventListener('click', () => chooseGap(S.filters.gap));
-  $('#no-results-btn').addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
+  for (const id of ['#no-results-btn', '#no-results-other']) $(id).addEventListener('click', (e) => emptyAction(e.currentTarget.dataset.action));
   $('#more').addEventListener('click', () => {
     const next = document.querySelectorAll('#jobs > .job').length;
     S.limit += PAGE;
@@ -2911,6 +3093,7 @@ function wire() {
     persist();
   });
   $('#dock-export').addEventListener('click', exportCsv);
+  $('#dock-compare').addEventListener('click', openCompare);
   $('#rescore').addEventListener('click', () => run());
   $('#change').addEventListener('click', () => { renderReview(); show('review'); });
   $('#new-cv').addEventListener('click', () => show('start'));
@@ -2928,6 +3111,16 @@ function wire() {
   $('#board-more').addEventListener('click', () => { S.boardTurn += 1; renderBoard(true); });
   $('#map-toggle').addEventListener('click', toggleMap);
   new ResizeObserver(labelMap).observe($('#map-land'));
+  const pair = $('#compare');
+  $('#c-close').addEventListener('click', () => pair.close());
+  pair.addEventListener('click', (e) => { if (e.target === pair) pair.close(); });
+  pair.addEventListener('close', () => {
+    closedOver(pair);
+    S.compareNext = '';
+    if (S.compareBack) return;          // to one of its jobs, and back here after it
+    if (S.view === 'results') renderResults(S.scoring);
+    (S.view === 'results' && !$('#dock-compare').hidden ? $('#dock-compare') : $(`#h-${S.view}`)).focus({preventScroll: true});
+  });
   $('#d-close').addEventListener('click', closeDetail);
   $('#d-prev').addEventListener('click', () => turnTo(-1));
   $('#d-next').addEventListener('click', () => turnTo(1));
@@ -2943,6 +3136,7 @@ function wire() {
     // Drawn again first: the job just opened says so.
     if (S.view === 'apps') renderApps();
     else if (S.view === 'results') renderResults(S.scoring);
+    if (S.compareBack) { S.compareBack = false; openCompare(); return; }
     const seen = (node) => node && document.contains(node) && node.offsetParent !== null;
     const back = (seen(S.opener) && S.opener)
       || document.querySelector(`main section:not([hidden]) [data-id="${CSS.escape(String(S.openerId))}"]`) || $(`#h-${S.view}`);

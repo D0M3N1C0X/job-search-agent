@@ -274,6 +274,10 @@ const commands = {
     await readTexts([id]);
     return call('detail', [id]);
   },
+  async compare({ids}) {
+    await readTexts(ids);
+    return call('compare', [ids]);
+  },
   async letter({id, settings, language}) {
     await readTexts([id]);
     return call('letter', [id, settings, language]);

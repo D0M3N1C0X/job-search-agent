@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import pay_levels  # noqa: E402
 
-from jsa.worth import FIGURES, HOME, net_at, usual, worth  # noqa: E402
+from jsa.worth import FIGURES, HOME, net_at, prices, usual, worth  # noqa: E402
 
 DATA = json.loads(FIGURES.read_text(encoding="utf-8"))
 
@@ -64,6 +64,19 @@ class Worth(unittest.TestCase):
         gross, net = worth("FR", 30_000, 30_000), worth("FR", 30_000, 30_000, "net")
         self.assertEqual(net["net"], [30_000, 30_000])
         self.assertGreater(net["low"], gross["low"])
+
+    def test_an_offer_in_italy_is_its_own_measure_beside_others(self):
+        said = worth(HOME, 30_000, 40_000, at_home=True)
+        self.assertEqual((said["low"], said["high"], said["prices"]), (30_000, 40_000, 0))
+        self.assertLess(said["net"][0], 30_000)
+        self.assertEqual(worth("DE", 50_000, 50_000, at_home=True), worth("DE", 50_000, 50_000))
+
+    def test_prices_are_said_without_a_pay(self):
+        self.assertEqual(prices(HOME)["vs"], 0)
+        self.assertEqual(prices("DE")["vs"], worth("DE", 50_000, 50_000)["prices"])
+        self.assertLess(prices("PL")["vs"], 0)
+        self.assertIsNone(prices(""))
+        self.assertIsNone(prices("RS"))
 
     def test_more_pay_is_never_worth_less(self):
         for country in DATA["countries"]:

@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 969 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 972 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -274,6 +274,10 @@ at interview, offered or closed; one screen lists them all, what needs you first
 with a word when ten days pass with no news. Each one holds your notes and its next
 date, which stands on the departure board and goes to your calendar with one tap.
 There is no account: a file you download carries them to another device.
+
+**Two or three jobs side by side.** A mark on each card puts it next to the others: the
+pay, what is left of it, the cost of living, the language it asks for against yours, and
+the guide to moving there.
 
 **What a pay is worth back home.** An offer that states its pay also says the Italian
 gross that buys the same: what that country's tax and contributions leave, how its

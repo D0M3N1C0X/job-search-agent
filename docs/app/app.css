@@ -83,6 +83,8 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .field-error{color:var(--error);font-weight:600;margin:8px 0 0}
 .empty{padding:24px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .empty p{margin:0 0 16px;max-width:560px;color:var(--body);text-wrap:pretty}
+.empty-do{display:flex;flex-wrap:wrap;gap:10px}
+.jobs:not(:empty) + .empty{margin-top:14px}
 .note{margin:16px 0 0;padding:12px 16px;border-radius:10px;background:var(--review-bg);color:var(--review);font-weight:600}
 /* A count on a control: how many filters are on. */
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:6px;
@@ -308,7 +310,7 @@ progress:not([value])::-webkit-progress-bar{background:transparent}
 @keyframes reading{to{background-position:-50% 0}}
 .progress-note{margin:14px 0 0;font-size:14px;color:var(--muted);max-width:640px;text-wrap:pretty}
 /* Nothing found yet: the cards to come, and what acts on a list stays away until there is one. */
-.waiting :is(.filters,.gaps),.waiting .dock,.waiting .tools{display:none}
+.waiting :is(.filters,.gaps),.waiting .dock,.waiting .tools,.nothing :is(.filters,.dock){display:none}
 .ghosts{display:none}
 .waiting .ghosts{display:grid;gap:12px;margin-top:16px}
 .ghost{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px 20px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
@@ -428,7 +430,8 @@ dialog[open]::backdrop{animation:comes .24s ease-out}
 .job .mark{grid-area:mark;display:grid;gap:6px;align-content:start}
 .job .new{margin:0;padding:3px 0;border-radius:6px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700;line-height:1.3;text-align:center}
 .job .body{grid-area:body;min-width:0}
-.save-mark{grid-area:save;position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;margin:-6px -6px 0 -8px;padding:0;border:0;border-radius:10px;
+.marks{grid-area:save;display:flex;margin:-6px -6px 0 -8px}
+.save-mark{position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;
  background:none;color:var(--muted);cursor:pointer;transition:transform .15s ease,background-color .15s ease}
 .save-mark svg{width:22px;height:22px}
 .save-mark:hover{background:var(--card-2);color:var(--ink)}
@@ -526,6 +529,66 @@ dialog[open]::backdrop{animation:comes .24s ease-out}
 .dock-main:hover{background:var(--accent);filter:brightness(1.08)}
 .dock-btn[aria-pressed=true]{background:var(--flap-ink);color:var(--board)}
 .dock-btn:focus-visible{outline-color:var(--flap-ink)}
+
+/* Two or three jobs side by side: the board on top, then a line for each thing to choose by. */
+.c-dialog{width:min(1040px,100% - 24px)}
+.c-dialog .dialog-inner{padding-top:0}
+.c-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px;padding:16px 0 12px;background:var(--card)}
+.c-bar h2{margin:0}
+.c-bar .close{position:static;float:none}
+.c-dialog h2:focus{outline:none}
+.c-next{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--review-bg);color:var(--review);font-weight:650}
+.c-line{display:grid;grid-template-columns:150px repeat(2,minmax(0,1fr));gap:4px 24px;padding:13px 20px;border-top:1px solid var(--line)}
+.n3 .c-line{grid-template-columns:130px repeat(3,minmax(0,1fr));column-gap:20px}
+.c-what{font-size:14px;color:var(--muted);line-height:1.35;padding-top:2px}
+.c-cell{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.35;overflow-wrap:anywhere}
+.c-cell strong{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.c-cell span{font-size:14px;color:var(--body)}
+.c-cell b{font-weight:650;color:var(--ink)}
+.c-cell .none{color:var(--muted)}
+.c-cell .guide-link{margin:0;font-size:14px;color:var(--link)}
+.c-head{padding:18px 20px;border:1px solid var(--board-edge);border-radius:14px;background:var(--board);color:var(--flap-ink)}
+.c-head + .c-line{border-top:0}
+.c-head :focus-visible{outline-color:var(--flap-ink)}
+.c-job{min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.c-top{align-self:stretch;display:flex;justify-content:space-between;align-items:center}
+.c-drop{width:44px;height:44px;margin:-6px -12px -6px 0;padding:0;border:0;border-radius:10px;background:none;color:var(--night-ink);font:inherit;font-size:24px;line-height:1;cursor:pointer}
+.c-drop:hover{background:var(--board-2);color:var(--flap-ink)}
+.c-title{margin:12px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:18px;font-weight:750;line-height:1.25;text-align:left;cursor:pointer;
+ text-decoration:underline;text-decoration-color:var(--board-field);text-underline-offset:4px;overflow-wrap:anywhere}
+.c-title:hover{text-decoration-color:currentColor}
+.c-job p:not(.score){margin:4px 0 0;font-size:14px;line-height:1.35;color:var(--night-ink);overflow-wrap:anywhere}
+.c-job p.c-co{margin-top:6px;font-weight:650;color:var(--flap-ink)}
+.c-job .score{margin-top:auto;display:inline-flex;flex-direction:row;align-items:baseline;gap:6px;min-height:0;padding:3px 12px 3px 10px;border-radius:8px}
+.c-job .score .n{font-size:20px}
+.c-job .score .v{font-size:13px;margin:0}
+.c-where{padding-bottom:10px}
+.c-slot{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:16px;border:2px dashed var(--board-field);border-radius:12px}
+.c-slot svg{width:26px;height:26px}
+.c-slot p{margin:0;font-size:15px;line-height:1.4}
+/* The line the others lead to. */
+.c-worth{border-top-color:transparent;border-radius:14px;background:var(--card-2)}
+.c-worth + .c-line{border-top-color:transparent}
+.c-worth .c-what{font-weight:700;color:var(--ink)}
+.c-worth strong{font-size:26px;font-weight:800;font-stretch:78%;line-height:1.15}
+.c-worth .bar{align-self:stretch;height:6px;margin-top:8px;border-radius:3px;background:var(--line);overflow:hidden}
+.c-worth .bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--muted)}
+.c-worth .c-cell:has(.c-best) .bar i{background:var(--accent)}
+.c-best{margin-top:8px;padding:2px 8px;border-radius:6px;background:var(--accent);font-weight:700}
+.c-cell .c-best{font-size:13px;color:var(--on-accent)}
+.c-ask{display:flex;gap:6px;align-items:flex-start}
+.c-ask svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--muted)}
+.c-ask.met svg{color:var(--pass)}
+.c-ask.short :is(svg,span){color:var(--review)}
+.c-last .btn{min-height:44px;padding:0 16px}
+.c-add{margin-top:18px}
+.c-add h3{margin:0 0 10px;font-size:16px}
+.c-add ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.c-add .town{min-height:44px}
+.c-notes{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;line-height:1.5;color:var(--muted)}
+.c-notes p{margin:0 0 8px}
+.as-link{font:inherit;font-weight:650;min-height:32px;padding:4px;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.as-link:hover{color:var(--ink)}
 
 /* detail */
 /* The top of a job is a strip of the board: the score, the job, then where, how much, how and since when. */
@@ -914,6 +977,24 @@ dialog.wide .close{z-index:2}
   .apps-sum .zero,.apps-board.one .apps-sum,.apps-board.one:not(.dates){display:none}
   .apps-board.one #apps-dates h2{border-top:0}
   .dock-btn{min-width:0;padding:0 14px}
+  .c-dialog{width:100%}
+  .c-dialog .dialog-inner{padding:0 12px 24px}
+  .c-bar{padding:12px 0 12px 4px}
+  .c-line,.n3 .c-line{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;padding:12px}
+  .n3 .c-line{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px}
+  .c-what{grid-column:1 / -1;font-size:13px;font-weight:650;padding:0}
+  .c-head .c-what{display:contents}
+  .c-head,.n3 .c-head{padding:14px 12px 16px}
+  .c-title{font-size:16px}
+  .c-worth strong{font-size:22px}
+  .c-slot{padding:12px}
+  .n3 :is(.c-title,.c-cell strong){font-size:15px;line-height:1.25}
+  .n3 .c-worth strong{font-size:19px}
+  .n3 :is(.c-job p:not(.score),.c-cell span){font-size:13px}
+  .n3 .c-job .score .n{font-size:18px}
+  .n3 .c-job .score{padding:3px 8px}
+  .n3 .c-job .score .v{display:none}
+  .n3 .c-last .btn{padding:0 6px;font-size:13px}
   .l-bar .tile{flex-direction:row;min-height:44px;width:auto}
   .quick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}
   .tile{flex-direction:column;justify-content:flex-start;gap:6px;min-height:72px;padding:12px 6px 10px;border-radius:12px;

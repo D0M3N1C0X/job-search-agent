@@ -24,6 +24,10 @@ you set up by hand (profile, tracks, database) needs attention.
   that change something, a language can be one alone ("the postings in English") or
   the ones you know, and what would leave nothing is not offered. On a phone the line
   scrolls sideways, and "Filters" on the action bar opens them all.
+- **Nothing here, look everywhere.** When the countries asked for hold no job that
+  fits, or five at most, the list says so, naming them, and one press runs the same
+  search over all of Europe. With nothing found, the filters and the action bar step
+  aside: they had nothing to act on.
 - **Applications with notes and dates.** Each job you follow now holds a note, the next
   date (send by, interview, answer by), the day of every step, which you can correct,
   and how it ended. The dates to come stand on the departure board, the nearest first,
@@ -31,6 +35,12 @@ you set up by hand (profile, tracks, database) needs attention.
   date you change moves it. A step marked by mistake comes off with one tap. All of it
   is on your device alone and in the copy you download, and two copies are joined
   without losing a note; the privacy page says so.
+- **Two or three jobs side by side.** A mark on every card, or "Compare" in an opened
+  job, puts it next to the others: the pay, what is left of it a year and a month, the
+  cost of living and what it is worth in Italy, the language of the posting and the one
+  it asks for against yours, how you would work, the years, why it fits, and the moving
+  guide. The highest worth is marked, what a posting does not say is said not to be
+  there, and a job opened from the comparison closes back onto it.
 - **What is new since your last visit comes first.** With "Remember my choices" on,
   the list opens with the jobs that were not there last time, under a heading with
   the date, and then the ones you had seen, each group best first. When there is
