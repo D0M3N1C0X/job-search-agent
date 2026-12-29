@@ -17,7 +17,7 @@
  "home": [
   {"text": "Per un'abitazione la garanzia non può superare tre pigioni mensili, e il locatore deve depositarla in banca su un conto intestato a te.",
    "en": "For a home the deposit cannot be more than three months' rent, and the landlord must place it in a bank account in your name.",
-   "source": "Codice delle obbligazioni, art. 257e (Fedlex)", "url": "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/it#art_257_e"}
+   "source": "Codice delle obbligazioni, art. 257e (Fedlex)", "url": "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/it#art_257_e", "deposit": 3}
  ],
  "gaps": ["Tasse: imposta alla fonte per i lavoratori stranieri, non ancora verificata su una fonte ufficiale.",
           "Le regole UE comuni su conto bancario e previdenza non sono riportate: la Svizzera non è nell'UE.",

@@ -100,9 +100,9 @@ class TrueOfTheCode(unittest.TestCase):
         app, plan = text("app/app.js"), text("app/plan.js")
         self.assertIn("plans: S.plans,", re.search(r"function saved\(\) \{(.*?)\n\}", app, re.S).group(1))
         kept = re.search(r"const blank = \(\) => \(\{(.*?)\}\);", plan).group(1)
-        self.assertEqual(re.findall(r"(\w+): ", kept), ["arrival", "work", "home", "done", "own", "job"])
-        for lang, said in (("it", "i piani di trasferimento (il Paese, le date che scrivi, ciò che spunti e ciò che aggiungi, l’offerta da cui parti)"),
-                           ("en", "the moving plans (the country, the dates you give, what you tick and what you add, the posting you start from)")):
+        self.assertEqual(re.findall(r"(\w+): ", kept), ["arrival", "work", "home", "done", "own", "job", "money"])
+        for lang, said in (("it", "i piani di trasferimento (il Paese, le date che scrivi, ciò che spunti e ciò che aggiungi, l’offerta da cui parti, i numeri del conto per partire: stipendio, affitto, spese)"),
+                           ("en", "the moving plans (the country, the dates you give, what you tick and what you add, the posting you start from, the numbers of the budget to leave: pay, rent, spending)")):
             self.assertIn(said, legal.privacy(lang)["sections"][2][1][2])
         # Nothing is sent: the rules of every country come in one file, whichever the country.
         self.assertEqual(re.findall(r"fetch\(([^?)]*)", plan), ["`plan.json"])

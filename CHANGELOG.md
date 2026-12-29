@@ -9,6 +9,15 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **What you need to leave.** From a job abroad or a moving plan, a budget in two sums: what
+  to have set aside before leaving (the deposit, the rent and the living until the first pay,
+  the journey) and what is left of the pay every month after that. The rent is always the
+  person's, since nobody publishes one by town that could be trusted; the rest is ready: the
+  lowest pay the posting states, taxed as the country taxes it, the prices there against
+  Italy's, and the rule on the deposit of 18 countries with the page it was read on. Where
+  no rule was read it says so and counts three months. A rent the pay does not cover is said
+  as such, with the highest that would fit. Pay and rent can be given in the local currency.
+  The numbers stay on the device, in the country's plan (`docs/app/money.js`).
 - **Your CV for this posting.** From a job, "Tailor the CV" puts the person's own CV in the
   order the posting asks for: in each job the lines that answer it first, with the words of
   the posting that say why, then the others, one tick away. It works across languages: an

@@ -24,7 +24,7 @@
  "home": [
   {"text": "Per l'affitto di un'abitazione la cauzione (fianza) è pari a una mensilità e si versa in contanti alla firma.",
    "en": "For the rent of a home the deposit (fianza) is one month's rent, paid in cash when you sign.",
-   "source": "Ley 29/1994 de Arrendamientos Urbanos, art. 36.1 (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1994-26003"}
+   "source": "Ley 29/1994 de Arrendamientos Urbanos, art. 36.1 (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1994-26003", "deposit": 2}
  ],
  "gaps": ["Come si ottiene la tessera sanitaria della comunità autonoma: le pagine ufficiali lette non lo descrivono in modo verificabile."],
  "gaps_en": ["How to get the health card of the autonomous community: the official pages read do not describe it in a way that can be verified."]

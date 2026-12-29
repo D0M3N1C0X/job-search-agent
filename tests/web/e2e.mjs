@@ -22,6 +22,7 @@
 //   - a search fetches the texts of jobs that do not fit, or a job opened stays without the text the feed has;
 //   - two people who search together do not get the towns with work for both, or one's search changes the other's;
 //   - a moving plan counts a day wrong, does not say where a rule is written, or is not kept, copied, put in a calendar and erased as asked;
+//   - what it takes to leave does not add up, reads "1.200" as one euro and twenty, taxes a pay unlike the engine, or is not kept with its plan;
 //   - an application marked is not kept, moved on, taken back, copied and restored as the person asked;
 //   - the summary of the results or the action bar under them does not do what it says;
 //   - "What you lack" does not count the jobs it then lists, or forgets what the person said they have or speak;
@@ -1571,11 +1572,134 @@ async function moving(options, where) {
       merge({done: {a: 1}, own: [{t: 'x'}]}, {arrival: '2027-01-01', done: {a: 2, b: 1}, own: [{t: 'x'}, {t: 'y'}]}).own.length];
   });
   check(JSON.stringify(sums) === JSON.stringify(['2027-02-28', '2027-05-30', '2027-01-22', '2027-02-07', '2027-02-15', '2027-02-08', '', '',
-    '{"DE":{"arrival":"","work":"","home":"","done":{"contract":1},"own":[{"t":"a","d":"","ok":false}],"job":null}}', 2]), `the days are counted as ${JSON.stringify(sums)} (${where})`);
+    '{"DE":{"arrival":"","work":"","home":"","done":{"contract":1},"own":[{"t":"a","d":"","ok":false}],"job":null,"money":null}}', 2]), `the days are counted as ${JSON.stringify(sums)} (${where})`);
   check(!wrong.length, `errors with a moving plan: ${wrong.join(' | ')} (${where})`);
   await context.close();
 }
 await Promise.all([moving(devices['iPhone 13'], 'phone'), moving({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
+
+// What it takes to leave, from the plan and from a job: the sums, the pay the posting states, what is kept.
+async function leaving(options, where) {
+  const context = await newContext({...options, locale: 'it-IT', reducedMotion: 'reduce', permissions: ['clipboard-read', 'clipboard-write']});
+  const page = await context.newPage();
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  const text = (selector) => page.$eval(selector, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const kept = () => page.evaluate(() => (JSON.parse(window.localStorage.getItem('jsa-web')) || {}).plans || {});
+  const amounts = async (selector) => (await page.$$eval(`${selector} dd`, (all) => all.map((e) => e.textContent))).map((t) => Number(t.replace(/[^\d−-]/g, '').replace('−', '-')));
+  const settled = async (view) => {
+    const wide = await page.$eval('#detail', (e) => e.scrollWidth - e.clientWidth);
+    check(wide <= 1, `the budget scrolls sideways (${view}, ${where}): ${wide}px`);
+    await page.$eval('#detail', (e) => { e.scrollTop = 0; });
+    await axe(page, `${view}, ${where}`);
+  };
+
+  // From the plan: a question with no figure of ours in it, and nothing kept for having looked.
+  await page.goto(`${ORIGIN}/app/#plan=DE`);
+  await page.waitForSelector('#plan-money .m-open', {timeout: 15000});
+  await page.click('#plan-money .m-open');
+  await page.waitForSelector('#m-rent');
+  check(await page.inputValue('#m-rent') === '' && await page.inputValue('#m-living') === '' && await page.inputValue('#m-deposit') === '3', `the budget starts with figures nobody gave (${where})`);
+  check(/§ 551.*letta il/.test(await text('#m-deposit-help')) && Object.keys(await kept()).length === 0, `the deposit has no rule, or a budget only looked at is kept (${where})`);
+  await settled('a budget just opened');
+
+  // As people write figures. Germany's prices are those of plan.json: the test does the sum again by itself.
+  await page.fill('#m-pay', '48.000');
+  await page.fill('#m-rent', '1.150');
+  await page.fill('#m-living', '750 €');
+  await page.fill('#m-once', '900');
+  const own = await page.evaluate(async () => {
+    const {money} = await (await fetch('plan.json')).json(), de = money.countries.DE;
+    const living = Math.round(750 * de.prices / money.home / 10) * 10, net = Math.round(window.JSA_MONEY.netAt(48000, de.points) / 12 / 10) * 10;
+    return {before: [3450, 1150, living, 900, 5500 + living], month: [net, -1150, -living, net - 1150 - living]};
+  });
+  check(JSON.stringify(await amounts('#m-before')) === JSON.stringify(own.before), `before leaving: ${await amounts('#m-before')}, not ${own.before} (${where})`);
+  check(JSON.stringify(await amounts('#m-month')) === JSON.stringify(own.month), `every month: ${await amounts('#m-month')}, not ${own.month} (${where})`);
+  const board = [await text('#m-total b'), await text('#m-left b'), await text('#m-again b')].map((t) => Number(t.replace(/\D/g, '')));
+  check(board[0] === own.before[4] && board[1] === own.month[3] && board[2] === Math.ceil(own.before[4] / own.month[3]), `the board says ${board} (${where})`);
+  await settled('a budget filled in');
+  await page.click('#m-copy');
+  await page.waitForFunction(() => /copiato/.test(document.querySelector('#l-said').textContent), null, {timeout: 5000}).catch(() => check(false, `the budget is not copied (${where})`));
+  check(/Caparra, 3 mesi di affitto: 3\.450/.test(await page.evaluate(() => window.navigator.clipboard.readText())), `the copied budget says something else (${where})`);
+
+  // A rent the pay does not cover, words where a number goes, another deposit.
+  await page.fill('#m-rent', '2.300');
+  check(/mancano/.test(await text('#m-left')) && await page.isHidden('#m-again') && /l’affitto più alto che ci sta è/.test(await text('#m-month')), `a rent too high is "${await text('#m-left')}" (${where})`);
+  await settled('a budget that does not add up');
+  await page.fill('#m-rent', 'tanto');
+  check(await page.getAttribute('#m-rent', 'aria-invalid') === 'true' && /––/.test(await text('#m-total b')) && await page.isDisabled('#m-copy'), `words are taken for a rent (${where})`);
+  await page.fill('#m-rent', '1150');
+  await page.fill('#m-deposit', '1,5');
+  await page.selectOption('#m-wait', '2');
+  check(await page.getAttribute('#m-rent', 'aria-invalid') === null && (await amounts('#m-before')).slice(0, 2).join() === '1725,2300', `a month and a half of deposit and two of waiting are ${await amounts('#m-before')} (${where})`);
+
+  // Back on the plan: the result on its card, the keyboard on the button; there again after a reload, gone with the plan.
+  await page.click('.l-back');
+  await page.waitForSelector('#plan-money .m-result', {timeout: 5000}).catch(() => {});
+  const said = await text('#plan-money');
+  check(/^Per partire ti servono .* Poi ti restano .* al mese\./.test(said) && await page.evaluate(() => document.activeElement.matches('#plan-money .m-open')), `the plan's card says "${said}" (${where})`);
+  const held = (await kept()).DE.money;
+  check(held.pay === 48000 && held.rent === 1150 && held.living === 750 && held.deposit === 1.5 && held.wait === 2 && held.once === 900 && held.per === 'year', `the device keeps ${JSON.stringify(held)} (${where})`);
+  await page.reload();
+  await page.waitForFunction((was) => document.querySelector('#plan-money').textContent.replace(/\s+/g, ' ').trim() === was, said, {timeout: 15000}).catch(() => check(false, `after a reload the budget is another (${where})`));
+  await page.click('#plan-money .m-open');
+  await page.waitForSelector('#m-rent');
+  check(await page.inputValue('#m-pay') === '48.000' && await page.inputValue('#m-deposit') === '1,5', `the budget comes back as ${await page.inputValue('#m-pay')}, ${await page.inputValue('#m-deposit')} (${where})`);
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('#detail').open, null, {timeout: 5000}).catch(() => check(false, `the browser's own button does not close the budget (${where})`));
+  await page.click('#plan-off');
+  await page.click('#plan-off');
+  check(!(await kept()).DE, `a budget outlives its plan (${where})`);
+
+  // Zlotys: the figures already there are worth the same in the other currency.
+  await page.goto('about:blank');
+  await page.goto(`${ORIGIN}/app/#plan=PL`);
+  await page.waitForSelector('#plan-money .m-open', {timeout: 15000});
+  await page.click('#plan-money .m-open');
+  await page.fill('#m-rent', '700');
+  await page.fill('#m-living', '600');
+  const euro = await amounts('#m-before');
+  await page.selectOption('#m-cur', 'PLN');
+  const zloty = Number((await page.inputValue('#m-rent')).replace(/\D/g, ''));
+  check(zloty > 2500 && zloty < 3500 && Math.abs((await amounts('#m-before'))[0] - euro[0]) <= 3 && /1 euro = [34],\d+ PLN/.test(await text('#m-note')), `700 euros are ${zloty} zlotys, and the deposit goes from ${euro[0]} to ${(await amounts('#m-before'))[0]} (${where})`);
+
+  // From a job that states its pay: the lowest of it, taxed as the engine does; the rest is asked.
+  await page.goto('about:blank');
+  await page.goto(`${ORIGIN}/app/`);
+  await page.fill('#title-input', 'Data analyst');
+  await page.press('#title-input', 'Enter');
+  await page.waitForSelector('#jobs[aria-busy="false"] > .job', {timeout: 120000});
+  await page.click('#place-list [data-place="NL"]');
+  await page.locator('#jobs .job:has(.like) .open').first().click();
+  await page.waitForSelector('#detail[open] .m-invite .m-open');
+  const title = await text('#d-title'), engine = Number((await text('.worth:not(.m-invite) dd')).replace(/\./g, '').match(/\d+/)[0]);
+  await axe(page, `a job that leads to a budget, ${where}`);
+  await page.click('.m-invite .m-open');
+  await page.waitForSelector('#m-rent');
+  await page.fill('#m-rent', '1400');
+  await page.fill('#m-living', '700');
+  const net = (await amounts('#m-month'))[0];
+  check(/L’annuncio dice/.test(await text('#m-pay-help')) && Math.abs(net * 12 - engine) <= 120, `the engine leaves ${engine} of this pay a year, the budget ${net} a month (${where})`);
+  const mine = (await kept()).NL;
+  check(mine.job.title === title && mine.money.rent === 1400 && Boolean(mine.money.of), `a budget from a job makes the plan ${JSON.stringify(mine)} (${where})`);
+  await page.click('.l-back');
+  await page.waitForSelector('#detail[open] .m-invite .m-result', {timeout: 15000}).catch(() => check(false, `the job does not say what its budget came to (${where})`));
+  check(await text('#d-title') === title, `the way back is to "${await text('#d-title')}", not "${title}" (${where})`);
+
+  // The sums themselves, and a copy that was tampered with.
+  const sums = await page.evaluate(() => {
+    const {read, clean, sum, netAt} = window.JSA_MONEY, blank = clean({rent: 1000, living: 500});
+    const facts = {points: [[20000, 16000], [40000, 28000]], prices: 120, home: 100, deposit: 2};
+    const short = sum({...blank, pay: 1200, per: 'month'}, facts).month;
+    return [['1.200', '1,200', '1.200,50', '1,200.50', '1 200 €', '12,5', '1.2', '50.000', '1.234.567', '', '-5', 'a', '1.2.3'].map(read), [10000, 30000, 60000].map((n) => netAt(n, facts.points)),
+      sum(blank, facts).before, [short.left, short.again, short.even], clean({rent: '1000', living: -3, per: 'day'}), clean({rent: 900, wait: 9, cur: '<b>', deposit: 40, of: 7})];
+  });
+  check(JSON.stringify(sums) === JSON.stringify([[1200, 1200, 1200.5, 1200.5, 1200, 12.5, 1.2, 50000, 1234567, null, null, null, null], [8000, 22000, 40000],
+    {deposit: 2000, rent: 1000, living: 600, once: 0, total: 3600}, [-400, null, 600], null, {pay: null, per: 'year', cur: 'EUR', rent: 900, deposit: null, living: null, wait: 1, once: null, of: ''}]), `the budget's sums are ${JSON.stringify(sums)} (${where})`);
+  check(!wrong.length, `errors with a budget: ${wrong.join(' | ')} (${where})`);
+  await context.close();
+}
+await Promise.all([leaving(devices['iPhone 13'], 'phone'), leaving({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
 
 // Getting ready for an interview, from a job: the questions, the CV's own lines in the answers, the day, practising aloud.
 async function interviewing(options, where, cv) {

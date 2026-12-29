@@ -21,7 +21,12 @@
    "source": "Unternehmensserviceportal (usp.gv.at)", "url": "https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/einstellung-mitarbeiter-und-arten-der-beschaeftigung/weitere-informationen-einstellen-von-personal/anmeldung-dienstnehmer.html",
    "do": [{"id": "health", "it": "Chiedi al datore di lavoro la conferma dell'iscrizione all'ÖGK", "en": "Ask your employer to confirm that you are registered with the ÖGK", "when": "arrival", "by": {"from": "work", "days": -1}}]}
  ],
- "home": [],
- "gaps": ["Cauzione dell'affitto: nessun limite verificato su una fonte ufficiale."],
- "gaps_en": ["Rental deposit: no limit verified on an official source."]
+ "home": [
+  {"text": "Per la cauzione la legge non fissa un limite preciso: secondo il portale dello Stato se ne chiedono di solito tre mensilità lorde, e fino a sei sono ammesse.",
+   "en": "The law sets no fixed limit for the deposit: according to the state's portal three gross monthly rents are usual, and up to six are allowed.",
+   "source": "Portale dello Stato austriaco (oesterreich.gv.at)", "url": "https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/wohnen/3/1/Seite.210221",
+   "checked": "2026-12-29", "deposit": 3}
+ ],
+ "gaps": [],
+ "gaps_en": []
 }

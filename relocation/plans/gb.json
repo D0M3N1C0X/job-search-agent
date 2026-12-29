@@ -34,7 +34,7 @@
  "home": [
   {"text": "In Inghilterra la cauzione può essere al massimo di cinque settimane di affitto, o di sei se l'affitto va da 50.000 a 100.000 sterline l'anno.",
    "en": "In England the deposit can be at most five weeks' rent, or six if the rent is from £50,000 to £100,000 a year.",
-   "source": "GOV.UK: Tenant Fees Act 2019", "url": "https://www.gov.uk/guidance/tenant-fees-act-2019-guidance-for-tenants"},
+   "source": "GOV.UK: Tenant Fees Act 2019", "url": "https://www.gov.uk/guidance/tenant-fees-act-2019-guidance-for-tenants", "deposit": 1.2},
   {"text": "Il proprietario deve mettere la cauzione in un sistema di tutela approvato entro 30 giorni.",
    "en": "The landlord must put the deposit in an approved protection scheme within 30 days.",
    "source": "GOV.UK: tutela della cauzione", "url": "https://www.gov.uk/tenancy-deposit-protection",

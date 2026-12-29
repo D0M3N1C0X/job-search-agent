@@ -14,9 +14,14 @@
    "source": "Slovensko.sk", "url": "https://www.slovensko.sk/en/life-situation/life-situation/_social-and-health-insurance-fo/", "checked": "2026-12-29",
    "do": [{"id": "health", "it": "Scegli una cassa malattia e iscriviti", "en": "Choose a health insurance fund and join it", "when": "arrival", "by": {"from": "work", "days": 8}}]}
  ],
- "home": [],
+ "home": [
+  {"text": "Per gli affitti brevi, fino a due anni e rinnovabili, la cauzione non può superare tre volte l'affitto e le spese di un mese.",
+   "en": "For short lets, up to two years and renewable, the deposit cannot be more than three times a month's rent and charges.",
+   "source": "Legge slovacca 98/2014 sugli affitti brevi, § 5", "url": "https://static.slov-lex.sk/static/SK/ZZ/2014/98/20160701.print.html",
+   "checked": "2026-12-29", "deposit": 3}
+ ],
  "gaps": ["Residenza fiscale: la pagina ufficiale letta non la definisce.",
-          "Cauzione: nessun limite generale verificato per gli affitti privati."],
+          "Cauzione: nessun limite generale verificato per gli affitti privati, e la legge sugli affitti brevi cambia nel 2027."],
  "gaps_en": ["Tax residence: the official page read does not define it.",
-             "Deposit: no general limit verified for private rentals."]
+             "Deposit: no general limit verified for private lets, and the law on short lets changes in 2027."]
 }

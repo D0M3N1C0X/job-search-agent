@@ -19,7 +19,7 @@
  "home": [
   {"text": "La cauzione può arrivare al massimo a due mensilità. Una riforma degli affitti approvata dal governo il 9 luglio 2026 potrebbe cambiare questa regola: verifica prima di firmare.",
    "en": "The deposit can be at most two months' rent. A reform of rentals approved by the government on 9 July 2026 may change this rule: check before you sign.",
-   "source": "Código Civil, art. 1076.º, n.º 2 (PGD Lisboa) e governo portoghese, 9 luglio 2026", "url": "https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?artigo_id=775A1076&ficha=1&nid=775&nversao=&pagina=1&so_miolo=&tabela=leis"}
+   "source": "Código Civil, art. 1076.º, n.º 2 (PGD Lisboa) e governo portoghese, 9 luglio 2026", "url": "https://www.pgdlisboa.pt/leis/lei_mostra_articulado.php?artigo_id=775A1076&ficha=1&nid=775&nversao=&pagina=1&so_miolo=&tabela=leis", "deposit": 2}
  ],
  "gaps": ["Cauzione: la riforma degli affitti del 9 luglio 2026 non risulta ancora in vigore; da ricontrollare."],
  "gaps_en": ["Deposit: the rental reform of 9 July 2026 does not appear to be in force yet; to be checked again."]

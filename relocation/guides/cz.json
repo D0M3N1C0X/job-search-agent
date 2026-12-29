@@ -20,7 +20,12 @@
    "source": "Portale della pubblica amministrazione ceca", "url": "https://portal.gov.cz/en/sluzby-vs/employers-notification-of-the-employees-entry-into-employment-S686",
    "do": [{"id": "health", "it": "Controlla di essere iscritto alla cassa malattia", "en": "Check that you are registered with the health insurance fund", "when": "arrival", "by": {"from": "work", "days": 8}}]}
  ],
- "home": [],
- "gaps": ["Cauzione: il ministero della Giustizia indica un massimo di sei mensilità, ma la sua pagina non supera il controllo del certificato di sicurezza; da verificare sul testo di legge."],
- "gaps_en": ["Deposit: the Ministry of Justice gives a maximum of six months' rent, but its page fails the security certificate check; to be verified in the text of the law."]
+ "home": [
+  {"text": "La cauzione, insieme alle penali previste dal contratto, non può superare tre mensilità di affitto.",
+   "en": "The deposit, together with the penalties in the contract, cannot be more than three months' rent.",
+   "source": "Difensore civico ceco, opuscolo sull'affitto (gennaio 2026)", "url": "https://www.ochrance.cz/letaky/najem-bytu/najem-bytu.pdf",
+   "checked": "2026-12-29", "deposit": 3}
+ ],
+ "gaps": ["Cauzione: una pagina del ministero della Giustizia indica ancora sei mensilità invece di tre."],
+ "gaps_en": ["Deposit: a page of the Ministry of Justice still says six months' rent instead of three."]
 }

@@ -1088,6 +1088,32 @@ dialog.wide .close{z-index:2}
 .r-sheet .r-place{color:var(--muted);font-style:italic}
 .r-sheet ul{margin:4px 0 0;padding-left:18px}
 .r-sheet li{margin:0 0 3px}
+/* What it takes to leave: the answer on the board, the numbers on the left, the account of them on the right. */
+.m-board{display:flex;flex-wrap:wrap;align-items:center;gap:0 44px;padding-left:20px;margin-top:16px}
+.m-board .apps-sum{flex:1 1 420px;grid-template-columns:repeat(3,minmax(0,1fr));padding-left:0}
+.m-board .none b{opacity:.5}
+.m-left.short b i{color:var(--route)}
+.m-field{margin-top:16px}
+.part>h3+.m-field,.part>h3+.m-two>.m-field{margin-top:8px}
+.m-field label{display:block;font-weight:600;margin-bottom:6px;line-height:1.35}
+.m-field :is(input,select){width:100%;min-height:48px}
+.m-field input{font-variant-numeric:tabular-nums}
+.m-field [aria-invalid]{border-color:var(--error);box-shadow:0 0 0 1px var(--error)}
+.m-field .small{margin:6px 0 0;color:var(--muted);line-height:1.45}
+.m-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:end}
+.m-two .m-field{display:contents}
+.m-two label:not(.visually-hidden),.m-two .small{grid-column:1 / -1}
+.m-two label{margin-top:16px}
+.part>h3+.m-two label{margin-top:8px}
+.m-two .small{order:1}
+.m-grid .part{margin-bottom:20px}
+.m-lines:first-child{margin-top:0}
+.m-lines dt .small{display:block;margin:0;color:var(--muted)}
+.m-warn{color:var(--review);font-weight:600}
+.m-result{margin:0;font-weight:600;font-size:17px;line-height:1.4;color:var(--ink)}
+.m-open{margin-top:12px}
+.p-card>#plan-money>p{margin:6px 0 0}
+#m-note{color:var(--muted)}
 /* In the dark the strip is almost the colour of a flap: the flaps go darker than it. */
 @media (prefers-color-scheme:dark){.trip .dep-code i{--flap:var(--bg);--flap-lo:var(--bg);--seam:var(--card-2)}}
 @media (max-width:860px){
@@ -1237,6 +1263,10 @@ dialog.wide .close{z-index:2}
   .p-head{padding-left:16px;gap:0 24px}
   .p-route{margin:16px 0 4px}
   .p-board .apps-sum{padding:12px 16px 16px 0}
+  .m-board{padding:0 16px;gap:0}
+  .m-board .apps-sum{flex-basis:100%;padding:12px 0 16px;grid-template-columns:1.45fr 1fr 1fr;gap:14px}
+  .m-board .apps-sum b{font-size:26px;gap:2px}
+  .m-grid .l-actions .btn:only-of-type{grid-column:1 / -1}
   .prep .p-head{padding:0 16px 16px}
   .prep .p-head .apps-sum{padding:16px 0 4px;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch;gap:14px 12px}
   .prep .apps-sum b{font-size:25px}
