@@ -37,7 +37,7 @@ export default [
     rules,
   },
   {
-    files: ["docs/app/app.js", "docs/app/i18n.js", "docs/app/map.js", "docs/app/routes.js", "docs/app/ticket.js"],
+    files: ["docs/app/app.js", "docs/app/i18n.js", "docs/app/map.js", "docs/app/routes.js", "docs/app/ticket.js", "docs/app/plan.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: app },
     rules,
   },

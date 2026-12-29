@@ -1,25 +1,21 @@
 {
- "country": "BE",
- "slug": "belgio",
- "checked": "2026-10-09",
+ "country": "BE", "slug": "belgio", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Se resti più di tre mesi devi registrarti al comune in cui vivi entro tre mesi dall'arrivo; altrimenti rischi una multa di 200 euro. Il comune ti rilascia l'Annex 19, verifica la residenza e poi ti iscrive al registro degli stranieri.",
-   "source": "Servizio pubblico federale Interno (IBZ)",
-   "url": "https://ibz.be/en/registration-and-reporting-obligation-general"
-  }
+  {"text": "Se resti più di tre mesi devi registrarti al comune in cui vivi entro tre mesi dall'arrivo; altrimenti rischi una multa di 200 euro. Il comune ti rilascia l'Annex 19, verifica la residenza e poi ti iscrive al registro degli stranieri.",
+   "en": "If you stay more than three months you must register with the municipality you live in within three months of arriving; otherwise you risk a fine of 200 euros. The municipality gives you the Annex 19, checks where you live and then enters you in the register of foreigners.",
+   "source": "Servizio pubblico federale Interno (IBZ)", "url": "https://ibz.be/en/registration-and-reporting-obligation-general", "checked": "2026-12-29",
+   "do": [{"id": "commune", "it": "Registrati al comune", "en": "Register with the municipality", "when": "arrival", "by": {"from": "arrival", "months": 3}}]}
  ],
  "tax": [],
  "health": [
-  {
-   "text": "Per avere l'assicurazione malattia obbligatoria devi iscriverti a una mutualité (cassa malattia): è l'unico modo per averne i benefici.",
-   "source": "Sicurezza sociale belga",
-   "url": "https://www.socialsecurity.be/citizen/fr/sante/s-affilier-a-une-mutualite"
-  }
+  {"text": "Per avere l'assicurazione malattia obbligatoria devi iscriverti a una mutualité (cassa malattia): è l'unico modo per averne i benefici.",
+   "en": "To have compulsory health insurance you must join a mutualité (health insurance fund): it is the only way to get its benefits.",
+   "source": "Sicurezza sociale belga", "url": "https://www.socialsecurity.be/citizen/fr/sante/s-affilier-a-une-mutualite",
+   "do": [{"id": "health", "it": "Iscriviti a una mutualité", "en": "Join a mutualité", "when": "arrival"}]}
  ],
  "home": [],
- "gaps": [
-  "Cauzione: cambia per regione (Bruxelles, Fiandre, Vallonia); non ancora verificata regione per regione.",
-  "Residenza fiscale: non ancora verificata su una fonte ufficiale."
- ]
+ "gaps": ["Cauzione: cambia per regione (Bruxelles, Fiandre, Vallonia); non ancora verificata regione per regione.",
+          "Residenza fiscale: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["Deposit: it changes by region (Brussels, Flanders, Wallonia); not yet verified region by region.",
+             "Tax residence: not yet verified on an official source."]
 }

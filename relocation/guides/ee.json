@@ -1,35 +1,26 @@
 {
- "country": "EE",
- "slug": "estonia",
- "checked": "2026-10-09",
+ "country": "EE", "slug": "estonia", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Entro tre mesi dall'ingresso registri la residenza presso il comune, come prevede la legge sul registro della popolazione.",
-   "source": "Legge sui cittadini dell'Unione europea, § 7 (Riigi Teataja)",
-   "url": "https://www.riigiteataja.ee/en/eli/504012016002/consolide"
-  },
-  {
-   "text": "Con la registrazione ottieni il diritto di soggiorno temporaneo per cinque anni. La carta d'identità estone si può chiedere solo dopo aver registrato la residenza.",
-   "source": "Polizia e guardia di frontiera estone",
-   "url": "https://www.politsei.ee/en/eu-citizens-temporary-right-of-residence"
-  }
+  {"text": "Entro tre mesi dall'ingresso registri la residenza presso il comune, come prevede la legge sul registro della popolazione.",
+   "en": "Within three months of entering you register where you live with the municipality, as the law on the population register provides.",
+   "source": "Legge sui cittadini dell'Unione europea, § 7 (Riigi Teataja)", "url": "https://www.riigiteataja.ee/en/eli/504012016002/consolide",
+   "do": [{"id": "address", "it": "Registra la residenza al comune", "en": "Register where you live with the municipality", "when": "arrival", "by": {"from": "arrival", "months": 3}}]},
+  {"text": "Con la registrazione ottieni il diritto di soggiorno temporaneo per cinque anni. La carta d'identità estone si può chiedere solo dopo aver registrato la residenza.",
+   "en": "By registering you get the right of temporary residence for five years. You can ask for the Estonian identity card only after registering where you live.",
+   "source": "Polizia e guardia di frontiera estone", "url": "https://www.politsei.ee/en/eu-citizens-temporary-right-of-residence",
+   "do": [{"id": "idcard", "it": "Chiedi la carta d'identità estone", "en": "Ask for the Estonian identity card", "when": "arrival"}]}
  ],
  "tax": [
-  {
-   "text": "Sei residente fiscale in Estonia se ci hai la residenza o se ci stai almeno 183 giorni in un periodo di dodici mesi consecutivi.",
-   "source": "Amministrazione fiscale e doganale estone (EMTA)",
-   "url": "https://emta.ee/en/private-client/foreigner-non-resident/tax-residency/determining-residency"
-  }
+  {"text": "Sei residente fiscale in Estonia se ci hai la residenza o se ci stai almeno 183 giorni in un periodo di dodici mesi consecutivi.",
+   "en": "You are tax resident in Estonia if you have your residence there or stay at least 183 days in any twelve months in a row.",
+   "source": "Amministrazione fiscale e doganale estone (EMTA)", "url": "https://emta.ee/en/private-client/foreigner-non-resident/tax-residency/determining-residency"}
  ],
  "health": [
-  {
-   "text": "Se hai un contratto di lavoro di oltre un mese, la copertura sanitaria parte quattordici giorni dopo la data di inizio che il datore di lavoro registra nel registro dell'impiego.",
-   "source": "Cassa sanitaria estone (Tervisekassa)",
-   "url": "https://tervisekassa.ee/en/employers/health-insurance-employee"
-  }
+  {"text": "Se hai un contratto di lavoro di oltre un mese, la copertura sanitaria parte quattordici giorni dopo la data di inizio che il datore di lavoro registra nel registro dell'impiego.",
+   "en": "If you have an employment contract of more than a month, health cover starts fourteen days after the starting date your employer enters in the employment register.",
+   "source": "Cassa sanitaria estone (Tervisekassa)", "url": "https://tervisekassa.ee/en/employers/health-insurance-employee"}
  ],
  "home": [],
- "gaps": [
-  "Cauzione: non ancora verificata su una fonte ufficiale."
- ]
+ "gaps": ["Cauzione: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["Deposit: not yet verified on an official source."]
 }

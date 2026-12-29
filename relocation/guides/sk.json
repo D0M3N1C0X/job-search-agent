@@ -1,25 +1,22 @@
 {
- "country": "SK",
- "slug": "slovacchia",
- "checked": "2026-10-09",
+ "country": "SK", "slug": "slovacchia", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Entro dieci giorni lavorativi dall'ingresso comunichi la tua presenza al dipartimento di polizia per gli stranieri. Se resti più di tre mesi, ti registri di persona, gratis, entro 30 giorni dalla fine dei primi tre mesi.",
-   "source": "Slovensko.sk",
-   "url": "https://www.slovensko.sk/en/life-situation/life-situation/_residence-of-union-citizens-an"
-  }
+  {"text": "Entro dieci giorni lavorativi dall'ingresso comunichi la tua presenza al dipartimento di polizia per gli stranieri. Se resti più di tre mesi, ti registri di persona, gratis, entro 30 giorni dalla fine dei primi tre mesi.",
+   "en": "Within ten working days of entering you tell the foreigners' police department that you are there. If you stay more than three months, you register in person, free, within 30 days of the end of the first three months.",
+   "source": "Slovensko.sk", "url": "https://www.slovensko.sk/en/life-situation/life-situation/_residence-of-union-citizens-an", "checked": "2026-12-29",
+   "do": [{"id": "police", "it": "Comunica la tua presenza alla polizia per gli stranieri", "en": "Tell the foreigners' police that you are there", "when": "arrival", "by": {"from": "arrival", "workdays": 10}},
+          {"id": "stay", "it": "Registra il soggiorno di oltre tre mesi", "en": "Register your stay of more than three months", "when": "later", "by": {"from": "arrival", "months": 3, "days": 30}}]}
  ],
  "tax": [],
  "health": [
-  {
-   "text": "Entro otto giorni da quando scatta l'obbligo di assicurazione scegli una cassa malattia (una pubblica e due private) e ti iscrivi; le cure ti spettano dal momento della domanda.",
-   "source": "Slovensko.sk",
-   "url": "https://www.slovensko.sk/en/life-situation/life-situation/_social-and-health-insurance-fo/"
-  }
+  {"text": "Entro otto giorni da quando scatta l'obbligo di assicurazione scegli una cassa malattia (una pubblica e due private) e ti iscrivi; le cure ti spettano dal momento della domanda.",
+   "en": "Within eight days of having to be insured you choose a health insurance fund (one public and two private) and join it; you have a right to care from when you apply.",
+   "source": "Slovensko.sk", "url": "https://www.slovensko.sk/en/life-situation/life-situation/_social-and-health-insurance-fo/", "checked": "2026-12-29",
+   "do": [{"id": "health", "it": "Scegli una cassa malattia e iscriviti", "en": "Choose a health insurance fund and join it", "when": "arrival", "by": {"from": "work", "days": 8}}]}
  ],
  "home": [],
- "gaps": [
-  "Residenza fiscale: la pagina ufficiale letta non la definisce.",
-  "Cauzione: nessun limite generale verificato per gli affitti privati."
- ]
+ "gaps": ["Residenza fiscale: la pagina ufficiale letta non la definisce.",
+          "Cauzione: nessun limite generale verificato per gli affitti privati."],
+ "gaps_en": ["Tax residence: the official page read does not define it.",
+             "Deposit: no general limit verified for private rentals."]
 }

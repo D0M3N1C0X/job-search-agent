@@ -1,0 +1,47 @@
+{
+ "_comment": "The steps of a move that do not depend on the country, for whoever leaves from Italy. A fact carries the official source it is written from, read on the date in 'checked'; an 'advice' is ours, says so on the page and states no rule. 'only': 'eu' keeps a fact to the 27 countries its source speaks of; 'unless': 'tax' leaves it out where the country's own guide has that topic.",
+ "checked": "2026-12-29",
+ "before": [
+  {"text": "Prima di lasciare il lavoro che hai, fatti mandare il contratto o la lettera di assunzione firmata, con stipendio, data di inizio e sede.",
+   "en": "Before leaving the job you have, get the signed contract or offer letter, with pay, starting date and place of work.",
+   "advice": true,
+   "do": [{"id": "contract", "it": "Ricevi il contratto firmato", "en": "Get the signed contract", "when": "before"}]},
+  {"text": "Se oggi lavori in Italia, le dimissioni si danno solo online, con SPID o CIE, oppure tramite un patronato, un sindacato o un consulente del lavoro. Puoi ritirarle entro sette giorni. La procedura non vale per il lavoro domestico e per il pubblico impiego.",
+   "en": "If you have a job in Italy today, you resign only online, with SPID or CIE, or through a patronato, a union or a labour consultant. You can withdraw it within seven days. The procedure does not apply to domestic work and to public employment.",
+   "source": "Ministero del Lavoro", "url": "https://www.lavoro.gov.it/strumenti-e-servizi/Dimissioni-volontarie/Pagine/default",
+   "do": [{"id": "resign", "it": "Dai le dimissioni online", "en": "Resign online", "when": "before"}]},
+  {"text": "Controlla che passaporto o carta d'identità siano validi almeno per tutto il primo anno e tieni una copia digitale di documento, codice fiscale, titoli di studio e contratto.",
+   "en": "Check that your passport or identity card is valid for the whole first year at least, and keep a digital copy of it, of your Italian tax code, of your qualifications and of the contract.",
+   "advice": true,
+   "do": [{"id": "papers", "it": "Controlla la scadenza dei documenti e fanne una copia", "en": "Check when your documents expire, and copy them", "when": "before"}]},
+  {"text": "Prenota un alloggio per le prime settimane e chiedi subito se puoi usarne l'indirizzo per registrarti: molte pratiche partono da lì.",
+   "en": "Book somewhere to stay for the first weeks and ask at once whether you can register at that address: much of the paperwork starts from there.",
+   "advice": true,
+   "do": [{"id": "stay-first", "it": "Trova un alloggio per le prime settimane", "en": "Find somewhere to stay for the first weeks", "when": "before"}]},
+  {"text": "Se la tua professione è regolamentata nel paese in cui vai, devi far riconoscere il titolo prima di esercitarla. Medici, infermieri, ostetriche, dentisti, farmacisti, architetti e veterinari devono aspettare l'autorizzazione.",
+   "en": "If your profession is regulated in the country you go to, your qualification must be recognised before you practise. Doctors, nurses, midwives, dentists, pharmacists, architects and vets must wait for the permission.",
+   "source": "La tua Europa: professioni regolamentate", "url": "https://europa.eu/youreurope/citizens/work/professional-qualifications/regulated-professions/index_en.htm", "only": "eu",
+   "do": [{"id": "title", "it": "Controlla se la tua professione è regolamentata", "en": "Check whether your profession is regulated", "when": "before"}]},
+  {"text": "EURES, la rete europea dei servizi per il lavoro, può contribuire a viaggio, corsi di lingua e riconoscimento dei titoli per chi cerca lavoro in un altro paese, dai 18 anni in su. Chiedi prima di partire se ti spetta.",
+   "en": "EURES, the European network of employment services, can contribute to travel, language courses and the recognition of qualifications for people of 18 or more looking for work in another country. Ask before you leave whether you qualify.",
+   "source": "EURES: mobilità mirata", "url": "https://eures.europa.eu/eures-services/eures-targeted-mobility-scheme-tms_en", "only": "eu",
+   "do": [{"id": "eures", "it": "Chiedi a EURES se ti spetta un contributo", "en": "Ask EURES whether you qualify for a contribution", "when": "before"}]}
+ ],
+ "registration": [
+  {"text": "L'iscrizione all'AIRE si fa online su Fast It, gratis, con una prova che vivi all'estero e la copia di un documento. Chi non la fa rischia una multa da 200 a 1.000 euro per ogni anno.",
+   "en": "You register with AIRE online, on Fast It, free, with proof that you live abroad and a copy of an identity document. Whoever does not risks a fine from 200 to 1,000 euros for each year.",
+   "source": "Ministero degli Esteri", "url": "https://conslugano.esteri.it/servizi-consolari-e-visti/servizi-per-il-cittadino-italiano/anagrafe-degli-italiani-residenti-allestero-aire/"},
+  {"text": "Se ti trasferisci in un altro paese UE di solito non devi cambiare la patente né chiederne una locale.",
+   "en": "If you move to another EU country you usually do not have to exchange your driving licence, or ask for a local one.",
+   "source": "La tua Europa: patente di guida", "url": "https://europa.eu/youreurope/citizens/vehicles/driving-licence/driving-licence-exchange-recognition/index_en.htm", "only": "eu"}
+ ],
+ "tax": [
+  {"text": "Se resti in un paese UE più di sei mesi in un anno, di solito quel paese ti considera residente fiscale e può tassare tutti i tuoi redditi, ovunque li produci.",
+   "en": "If you stay in an EU country for more than six months in a year, that country normally considers you tax resident and can tax your whole income, wherever you earn it.",
+   "source": "La tua Europa: imposte sul reddito", "url": "https://europa.eu/youreurope/citizens/work/taxes/income-taxes-abroad/faq/index_en.htm", "only": "eu", "unless": "tax"}
+ ],
+ "gaps": ["Italia: da quando non sei più residente fiscale italiano, non ancora verificato su una fonte ufficiale leggibile.",
+          "Tessera sanitaria italiana dopo il trasferimento: le pagine europee lette non dicono se puoi ancora usarla."],
+ "gaps_en": ["Italy: from when you are no longer tax resident there, not yet verified on an official source we could read.",
+             "The Italian health card after the move: the EU pages read do not say whether you can still use it."]
+}

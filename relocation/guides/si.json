@@ -1,36 +1,29 @@
 {
- "country": "SI",
- "slug": "slovenia",
- "checked": "2026-10-09",
+ "country": "SI", "slug": "slovenia", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Per restare chiedi il certificato di registrazione della residenza all'unità amministrativa più vicina, con documento d'identità e prova della tua attività in Slovenia. Vale cinque anni.",
-   "source": "SPOT, portale del governo sloveno",
-   "url": "https://spot.gov.si/en/info/considering-doing-business-in-slovenia/certificate-on-the-registration-of-residence"
-  },
-  {
-   "text": "Ricevuto il certificato, hai tre giorni per registrare l'indirizzo di residenza temporanea all'unità amministrativa.",
-   "source": "SPOT, portale del governo sloveno",
-   "url": "https://spot.gov.si/en/info/considering-doing-business-in-slovenia/certificate-on-the-registration-of-residence"
-  }
+  {"text": "Per restare chiedi il certificato di registrazione della residenza all'unità amministrativa più vicina, con documento d'identità e prova della tua attività in Slovenia. Vale cinque anni.",
+   "en": "To stay you ask the nearest administrative unit for the certificate of registration of residence, with an identity document and proof of what you do in Slovenia. It lasts five years.",
+   "source": "SPOT, portale del governo sloveno", "url": "https://spot.gov.si/en/info/considering-doing-business-in-slovenia/certificate-on-the-registration-of-residence",
+   "do": [{"id": "stay", "it": "Chiedi il certificato di registrazione della residenza", "en": "Ask for the certificate of registration of residence", "when": "arrival"}]},
+  {"text": "Ricevuto il certificato, hai tre giorni per registrare l'indirizzo di residenza temporanea all'unità amministrativa.",
+   "en": "Once you have the certificate, you have three days to register the address you live at with the administrative unit.",
+   "source": "SPOT, portale del governo sloveno", "url": "https://spot.gov.si/en/info/considering-doing-business-in-slovenia/certificate-on-the-registration-of-residence",
+   "do": [{"id": "address", "it": "Registra l'indirizzo, entro tre giorni dal certificato", "en": "Register your address, within three days of the certificate", "when": "arrival"}]}
  ],
  "tax": [
-  {
-   "text": "Diventi residente fiscale in Slovenia quando crei un legame di residenza: per esempio la residenza permanente, la famiglia che vive lì o più di 183 giorni di permanenza nell'anno solare.",
-   "source": "Amministrazione finanziaria slovena (FURS)",
-   "url": "https://www.fu.gov.si/en/zivljenjski_dogodki_prebivalci/coming_to_slovenia_to_work_to_study_after_retirement_etc/"
-  }
+  {"text": "Diventi residente fiscale in Slovenia quando crei un legame di residenza: per esempio la residenza permanente, la famiglia che vive lì o più di 183 giorni di permanenza nell'anno solare.",
+   "en": "You become tax resident in Slovenia when you make a tie of residence there: for example a permanent residence, your family living there, or more than 183 days of stay in the calendar year.",
+   "source": "Amministrazione finanziaria slovena (FURS)", "url": "https://www.fu.gov.si/en/zivljenjski_dogodki_prebivalci/coming_to_slovenia_to_work_to_study_after_retirement_etc/"}
  ],
  "health": [
-  {
-   "text": "Il datore di lavoro ti iscrive all'assicurazione sociale obbligatoria (modulo M-1) al più tardi il giorno in cui inizi a lavorare.",
-   "source": "SPOT, portale del governo sloveno",
-   "url": "https://spot.gov.si/en/info/employees/social-security-and-insurance/registration-for-compulsory-social-security-insurance-m1-form/"
-  }
+  {"text": "Il datore di lavoro ti iscrive all'assicurazione sociale obbligatoria (modulo M-1) al più tardi il giorno in cui inizi a lavorare.",
+   "en": "Your employer enters you in the compulsory social insurance (form M-1) at the latest the day you start work.",
+   "source": "SPOT, portale del governo sloveno", "url": "https://spot.gov.si/en/info/employees/social-security-and-insurance/registration-for-compulsory-social-security-insurance-m1-form/",
+   "do": [{"id": "health", "it": "Controlla che il datore di lavoro ti abbia iscritto all'assicurazione sociale", "en": "Check that your employer entered you in the social insurance", "when": "arrival", "by": {"from": "work"}}]}
  ],
  "home": [],
- "gaps": [
-  "Scadenza per chiedere il certificato di registrazione: le fonti lette non la indicano in modo univoco.",
-  "Cauzione: non ancora verificata su una fonte ufficiale."
- ]
+ "gaps": ["Scadenza per chiedere il certificato di registrazione: le fonti lette non la indicano in modo univoco.",
+          "Cauzione: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["Deadline for asking for the registration certificate: the sources read do not give it clearly.",
+             "Deposit: not yet verified on an official source."]
 }

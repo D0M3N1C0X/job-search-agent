@@ -3,16 +3,22 @@
  "checked": "2026-10-09",
  "before": [
   {"text": "Se ti trasferisci all'estero per più di dodici mesi, devi dichiararlo al consolato italiano della zona in cui vai a vivere entro novanta giorni: è l'iscrizione all'AIRE.",
-   "source": "Legge 470/1988, art. 6 (Normattiva)", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1988-10-27;470~art6"},
+   "en": "If you move abroad for more than twelve months, you must tell the Italian consulate of the area you go to live in within ninety days: it is the registration with AIRE.",
+   "source": "Legge 470/1988, art. 6 (Normattiva)", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1988-10-27;470~art6",
+   "do": [{"id": "aire", "it": "Iscriviti all'AIRE", "en": "Register with AIRE", "when": "later", "by": {"from": "arrival", "days": 90}}]},
   {"text": "Chi va all'estero per un periodo non superiore a dodici mesi non si iscrive all'AIRE.",
+   "en": "Whoever goes abroad for no more than twelve months does not register with AIRE.",
    "source": "Legge 470/1988, art. 1, comma 8 (Normattiva)", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1988-10-27;470~art1"}
  ],
  "health": [
   {"text": "Se lavori come dipendente in un altro paese UE, ti iscrivi alla sua previdenza sociale e sei coperto, con i tuoi familiari, dal suo sistema, sanità compresa. Fa eccezione il distacco temporaneo con modulo A1, fino a 24 mesi.",
+   "en": "If you are employed in another EU country, you join its social security, and its system covers you and your family, healthcare included. The exception is a temporary posting with an A1 form, up to 24 months.",
    "source": "La tua Europa — copertura previdenziale", "url": "https://europa.eu/youreurope/citizens/work/unemployment-and-benefits/country-coverage/index_en.htm"}
  ],
  "home": [
   {"text": "Chi risiede legalmente nell'UE ha diritto a un conto di pagamento di base. La banca può rifiutarlo per le regole antiriciclaggio o, in alcuni paesi, se hai già un conto simile lì; non perché vivi altrove.",
-   "source": "Direttiva 2014/92/UE, art. 16, e La tua Europa — conti bancari", "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/bank-accounts-eu/index_en.htm"}
+   "en": "Whoever lives legally in the EU has a right to a basic payment account. The bank can refuse it under the rules against money laundering or, in some countries, if you already have a similar account there; not because you live elsewhere.",
+   "source": "Direttiva 2014/92/UE, art. 16, e La tua Europa — conti bancari", "url": "https://europa.eu/youreurope/citizens/consumers/financial-products-and-services/bank-accounts-eu/index_en.htm",
+   "do": [{"id": "bank", "it": "Apri un conto di base", "en": "Open a basic bank account", "when": "arrival"}]}
  ]
 }

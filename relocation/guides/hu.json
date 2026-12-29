@@ -1,19 +1,16 @@
 {
- "country": "HU",
- "slug": "ungheria",
- "checked": "2026-10-09",
+ "country": "HU", "slug": "ungheria", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Se resti più di 90 giorni devi comunicare la residenza alla direzione regionale dell'ufficio immigrazione al più tardi il 93° giorno dall'ingresso. Il certificato di registrazione non scade, finché il documento d'identità è valido.",
-   "source": "Direzione generale per la polizia degli stranieri (OIF)",
-   "url": "https://oif.gov.hu/factsheets/registration-certificate-for-eea-nationals"
-  }
+  {"text": "Se resti più di 90 giorni devi comunicare la residenza alla direzione regionale dell'ufficio immigrazione al più tardi il 93° giorno dall'ingresso. Il certificato di registrazione non scade, finché il documento d'identità è valido.",
+   "en": "If you stay more than 90 days you must tell the regional directorate of the immigration office where you live, at the latest on the 93rd day after entering. The registration certificate does not expire, as long as your identity document is valid.",
+   "source": "Direzione generale per la polizia degli stranieri (OIF)", "url": "https://oif.gov.hu/factsheets/registration-certificate-for-eea-nationals", "checked": "2026-12-29",
+   "do": [{"id": "stay", "it": "Comunica la residenza all'ufficio immigrazione", "en": "Tell the immigration office where you live", "when": "later", "by": {"from": "arrival", "days": 92}}]}
  ],
  "tax": [],
  "health": [],
  "home": [],
- "gaps": [
-  "Residenza fiscale: la sintesi ufficiale del fisco ungherese (2026) non riporta la regola dei giorni; da verificare sul testo di legge.",
-  "Sanità e cauzione: non ancora verificate su una fonte ufficiale."
- ]
+ "gaps": ["Residenza fiscale: la sintesi ufficiale del fisco ungherese (2026) non riporta la regola dei giorni; da verificare sul testo di legge.",
+          "Sanità e cauzione: non ancora verificate su una fonte ufficiale."],
+ "gaps_en": ["Tax residence: the official summary of the Hungarian tax office (2026) does not give the rule of the days; to be verified in the text of the law.",
+             "Healthcare and deposit: not yet verified on an official source."]
 }

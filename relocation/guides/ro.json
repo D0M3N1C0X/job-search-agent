@@ -1,24 +1,18 @@
 {
- "country": "RO",
- "slug": "romania",
- "checked": "2026-10-09",
+ "country": "RO", "slug": "romania", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Se resti più di tre mesi devi registrare la residenza presso l'ufficio dell'Ispettorato generale per l'immigrazione (IGI) del tuo distretto. Il certificato di registrazione viene rilasciato lo stesso giorno e vale da uno a cinque anni.",
-   "source": "Ispettorato generale per l'immigrazione (IGI)",
-   "url": "https://igi.mai.gov.ro/inregistrarea-rezidentei/"
-  }
+  {"text": "Se resti più di tre mesi devi registrare la residenza presso l'ufficio dell'Ispettorato generale per l'immigrazione (IGI) del tuo distretto. Il certificato di registrazione viene rilasciato lo stesso giorno e vale da uno a cinque anni.",
+   "en": "If you stay more than three months you must register where you live with the office of the General Inspectorate for Immigration (IGI) of your district. The registration certificate is issued the same day and lasts from one to five years.",
+   "source": "Ispettorato generale per l'immigrazione (IGI)", "url": "https://igi.mai.gov.ro/inregistrarea-rezidentei/", "checked": "2026-12-29",
+   "do": [{"id": "stay", "it": "Registra la residenza all'IGI", "en": "Register where you live with the IGI", "when": "later"}]}
  ],
  "tax": [
-  {
-   "text": "Sei residente fiscale in Romania se ci hai il domicilio o il centro degli interessi vitali, oppure se ci sei presente per più di 183 giorni in un periodo di dodici mesi consecutivi che finisce nell'anno.",
-   "source": "Codice fiscale, art. 7, punto 28, citato dall'ANAF (2025)",
-   "url": "https://static.anaf.ro/static/10/Cluj/cj_nerezidenti_21oct2025.pdf"
-  }
+  {"text": "Sei residente fiscale in Romania se ci hai il domicilio o il centro degli interessi vitali, oppure se ci sei presente per più di 183 giorni in un periodo di dodici mesi consecutivi che finisce nell'anno.",
+   "en": "You are tax resident in Romania if you have your home or the centre of your vital interests there, or if you are there more than 183 days in any twelve months in a row that end in the year.",
+   "source": "Codice fiscale, art. 7, punto 28, citato dall'ANAF (2025)", "url": "https://static.anaf.ro/static/10/Cluj/cj_nerezidenti_21oct2025.pdf"}
  ],
  "health": [],
  "home": [],
- "gaps": [
-  "Sanità e cauzione: non ancora verificate su una fonte ufficiale."
- ]
+ "gaps": ["Sanità e cauzione: non ancora verificate su una fonte ufficiale."],
+ "gaps_en": ["Healthcare and deposit: not yet verified on an official source."]
 }

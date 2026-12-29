@@ -2,21 +2,30 @@
  "country": "ES", "slug": "spagna", "checked": "2026-10-09",
  "registration": [
   {"text": "Se resti più di tre mesi, entro tre mesi dall'ingresso chiedi di persona l'iscrizione al Registro Central de Extranjeros, all'Oficina de Extranjeros della provincia o alla polizia. Il certificato ti viene rilasciato subito e riporta il tuo numero di identità di straniero (NIE).",
-   "source": "Real Decreto 240/2007, art. 7 (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184"},
+   "en": "If you stay more than three months, within three months of entering you ask in person to be entered in the Registro Central de Extranjeros, at the province's Oficina de Extranjeros or at the police. The certificate is issued at once and bears your foreigner's identity number (NIE).",
+   "source": "Real Decreto 240/2007, art. 7 (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2007-4184",
+   "do": [{"id": "nie", "it": "Chiedi l'iscrizione al Registro Central de Extranjeros e il NIE", "en": "Ask to be entered in the Registro Central de Extranjeros, with the NIE", "when": "arrival", "by": {"from": "arrival", "months": 3}}]},
   {"text": "Chi vive in Spagna deve iscriversi al Padrón del comune in cui risiede abitualmente (empadronamiento).",
-   "source": "Ley 7/1985, art. 15 (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392"}
+   "en": "Whoever lives in Spain must be entered in the Padrón of the municipality they usually live in (empadronamiento).",
+   "source": "Ley 7/1985, art. 15 (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392",
+   "do": [{"id": "padron", "it": "Iscriviti al Padrón del comune", "en": "Enter the Padrón of your municipality", "when": "arrival"}]}
  ],
  "tax": [
   {"text": "Sei residente fiscale in Spagna se ci resti più di 183 giorni nell'anno solare.",
+   "en": "You are tax resident in Spain if you stay there more than 183 days in the calendar year.",
    "source": "Ley 35/2006 del IRPF, art. 9.1.a (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764"}
  ],
  "health": [
   {"text": "Se non hai ancora il numero della Seguridad Social, deve chiederlo il datore di lavoro prima dell'assunzione (modulo TA.1 con documento d'identità).",
-   "source": "Seguridad Social", "url": "https://www.seg-social.es/wps/portal/wss/internet/InformacionUtil/44539/43384/44147"}
+   "en": "If you do not have a Seguridad Social number yet, your employer must ask for it before hiring you (form TA.1 with an identity document).",
+   "source": "Seguridad Social", "url": "https://www.seg-social.es/wps/portal/wss/internet/InformacionUtil/44539/43384/44147",
+   "do": [{"id": "social", "it": "Controlla che il datore di lavoro abbia chiesto il tuo numero di Seguridad Social", "en": "Check that your employer asked for your Seguridad Social number", "when": "arrival", "by": {"from": "work", "days": -1}}]}
  ],
  "home": [
   {"text": "Per l'affitto di un'abitazione la cauzione (fianza) è pari a una mensilità e si versa in contanti alla firma.",
+   "en": "For the rent of a home the deposit (fianza) is one month's rent, paid in cash when you sign.",
    "source": "Ley 29/1994 de Arrendamientos Urbanos, art. 36.1 (BOE)", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1994-26003"}
  ],
- "gaps": ["Come si ottiene la tessera sanitaria della comunità autonoma: le pagine ufficiali lette non lo descrivono in modo verificabile."]
+ "gaps": ["Come si ottiene la tessera sanitaria della comunità autonoma: le pagine ufficiali lette non lo descrivono in modo verificabile."],
+ "gaps_en": ["How to get the health card of the autonomous community: the official pages read do not describe it in a way that can be verified."]
 }

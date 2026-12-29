@@ -145,6 +145,8 @@ const S = {
   apps: {}, undo: null,
   tracking: new Set(),       // the applications whose notes and dates are open in the list
   trackOpen: '',             // and the one in the opened job
+  // The moves being planned, by country (plan.js), on this device alone; the one on the screen, and the job it was opened from.
+  plans: {}, plan: '', planJob: null, planFrom: 'start',
   unsaved: {},               // what was written about a job taken off the saved ones, for the tap that puts it back
   board: null, boardFrom: 0,
   // Letters being written, by language and posting, the language each was last read in, and who signs them: in
@@ -231,7 +233,7 @@ const language = (code) => {
 function saved() {
   const other = S.other && {...S.other, close: undefined, choices: picked(S.other.choices).map(({code, name, own}) => ({code, name, own}))};
   const {countries, abroad, remote, languages, years, city, skills, has, occupations, marks} = S.settings;
-  return {v: 1, lang: S.lang, remember: true, filters: {...half('me').filters, gap: ''}, other, saved: S.saved, apps: S.apps, visit: S.visit, opened: [...S.opened].slice(-OPENED_KEPT),
+  return {v: 1, lang: S.lang, remember: true, filters: {...half('me').filters, gap: ''}, other, saved: S.saved, apps: S.apps, plans: S.plans, visit: S.visit, opened: [...S.opened].slice(-OPENED_KEPT),
     settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, has, occupations, marks},
     names: Object.fromEntries(picked(S.choices).map((c) => [c.code, c.name])),
     own: Object.fromEntries(picked(S.choices).filter((c) => c.own).map((c) => [c.code, c.own]))};
@@ -277,6 +279,7 @@ function restore() {
     setOther(cleanOther(data.other));
     S.saved = data.saved || {};
     S.apps = cleanApps(data.apps);
+    S.plans = window.JSA_PLAN.clean(data.plans);
     const visit = data.visit || {};
     S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
     S.opened = new Set((Array.isArray(data.opened) ? data.opened : []).map(String).slice(-OPENED_KEPT));
@@ -421,7 +424,7 @@ function fail(text) {
 }
 function clearAlert() { $('#alert').hidden = true; $('#alert').textContent = ''; }
 
-const VIEWS = ['start', 'review', 'results', 'apps'];
+const VIEWS = ['start', 'review', 'results', 'apps', 'plan'];
 const leftAt = {};              // how far down each screen was when it was left
 // `how`: '' is a step on from this screen, 'instead' takes its place, 'back' is where the browser's own button led.
 function show(view, how = '') {
@@ -431,7 +434,7 @@ function show(view, how = '') {
   S.view = view;
   $('#nav-apps').setAttribute('aria-pressed', String(view === 'apps'));
   $('#view-' + view).classList.toggle('comes', Boolean(from) && from !== view);
-  if (how !== 'back' && view !== from) stepOn({view}, how === 'instead' || !from || S.arriving);
+  if (how !== 'back' && view !== from) stepOn({view, ...(view === 'plan' ? {plan: S.plan} : {})}, how === 'instead' || !from || S.arriving);
   S.arriving = false;
   if (view === 'start') { renderWhere(); renderPairField(); }
   if (view !== 'results') turnGhosts(false);
@@ -478,6 +481,7 @@ function onHistory(event) {
   if (S.view === 'results') renderResults(busy());
   else if (S.view === 'apps') renderApps();
   else if (S.view === 'review') renderReview();
+  else if (S.view === 'plan') { S.plan = event.state.plan; planner.render(S.plan); }
 }
 
 /* ------------------------------------------------------------ language */
@@ -501,6 +505,7 @@ function applyLang() {
   if (S.view === 'review') renderReview();
   if (S.view === 'results') renderResults();
   if (S.view === 'apps') renderApps();
+  if (S.view === 'plan') planner.render(S.plan);
 }
 
 /* --------------------------------------------------------------- board */
@@ -1072,7 +1077,7 @@ function addLanguage(name, spoken) {
 
 // Applications live where the choices do: not remembering the one forgets the other, and that is said beforehand.
 function warnRemember() {
-  fieldError('#remember-warn', !$('#remember').checked && followed() ? T('remember_apps') : '');
+  fieldError('#remember-warn', $('#remember').checked ? '' : followed() ? T('remember_apps') : Object.keys(S.plans).length ? T('remember_plans') : '');
 }
 
 function readReviewForm() {
@@ -1764,8 +1769,9 @@ function renderPlaces() {
       onclick: () => { S.allPlaces = !S.allPlaces; renderPlaces(); $('.place-toggle').focus(); }},
     S.allPlaces ? T('places_less') : T('places_more', {n: num(counts.length - PLACES_FIRST)})))] : []));
   const guide = guideLink(chosen);
-  $('#place-guide').hidden = !guide;
-  $('#place-guide').replaceChildren(...(guide ? [el('span', {text: `${placeName(chosen)}: `}), guide] : []));
+  const move = planButton(chosen);
+  $('#place-guide').hidden = !guide && !move;
+  $('#place-guide').replaceChildren(...(guide || move ? [el('span', {text: `${placeName(chosen)}: `}), guide, move].filter(Boolean) : []));
   $('#map-land').dataset.counts = JSON.stringify(n);
   routes().draw(n, chosen === REMOTE ? '' : chosen);
   placeCard(chosen, n[chosen] || 0, pay);
@@ -2480,7 +2486,7 @@ function ticket(p, scored = null, worth = null) {
   const since = p.posted_at || p.first_seen;
   const cell = (label, value, more, link) => el('div', {}, el('dt', {text: T(label)}), el('dd', {}, el('strong', {text: value}), more ? el('span', {text: more}) : null, link));
   const goes = el('div', {class: 'goes'}, codeFlaps(p.country), el('dt', {text: T('f_where')}), el('dd', {}, el('strong', {text: where.place || where.name || where.line}),
-    where.place && where.name ? el('span', {text: where.name}) : null, guideLink(p.country)));
+    where.place && where.name ? el('span', {text: where.name}) : null, guideLink(p.country), planButton(p.country, p)));
   return el('header', {class: 'ticket'},
     scored ? el('p', {class: `score s-${scored.verdict} big`}, el('span', {class: 'n', text: String(scored.score)}), el('span', {class: 'v', text: T(VERDICT[scored.verdict])})) : null,
     el('div', {class: 'ticket-job'}, el('h2', {id: 'd-title', tabindex: '-1', text: p.title}), el('p', {text: p.company})),
@@ -2845,6 +2851,53 @@ function renderNav() {
 // Saved and not sent yet: the first thing to do.
 const toSend = () => Object.keys(S.saved).filter((id) => !S.apps[id]);
 
+/* The moving plan (plan.js) of a country: from an offer, from the country's card, from the applications, from a guide. */
+const planButton = (code, p = null, look = 'guide-link') => (/^[A-Z]{2}$/.test(code || '') && code !== HOME
+  ? el('button', {type: 'button', class: `${look} plan-link`, onclick: () => {
+    if (!$('#detail').open) { openPlan(code, p); return; }
+    S.after = () => openPlan(code, p);
+    closeDetail();
+  }}, T(S.plans[code] ? 'plan_open' : 'plan_make'), el('span', {class: 'visually-hidden', text: `: ${country(code)}`})) : null);
+
+function openPlan(code, p = null) {
+  S.planFrom = S.view === 'plan' ? S.planFrom : S.view;
+  S.plan = code;
+  if (p) S.planJob = {country: code, job: {title: p.title, company: p.company || '', location: p.location || ''}};
+  planner.render(code);
+  show('plan');
+}
+
+function closePlan() {
+  const to = {results: 'results', review: 'review', apps: 'apps'}[S.planFrom] || 'start';
+  if (to === 'apps') renderApps();
+  show(to);
+  if (to === 'results') renderResults(busy());
+}
+
+// From a plan to the jobs of its country: the first screen, with the country chosen.
+function seekIn(code) {
+  Object.assign(S.settings, {countries: [code], abroad: false});
+  S.countriesAll = false;
+  show('start');
+  $('#title-input').focus();
+}
+
+// The moves being planned, among the applications: how far each one is, and its next day.
+function renderPlans() {
+  const codes = Object.keys(S.plans);
+  $('#apps-plans').hidden = !codes.length;
+  $('#apps-plans ul').replaceChildren(...codes.map((code) => {
+    const n = planner.count(code), next = planner.next(code), {job} = S.plans[code];
+    return el('li', {class: 'app-row'}, el('div', {class: 'app-job'}, el('h3', {}, codeFlaps(code), country(code)),
+      job ? el('p', {class: 'meta', text: [job.title, job.company].filter(Boolean).join(', ')}) : null,
+      n ? el('p', {class: 'small', text: T('plan_so_far', {n: num(n.done), all: num(n.all)})}) : null,
+      next ? el('p', {class: 'next'}, icon('date'), el('span', {text: `${next.text}: ${weekday(next.due)}, ${inDays(next.due)}`})) : null),
+    el('div', {class: 'app-do'}, el('button', {type: 'button', class: 'btn btn-light', onclick: () => openPlan(code)}, T('plan_open'), el('span', {class: 'visually-hidden', text: `: ${country(code)}`}))));
+  }));
+  // How far each is comes with the rules of its country: read once, then said.
+  if (codes.length && !planner.count(codes[0])) planner.load().then(() => { if (S.view === 'apps') renderPlans(); }, () => {});
+}
+
 function openApps() {
   if (S.view === 'apps') { closeApps(); return; }
   S.undo = null;
@@ -2865,10 +2918,12 @@ function renderApps() {
   for (const [, ids] of groups) ids.sort((a, b) => next(a).localeCompare(next(b)));
   const any = groups.some(([, ids]) => ids.length);
   $('#apps-device').textContent = T(any ? 'apps_device' : 'apps_none');
-  $('#apps-remember').hidden = S.remember || !any;
+  const kept = any || Object.keys(S.plans).length > 0;
+  $('#apps-remember').hidden = S.remember || !kept;
   $('#apps-board').hidden = !any;
   $('#apps-board').classList.toggle('one', groups.filter(([, ids]) => ids.length).length === 1);   // a phone's list says it already
   renderDates();
+  renderPlans();
   $('#apps-sum').replaceChildren(...['save', ...STAGES].map((stage) => el('li', {class: by[stage].length ? null : 'zero'},
     el('b', {}, flaps(by[stage].length)), el('span', {text: T(`many_${stage}`)}))));
   $('#apps-list').replaceChildren(...groups.filter(([, ids]) => ids.length).map(([stage, ids]) => el('section', {class: 'app-group', 'aria-labelledby': `g-${stage}`},
@@ -2878,7 +2933,7 @@ function renderApps() {
   undo.replaceChildren(...(S.undo ? [el('p', {text: T('apps_removed', {title: S.undo.job.title})}),
     el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: undoRemove, text: T('apps_undo')})] : []));
   $('#apps-back').textContent = T(S.before === 'results' ? 'apps_back' : 'apps_back_start');
-  $('#apps-export').hidden = !any;
+  $('#apps-export').hidden = !kept;
 }
 
 // The dates to come, on the board, the nearest first: the day on the flaps, then who, then how long is left.
@@ -2925,6 +2980,7 @@ function appFacts(id, stage) {
       el('span', {text: late ? T(stage === 'save' ? 'next_late_save' : 'next_late', {what, date}) : `${what}: ${date} (${inDays(job.next)})`})) : null,
     quiet >= QUIET_DAYS ? el('p', {class: 'quiet'}, icon('letter'), el('span', {text: T('apps_quiet', {n: num(quiet)})})) : null,
     job.note && !S.tracking.has(id) ? el('p', {class: 'noted'}, icon('note'), el('span', {text: job.note})) : null,
+    stage === 'offer' || job.end === 'yes' ? planButton(job.country, job, 'btn btn-night small-btn') : null,
   ].filter(Boolean);
 }
 
@@ -2982,7 +3038,7 @@ function undoRemove() {
 
 // A copy to keep or to carry to another device: there is no account to do it.
 function exportApps() {
-  const data = {app: 'abroadway', v: 1, date: today(), saved: S.saved, apps: S.apps};
+  const data = {app: 'abroadway', v: 1, date: today(), saved: S.saved, apps: S.apps, plans: S.plans};
   download(`abroadway-${today()}.json`, 'application/json', `${JSON.stringify(data, null, 2)}\n`);
 }
 
@@ -3009,6 +3065,7 @@ async function importApps(file) {
     // Where both know a job, the one with more steps has the news.
     for (const [id, a] of Object.entries(apps)) S.apps[id] = !S.apps[id] ? a : a.steps.length > S.apps[id].steps.length ? both(a, S.apps[id]) : both(S.apps[id], a);
     for (const [id, j] of Object.entries(data.saved || {})) if (j && j.title) S.saved[id] = S.saved[id] ? both(S.saved[id], cleanJob(j)) : cleanJob(j);
+    for (const [code, p] of Object.entries(window.JSA_PLAN.clean(data.plans))) S.plans[code] = S.plans[code] ? window.JSA_PLAN.merge(S.plans[code], p) : p;
     S.undo = null;
     persist();
     renderNav();
@@ -3398,18 +3455,22 @@ function reminder() {
 }
 
 // RFC 5545: commas, semicolons and backslashes escaped, no line over 75 bytes, lines ended by CR LF.
-function icsLines(facts) {
+// One date, or several in one file.
+function icsLines(dates) {
   const text = (v) => v.replace(/[\\;,]/g, '\\$&').replace(/\s+/g, ' ');
   const stamp = `${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
-  const timed = facts.from.includes('T'), value = timed ? '' : ';VALUE=DATE';
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Abroadway//Reminder//EN', 'BEGIN:VEVENT',
-    `UID:${facts.uid || `${stamp}-${Math.random().toString(36).slice(2, 12)}`}@abroadway`, `DTSTAMP:${stamp}`,
-    ...(facts.uid ? [`SEQUENCE:${Math.floor(Date.now() / 6e4)}`] : []),          // the later file wins over the one added before
-    `DTSTART${value}:${facts.from}`, `DTEND${value}:${facts.to}`, ...(facts.rule ? [facts.rule] : []),
-    `SUMMARY:${text(facts.title)}`, `DESCRIPTION:${text(calendarText(facts))}`, ...(facts.url ? [`URL:${facts.url}`] : []),
-    `TRANSP:${facts.rule || !timed ? 'TRANSPARENT' : 'OPAQUE'}`,
-    ...facts.alarms.flatMap((at) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(facts.title)}`, `TRIGGER:${at}`, 'END:VALARM']),
-    'END:VEVENT', 'END:VCALENDAR'].flatMap(folded);
+  const event = (facts) => {
+    const timed = facts.from.includes('T'), value = timed ? '' : ';VALUE=DATE';
+    return ['BEGIN:VEVENT',
+      `UID:${facts.uid || `${stamp}-${Math.random().toString(36).slice(2, 12)}`}@abroadway`, `DTSTAMP:${stamp}`,
+      ...(facts.uid ? [`SEQUENCE:${Math.floor(Date.now() / 6e4)}`] : []),          // the later file wins over the one added before
+      `DTSTART${value}:${facts.from}`, `DTEND${value}:${facts.to}`, ...(facts.rule ? [facts.rule] : []),
+      `SUMMARY:${text(facts.title)}`, `DESCRIPTION:${text(calendarText(facts))}`, ...(facts.url ? [`URL:${facts.url}`] : []),
+      `TRANSP:${facts.rule || !timed ? 'TRANSPARENT' : 'OPAQUE'}`,
+      ...facts.alarms.flatMap((at) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(facts.title)}`, `TRIGGER:${at}`, 'END:VALARM']),
+      'END:VEVENT'];
+  };
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Abroadway//Reminder//EN', ...[dates].flat().flatMap(event), 'END:VCALENDAR'].flatMap(folded);
 }
 const calendarText = (facts) => [facts.text, facts.url].filter(Boolean).join(' ');
 const googleDate = (facts) => `https://calendar.google.com/calendar/render?${new URLSearchParams({
@@ -3442,10 +3503,11 @@ async function exportTracks() {
 async function askForget() {
   const n = followed();
   const button = $('#forget');
-  if (n && button.dataset.i18n !== 'forget_sure') {
+  const moves = Object.keys(S.plans).length;
+  if ((n || moves) && button.dataset.i18n !== 'forget_sure') {
     button.dataset.i18n = 'forget_sure';
     button.textContent = T('forget_sure');
-    $('#forget-warn').textContent = T(n === 1 ? 'forget_apps_one' : 'forget_apps', {n: num(n)});
+    $('#forget-warn').textContent = [n ? T(n === 1 ? 'forget_apps_one' : 'forget_apps', {n: num(n)}) : '', moves ? T('forget_plans') : ''].filter(Boolean).join(' ');
     return;
   }
   button.dataset.i18n = 'forget';
@@ -3466,6 +3528,7 @@ async function forget() {
   Object.assign(S, emptyList(), {here: new Set(), turn: S.turn + 1});
   S.saved = {};
   S.apps = {};
+  Object.assign(S, {plans: {}, plan: '', planJob: null});
   S.visit = {seen: '', since: ''};
   S.opened = new Set();
   S.read = null;
@@ -3622,6 +3685,7 @@ function wire() {
   $('#export-tracks').addEventListener('click', exportTracks);
   $('#forget').addEventListener('click', askForget);
   $('#nav-apps').addEventListener('click', openApps);
+  planner.wire();
   $('#apps-back').addEventListener('click', closeApps);
   $('#apps-export').addEventListener('click', exportApps);
   $('#apps-import').addEventListener('click', () => $('#apps-file').click());
@@ -3691,10 +3755,23 @@ function resume() {
   say(T('welcome_back'));
 }
 
+// A link from a country's guide, #plan=DE: the plan at once, with no engine and no search.
+async function fromPlan(facts) {
+  const code = linked().get('plan');
+  history.replaceState(null, '', location.pathname + location.search);
+  S.arriving = true;
+  await facts;
+  openPlan(code);
+}
+
+// Made last: it takes the helpers above.
+const planner = window.JSA_PLAN.make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays, num, flaps, codeFlaps, country, locale, icon, guideLink, download, icsLines,
+  changed: () => {}, leave: closePlan, seek: seekIn, look: (code) => `${location.origin}${location.pathname}#plan=${code}`});
+
 history.scrollRestoration = 'manual';       // each screen is put back where it was left (show)
 window.addEventListener('popstate', onHistory);
 // Another link opened in the same tab changes only what follows the #: the page starts again from it.
-window.addEventListener('hashchange', () => { if (!history.state && ['offer', 'job'].some((x) => linked().has(x))) location.reload(); });
+window.addEventListener('hashchange', () => { if (!history.state && ['offer', 'job', 'plan'].some((x) => linked().has(x))) location.reload(); });
 wire();
 applyLang();
 show('start');
@@ -3702,7 +3779,9 @@ loadBoard();
 const facts = loadFacts();
 const back = restore();
 renderNav();
-if ((linked().get('offer') || '').trim()) {
+if (/^[A-Z]{2}$/.test(linked().get('plan') || '')) {
+  fromPlan(facts);
+} else if ((linked().get('offer') || '').trim()) {
   S.after = back ? resume : null;
   fromOffer(facts);
 } else if ((linked().get('job') || '').trim()) {

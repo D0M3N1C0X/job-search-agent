@@ -2,20 +2,29 @@
  "country": "PL", "slug": "polonia", "checked": "2026-10-09",
  "registration": [
   {"text": "Se resti più di tre mesi devi registrare il soggiorno di persona presso il voivoda (urząd wojewódzki) del luogo in cui vivi, al più tardi il giorno dopo la fine dei tre mesi dall'ingresso.",
-   "source": "Urząd Wojewódzki di Łódź (gov.pl)", "url": "https://www.gov.pl/web/uw-lodzki/zasady-pobytu-obywateli-unii-europejskiej-na-terytorium-rzeczypospolitej-polskiej"},
+   "en": "If you stay more than three months you must register your stay in person with the voivode (urząd wojewódzki) of the place you live in, at the latest the day after three months from entering.",
+   "source": "Urząd Wojewódzki di Łódź (gov.pl)", "url": "https://www.gov.pl/web/uw-lodzki/zasady-pobytu-obywateli-unii-europejskiej-na-terytorium-rzeczypospolitej-polskiej", "checked": "2026-12-29",
+   "do": [{"id": "stay", "it": "Registra il soggiorno presso il voivoda", "en": "Register your stay with the voivode", "when": "later", "by": {"from": "arrival", "months": 3}}]},
   {"text": "Devi inoltre registrare l'indirizzo in comune (zameldowanie) entro il trentesimo giorno da quando ci vai a vivere.",
-   "source": "gov.pl", "url": "https://www.gov.pl/web/gov/zamelduj-sie-na-pobyt-staly-dla-cudzoziemcow"},
+   "en": "You must also register your address with the municipality (zameldowanie) by the thirtieth day of living there.",
+   "source": "gov.pl", "url": "https://www.gov.pl/web/gov/zamelduj-sie-na-pobyt-staly-dla-cudzoziemcow", "checked": "2026-12-29",
+   "do": [{"id": "address", "it": "Registra l'indirizzo in comune (zameldowanie)", "en": "Register your address with the municipality (zameldowanie)", "when": "arrival", "by": {"from": "home", "days": 29}}]},
   {"text": "Se registri l'indirizzo per più di trenta giorni ricevi il numero PESEL d'ufficio; altrimenti puoi chiederlo in qualsiasi comune, gratis.",
-   "source": "gov.pl", "url": "https://www.gov.pl/web/gov/uzyskaj-numer-pesel-dla-cudzoziemcow"}
+   "en": "If you register your address for more than thirty days you are given the PESEL number without asking; otherwise you can ask for it in any municipality, free.",
+   "source": "gov.pl", "url": "https://www.gov.pl/web/gov/uzyskaj-numer-pesel-dla-cudzoziemcow",
+   "do": [{"id": "pesel", "it": "Controlla di avere il numero PESEL", "en": "Check that you have the PESEL number", "when": "arrival"}]}
  ],
  "tax": [
   {"text": "Sei residente fiscale in Polonia se hai lì il centro dei tuoi interessi personali o economici, oppure se ci resti più di 183 giorni nell'anno fiscale.",
+   "en": "You are tax resident in Poland if the centre of your personal or economic interests is there, or if you stay more than 183 days in the tax year.",
    "source": "Powroty (gov.pl)", "url": "https://powroty.gov.pl/miejsce-zamieszkania-do-celow-podatkowych-5307/"}
  ],
  "health": [],
  "home": [
   {"text": "La cauzione non può superare dodici mensilità di affitto, calcolate sull'affitto in vigore alla firma.",
+   "en": "The deposit cannot be more than twelve months' rent, worked out on the rent in force when you sign.",
    "source": "Legge sulla tutela dei diritti degli inquilini, art. 6.1 (testo unico 2020, Dz.U. 2020 poz. 611)", "url": "https://eli.gov.pl/api/acts/DU/2020/611/text/T/D20200611L.pdf"}
  ],
- "gaps": ["Cauzione: letto il testo unico del 2020; non verificato se modificato dopo."]
+ "gaps": ["Cauzione: letto il testo unico del 2020; non verificato se modificato dopo."],
+ "gaps_en": ["Deposit: the 2020 consolidated text was read; not verified whether it was changed later."]
 }

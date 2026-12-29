@@ -1,0 +1,25 @@
+{
+ "country": "FI", "checked": "2026-12-29",
+ "registration": [
+  {"text": "Se resti più di tre mesi registri il tuo diritto di soggiorno all'ufficio immigrazione (Migri). Puoi farlo solo quando sei in Finlandia e hai già iniziato a lavorare.",
+   "en": "If you stay more than three months you register your right of residence with the immigration service (Migri). You can do it only once you are in Finland and have already started work.",
+   "source": "Migri", "url": "https://migri.fi/en/registration-of-right-of-residence",
+   "do": [{"id": "stay", "it": "Registra il diritto di soggiorno", "en": "Register your right of residence", "when": "arrival"}]}
+ ],
+ "tax": [
+  {"text": "Il codice personale finlandese serve per la carta fiscale: lo chiedi di persona all'ufficio anagrafe o a quello delle imposte.",
+   "en": "The Finnish personal identity code is needed for the tax card: you ask for it in person at the local register office or the tax office.",
+   "source": "Vero Skatt", "url": "https://www.vero.fi/en/individuals/tax-cards-and-tax-returns/arriving_in_finland/work_in_finland/finnish-employer/",
+   "do": [{"id": "code", "it": "Chiedi il codice personale finlandese", "en": "Ask for the Finnish personal identity code", "when": "arrival"}]},
+  {"text": "Per lavorare ti serve la carta fiscale. Se i documenti ci sono tutti è pronta di solito in uno, tre giorni lavorativi: la consegni al datore di lavoro.",
+   "en": "To work you need a tax card. If all the documents are there it is usually ready in one to three working days: you give it to your employer.",
+   "source": "Vero Skatt", "url": "https://www.vero.fi/en/individuals/tax-cards-and-tax-returns/arriving_in_finland/work_in_finland/",
+   "do": [{"id": "tax", "it": "Chiedi la carta fiscale e dalla al datore di lavoro", "en": "Apply for the tax card and give it to your employer", "when": "arrival"}]}
+ ],
+ "health": [],
+ "home": [],
+ "gaps": ["Scadenza per registrare il diritto di soggiorno: la pagina letta non la indica.",
+          "Cauzione: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["Deadline for registering the right of residence: the page read does not give one.",
+             "Deposit: not yet verified on an official source."]
+}

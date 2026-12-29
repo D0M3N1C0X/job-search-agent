@@ -1,13 +1,11 @@
 {
- "country": "BG",
- "slug": "bulgaria",
- "checked": "2026-10-09",
+ "country": "BG", "slug": "bulgaria", "checked": "2026-10-09",
  "registration": [],
  "tax": [],
  "health": [],
  "home": [],
- "gaps": [
-  "Registrazione, tasse e sanità: le pagine ufficiali bulgare sono protette da una verifica anti-bot o non superano il controllo del certificato di sicurezza; da verificare.",
-  "Cauzione: non ancora verificata."
- ]
+ "gaps": ["Registrazione, tasse e sanità: le pagine ufficiali bulgare sono protette da una verifica anti-bot o non superano il controllo del certificato di sicurezza; da verificare.",
+          "Cauzione: non ancora verificata."],
+ "gaps_en": ["Registration, tax and healthcare: the official Bulgarian pages are behind an anti-bot check or fail the security certificate check; to be verified.",
+             "Deposit: not yet verified."]
 }

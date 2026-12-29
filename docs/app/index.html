@@ -376,12 +376,60 @@
       </section>
     </div>
     <div id="apps-undo" class="marks-box" role="status" hidden></div>
+    <section id="apps-plans" aria-labelledby="h-apps-plans" hidden>
+      <h2 id="h-apps-plans" data-i18n="apps_plans_h">I tuoi trasferimenti</h2>
+      <ul class="app-rows"></ul>
+    </section>
     <div id="apps-list"></div>
     <div class="actions">
       <button id="apps-back" class="btn btn-night" type="button"></button>
       <button id="apps-export" class="btn btn-light" type="button" data-i18n="apps_export"></button>
       <button id="apps-import" class="btn btn-light" type="button" data-i18n="apps_import"></button>
       <input id="apps-file" class="file" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+    </div>
+  </section>
+
+  <!-- 5. From an offer to the first months there: what to do, by when, from which source (plan.js) -->
+  <section id="view-plan" aria-labelledby="h-plan" hidden>
+    <h1 id="h-plan" tabindex="-1"></h1>
+    <p id="plan-job" class="lede" hidden></p>
+    <p class="lede" data-i18n="plan_lede">Spunta quello che hai già fatto. Il piano resta solo su questo dispositivo.</p>
+    <p id="plan-wait" class="note-line" role="status"></p>
+    <div id="plan-in" class="plan" hidden>
+      <div class="apps-board p-board">
+        <div class="p-head">
+          <p id="plan-route" class="p-route" aria-hidden="true"></p>
+          <ul id="plan-sum" class="apps-sum"></ul>
+        </div>
+        <section id="plan-next" aria-labelledby="h-plan-next" hidden>
+          <h2 id="h-plan-next" data-i18n="plan_next_h">Le prossime scadenze</h2>
+          <ol class="dep-rows"></ol>
+        </section>
+      </div>
+      <div class="p-side">
+        <section class="p-card" aria-labelledby="h-plan-dates">
+          <h2 id="h-plan-dates" data-i18n="plan_dates_h">Le tue date</h2>
+          <p class="small" id="plan-dates-note" data-i18n="plan_dates_note">Bastano quelle che sai già: le scadenze si calcolano da qui.</p>
+          <div id="plan-dates" class="p-dates"></div>
+          <button id="plan-ics" class="btn btn-light" type="button" data-i18n="plan_ics" hidden>Metti le scadenze nel calendario</button>
+        </section>
+        <div id="plan-remember" class="marks-box" hidden>
+          <p data-i18n="plan_not_kept"></p>
+          <button id="plan-keep" class="btn btn-night" type="button" data-i18n="plan_keep"></button>
+        </div>
+      </div>
+      <div id="plan-steps" class="p-steps"></div>
+      <section class="p-know" aria-labelledby="h-plan-know">
+        <h2 id="h-plan-know" data-i18n="plan_know_h">Da sapere</h2>
+        <p id="plan-new" class="small" hidden></p>
+        <div id="plan-know"></div>
+        <p class="small" data-i18n="plan_note"></p>
+      </section>
+      <div id="plan-more" class="actions p-more-links"></div>
+    </div>
+    <div class="actions">
+      <button id="plan-back" class="btn btn-night" type="button" data-i18n="plan_back">Indietro</button>
+      <button id="plan-off" class="btn btn-danger" type="button" hidden></button>
     </div>
   </section>
 </main>
@@ -480,6 +528,7 @@
 <script src="i18n.js"></script>
 <script src="map.js"></script>
 <script src="routes.js"></script>
+<script src="plan.js"></script>
 <script src="ticket.js"></script>
 <script src="app.js"></script>
 </body>

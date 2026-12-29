@@ -1,0 +1,23 @@
+{
+ "country": "SE", "checked": "2026-12-29",
+ "registration": [
+  {"text": "Da cittadino UE non hai bisogno di un permesso di lavoro.",
+   "en": "As an EU citizen you do not need a work permit.",
+   "source": "Skatteverket", "url": "https://www.skatteverket.se/servicelankar/otherlanguages/englishengelska/individualsandemployees/newinswedenandwillbeemployedhere.4.2cf1b5cd163796a5c8bb087.html"},
+  {"text": "Se vai a vivere in Svezia per un anno o più entri nel registro della popolazione. Lo comunichi online, al più presto 14 giorni prima di partire; poi vai di persona in un centro servizi, appena possibile, per il controllo dell'identità. Con l'iscrizione ricevi il personal identity number.",
+   "en": "If you go to live in Sweden for a year or more you enter the population register. You report the move online, at the earliest 14 days before it; then you go in person to a service centre, as soon as possible, for the identity check. With it you receive the personal identity number.",
+   "source": "Skatteverket", "url": "https://www.skatteverket.se/movingtosweden",
+   "do": [{"id": "notify", "it": "Comunica il trasferimento online a Skatteverket", "en": "Report your move online to Skatteverket", "when": "before"},
+          {"id": "idcheck", "it": "Fai il controllo dell'identità in un centro servizi", "en": "Have your identity checked at a service centre", "when": "arrival"}]}
+ ],
+ "tax": [
+  {"text": "Se resti almeno sei mesi di seguito paghi le tasse come chi vive in Svezia, e ti registri per la A-skatt; puoi iniziare a lavorare prima della decisione. Per soggiorni più brevi c'è la SINK, un'aliquota fissa del 22,5%.",
+   "en": "If you stay at least six months in a row you pay tax like people who live in Sweden, and you register for A-tax; you can start work before the decision. For shorter stays there is SINK, a flat rate of 22.5%.",
+   "source": "Skatteverket", "url": "https://www.skatteverket.se/servicelankar/otherlanguages/englishengelska/individualsandemployees/newinswedenandwillbeemployedhere.4.2cf1b5cd163796a5c8bb087.html",
+   "do": [{"id": "tax", "it": "Registrati per la A-skatt", "en": "Register for A-tax", "when": "arrival"}]}
+ ],
+ "health": [],
+ "home": [],
+ "gaps": ["Cauzione: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["Deposit: not yet verified on an official source."]
+}

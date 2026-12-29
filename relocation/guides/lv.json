@@ -1,20 +1,18 @@
 {
- "country": "LV",
- "slug": "lettonia",
- "checked": "2026-10-09",
+ "country": "LV", "slug": "lettonia", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Se lavori in Lettonia hai diritto alla carta di registrazione rilasciata dall'Ufficio per la cittadinanza e la migrazione (PMLP). Non sei obbligato a registrarti se cerchi lavoro (fino a sei mesi), se torni ogni settimana in un altro paese UE in cui vivi o se studi fino a un anno.",
-   "source": "Ufficio per la cittadinanza e la migrazione (PMLP)",
-   "url": "https://www.pmlp.gov.lv/en/what-residence-documents-are-issued-union-citizens-and-their-family-members"
-  }
+  {"text": "Se lavori in Lettonia hai diritto alla carta di registrazione rilasciata dall'Ufficio per la cittadinanza e la migrazione (PMLP). Non sei obbligato a registrarti se cerchi lavoro (fino a sei mesi), se torni ogni settimana in un altro paese UE in cui vivi o se studi fino a un anno.",
+   "en": "If you work in Latvia you have a right to the registration card issued by the Office of Citizenship and Migration Affairs (PMLP). You need not register if you are looking for work (up to six months), if you go back every week to another EU country where you live, or if you study for up to a year.",
+   "source": "Ufficio per la cittadinanza e la migrazione (PMLP)", "url": "https://www.pmlp.gov.lv/en/what-residence-documents-are-issued-union-citizens-and-their-family-members",
+   "do": [{"id": "card", "it": "Chiedi al PMLP la carta di registrazione", "en": "Ask the PMLP for the registration card", "when": "arrival"}]}
  ],
  "tax": [],
  "health": [],
  "home": [],
- "gaps": [
-  "Scadenza della registrazione: non verificata.",
-  "Residenza fiscale: nelle pagine del fisco lettone lette compare solo la regola dei trattati, non quella nazionale.",
-  "Sanità e cauzione: non ancora verificate su una fonte ufficiale."
- ]
+ "gaps": ["Scadenza della registrazione: non verificata.",
+          "Residenza fiscale: nelle pagine del fisco lettone lette compare solo la regola dei trattati, non quella nazionale.",
+          "Sanità e cauzione: non ancora verificate su una fonte ufficiale."],
+ "gaps_en": ["Deadline for registering: not verified.",
+             "Tax residence: the pages of the Latvian tax office that were read give only the rule of the treaties, not the national one.",
+             "Healthcare and deposit: not yet verified on an official source."]
 }

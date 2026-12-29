@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 995 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 1007 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -283,6 +283,12 @@ the guide to moving there.
 **Two jobs, one move.** Say what the person leaving with you does, and the app shows the
 towns where both of you would find work, nearby places counted, with the jobs of each a
 tap away. Each keeps a list, languages and years of their own.
+
+**From the offer to the move.** For 26 countries, a list of what to do before leaving, on
+arrival and later: registering, tax number, health cover, home, bank. Say when you arrive,
+when you start and when you have a home, and each legal deadline becomes a day, on the
+board and in your calendar. Every step links the official page it was read on and says when;
+what was not checked is said too. What you tick stays on your device.
 
 **A job to send.** Every posting becomes a ticket, an image with its route, pay and
 employer, and a link that opens it for a friend in an instant, account or not. Neither

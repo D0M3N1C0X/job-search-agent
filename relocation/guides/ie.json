@@ -1,28 +1,21 @@
 {
- "country": "IE",
- "slug": "irlanda",
- "checked": "2026-10-09",
+ "country": "IE", "slug": "irlanda", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Il PPS number serve per lavorare e per le tasse. Non puoi chiederlo dall'estero: lo chiedi una volta in Irlanda, con passaporto o carta d'identità e una prova di indirizzo di non più di tre mesi (bolletta, estratto conto, contratto d'affitto).",
-   "source": "Citizens Information",
-   "url": "https://www.citizensinformation.ie/en/social-welfare/irish-social-welfare-system/personal-public-service-number/"
-  }
+  {"text": "Il PPS number serve per lavorare e per le tasse. Non puoi chiederlo dall'estero: lo chiedi una volta in Irlanda, con passaporto o carta d'identità e una prova di indirizzo di non più di tre mesi (bolletta, estratto conto, contratto d'affitto).",
+   "en": "The PPS number is needed for work and for tax. You cannot ask for it from abroad: you do once in Ireland, with a passport or identity card and a proof of address no more than three months old (a bill, a bank statement, a rental contract).",
+   "source": "Citizens Information", "url": "https://www.citizensinformation.ie/en/social-welfare/irish-social-welfare-system/personal-public-service-number/",
+   "do": [{"id": "pps", "it": "Chiedi il PPS number", "en": "Ask for the PPS number", "when": "arrival"}]}
  ],
  "tax": [
-  {
-   "text": "Sei residente fiscale in Irlanda se ci stai 183 giorni o più nell'anno fiscale, oppure 280 giorni sommando quest'anno e il precedente. Conta anche una parte di giornata.",
-   "source": "Revenue",
-   "url": "https://www.revenue.ie/en/jobs-and-pensions/tax-residence/resident-for-tax-purposes.aspx"
-  }
+  {"text": "Sei residente fiscale in Irlanda se ci stai 183 giorni o più nell'anno fiscale, oppure 280 giorni sommando quest'anno e il precedente. Conta anche una parte di giornata.",
+   "en": "You are tax resident in Ireland if you stay 183 days or more in the tax year, or 280 days adding this year and the one before. Part of a day counts too.",
+   "source": "Revenue", "url": "https://www.revenue.ie/en/jobs-and-pensions/tax-residence/resident-for-tax-purposes.aspx"}
  ],
  "health": [],
  "home": [
-  {
-   "text": "Il padrone di casa non può chiedere una cauzione superiore a un mese di affitto.",
-   "source": "Residential Tenancies Board",
-   "url": "https://rtb.ie/renting/rights-responsibilities/security-deposits/"
-  }
+  {"text": "Il padrone di casa non può chiedere una cauzione superiore a un mese di affitto.",
+   "en": "The landlord cannot ask for a deposit of more than one month's rent.",
+   "source": "Residential Tenancies Board", "url": "https://rtb.ie/renting/rights-responsibilities/security-deposits/"}
  ],
  "gaps": []
 }

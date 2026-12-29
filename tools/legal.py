@@ -131,15 +131,16 @@ def privacy(lang: str) -> dict:
                     "Perché tu ritrovi la ricerca, con le offerte nuove in cima, il browser conserva nella sua memoria "
                     "locale ciò che hai scritto o confermato: mestieri, competenze, patenti, certificati e programmi che hai, paesi, "
                     "lavoro da remoto, lingue, anni di esperienza, città, le offerte segnate come simili o non adatte, i filtri, le offerte salvate e quelle aperte, le "
-                    "candidature che segni (l’offerta, a che punto è, le date e le note che scrivi), se cerchi in coppia il mestiere, le lingue e gli anni di esperienza di chi parte con te, e la "
+                    "candidature che segni (l’offerta, a che punto è, le date e le note che scrivi), se cerchi in coppia il mestiere, le lingue e gli anni di esperienza di chi parte con te, "
+                    "i piani di trasferimento (il Paese, le date che scrivi, ciò che spunti e ciò che aggiungi, l’offerta da cui parti), e la "
                     "data dell’ultima lista di offerte che hai visto, per segnarti alla visita dopo quelle nuove. "
                     "Il CV non viene mai conservato. L’app lo dice sotto i risultati e lo spegni lì, con «Non salvarla», o "
                     "nella schermata della ricerca, togliendo la spunta a «Ricorda le mie scelte su questo dispositivo»: "
                     "restano solo la lingua della pagina e il fatto che hai detto di no. Questi dati non lasciano il dispositivo e noi non li vediamo; li cancelli "
-                    "con il pulsante nell’app o svuotando i dati del sito nel browser. «Scarica una copia» salva offerte e "
-                    "candidature in un file sul tuo computer o telefono, che resta tuo.",
+                    "con il pulsante nell’app o svuotando i dati del sito nel browser. «Scarica una copia» salva offerte, "
+                    "candidature e piani in un file sul tuo computer o telefono, che resta tuo.",
                     "Il promemoria settimanale è un file per il calendario creato dal tuo dispositivo: noi non sappiamo che "
-                    "esiste. Lo stesso vale per la data di una candidatura, come un colloquio. «Apri in Google Calendar» apre una "
+                    "esiste. Lo stesso vale per la data di una candidatura, come un colloquio, e per le scadenze di un piano di trasferimento. «Apri in Google Calendar» apre una "
                     "pagina di Google con quei dati nel suo indirizzo (il mestiere e il link, oppure l’offerta, l’azienda e la data, "
                     "mai le note), e Google li riceve secondo la sua informativa, solo se premi quel pulsante. "
                     "Quando mandi un’offerta a qualcuno, il tuo dispositivo disegna un biglietto con ciò che dice l’annuncio, e niente "
@@ -235,14 +236,15 @@ def privacy(lang: str) -> dict:
                 "typed or confirmed: occupations, skills, the licences, certificates and programs you have, countries, remote work, languages, "
                 "years of experience, city, the "
                 "postings you marked as more like this or not for me, filters, the postings you saved and those you opened, the applications you mark (the "
-                "posting, where it stands, the dates and the notes you write), if you search as a couple the job, languages and years of experience of whoever moves with you, and the date of the last "
+                "posting, where it stands, the dates and the notes you write), if you search as a couple the job, languages and years of experience of whoever moves with you, "
+                "the moving plans (the country, the dates you give, what you tick and what you add, the posting you start from), and the date of the last "
                 "list of postings you saw, to mark the new ones on your next visit. The CV is never kept. The app says so under the results, and you turn it "
                 "off there, with “Do not save it”, or on the search screen, by unticking “Remember my choices on this "
                 "device”: only the page’s language and your no are kept. None of it leaves "
                 "the device and we never see it; delete it with the button in the app or by clearing the site’s data "
-                "in your browser. “Download a copy” saves your postings and applications to a file on your own device.",
+                "in your browser. “Download a copy” saves your postings, applications and plans to a file on your own device.",
                 "The weekly reminder is a calendar file your device makes: we do not know that it exists. So is the date of an "
-                "application, such as an interview. “Open in Google Calendar” opens a page of Google’s with those facts in its "
+                "application, such as an interview, and so are the deadlines of a moving plan. “Open in Google Calendar” opens a page of Google’s with those facts in its "
                 "address (the job’s name and the link, or the posting, the company and the date, never your notes), and Google "
                 "receives them under its own privacy notice, only if you press it. When you send a job to somebody, "
                 "your device draws a ticket with what the posting says, and nothing of yours. The link that goes with it names the posting "
@@ -336,9 +338,9 @@ def terms(lang: str) -> dict:
                 ]),
                 ("Retribuzioni, paesi e guide", [
                     "La retribuzione è riportata come la scrive l’offerta; la conversione in euro lordi annui è una "
-                    "stima per confrontare paesi diversi. I numeri dei paesi sono medie Eurostat. Le guide al "
-                    "trasferimento sono informazioni generali con la fonte ufficiale per ogni passo e non sostituiscono "
-                    "un consulente fiscale, legale o previdenziale.",
+                    "stima per confrontare paesi diversi. I numeri dei paesi sono medie Eurostat. Le guide e i "
+                    "piani di trasferimento sono informazioni generali, con la fonte ufficiale di ogni regola: le scadenze sono calcolate dalle "
+                    "date che scrivi tu, le regole cambiano, e niente di questo sostituisce un consulente fiscale, legale o previdenziale.",
                 ]),
                 ("Uso corretto", [
                     "Puoi usare il sito e i suoi dati pubblici per cercare lavoro, per studio e per costruire altri "
@@ -394,8 +396,8 @@ def terms(lang: str) -> dict:
             ]),
             ("Pay, countries and guides", [
                 "Pay is shown as the posting states it; the gross yearly figure in euros is an estimate so that "
-                "countries compare. Country figures are Eurostat averages. The relocation guides are general "
-                "information with the official source for each step and do not replace a tax, legal or social "
+                "countries compare. Country figures are Eurostat averages. The relocation guides and moving plans are general "
+                "information, with the official source of every rule: deadlines are counted from the dates you give, rules change, and none of it replaces a tax, legal or social "
                 "security adviser.",
             ]),
             ("Fair use", [

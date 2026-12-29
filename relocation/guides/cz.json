@@ -1,35 +1,26 @@
 {
- "country": "CZ",
- "slug": "cechia",
- "checked": "2026-10-09",
+ "country": "CZ", "slug": "cechia", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Se pensi di restare più di 30 giorni devi dichiarare il tuo indirizzo alla Polizia degli stranieri entro 30 giorni dall'ingresso, se non lo ha già fatto chi ti ospita (per esempio un hotel). È gratuito; se non lo fai rischi una multa fino a 3.000 corone.",
-   "source": "Portale della pubblica amministrazione ceca",
-   "url": "https://portal.gov.cz/en/sluzby-vs/registration-of-residence-by-an-eu-citizen-or-a-family-member-of-an-eu-citizen-after-arrival-in-the-czech-republic-S7764"
-  },
-  {
-   "text": "Per soggiorni oltre i tre mesi puoi chiedere il certificato di soggiorno temporaneo, ma non è obbligatorio. Vale dieci anni ed è gratuito.",
-   "source": "Portale della pubblica amministrazione ceca",
-   "url": "https://portal.gov.cz/en/sluzby-vs/registration-certificate-of-an-eu-citizen-S6224"
-  }
+  {"text": "Se pensi di restare più di 30 giorni devi dichiarare il tuo indirizzo alla Polizia degli stranieri entro 30 giorni dall'ingresso, se non lo ha già fatto chi ti ospita (per esempio un hotel). È gratuito; se non lo fai rischi una multa fino a 3.000 corone.",
+   "en": "If you mean to stay more than 30 days you must declare your address to the Foreign Police within 30 days of entering, unless whoever hosts you (a hotel, for example) has done it. It is free; if you do not, you risk a fine of up to 3,000 korunas.",
+   "source": "Portale della pubblica amministrazione ceca", "url": "https://portal.gov.cz/en/sluzby-vs/registration-of-residence-by-an-eu-citizen-or-a-family-member-of-an-eu-citizen-after-arrival-in-the-czech-republic-S7764", "checked": "2026-12-29",
+   "do": [{"id": "police", "it": "Dichiara l'indirizzo alla Polizia degli stranieri", "en": "Declare your address to the Foreign Police", "when": "arrival", "by": {"from": "arrival", "days": 30}}]},
+  {"text": "Per soggiorni oltre i tre mesi puoi chiedere il certificato di soggiorno temporaneo, ma non è obbligatorio. Vale dieci anni ed è gratuito.",
+   "en": "For a stay of more than three months you can ask for the temporary residence certificate, but it is not compulsory. It lasts ten years and is free.",
+   "source": "Portale della pubblica amministrazione ceca", "url": "https://portal.gov.cz/en/sluzby-vs/registration-certificate-of-an-eu-citizen-S6224"}
  ],
  "tax": [
-  {
-   "text": "Sei residente fiscale in Cechia se ci hai la residenza o se ci stai almeno 183 giorni nell'anno solare, anche in più periodi. Conta ogni giorno iniziato.",
-   "source": "Portale della pubblica amministrazione ceca",
-   "url": "https://portal.gov.cz/en/informace/personal-income-taxes-INF-293"
-  }
+  {"text": "Sei residente fiscale in Cechia se ci hai la residenza o se ci stai almeno 183 giorni nell'anno solare, anche in più periodi. Conta ogni giorno iniziato.",
+   "en": "You are tax resident in Czechia if you have your residence there or stay at least 183 days in the calendar year, also in several periods. Every day begun counts.",
+   "source": "Portale della pubblica amministrazione ceca", "url": "https://portal.gov.cz/en/informace/personal-income-taxes-INF-293"}
  ],
  "health": [
-  {
-   "text": "Il datore di lavoro comunica la tua assunzione alla cassa malattia entro otto giorni; se non lo fa, devi farlo tu.",
-   "source": "Portale della pubblica amministrazione ceca",
-   "url": "https://portal.gov.cz/en/sluzby-vs/employers-notification-of-the-employees-entry-into-employment-S686"
-  }
+  {"text": "Il datore di lavoro comunica la tua assunzione alla cassa malattia entro otto giorni; se non lo fa, devi farlo tu.",
+   "en": "Your employer tells the health insurance fund that you were hired within eight days; if it does not, you must.",
+   "source": "Portale della pubblica amministrazione ceca", "url": "https://portal.gov.cz/en/sluzby-vs/employers-notification-of-the-employees-entry-into-employment-S686",
+   "do": [{"id": "health", "it": "Controlla di essere iscritto alla cassa malattia", "en": "Check that you are registered with the health insurance fund", "when": "arrival", "by": {"from": "work", "days": 8}}]}
  ],
  "home": [],
- "gaps": [
-  "Cauzione: il ministero della Giustizia indica un massimo di sei mensilità, ma la sua pagina non supera il controllo del certificato di sicurezza; da verificare sul testo di legge."
- ]
+ "gaps": ["Cauzione: il ministero della Giustizia indica un massimo di sei mensilità, ma la sua pagina non supera il controllo del certificato di sicurezza; da verificare sul testo di legge."],
+ "gaps_en": ["Deposit: the Ministry of Justice gives a maximum of six months' rent, but its page fails the security certificate check; to be verified in the text of the law."]
 }

@@ -846,6 +846,87 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
 .t-open svg{width:16px;height:16px;transition:transform .2s ease}
 .t-open[aria-expanded=true] svg{transform:rotate(180deg)}
 
+/* 5. the moving plan: the board says how far it is and what is due, the list below is ticked with a thumb */
+.note-line:empty{display:none}
+.note-line{margin:22px 0 0;color:var(--body)}
+.p-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 48px;padding-left:20px}
+.p-route{margin:16px 0;display:flex;align-items:center;gap:14px}
+.p-route .dep-code{gap:3px}
+.p-route .dep-code i{width:34px;height:52px;font-size:32px;border-radius:6px}
+.p-way{position:relative;width:clamp(44px,9vw,96px);height:2px;background:var(--route)}
+.p-way::before,.p-way::after{content:"";position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:var(--route);transform:translateY(-50%)}
+.p-way::before{left:-2px;background:var(--board);border:2px solid var(--route)}
+.p-way::after{right:-2px}
+.p-board .apps-sum{flex:1 1 320px;padding-left:0;grid-template-columns:repeat(3,minmax(0,1fr));max-width:560px}
+#plan-next h2{margin:0;padding:14px 20px 10px;font-size:20px;border-top:1px solid var(--board-line)}
+#plan-next .dep-code b{width:5px}
+#plan-next .dep{align-items:center;padding-top:10px;padding-bottom:10px}
+#plan-next .dep-job{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+#plan-next .dep-job b{font-weight:650}
+#plan-next .dep-pay{flex:none;white-space:nowrap;font-size:14px;color:var(--night-ink)}
+#plan-next .dep-pay b{font-weight:600}
+.p-side .marks-box{margin-top:12px}
+.p-card{margin-top:16px;padding:16px 18px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.p-card h2{margin:0;font-size:22px}
+.p-card>.small{margin:4px 0 14px;color:var(--body)}
+.p-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 20px}
+.p-dates input{width:100%}
+.p-dates .t-field{justify-items:stretch}
+#plan-ics{margin-top:16px}
+.p-phase h2{margin:30px 0 10px}
+.p-rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.p-row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:start;padding:7px 14px 7px 6px;scroll-margin:96px 0}
+.p-row+.p-row{border-top:1px solid var(--line)}
+.p-row>input{width:24px;height:24px;margin:10px;accent-color:var(--pass);cursor:pointer}
+.p-title{display:block;margin:0;padding:10px 40px 10px 0;font-size:17px;font-weight:650;line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty}
+label.p-title{cursor:pointer}
+.p-due{margin:-6px 0 4px;font-size:15px;line-height:1.4;color:var(--body)}
+.p-due strong{color:var(--ink);font-weight:650}
+.p-due.late,.p-due.late strong{color:var(--review)}
+.p-row.done .p-title{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:var(--field)}
+.p-row.off{background:var(--card-2)}
+.p-row.off .p-title{color:var(--muted);font-weight:500}
+.p-row details{font-size:15px;color:var(--body)}
+.p-row summary,.p-more summary{cursor:pointer;list-style:none;display:flex;align-items:center}
+/* The whole right end of a row opens it: how it works, and where that is written. */
+.p-row summary{position:absolute;top:7px;right:6px;width:44px;height:44px;justify-content:center;border-radius:10px;color:var(--muted)}
+.p-row summary:hover{color:var(--ink);background:var(--card-2)}
+.p-row summary::-webkit-details-marker,.p-more summary::-webkit-details-marker{display:none}
+.p-row summary::after,.p-more summary::after{content:"";width:7px;height:7px;margin:0 4px 0 10px;border:solid currentColor;border-width:0 2px 2px 0;
+ transform:translateY(-2px) rotate(45deg);transition:transform .2s ease}
+.p-row summary::after{width:9px;height:9px;margin:0}
+.p-row details[open] summary::after,.p-more[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.p-row details p{margin:4px 0 8px;line-height:1.5;max-width:62ch}
+.p-row details .app-off{margin-left:-10px}
+.p-row details .p-source,.p-source{margin:4px 0 8px;font-size:14px;color:var(--muted)}
+.p-source a{overflow-wrap:anywhere}
+.p-add{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:12px;margin-top:12px}
+.p-add .t-field{justify-items:stretch}
+.p-know h2{margin:30px 0 10px}
+.p-know>.small{color:var(--body);margin:0 0 10px}
+.p-know>.small:last-child{margin:14px 0 0}
+.p-more{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px}
+.p-more+.p-more{margin-top:8px}
+.p-more summary{justify-content:space-between;min-height:52px;font-weight:600}
+.p-more ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:12px;font-size:15px;line-height:1.5;color:var(--body)}
+.p-more li+li{border-top:1px solid var(--line);padding-top:12px}
+.p-more li>p{margin:0}
+.p-more li>.p-source{margin-top:4px}
+.p-more-links{margin-top:20px}
+button.guide-link{border:0;background:none;font:inherit;font-size:14px;text-align:left;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--board-field);min-height:32px}
+.goes .guide-link,.place-guide .guide-link{margin-right:14px}
+.app-facts .plan-link{margin-top:10px}
+#plan-job+.lede{margin-top:6px}
+#apps-plans h3{display:flex;align-items:center;gap:10px}
+#apps-plans h3 .dep-code i{width:17px;height:26px;font-size:16px;border-radius:3px}
+@media (min-width:981px){
+  .plan{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto 1fr auto;gap:0 36px;align-items:start}
+  .p-board,.p-more-links{grid-column:1 / -1}
+  .p-side{grid-column:2;grid-row:2;margin-top:14px}
+  .p-steps{grid-column:1;grid-row:2 / 4}
+  .p-know{grid-column:2;grid-row:3}
+}
+
 /* What the person writes about an application: when each step was, the next date, how it ended, a note. */
 .app-track{grid-column:1/-1;padding-top:16px;border-top:1px solid var(--line)}
 .stage-track{margin-top:12px;border-top:1px solid var(--line)}
@@ -1062,7 +1143,11 @@ dialog.wide .close{z-index:2}
   .stage{padding:0;font-size:13px;font-stretch:80%}
   .apps-sum{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px}
   .app-row{grid-template-columns:minmax(0,1fr)}
-  #apps-dates h2{padding:14px 16px 10px}
+  #apps-dates h2,#plan-next h2{padding:14px 16px 10px}
+  .p-head{padding-left:16px;gap:0 24px}
+  .p-route{margin:16px 0 4px}
+  .p-board .apps-sum{padding:12px 16px 16px 0}
+  .p-add{grid-template-columns:minmax(0,1fr)}
   /* A step a line: what it was on the left, its day on the right. */
   .t-steps{display:grid;gap:10px}
   .t-steps .t-field{grid-template-columns:minmax(0,1fr) auto;align-items:center}
@@ -1177,7 +1262,7 @@ dialog.wide .close{z-index:2}
 @media (forced-colors:active){
   header.top,.dock{-webkit-backdrop-filter:none;backdrop-filter:none}
   .summary,.dock,.job article,fieldset,.gaps,.f-rest,.empty,.marks-box,.choice,.score,.sum-chips li,.facts span,.tool-group,
-  .note,.badge,.sum-n i,.duo-n i,.duo-board,.sides,.depart,.places,.place,.apps-board,.apps-sum i,.dep i,.dep-code i,.ticket,.stage,.app-row{border:1px solid CanvasText}
+  .note,.badge,.sum-n i,.duo-n i,.duo-board,.sides,.depart,.places,.place,.apps-board,.apps-sum i,.dep i,.dep-code i,.ticket,.stage,.app-row,.p-card,.p-rows{border:1px solid CanvasText}
   .sum-n i,.duo-n i,.apps-sum i,.dep i,.dep-code i{background:Canvas;color:CanvasText}
   .dock-main,.dock-btn[aria-pressed=true],.btn[aria-pressed=true],.tile[aria-pressed=true],
   .place[aria-pressed=true],.sides [aria-pressed=true],.stage[aria-pressed=true],.nav-apps[aria-pressed=true],.sum-chips .new button[aria-pressed=true]{border:2px solid Highlight}

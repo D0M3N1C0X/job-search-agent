@@ -1,36 +1,29 @@
 {
- "country": "HR",
- "slug": "croazia",
- "checked": "2026-10-09",
+ "country": "HR", "slug": "croazia", "checked": "2026-10-09",
  "registration": [
-  {
-   "text": "Se resti più di tre mesi registri il soggiorno temporaneo alla polizia del luogo in cui vivi, al più tardi otto giorni dopo la fine dei primi tre mesi.",
-   "source": "Ministero dell'Interno croato (MUP)",
-   "url": "https://mup.gov.hr/aliens-281621/stay-and-work/short-term-temporary-and-permanent-stay-of-eea-nationals/281689"
-  },
-  {
-   "text": "Registri anche l'indirizzo di residenza temporanea entro 15 giorni dall'arrivo in quel luogo, se pensi di restarci più di tre mesi.",
-   "source": "Ministero dell'Interno croato (MUP)",
-   "url": "https://mup.gov.hr/aliens-281621/stay-and-work/short-term-temporary-and-permanent-stay-of-eea-nationals/281689"
-  }
+  {"text": "Se resti più di tre mesi registri il soggiorno temporaneo alla polizia del luogo in cui vivi, al più tardi otto giorni dopo la fine dei primi tre mesi.",
+   "en": "If you stay more than three months you register your temporary stay with the police of the place you live in, at the latest eight days after the first three months end.",
+   "source": "Ministero dell'Interno croato (MUP)", "url": "https://mup.gov.hr/aliens-281621/stay-and-work/short-term-temporary-and-permanent-stay-of-eea-nationals/281689", "checked": "2026-12-29",
+   "do": [{"id": "stay", "it": "Registra il soggiorno temporaneo alla polizia", "en": "Register your temporary stay with the police", "when": "later", "by": {"from": "arrival", "months": 3}}]},
+  {"text": "Registri anche l'indirizzo di residenza temporanea entro 15 giorni dall'arrivo in quel luogo, se pensi di restarci più di tre mesi.",
+   "en": "You also register the address you live at within 15 days of arriving there, if you mean to stay more than three months.",
+   "source": "Ministero dell'Interno croato (MUP)", "url": "https://mup.gov.hr/aliens-281621/stay-and-work/short-term-temporary-and-permanent-stay-of-eea-nationals/281689", "checked": "2026-12-29",
+   "do": [{"id": "address", "it": "Registra l'indirizzo", "en": "Register your address", "when": "arrival", "by": {"from": "home", "days": 15}}]}
  ],
  "tax": [
-  {
-   "text": "Sei residente fiscale in Croazia se ci hai la residenza abituale, cioè se ci stai almeno 183 giorni in uno o due anni solari, anche non di seguito; oppure se ci possiedi o usi un'abitazione per almeno 183 giorni.",
-   "source": "Amministrazione fiscale croata",
-   "url": "https://porezna-uprava.gov.hr/en/determination-of-residency-status/7378"
-  }
+  {"text": "Sei residente fiscale in Croazia se ci hai la residenza abituale, cioè se ci stai almeno 183 giorni in uno o due anni solari, anche non di seguito; oppure se ci possiedi o usi un'abitazione per almeno 183 giorni.",
+   "en": "You are tax resident in Croatia if you usually live there, that is if you stay at least 183 days in one or two calendar years, also not in a row; or if you own or use a home there for at least 183 days.",
+   "source": "Amministrazione fiscale croata", "url": "https://porezna-uprava.gov.hr/en/determination-of-residency-status/7378"}
  ],
  "health": [
-  {
-   "text": "L'assicurazione sanitaria obbligatoria è gestita dall'HZZO; la domanda si presenta in un suo ufficio entro otto giorni dal fatto che la fa scattare.",
-   "source": "Ministero degli Esteri croato — assicurazione sanitaria",
-   "url": "https://mss.gov.hr/health/health-insurance/132"
-  }
+  {"text": "L'assicurazione sanitaria obbligatoria è gestita dall'HZZO; la domanda si presenta in un suo ufficio entro otto giorni dal fatto che la fa scattare.",
+   "en": "Compulsory health insurance is run by the HZZO; you apply at one of its offices within eight days of what makes it due.",
+   "source": "Ministero degli Esteri croato — assicurazione sanitaria", "url": "https://mss.gov.hr/health/health-insurance/132", "checked": "2026-12-29",
+   "do": [{"id": "health", "it": "Fai domanda all'HZZO per l'assicurazione sanitaria", "en": "Apply to the HZZO for health insurance", "when": "arrival", "by": {"from": "work", "days": 8}}]}
  ],
  "home": [],
- "gaps": [
-  "Una pagina del ministero degli Esteri croato indica la scadenza di registrazione otto giorni prima, e non dopo, la fine dei tre mesi: per sicurezza registrati prima.",
-  "Cauzione: non ancora verificata su una fonte ufficiale."
- ]
+ "gaps": ["Una pagina del ministero degli Esteri croato indica la scadenza di registrazione otto giorni prima, e non dopo, la fine dei tre mesi: per sicurezza registrati prima.",
+          "Cauzione: non ancora verificata su una fonte ufficiale."],
+ "gaps_en": ["A page of the Croatian Ministry of Foreign Affairs puts the deadline for registering eight days before, not after, the end of the three months: to be safe, register earlier.",
+             "Deposit: not yet verified on an official source."]
 }
