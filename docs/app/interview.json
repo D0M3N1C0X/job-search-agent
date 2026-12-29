@@ -278,9 +278,7 @@
    "id": "hotel",
    "isco": [
     "4224",
-    "1411",
-    "422",
-    "5113"
+    "1411"
    ],
    "ask": [
     {
@@ -301,6 +299,63 @@
      "how": {
       "it": "Provalo a voce in ognuna prima del colloquio.",
       "en": "Practise it aloud in each before the interview."
+     }
+    }
+   ]
+  },
+  {
+   "id": "desk",
+   "isco": [
+    "422"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Arriva un visitatore mentre squilla il telefono: che cosa fai?",
+      "en": "A visitor walks in while the phone is ringing: what do you do?"
+     },
+     "how": {
+      "it": "Chi saluti, chi fai aspettare, e con quali parole.",
+      "en": "Whom you greet, whom you ask to wait, and in what words."
+     }
+    },
+    {
+     "q": {
+      "it": "Come tratti chi arriva nervoso o senza appuntamento?",
+      "en": "How do you deal with someone who is upset or has no appointment?"
+     },
+     "how": {
+      "it": "Un caso vero: che cosa hai detto, chi hai chiamato, com’è finita.",
+      "en": "A real case: what you said, whom you called, how it ended."
+     }
+    }
+   ]
+  },
+  {
+   "id": "travel",
+   "isco": [
+    "4221",
+    "5113"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un viaggio va storto a metà: che cosa fai per il cliente?",
+      "en": "A trip goes wrong halfway: what do you do for the customer?"
+     },
+     "how": {
+      "it": "Che cosa risolvi tu, che cosa chiedi ad altri, quando richiami.",
+      "en": "What you solve yourself, what you ask of others, when you call back."
+     }
+    },
+    {
+     "q": {
+      "it": "Quali posti conosci così bene da raccontarli?",
+      "en": "Which places do you know well enough to tell people about?"
+     },
+     "how": {
+      "it": "Due bastano, con un particolare che non è nelle guide.",
+      "en": "Two are enough, with a detail that is not in the guidebooks."
      }
     }
    ]
@@ -647,7 +702,6 @@
     "2434",
     "3322",
     "3334",
-    "1221",
     "5249",
     "3324",
     "3339"
@@ -661,6 +715,34 @@
      "how": {
       "it": "Che cosa hai capito del cliente, che cosa hai cambiato, com’è finita.",
       "en": "What you understood about the customer, what you changed, how it ended."
+     }
+    },
+    {
+     "q": {
+      "it": "Come sono andati i tuoi obiettivi nell’ultimo anno?",
+      "en": "How did your targets go last year?"
+     },
+     "how": {
+      "it": "Percentuale raggiunta e perché. Senza numeri la risposta non regge.",
+      "en": "The share you reached, and why. Without numbers the answer does not hold."
+     }
+    }
+   ]
+  },
+  {
+   "id": "commercial",
+   "isco": [
+    "1221"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Un trimestre va male: che cosa cambi per primo?",
+      "en": "A quarter is going badly: what do you change first?"
+     },
+     "how": {
+      "it": "Quali numeri guardi, che cosa fermi, che cosa provi.",
+      "en": "Which figures you look at, what you stop, what you try."
      }
     },
     {
@@ -980,6 +1062,35 @@
      "how": {
       "it": "Modelli precisi e il lavoro più difficile che ci hai fatto.",
       "en": "Exact models and the hardest job you did on them."
+     }
+    }
+   ]
+  },
+  {
+   "id": "metal",
+   "isco": [
+    "721",
+    "722"
+   ],
+   "ask": [
+    {
+     "q": {
+      "it": "Come controlli un pezzo prima di consegnarlo?",
+      "en": "How do you check a piece before you hand it over?"
+     },
+     "how": {
+      "it": "Che cosa misuri, con che strumento, quando lo rifai.",
+      "en": "What you measure, with which tool, when you do it again."
+     }
+    },
+    {
+     "q": {
+      "it": "Quali procedimenti, materiali o macchine conosci meglio?",
+      "en": "Which processes, materials or machines do you know best?"
+     },
+     "how": {
+      "it": "Precisi: il procedimento, gli spessori, i certificati che hai. Possono chiederti una prova.",
+      "en": "Be exact: the process, the thicknesses, the certificates you hold. They may ask for a test piece."
      }
     }
    ]

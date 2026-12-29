@@ -10,7 +10,7 @@ you set up by hand (profile, tracks, database) needs attention.
 ### Added
 
 - **Ready for the interview.** From a job or an application, the questions this posting is
-  likely to raise: the skills it names, two typical of the kind of job (35 families), the
+  likely to raise: the skills it names, two typical of the kind of job (39 families), the
   papers, the language and the years it asks for beyond yours, the move, the pay. Each says
   why it is likely, how to answer, how it could be put in English, and offers the lines of
   the CV or of the posting that answer it. What the posting does not say (the range, the
@@ -288,6 +288,9 @@ you set up by hand (profile, tracks, database) needs attention.
 
 - The board of dates in "Your applications" printed a job's title one word to a line, over
   the words beside it, since the first screen was redrawn. It reads again as it did.
+- "What would open more jobs" counted Spark where a company's ideas "spark innovation" or
+  the air of a building flows, and admission to the bar for surveyors with "3 years PQE",
+  which every British profession writes. On the feed of 27 December 169 such readings go.
 - The guide for the Netherlands says "nei Paesi Bassi", as Italian does.
 - **An error says what happened, in one line.** When something in the engine failed, the
   page showed Python's whole account of it; now it shows the line that says why, and
