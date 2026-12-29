@@ -40,6 +40,7 @@ from .feed import read_json_gz
 from .feedback import POINTS, VALUES, Feedback
 from .gaps import Gaps, Requirements, speaks
 from .letter_words import spoken, town
+from .interview import prepare
 from .letters import letter_docx, opening, outline, sentences
 from .models import Job, Score, canonical
 from .score import (CEFR, LANGUAGES, REVIEW_AT, SCORER_VERSION, YEARS_REVIEW_AT, Reading, Sift, could_reach, detect_seniority,
@@ -898,6 +899,23 @@ class Engine:
         """The finished letter as a Word file, base64: what `dispatch` answers is JSON."""
         return base64.b64encode(letter_docx(letter)).decode("ascii")
 
+    # ------------------------------------------------------- interviews
+
+    def interview(self, job_id: str, settings: dict[str, Any], job: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        """What an interview for one posting is likely to ask: see jsa/interview.py. `job` is what the device kept of an
+        application whose posting is no longer in the list."""
+        posting = self.postings.get(job_id) or job
+        if posting is None:
+            return None
+        ranked = self._ranked(job_id) if job_id in self.postings else None
+        at = next((i for i, t in enumerate(self.tracks) if ranked and t["id"] == ranked[0].track), None)
+        found = self.esco.classify(str(posting.get("title", ""))) if self.esco and at is None else []
+        occupation = self.occupations[at] if at is not None else found[0].occupation if found else None
+        levels = {x["code"]: x["level"] for x in self.profile.get("languages", [])}
+        return prepare(self.cv, posting, ranked[0].breakdown if ranked else {}, settings, date.today().isoformat(),
+                       self.esco.occupations[occupation].isco if self.esco and occupation is not None else "",
+                       esco=self.esco, requirements=self.requirements, language=self.ui, is_known=lambda code: speaks(levels.get(code, "")))
+
     # ----------------------------------------------------------- export
 
     def export(self) -> dict[str, Any]:
@@ -910,7 +928,7 @@ class Engine:
 CALLS = frozenset({"languages_for", "load_esco", "read_cv", "from_title", "occupations_of", "forget_cv",
                    "suggestions", "find", "configure", "shards", "read_shard", "load_feed", "texts_wanted", "texts_near",
                    "load_texts", "score", "score_low", "results", "gaps", "holds", "detail", "compare", "letter",
-                   "letter_line", "letter_opening", "letter_file", "export", "other", "together"})
+                   "letter_line", "letter_opening", "letter_file", "interview", "export", "other", "together"})
 # What the second search answers: everything but reading the feed and the names of the jobs, which both share.
 OTHERS = CALLS - {"load_esco", "read_shard", "load_feed", "languages_for", "shards", "other", "together", "export"}
 

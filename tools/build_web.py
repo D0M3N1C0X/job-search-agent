@@ -278,7 +278,7 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
     esco = json.loads((ESCO / "index.json").read_text(encoding="utf-8"))
     digest = hashlib.sha256(engine)
     digest.update(TOWNS.read_bytes())
-    for name in ("app.js", "worker.js", "i18n.js", "map.js", "routes.js", "ticket.js", "plan.js", "plan.json", "app.css",
+    for name in ("app.js", "worker.js", "i18n.js", "map.js", "routes.js", "ticket.js", "plan.js", "plan.json", "interview.js", "interview.json", "app.css",
                  "index.html"):
         digest.update((app / name).read_bytes())
     digest.update(json.dumps(index, sort_keys=True).encode())

@@ -42,7 +42,7 @@ classification of occupations.
 | **Scoring** | 21 of 30 held-out postings scored as a person labelled them, and none worth applying to rejected ([the misses are published](docs/scoring.md#how-often-it-is-right)) |
 | **Any job title** | Names the right ESCO occupation 33 times in 36 on 61 titles in 13 languages, and 63 in 79 on 94 titles as Italians write them, both sets written before the matcher was tuned on them |
 | **Accessibility** | No WCAG 2.2 AA problem found by axe on desktop and phone, light and dark, on every build |
-| **Engineering** | 1007 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
+| **Engineering** | 1024 offline tests in a few seconds, zero runtime dependencies, CI on Python 3.10–3.14 and on macOS, CodeQL, ruff, `mypy --strict` |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/app-flow-dark.webp">
@@ -275,6 +275,13 @@ at interview, offered or closed; one screen lists them all, what needs you first
 with a word when ten days pass with no news. Each one holds your notes and its next
 date, which stands on the departure board and goes to your calendar with one tap.
 There is no account: a file you download carries them to another device.
+
+**Ready for the interview.** For each job, the questions it is likely to raise, worked out by
+rule from the posting, the kind of job and what your profile lacks, with the lines of your CV
+that answer each one a tap away. What the posting leaves unsaid becomes what to ask them. Say
+when it is and the board shows your clock and theirs; then practise aloud, two minutes a
+question. Your answers stay on your device, and no language model is involved unless you copy
+the lot into the one you use.
 
 **Two or three jobs side by side.** A mark on each card puts it next to the others: the
 pay, what is left of it, the cost of living, the language it asks for against yours, and
@@ -635,6 +642,7 @@ jsa/
 ├── worth.py       What an offer's pay abroad is worth in Italy, after tax and at Italian prices
 ├── gaps.py        What would open more jobs: languages, papers and programs, counted on the postings read
 ├── letters.py     The web app's cover letters: true parts by rule, the reason left to the person
+├── interview.py   What a posting is likely to make them ask, which CV lines answer it, and what it leaves unsaid
 ├── feedback.py    "More like this" / "not for me", read back into the score with its reason
 ├── render.py      CV and cover letter from profile + track + overlay; ATS check
 ├── docx.py        .docx writer built on zipfile — no python-docx

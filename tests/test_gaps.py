@@ -58,6 +58,10 @@ class Naming(unittest.TestCase):
     def test_a_program_and_the_verb_it_is_spelled_like(self):
         self.assertIn("excel", LISTED.named("Sehr gute Kenntnisse in Excel und Word"))
         self.assertNotIn("excel", LISTED.named("You will excel in a fast-moving kitchen"))
+        # Company prose, read in the postings of 27 December: sales visits asked for Spark, building surveyors for the bar.
+        self.assertNotIn("spark", LISTED.named("Multifaceted thought processes spark innovation, and we spark curiosity"))
+        self.assertIn("spark", LISTED.named("Data pipelines with Apache Spark, and ideas that spark innovation"))
+        self.assertNotIn("law", LISTED.named("MRICS qualification, with 3-5 years PQE in a commercial consultancy"))
 
     def test_a_person_s_skills_cover_what_they_name(self):
         self.assertEqual(LISTED.held(["HACCP", "Gemüse schneiden"]), {"haccp"})

@@ -432,6 +432,65 @@
       <button id="plan-off" class="btn btn-danger" type="button" hidden></button>
     </div>
   </section>
+
+  <!-- 6. Getting ready for an interview: what they are likely to ask, and what of the CV answers it (interview.js) -->
+  <section id="view-prep" aria-labelledby="h-prep" hidden>
+    <h1 id="h-prep" tabindex="-1"></h1>
+    <p id="prep-job" class="lede"></p>
+    <p id="prep-wait" class="note-line" role="status"></p>
+    <div id="prep-in" class="plan prep" hidden>
+      <div class="apps-board p-board">
+        <div class="p-head">
+          <ul id="prep-sum" class="apps-sum"></ul>
+          <button id="prep-try" class="btn btn-accent" type="button" data-i18n="prep_try">Prova a voce</button>
+        </div>
+      </div>
+      <div class="p-side">
+        <section id="prep-when" class="p-card" aria-labelledby="h-prep-when">
+          <h2 id="h-prep-when" data-i18n="prep_when_h">Quando è il colloquio</h2>
+          <p class="small" data-i18n="prep_when_note"></p>
+          <div id="prep-date-in" class="p-dates"></div>
+          <p id="prep-say" class="small" role="status"></p>
+        </section>
+        <div id="prep-remember" class="marks-box" hidden>
+          <p data-i18n="prep_not_kept"></p>
+          <button id="prep-keep" class="btn btn-night" type="button" data-i18n="plan_keep"></button>
+        </div>
+      </div>
+      <section class="p-steps" aria-labelledby="h-prep-qs">
+        <h2 id="h-prep-qs" data-i18n="prep_qs_h">Che cosa possono chiederti</h2>
+        <p class="small" data-i18n="prep_note"></p>
+        <p id="prep-gone" class="small" data-i18n="prep_gone" hidden></p>
+        <ul id="prep-qs" class="p-rows"></ul>
+        <form id="prep-add" class="p-add">
+          <div class="t-field"><label for="q-own" data-i18n="prep_own">Un’altra domanda che ti aspetti</label><input type="text" id="q-own" maxlength="160" autocomplete="off"></div>
+          <button type="submit" class="btn btn-light" data-i18n="plan_own_add">Aggiungi</button>
+        </form>
+      </section>
+      <div class="p-know">
+        <section aria-labelledby="h-prep-back">
+          <h2 id="h-prep-back" data-i18n="prep_back_h">Che cosa chiedere tu</h2>
+          <p id="prep-back-note" class="small" data-i18n="prep_back_note"></p>
+          <ul id="prep-back" class="p-rows"></ul>
+        </section>
+        <section aria-labelledby="h-prep-before">
+          <h2 id="h-prep-before" data-i18n="prep_before_h">Prima del colloquio</h2>
+          <ul id="prep-before" class="p-rows"></ul>
+        </section>
+      </div>
+      <div class="p-more-links">
+        <div class="actions">
+          <button id="prep-copy" class="btn btn-light" type="button" data-i18n="prep_copy">Copia domande e risposte</button>
+          <button id="prep-ai" class="btn btn-light" type="button" data-i18n="letter_ai">Copia per la tua IA</button>
+        </div>
+        <p id="prep-said" class="small" role="status"></p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="prep-quit" class="btn btn-night" type="button" data-i18n="plan_back">Indietro</button>
+      <button id="prep-off" class="btn btn-danger" type="button" hidden></button>
+    </div>
+  </section>
 </main>
 
 <dialog id="detail" aria-labelledby="d-title">
@@ -477,6 +536,33 @@
     <button id="send-copy" class="btn btn-light" type="button" data-i18n="send_copy">Copia il link</button>
     <p id="send-said" class="send-said" role="status"></p>
     <p class="small" data-i18n="send_private">Nel biglietto non c’è niente di te: né il CV né il tuo punteggio.</p>
+  </div>
+</dialog>
+
+<!-- An interview tried aloud: one question at a time, two minutes on the flaps. -->
+<dialog id="practice" class="f-sheet practice" aria-labelledby="try-h">
+  <div class="f-sheet-head">
+    <h2 id="try-h" data-i18n="prep_try">Prova a voce</h2>
+    <button id="try-x" class="close" type="button" data-i18n-aria="close" aria-label="Chiudi">×</button>
+  </div>
+  <div class="f-sheet-body">
+    <div class="try-board">
+      <p id="try-n"></p>
+      <p id="try-q" tabindex="-1"></p>
+      <div id="try-other"></div>
+      <div class="try-run">
+        <p id="try-clock" class="try-clock" role="timer" aria-live="off"></p>
+        <button id="try-go" class="btn btn-accent" type="button"></button>
+      </div>
+      <p id="try-over" role="status"></p>
+    </div>
+    <button id="try-show" class="btn btn-light small-btn" type="button" aria-controls="try-note"></button>
+    <p id="try-note" class="try-note" hidden></p>
+    <label class="check"><input id="try-ready" type="checkbox"> <span data-i18n="try_ready">Questa è pronta</span></label>
+  </div>
+  <div class="f-sheet-foot">
+    <button id="try-prev" class="btn btn-light" type="button" data-i18n="try_prev">Indietro</button>
+    <button id="try-next" class="btn btn-night" type="button"></button>
   </div>
 </dialog>
 
@@ -529,6 +615,7 @@
 <script src="map.js"></script>
 <script src="routes.js"></script>
 <script src="plan.js"></script>
+<script src="interview.js"></script>
 <script src="ticket.js"></script>
 <script src="app.js"></script>
 </body>

@@ -79,6 +79,7 @@ const ICONS = {
   fits: 'M5 12.5l4.5 4.5L19 7.5',
   stop: 'M12 3l10 18H2zM12 10v5M12 18h.01',
   letter: 'M3 6h18v12H3zM3 7l9 7 9-7',
+  talk: 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12.5h5',
   back: 'M20 12H5M11 6l-6 6 6 6',
   fold: 'M6 9l6 6 6-6',
   lang: 'M4 5h16v11H10l-5 4v-4H4z',
@@ -147,6 +148,8 @@ const S = {
   trackOpen: '',             // and the one in the opened job
   // The moves being planned, by country (plan.js), on this device alone; the one on the screen, and the job it was opened from.
   plans: {}, plan: '', planJob: null, planFrom: 'start',
+  // The interviews being prepared, by posting (interview.js): what the person writes, on this device alone, as long as the job is followed.
+  preps: {}, prepFrom: 'apps',
   unsaved: {},               // what was written about a job taken off the saved ones, for the tap that puts it back
   board: null, boardFrom: 0,
   // Letters being written, by language and posting, the language each was last read in, and who signs them: in
@@ -233,7 +236,7 @@ const language = (code) => {
 function saved() {
   const other = S.other && {...S.other, close: undefined, choices: picked(S.other.choices).map(({code, name, own}) => ({code, name, own}))};
   const {countries, abroad, remote, languages, years, city, skills, has, occupations, marks} = S.settings;
-  return {v: 1, lang: S.lang, remember: true, filters: {...half('me').filters, gap: ''}, other, saved: S.saved, apps: S.apps, plans: S.plans, visit: S.visit, opened: [...S.opened].slice(-OPENED_KEPT),
+  return {v: 1, lang: S.lang, remember: true, filters: {...half('me').filters, gap: ''}, other, saved: S.saved, apps: S.apps, plans: S.plans, preps: followedPreps(), visit: S.visit, opened: [...S.opened].slice(-OPENED_KEPT),
     settings: {countries, abroad, remote, languages: languages.map(({code, level}) => ({code, level})), years, city, skills, has, occupations, marks},
     names: Object.fromEntries(picked(S.choices).map((c) => [c.code, c.name])),
     own: Object.fromEntries(picked(S.choices).filter((c) => c.own).map((c) => [c.code, c.own]))};
@@ -280,6 +283,7 @@ function restore() {
     S.saved = data.saved || {};
     S.apps = cleanApps(data.apps);
     S.plans = window.JSA_PLAN.clean(data.plans);
+    S.preps = window.JSA_INTERVIEW.clean(data.preps);
     const visit = data.visit || {};
     S.visit = {seen: day10(visit.seen), since: day10(visit.since)};
     S.opened = new Set((Array.isArray(data.opened) ? data.opened : []).map(String).slice(-OPENED_KEPT));
@@ -424,7 +428,7 @@ function fail(text) {
 }
 function clearAlert() { $('#alert').hidden = true; $('#alert').textContent = ''; }
 
-const VIEWS = ['start', 'review', 'results', 'apps', 'plan'];
+const VIEWS = ['start', 'review', 'results', 'apps', 'plan', 'prep'];
 const leftAt = {};              // how far down each screen was when it was left
 // `how`: '' is a step on from this screen, 'instead' takes its place, 'back' is where the browser's own button led.
 function show(view, how = '') {
@@ -434,7 +438,7 @@ function show(view, how = '') {
   S.view = view;
   $('#nav-apps').setAttribute('aria-pressed', String(view === 'apps'));
   $('#view-' + view).classList.toggle('comes', Boolean(from) && from !== view);
-  if (how !== 'back' && view !== from) stepOn({view, ...(view === 'plan' ? {plan: S.plan} : {})}, how === 'instead' || !from || S.arriving);
+  if (how !== 'back' && view !== from) stepOn(standing(), how === 'instead' || !from || S.arriving);
   S.arriving = false;
   if (view === 'start') { renderWhere(); renderPairField(); }
   if (view !== 'results') turnGhosts(false);
@@ -446,6 +450,7 @@ function show(view, how = '') {
 /* ------------------------------------------------------------- history */
 // Every screen, and a job or the filters open over it, is a step of the browser's history: "back" on a phone closes the
 // job or goes to the screen before, and does not leave the app with the search in it.
+const standing = () => ({view: S.view, ...(S.view === 'plan' ? {plan: S.plan} : S.view === 'prep' ? {prep: interviews.id()} : {})});
 function stepOn(state, instead = false) {
   S.step = instead ? S.step : S.step + 1;
   history[instead ? 'replaceState' : 'pushState']({...state, n: S.step}, '');
@@ -454,14 +459,14 @@ function stepOn(state, instead = false) {
 // One takes the place of another; `above`, it opens over it, and "back" closes it alone.
 function openOver(dialog, above = false) {
   if (!dialog.open) dialog.showModal();
-  if ((history.state || {}).open !== dialog.id) stepOn({view: S.view, open: dialog.id}, !above && Boolean((history.state || {}).open));
+  if ((history.state || {}).open !== dialog.id) stepOn({...standing(), open: dialog.id}, !above && Boolean((history.state || {}).open));
 }
 
 // Closed by hand: its step stays behind as one more of what is under it, passed over on the way back.
 function closedOver(dialog) {
   if ((history.state || {}).open !== dialog.id) return;
   const under = $('dialog[open]');
-  stepOn(under ? {view: S.view, open: under.id} : {view: S.view}, true);
+  stepOn(under ? {...standing(), open: under.id} : standing(), true);
 }
 
 function onHistory(event) {
@@ -482,6 +487,7 @@ function onHistory(event) {
   else if (S.view === 'apps') renderApps();
   else if (S.view === 'review') renderReview();
   else if (S.view === 'plan') { S.plan = event.state.plan; planner.render(S.plan); }
+  else if (S.view === 'prep') interviews.render(event.state.prep);
 }
 
 /* ------------------------------------------------------------ language */
@@ -506,6 +512,7 @@ function applyLang() {
   if (S.view === 'results') renderResults();
   if (S.view === 'apps') renderApps();
   if (S.view === 'plan') planner.render(S.plan);
+  if (S.view === 'prep') interviews.render(interviews.id());
 }
 
 /* --------------------------------------------------------------- board */
@@ -2703,7 +2710,9 @@ const EXTRAS = ['note', 'next', 'at', 'end'];
 const extras = (job) => Object.fromEntries(EXTRAS.filter((k) => job && job[k]).map((k) => [k, job[k]]));
 const trackOf = (id) => S.apps[id] || S.saved[id] || null;
 // The applications, and the jobs saved with something written about them: what there is to lose.
-const followed = () => Object.keys(S.apps).length + toSend().filter((id) => Object.keys(extras(S.saved[id])).length).length;
+const followed = () => Object.keys(S.apps).length + toSend().filter((id) => S.preps[id] || Object.keys(extras(S.saved[id])).length).length;
+// An interview goes with its job: once that is taken off the list it is not kept, and comes back if the job is put back.
+const followedPreps = () => Object.fromEntries(Object.entries(S.preps).filter(([id]) => trackOf(id)));
 const appOf = (id) => S.apps[id] || null;
 const lastStep = (app) => app.steps[app.steps.length - 1];
 const stageOf = (id) => (appOf(id) ? lastStep(appOf(id)).s : '');
@@ -2774,6 +2783,7 @@ function stagePicker(id, p) {
     el('div', {class: 'stage-row'}, STAGES.map((stage) => el('button', {type: 'button', class: `stage st-${stage}`, 'data-tile': stage,
       'aria-pressed': String(stage === now), onclick: () => { setStage(id, p, stage); refreshDetail(id, stage); }}, T(`st_${stage}`)))),
     el('p', {class: 'small', id: 'stage-say', role: 'status', text: now ? `${stageLine(id)}. ${T('stages_undo')}` : T('stages_help')}),
+    now === 'closed' ? null : prepButton(id, p, now === 'interview' ? 'btn btn-night small-btn' : 'btn btn-light small-btn'),
     trackOf(id) ? el('details', {class: 'stage-track', open: S.trackOpen === id || Boolean(trackOf(id).note || trackOf(id).next), ontoggle: (e) => { S.trackOpen = e.target.open ? id : ''; }},
       el('summary', {text: T('track_open')}),
       trackPanel(id, 'd', (redraw) => {
@@ -2882,6 +2892,44 @@ function seekIn(code) {
   $('#title-input').focus();
 }
 
+/* Getting ready for a job's interview (interview.js): from the opened job, or from the applications, where the posting may be gone. */
+const prepButton = (id, p, look) => el('button', {type: 'button', class: `${look} prep-open`, onclick: () => {
+  const go = () => { S.prepFrom = S.view; interviews.open(id, p); show('prep'); };
+  if (!$('#detail').open) { go(); return; }
+  S.after = go;
+  closeDetail();
+}}, icon('talk'), T(S.preps[id] ? 'prep_open' : 'prep_make'), el('span', {class: 'visually-hidden', text: `: ${(p || trackOf(id)).title}`}));
+
+function closePrep() {
+  const to = S.prepFrom === 'results' ? 'results' : S.prepFrom === 'apps' || Object.keys(S.apps).length ? 'apps' : 'start';
+  if (to === 'apps') renderApps();
+  show(to);
+  if (to === 'results') renderResults(busy());
+}
+
+// What the posting pays, as the preparation keeps it: euros a year, and what they are worth in Italy.
+function paidOf(id) {
+  const row = S.rows.find((r) => r.id === id), pay = row && payOf(row);
+  if (!pay || (!pay.low && !pay.high)) return null;
+  const {low = 0, high = 0} = row.worth || {};
+  return {low: pay.low || 0, high: pay.high || 0, net: row.pay.basis === 'net', wlow: low, whigh: high};
+}
+
+// The next date of an application, for the calendar the person already uses.
+const toCalendar = (id) => el('p', {class: 't-cal'},
+  el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: () => download(T('next_file'), 'text/calendar;charset=utf-8', `${icsLines(nextFacts(id)).join('\r\n')}\r\n`)},
+    icon('date'), T('remind_ics')),
+  el('a', {href: googleDate(nextFacts(id)), target: '_blank', rel: 'noopener noreferrer'}, T('remind_google'), el('span', {class: 'visually-hidden', text: ` ${T('new_tab_note')}`})));
+
+async function copyWords(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    $('#prep-said').textContent = done;
+  } catch {
+    $('#prep-said').textContent = T('prep_no_copy');
+  }
+}
+
 // The moves being planned, among the applications: how far each one is, and its next day.
 function renderPlans() {
   const codes = Object.keys(S.plans);
@@ -2980,6 +3028,7 @@ function appFacts(id, stage) {
       el('span', {text: late ? T(stage === 'save' ? 'next_late_save' : 'next_late', {what, date}) : `${what}: ${date} (${inDays(job.next)})`})) : null,
     quiet >= QUIET_DAYS ? el('p', {class: 'quiet'}, icon('letter'), el('span', {text: T('apps_quiet', {n: num(quiet)})})) : null,
     job.note && !S.tracking.has(id) ? el('p', {class: 'noted'}, icon('note'), el('span', {text: job.note})) : null,
+    stage === 'interview' || (S.preps[id] && !['offer', 'closed'].includes(stage)) ? prepButton(id, null, `btn ${stage === 'interview' ? 'btn-night' : 'btn-light'} small-btn`) : null,
     stage === 'offer' || job.end === 'yes' ? planButton(job.country, job, 'btn btn-night small-btn') : null,
   ].filter(Boolean);
 }
@@ -3038,7 +3087,7 @@ function undoRemove() {
 
 // A copy to keep or to carry to another device: there is no account to do it.
 function exportApps() {
-  const data = {app: 'abroadway', v: 1, date: today(), saved: S.saved, apps: S.apps, plans: S.plans};
+  const data = {app: 'abroadway', v: 1, date: today(), saved: S.saved, apps: S.apps, plans: S.plans, preps: followedPreps()};
   download(`abroadway-${today()}.json`, 'application/json', `${JSON.stringify(data, null, 2)}\n`);
 }
 
@@ -3066,6 +3115,7 @@ async function importApps(file) {
     for (const [id, a] of Object.entries(apps)) S.apps[id] = !S.apps[id] ? a : a.steps.length > S.apps[id].steps.length ? both(a, S.apps[id]) : both(S.apps[id], a);
     for (const [id, j] of Object.entries(data.saved || {})) if (j && j.title) S.saved[id] = S.saved[id] ? both(S.saved[id], cleanJob(j)) : cleanJob(j);
     for (const [code, p] of Object.entries(window.JSA_PLAN.clean(data.plans))) S.plans[code] = S.plans[code] ? window.JSA_PLAN.merge(S.plans[code], p) : p;
+    for (const [id, p] of Object.entries(window.JSA_INTERVIEW.clean(data.preps))) S.preps[id] = S.preps[id] ? window.JSA_INTERVIEW.merge(S.preps[id], p) : p;
     S.undo = null;
     persist();
     renderNav();
@@ -3528,7 +3578,7 @@ async function forget() {
   Object.assign(S, emptyList(), {here: new Set(), turn: S.turn + 1});
   S.saved = {};
   S.apps = {};
-  Object.assign(S, {plans: {}, plan: '', planJob: null});
+  Object.assign(S, {plans: {}, plan: '', planJob: null, preps: {}});
   S.visit = {seen: '', since: ''};
   S.opened = new Set();
   S.read = null;
@@ -3686,6 +3736,7 @@ function wire() {
   $('#forget').addEventListener('click', askForget);
   $('#nav-apps').addEventListener('click', openApps);
   planner.wire();
+  interviews.wire();
   $('#apps-back').addEventListener('click', closeApps);
   $('#apps-export').addEventListener('click', exportApps);
   $('#apps-import').addEventListener('click', () => $('#apps-file').click());
@@ -3767,6 +3818,11 @@ async function fromPlan(facts) {
 // Made last: it takes the helpers above.
 const planner = window.JSA_PLAN.make({$, el, T, S, HOME, persist, today, day, weekday, dayMonth, inDays, num, flaps, codeFlaps, country, locale, icon, guideLink, download, icsLines,
   changed: () => {}, leave: closePlan, seek: seekIn, look: (code) => `${location.origin}${location.pathname}#plan=${code}`});
+
+const interviews = window.JSA_INTERVIEW.make({$, el, T, S, HOME, persist, today, day, num, flaps, turnFlaps, country, icon,
+  ask: (id, job) => askOf('interview', {id, settings: letterSettings(), job}), record: jobRecord, where: (job) => { const at = whereParts(job, false); return [at.place, at.name]; },
+  follow: (id, job) => { S.saved[id] = {...jobRecord(job), ...S.unsaved[id]}; renderNav(); }, trackOf, stageOf, setStage, paid: paidOf,
+  paySaid: (low, high, net = false) => `${ends(low, high)} ${T(net ? 'pay_unit_net' : 'pay_unit')}`, planButton, calendar: toCalendar, openOver, closedOver, leave: closePrep, copy: copyWords});
 
 history.scrollRestoration = 'manual';       // each screen is put back where it was left (show)
 window.addEventListener('popstate', onHistory);

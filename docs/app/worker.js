@@ -332,6 +332,12 @@ const commands = {
     await readTexts([id], on);
     return on('letter', [id, settings, language]);
   },
+  // `job` is what the device keeps of an application: its posting may be gone.
+  async interview({id, settings, job, other}) {
+    const on = search(other);
+    await readTexts([id], on);
+    return on('interview', [id, settings, job]);
+  },
   // A CV read for its lines alone: what it says goes into the letter, and the search it would suggest is left out.
   async letterCv({name, data, id, settings, language, other}) {
     const on = search(other);

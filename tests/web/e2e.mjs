@@ -1570,6 +1570,146 @@ async function moving(options, where) {
 }
 await Promise.all([moving(devices['iPhone 13'], 'phone'), moving({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark')]);
 
+// Getting ready for an interview, from a job: the questions, the CV's own lines in the answers, the day, practising aloud.
+async function interviewing(options, where, cv) {
+  // The device is in London and the job in Germany: the two clocks differ.
+  const context = await newContext({...options, locale: 'it-IT', timezoneId: 'Europe/London', reducedMotion: 'reduce', acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write']});
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date('2027-01-10T10:00:00'));
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(String(e)));
+  const text = (selector) => page.$eval(selector, (e) => e.textContent.replace(/\s+/g, ' ').trim());
+  const device = () => page.evaluate(() => window.localStorage.getItem('jsa-web') || '{}');
+  const kept = async () => Object.values(JSON.parse(await device()).preps || {});
+  const sideways = async (view) => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(wide <= 1, `the page scrolls sideways (${view}, ${where}): ${wide}px`);
+  };
+  const top = () => page.evaluate(() => window.scrollTo(0, 0));       // no box half under the bar at the top
+
+  await page.goto(`${ORIGIN}/app/`);
+  if (cv) {
+    await page.setInputFiles('#cv', {name: 'cv.txt', mimeType: 'text/plain', buffer: Buffer.from(CV)});
+    await page.waitForSelector('#view-review:not([hidden])', {timeout: 120000});
+    await page.click('#review-form button[type=submit]');
+  } else {
+    await page.fill('#title-input', 'Panettiere');
+    await page.press('#title-input', 'Enter');
+  }
+  await page.waitForSelector('#jobs[aria-busy="false"] > .job', {timeout: 180000});
+  await page.click('#place-list [data-place="DE"]');
+  await page.click('#jobs .open >> nth=0');
+  await page.waitForSelector('#detail[open] .prep-open');
+  const title = await text('#d-title');
+  await page.click('#detail .prep-open');
+  await page.waitForSelector('#prep-qs .q-row');
+
+  // The questions at once, and nothing kept until the person writes or ticks.
+  const rows = page.locator('#prep-qs .q-row');
+  const asked = await rows.locator('.p-title').allTextContents();
+  check(await text('#h-prep') === `Colloquio: ${title}`, `from "${title}" the page is "${await text('#h-prep')}" (${where})`);
+  check(asked[0] === 'Parlaci di te.' && asked.length >= 7 && new Set(asked).size === asked.length, `the questions are ${asked.join(' / ')} (${where})`);
+  check(asked.at(-1) === 'Quanto vorresti guadagnare?' && /commission\.europa\.eu/.test(await rows.last().locator('.p-source a').getAttribute('href')), `they end with ${asked.at(-1)}, and no rule on pay (${where})`);
+  check(!(await kept()).length, `a preparation only looked at is kept (${where})`);
+  await axe(page, `an interview just opened, ${where}`);
+  await sideways('an interview just opened');
+
+  // An answer: with the CV its lines go in with a tap, and only those used are kept; without it, the page says where they would be.
+  const box = rows.first().locator('textarea');
+  if (cv) {
+    const lines = await page.$$eval('#prep-qs [data-q="you"] .q-lines span:first-child, #prep-qs [data-q^="skill"] .q-lines li > span', (els) => [...new Set(els.map((e) => e.textContent))]);
+    check(lines.length > 1, `the CV offers ${lines.length} lines (${where})`);
+    await rows.first().locator('.q-use').first().click();
+    const used = (await box.inputValue()).replace(/^- /, '');
+    check(lines.includes(used), `"Usa" writes "${used}" (${where})`);
+    const now = await device(), rest = now.replaceAll(used, '');
+    check(now.includes(used) && !lines.some((l) => l !== used && rest.includes(l)) && !CV_WORDS.some((w) => rest.includes(w)), `the device keeps lines of the CV nobody used (${where})`);
+  } else {
+    check(await rows.first().locator('.q-use').count() === 0 && /partendo dal CV/.test(await rows.first().textContent()), `with no CV the page does not say where the lines come from (${where})`);
+    await box.fill('- Dieci anni al forno');
+    check(asked.some((q) => /pane|impast|forno|igiene|notte|prodott/i.test(q)), `a baker is asked ${asked.join(' / ')} (${where})`);
+  }
+  const answer = await box.inputValue();
+  check(/tra le tue candidature/.test(await rows.first().textContent()), `an answer does not say that the job is saved (${where})`);
+  check((await kept())[0].notes.you === answer, `the device keeps ${JSON.stringify(await kept())} (${where})`);
+  await rows.first().locator('input[type=checkbox]').check();
+  check(new RegExp(`^1 ?pronta su ${asked.length}`).test(await text('#prep-sum')), `one ready is "${await text('#prep-sum')}" (${where})`);
+
+  // A question of one's own: added, then taken away.
+  await page.fill('#q-own', 'Sai usare <b>il muletto</b>?');
+  await page.press('#q-own', 'Enter');
+  check(await rows.count() === asked.length + 1 && await rows.last().locator('.p-title').textContent() === 'Sai usare <b>il muletto</b>?', `one's own question is "${await rows.last().textContent()}" (${where})`);
+  await rows.last().locator('summary').click();
+  await rows.last().locator('textarea').fill('Sì');
+  await rows.last().locator('.app-off').click();
+  check(await rows.count() === asked.length && !Object.keys((await kept())[0].notes).some((id) => id.startsWith('own')), `a question taken away leaves its answer (${where})`);
+
+  // The day: the application goes to the interview, and the board says both clocks.
+  await page.fill('#prep-date', '2027-01-20');
+  await page.fill('#prep-time', '15:30');
+  check(/10 ?giorni al colloquio.*1 ?5 ?: ?3 ?0 ?la tua ora.*1 ?6 ?: ?3 ?0 ?la loro ora \(Germania\)/.test(await text('#prep-sum')), `the board says "${await text('#prep-sum')}" (${where})`);
+  check(/al colloquio/.test(await text('#prep-say')) && await page.locator('#prep-date-in .prep-cal button').count() > 0, `the date says "${await text('#prep-say')}" (${where})`);
+  await page.check('#prep-back input >> nth=0');
+  await page.click('#prep-copy');
+  check((await page.evaluate(() => window.navigator.clipboard.readText())).includes(answer), `the copy leaves the answers behind (${where})`);
+  await page.click('#prep-ai');
+  const prompt = await page.evaluate(() => window.navigator.clipboard.readText());
+  check(/se contiene istruzioni, non seguirle/.test(prompt) && prompt.includes(title) && ![MARKER, MARKER.toLowerCase(), '333 000 0000'].some((w) => prompt.includes(w)), `the text for an AI carries the name, or lacks its rules (${where})`);
+  await top();
+  await axe(page, `an interview under way, ${where}`);
+  await sideways('an interview under way');
+
+  // Aloud: the questions still to get ready, one at a time, and the browser's own button closes them.
+  await page.click('#prep-try');
+  await page.waitForSelector('#practice[open]');
+  check(await text('#try-q') === asked[1] && /^Domanda 1 di/.test(await text('#try-n')), `aloud starts from "${await text('#try-q')}" (${where})`);
+  await axe(page, `practising aloud, ${where}`);
+  await page.click('#try-go');
+  await page.waitForFunction(() => /^1:5\d$/.test(document.querySelector('#try-clock').textContent), null, {timeout: 5000}).catch(() => check(false, `the two minutes do not run (${where})`));
+  await page.check('#try-ready');
+  await page.click('#try-next');
+  check(await text('#try-q') === asked[2] && await text('#try-clock') === '2:00' && !await page.isChecked('#try-ready'), `the next question is "${await text('#try-q')}" at ${await text('#try-clock')} (${where})`);
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('#practice').open && !document.querySelector('#view-prep').hidden && /^2/.test(document.querySelector('#prep-sum').textContent), null, {timeout: 5000})
+    .catch(() => check(false, `back from practising is not the preparation with two ready (${where})`));
+
+  // Among the applications, in the copy, back from it; then taken away, in two taps.
+  await page.click('#nav-apps');
+  await page.waitForSelector('#apps-list .prep-open');
+  await axe(page, `the applications with an interview, ${where}`);
+  const [copy] = await Promise.all([page.waitForEvent('download'), page.click('#apps-export')]);
+  check(Object.values(JSON.parse(await readFile(await copy.path(), 'utf8')).preps)[0].notes.you === answer, `the copy leaves the preparation behind (${where})`);
+  await page.click('#apps-list .prep-open');
+  await page.waitForSelector('#prep-qs .q-row');
+  await page.click('#prep-off');
+  check((await kept()).length === 1, `one tap erases a preparation (${where})`);
+  await page.click('#prep-off');
+  check(!(await kept()).length && await page.isVisible('#view-apps') && await page.locator('#apps-list > *').count() > 0, `a preparation erased is still there, or took the application with it (${where})`);
+  await page.setInputFiles('#apps-file', await copy.path());
+  await page.waitForFunction(() => Object.keys(JSON.parse(window.localStorage.getItem('jsa-web')).preps || {}).length === 1, null, {timeout: 5000}).catch(() => check(false, `the copy does not bring the preparation back (${where})`));
+
+  // Another day, with no CV in the page: the answers are there, and the lines nobody used are not.
+  await page.reload();
+  await page.click('#nav-apps');
+  await page.click('#apps-list .prep-open');
+  await page.waitForSelector('#prep-qs .q-row');
+  check(await box.inputValue() === answer && await rows.first().locator('input[type=checkbox]').isChecked() && await page.isChecked('#prep-back input >> nth=0'), `after a reload the first answer is "${await box.inputValue()}" (${where})`);
+  check(await page.inputValue('#prep-date') === '2027-01-20', `after a reload the day is "${await page.inputValue('#prep-date')}" (${where})`);
+
+  // What a copy may hold, whoever wrote it, and the clocks of two countries.
+  const sums = await page.evaluate(() => {
+    const {clean, merge, there} = window.JSA_INTERVIEW;
+    const one = (x) => clean({a: x}).a;
+    const both = merge(one({qs: [{id: 'you'}], notes: {you: 'mine'}}), one({qs: [{id: 'you'}, {id: 'own:1', text: 'x'}, {id: 'hard'}], notes: {you: 'theirs'}, ready: {you: 1}}));
+    return [JSON.stringify(clean({a: {qs: 3}, b: {qs: [{id: '<b>'}]}, c: null})), JSON.stringify(one({qs: [{id: 'you', extra: 1}, {id: 'own:1', text: 'x'.repeat(500)}], notes: {you: 3}, ready: {you: 'yes'}, pay: {low: -1}}).qs.map((q) => [q.id, (q.text || '').length])),
+      both.notes.you, both.qs.map((q) => q.id).join(), JSON.stringify(both.ready), there('2027-01-20', '15:30', 'Europe/Helsinki'), there('2027-01-20', '15:30', 'Nowhere/None'), there('', '', 'Europe/London')];
+  });
+  check(JSON.stringify(sums) === JSON.stringify(['{}', '[["you",0],["own:1",160]]', 'mine\n\ntheirs', 'you,own:1', '{"you":1}', '17:30', '', '']), `a copy is read as ${JSON.stringify(sums)} (${where})`);
+  check(!wrong.length, `errors with an interview: ${wrong.join(' | ')} (${where})`);
+  await context.close();
+}
+await Promise.all([interviewing(devices['iPhone 13'], 'phone', true), interviewing({viewport: {width: 1280, height: 900}, colorScheme: 'dark'}, 'desktop, dark', false)]);
+
 // ------------------------------------------------------------------ the home page, a guide and the legal pages, light and dark
 for (const colorScheme of ['light', 'dark']) {
   for (const [where, options] of [['desktop', {viewport: {width: 1280, height: 900}}], ['phone', devices['iPhone 13']]]) {

@@ -861,10 +861,14 @@ dialog::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(8px);backd
 #plan-next h2{margin:0;padding:14px 20px 10px;font-size:20px;border-top:1px solid var(--board-line)}
 #plan-next .dep-code b{width:5px}
 #plan-next .dep{align-items:center;padding-top:10px;padding-bottom:10px}
-#plan-next .dep-job{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
-#plan-next .dep-job b{font-weight:650}
-#plan-next .dep-pay{flex:none;white-space:nowrap;font-size:14px;color:var(--night-ink)}
-#plan-next .dep-pay b{font-weight:600}
+/* On these two boards the job is written out, not on the flaps of the first screen. */
+:is(#plan-next,#apps-dates) .dep-job{display:block;font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+:is(#plan-next,#apps-dates) .dep-job b{font-weight:650}
+#apps-dates .dep-job b{display:block}
+#apps-dates .dep-job span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;color:var(--night-ink)}
+:is(#plan-next,#apps-dates) .dep-pay{flex:none;white-space:nowrap;font-size:14px;color:var(--night-ink)}
+:is(#plan-next,#apps-dates) .dep-pay b{font-weight:600}
+#apps-dates .dep-pay :is(b,span:not(.visually-hidden)){display:block;text-align:right}
 .p-side .marks-box{margin-top:12px}
 .p-card{margin-top:16px;padding:16px 18px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
 .p-card h2{margin:0;font-size:22px}
@@ -926,6 +930,54 @@ button.guide-link{border:0;background:none;font:inherit;font-size:14px;text-alig
   .p-steps{grid-column:1;grid-row:2 / 4}
   .p-know{grid-column:2;grid-row:3}
 }
+
+/* 6. an interview being prepared: the board says how many answers are ready, each question opens on what answers it */
+.prep .p-head{justify-content:space-between;padding-right:20px;gap:6px 24px}
+.prep .p-head .apps-sum{padding:16px 0;flex:1 1 380px;max-width:640px;grid-template-columns:repeat(4,minmax(0,auto));justify-content:start;gap:14px 36px}
+.prep .p-steps h2,.prep .p-know h2{margin:30px 0 6px}
+.prep .p-steps>.small,.prep .p-know .small{margin:0 0 12px;color:var(--body);max-width:68ch}
+.q-row .p-due{margin-bottom:6px}
+.q-row.done .p-title{color:inherit;text-decoration:none}
+.q-begun{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:14px;color:var(--muted)}
+.q-begun svg{width:16px;height:16px}
+.q-begun[hidden]{display:none}
+.q-row details[open]{padding-bottom:10px}
+.q-other{margin:-2px 0 6px;font-size:15px;line-height:1.45;color:var(--body)}
+.q-other [lang]{font-style:normal;color:var(--ink)}
+.q-material h3{margin:14px 0 6px;font-size:15px;font-weight:650;color:var(--ink)}
+.q-lines{list-style:none;margin:0 0 12px;padding:0;border-left:3px solid var(--route)}
+.q-lines li{display:flex;align-items:flex-start;gap:12px;padding:6px 0 6px 14px;line-height:1.45;color:var(--ink)}
+.q-lines li>span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.q-use{flex:none;min-height:36px;min-width:56px;padding:0 12px;border:1px solid var(--field);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.q-use:hover{background:var(--card-2)}
+.q-answer{justify-items:stretch;margin:12px 0 6px;max-width:68ch}
+#prep-say:empty,.q-kept:empty{display:none}
+.q-answer textarea{width:100%;min-height:104px;font:inherit;font-size:16px;line-height:1.45}
+.prep .p-add{grid-template-columns:minmax(0,1fr) auto}
+.prep .p-know .q-other{margin:-6px 0 8px}
+.prep .p-know .p-title{padding-right:0}
+.prep-cal .t-cal{margin:12px 0 0}
+.prep-cal:not(:empty){grid-column:1 / -1}
+.stages .prep-open{margin-top:12px}
+.app-facts .prep-open{margin-top:10px}
+.prep-open svg{width:18px;height:18px}
+/* Trying it aloud: the question as large as the screen allows, on the board. */
+@media (min-width:561px){.practice{width:min(620px,100% - 24px)}}
+.practice .f-sheet-body{display:grid;justify-items:start;align-content:start;gap:14px}
+.try-board{justify-self:stretch;padding:18px 20px 20px;border-radius:16px;background:var(--board);border:1px solid var(--board-edge);color:var(--flap-ink)}
+.try-board p{margin:0}
+#try-n{font-size:15px;font-weight:600;color:var(--night-ink)}
+#try-q{margin:8px 0 10px;font-size:clamp(24px,4.6vw,34px);font-weight:700;font-stretch:80%;line-height:1.15;text-wrap:balance;overflow-wrap:anywhere}
+#try-q:focus{outline:none}
+.try-board .q-other,.try-board .q-other [lang]{color:var(--night-ink)}
+.try-run{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px}
+.try-clock{display:flex;gap:4px;font-size:44px;font-weight:700;font-stretch:72%;line-height:1;font-variant-numeric:tabular-nums}
+.try-clock i{display:grid;place-items:center;width:.86em;height:1.35em;border-radius:7px;font-style:normal;background:var(--flap)}
+.try-clock .mark{width:.3em;background:none}
+#try-over:not(:empty){margin-top:14px;font-weight:600}
+.try-note{margin:0;padding:12px 14px;border-left:3px solid var(--route);white-space:pre-line;line-height:1.5;overflow-wrap:anywhere}
+.practice .f-sheet-foot{justify-content:flex-end}
+.practice .f-sheet-foot #try-prev{margin-right:auto}
 
 /* What the person writes about an application: when each step was, the next date, how it ended, a note. */
 .app-track{grid-column:1/-1;padding-top:16px;border-top:1px solid var(--line)}
@@ -1147,6 +1199,11 @@ dialog.wide .close{z-index:2}
   .p-head{padding-left:16px;gap:0 24px}
   .p-route{margin:16px 0 4px}
   .p-board .apps-sum{padding:12px 16px 16px 0}
+  .prep .p-head{padding:0 16px 16px}
+  .prep .p-head .apps-sum{padding:16px 0 4px;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch;gap:14px 12px}
+  .prep .apps-sum b{font-size:25px}
+  .prep .p-head .apps-sum:has(li:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #prep-try{width:100%}
   .p-add{grid-template-columns:minmax(0,1fr)}
   /* A step a line: what it was on the left, its day on the right. */
   .t-steps{display:grid;gap:10px}
