@@ -9,6 +9,11 @@ you set up by hand (profile, tracks, database) needs attention.
 
 ### Added
 
+- **A first screen that asks one thing.** One field, your job, with where to look under
+  it, and a button for a CV; a file can also be let go anywhere on the page. Beside it
+  the departure board shows jobs people look for, each with how many are open tonight:
+  the count is made with the engine that makes the results, so a tap on a row opens as
+  many jobs as the row said.
 - **From a job to its openings in one step.** Type a job, choose where beside it, and
   the board fills at once: the flaps turn while the lists come, and the first jobs are
   there before the rest is read. The page that checks what was understood comes only

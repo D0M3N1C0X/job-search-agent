@@ -16,7 +16,8 @@ const CV_FILES = ['pdf', 'docx', 'doc', 'odt', 'rtf', 'txt', 'md'];         // R
 const PHOTOS = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'webp', 'gif', 'tif', 'tiff', 'bmp'];
 const MAX_OCCUPATIONS = 4;
 const PAGE = 40;
-const BOARD_ROWS = 6;           // postings the first screen's board shows at a time
+const BOARD_ROWS = [6, 4];      // jobs the first screen's board shows at a time: beside the search, and under it
+const BOARD_FLAPS = [12, 5];    // the flaps a row has for the job and for its number (tools/build_board.py)
 // Where an application stands, in the order it moves. Kept on the device under these names: do not rename them.
 const STAGES = ['sent', 'reply', 'interview', 'offer', 'closed'];
 // Abroadway is for people in Italy who want to work abroad: there a search starts, and the board, leave Italy out until asked.
@@ -132,7 +133,7 @@ const S = {
   tracking: new Set(),       // the applications whose notes and dates are open in the list
   trackOpen: '',             // and the one in the opened job
   unsaved: {},               // what was written about a job taken off the saved ones, for the tap that puts it back
-  board: null, boardTurn: 0, boardCountry: '',
+  board: null, boardFrom: 0,
   // Letters being written, by language and posting, the language each was last read in, and who signs them: in
   // this page's memory, never on the device.
   letters: {}, letterLang: {}, signature: {},
@@ -429,26 +430,20 @@ function applyLang() {
 }
 
 /* --------------------------------------------------------------- board */
-// Real postings before any CV: a few rows from the night's feed (tools/build_board.py), read by the page itself so
-// that they are there while the engine is still loading. Without the file the first screen stands on its own.
+// Jobs people look for, each with how many are open tonight, counted by the engine the results come from
+// (tools/build_board.py). The page reads them by itself, so that they are there while the engine is still loading; without
+// the file the first screen stands on its own.
+const besideBoard = window.matchMedia('(min-width:960px)');
+
 async function loadBoard() {
   try {
     const response = await fetch('feed/board.json', {cache: 'no-cache'});
     if (!response.ok) return;
     const board = await response.json();
-    if (board.version !== 1 || !board.mix.length) return;
-    board.byId = new Map(Object.values(board.countries).flatMap((c) => c.rows).map((r) => [r.id, r]));
+    if (board.version !== 2) return;
     S.board = board;
     renderBoard(true);
   } catch { /* no board tonight */ }
-}
-
-function boardRows() {
-  const everywhere = () => S.board.mix.map((id) => S.board.byId.get(id)).filter((r) => S.lang !== 'it' || r.country !== HOME);
-  const all = S.boardCountry ? S.board.countries[S.boardCountry].rows : everywhere();
-  const from = (S.boardTurn * BOARD_ROWS) % all.length;
-  // The last turn is filled from the top of the list again, so the board never changes height.
-  return {all, rows: all.length <= BOARD_ROWS ? all : [...all, ...all].slice(from, from + BOARD_ROWS)};
 }
 
 // The city alone, as a board has room for: "Frankfurt, Hesse, Germany" and "Berlin 🇩🇪" are Frankfurt and Berlin.
@@ -460,77 +455,38 @@ function cityOf(row) {
 }
 
 function renderBoard(turn = false) {
-  const box = $('#board');
-  document.body.classList.toggle('has-board', Boolean(S.board));
-  box.hidden = !S.board;
-  if (!S.board) return;
-  const {all, rows} = boardRows();
-  const names = Object.keys(S.board.countries).sort((a, b) => country(a).localeCompare(country(b), locale()));
-  $('#board-country').replaceChildren(el('option', {value: '', selected: !S.boardCountry}, T('board_all')),
-    ...names.map((c) => el('option', {value: c, selected: c === S.boardCountry}, country(c))));
-  $('#board-rows').replaceChildren(...rows.map((r) => {
-    const pay = payParts(r);
-    const place = [cityOf(r), country(r.country)].filter(Boolean).join(', ');
-    return el('li', {class: turn ? 'turn' : null}, el('button', {type: 'button', class: 'dep', 'data-id': r.id, onclick: (e) => openBoardJob(r, e.currentTarget)},
-      codeFlaps(r.country),
-      el('span', {class: 'dep-job'}, el('b', {text: r.title}), el('span', {text: `${r.company}, ${place}`})),
-      el('span', {class: 'dep-pay'}, pay ? [el('b', {text: pay.amount}), el('span', {text: pay.unit})] : el('span', {text: T('board_no_pay')}))));
+  const jobs = (S.board && S.board[S.lang]) || [];
+  document.body.classList.toggle('has-board', jobs.length > 0);
+  $('#board').hidden = !jobs.length;
+  if (!jobs.length) return;
+  const rows = BOARD_ROWS[besideBoard.matches ? 0 : 1];
+  const from = S.boardFrom % jobs.length;
+  // The last turn is filled from the top of the list again, so the board never changes height.
+  const shown = jobs.length <= rows ? jobs : [...jobs, ...jobs].slice(from, from + rows);
+  $('#board-rows').replaceChildren(...shown.map(([job, n], row) => el('li', {},
+    el('button', {type: 'button', class: 'dep', 'data-job': job, onclick: () => searchBoard(job)},
+      el('span', {class: 'visually-hidden', text: T('board_row', {job, n: num(n)})}),
+      boardFlaps('dep-job', job.padEnd(BOARD_FLAPS[0]), turn, row),
+      boardFlaps('dep-n', num(n).padStart(BOARD_FLAPS[1]), turn, row)))));
+  $('#board-line').textContent = T('board_line', {n: num(S.board.postings), employers: num(S.board.employers), date: day(S.board.generated)});
+  $('#board-more').hidden = jobs.length <= rows;
+}
+
+// One flap a letter, the empty ones too: they turn from the left, each row a little after the one above.
+function boardFlaps(name, text, turn, row) {
+  return el('span', {class: name, 'aria-hidden': 'true'}, [...text].map((ch, i) => {
+    const flap = el('i', {class: turn && ch !== ' ' ? 'turn' : null, text: ch === ' ' ? '' : ch});
+    flap.style.animationDelay = `${row * 60 + i * 18}ms`;
+    return flap;
   }));
-  $('#board-line').textContent = S.boardCountry
-    ? T('board_line_country', {n: num(S.board.countries[S.boardCountry].jobs), country: country(S.boardCountry), date: day(S.board.generated)})
-    : T('board_line', {n: num(S.board.postings), employers: num(S.board.employers), date: day(S.board.generated)});
-  $('#board-more').hidden = all.length <= BOARD_ROWS;
 }
 
-async function openBoardJob(row, opener) {
-  const id = row.id;
-  const p = {...row, description: null};
-  S.opener = opener;
-  S.openerId = id;
-  const draw = () => $('#d-body').replaceChildren(...boardJobView(id, p));
-  draw();
-  openDialog(p);
-  try {
-    const response = await fetch(`feed/board/${encodeURIComponent(row.country)}.json`, {cache: 'no-cache'});
-    const found = (await response.json())[id];
-    p.description = found.text;
-    p.description_cut = found.cut;
-  } catch {
-    p.description = '';
-  }
-  if (S.openerId === id && $('#detail').open) {
-    const text = $('#d-body .d-text');
-    if (text) text.replaceWith(textView(p));
-  }
-}
-
-function boardJobView(id, p) {
-  const url = safeUrl(p.url);
-  const redraw = (tile) => {
-    $('#d-body').replaceChildren(...boardJobView(id, p));
-    const again = $(`#d-body [data-tile="${tile}"]`);
-    if (again) again.focus();
-  };
-  return [
-    ticket(p),
-    el('div', {class: 'd-actions'},
-      el('div', {class: 'd-main'}, el('button', {type: 'button', class: 'btn btn-accent d-like', onclick: () => searchLike(p)}, icon('find'), T('board_like')),
-      url ? el('a', {class: 'btn btn-light d-open', href: url, target: '_blank', rel: 'noopener noreferrer'}, T('detail_open'),
-        icon('open'), el('span', {class: 'visually-hidden', text: ` ${T('detail_open_note')}`})) : null),
-      el('div', {class: 'quick'}, saveTile(id, p, () => redraw('save')))),
-    el('p', {class: 'small', text: T('board_like_help', {trade: p.trade[S.lang] || p.trade.en, country: country(p.country)})}),
-    textView(p),
-    el('p', {class: 'small', text: sourceLine(p)}),
-  ];
-}
-
-// "More like this" searches the posting's occupation, by the name ESCO gives it, in the posting's country.
-async function searchLike(p) {
-  closeDetail();
-  Object.assign(S.settings, {countries: [p.country], abroad: false});
-  S.countriesAll = false;
-  const trade = p.trade[S.lang] || p.trade.en;
-  await fromTitle(trade, {shown: p.title, only: trade});
+// The number is of the whole of Europe, without Italy for who reads in Italian: so is the search, wherever the last one was.
+function searchBoard(job) {
+  Object.assign(S.settings, {countries: [], abroad: S.lang === 'it'});
+  S.countriesAll = !S.settings.abroad;
+  renderWhere();
+  fromTitle(job, {go: 'always'});
 }
 
 // A link from "Dove ti conviene andare" (docs/dove/) names a job and a country, #job=...&to=DE: the search was asked for
@@ -633,7 +589,7 @@ function renderWhere() {
   const known = Object.keys((S.feed && S.feed.countries) || {}).filter((code) => code !== 'remote')
     .map((code) => [code, country(code)]).sort((a, b) => a[1].localeCompare(b[1], locale()));
   const now = countries.length > 1 ? 'kept' : countries[0] || (abroad || (S.lang === 'it' && !S.countriesAll) ? 'abroad' : 'all');
-  pick.replaceChildren(...[S.lang === 'it' || abroad ? ['abroad', T(S.lang === 'it' ? 'board_all' : 'countries_abroad')] : null, ['all', T('countries_all')],
+  pick.replaceChildren(...[S.lang === 'it' || abroad ? ['abroad', T('where_abroad')] : null, ['all', T('where_all')],
     countries.length > 1 ? ['kept', whereSaid()] : null, ...known].filter(Boolean)
     .map(([value, text]) => el('option', {value, selected: value === now}, text)));
 }
@@ -2996,19 +2952,16 @@ function renderFoot() {
 function wire() {
   $('#lang').addEventListener('change', (e) => { S.lang = e.target.value; applyLang(); persist(); });
   $('#cv').addEventListener('change', (e) => readFile(e.target.files[0]));
-  const drop = $('#drop');
-  for (const name of ['dragenter', 'dragover']) {
-    drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.add('over'); });
-  }
-  for (const name of ['dragleave', 'drop']) {
-    drop.addEventListener(name, () => drop.classList.remove('over'));
-  }
-  drop.addEventListener('drop', (e) => { e.preventDefault(); readFile(e.dataTransfer.files[0]); });
-  // A file dropped anywhere else must not make the browser open it and leave the page.
+  // A CV can be dropped anywhere on the first screen; on the others a file must not make the browser open it and leave.
+  const start = $('#view-start');
+  const over = (on) => start.classList.toggle('over', on);
+  start.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) over(true); });
+  start.addEventListener('dragleave', (e) => { if (!start.contains(e.relatedTarget)) over(false); });
+  start.addEventListener('drop', (e) => { over(false); if (e.dataTransfer.files.length) readFile(e.dataTransfer.files[0]); });
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
   // Choosing a file or typing a title takes a few seconds: enough for most of the engine to arrive meanwhile.
-  drop.addEventListener('click', startEngine);
+  $('#drop').addEventListener('click', startEngine);
   $('#cv').addEventListener('focus', startEngine);
   $('#title-form').addEventListener('focusin', startEngine);
   window.addEventListener('dragenter', startEngine);
@@ -3107,8 +3060,8 @@ function wire() {
   $('#apps-import').addEventListener('click', () => $('#apps-file').click());
   $('#apps-file').addEventListener('change', (e) => importApps(e.target.files[0]));
   $('#apps-keep').addEventListener('click', () => { S.remember = true; persist(); renderApps(); $('#h-apps').focus(); });
-  $('#board-country').addEventListener('change', (e) => { S.boardCountry = e.target.value; S.boardTurn = 0; renderBoard(true); });
-  $('#board-more').addEventListener('click', () => { S.boardTurn += 1; renderBoard(true); });
+  $('#board-more').addEventListener('click', () => { S.boardFrom += $('#board-rows').children.length; renderBoard(true); });
+  besideBoard.addEventListener('change', () => renderBoard());
   $('#map-toggle').addEventListener('click', toggleMap);
   new ResizeObserver(labelMap).observe($('#map-land'));
   const pair = $('#compare');

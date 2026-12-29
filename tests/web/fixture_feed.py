@@ -17,15 +17,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from jsa.feed import write_json_gz  # noqa: E402
+from jsa.esco import Esco  # noqa: E402
+from jsa.feed import name_jobs, write_json_gz  # noqa: E402
 from jsa.sources.ats import guess_country  # noqa: E402
 
 COUNTRIES = ["IT", "DE", "NL", "PL", "ES", "FR"]
 TEXTS_PER_FILE = 8
 MODES = ["onsite", "hybrid", "remote", "unknown"]
-# The first screen's board shows other trades than HR (tools/build_board.py): one posting each, in every country.
+# Other trades than HR, one posting each in every country.
 TRADES = [("Software developer", "Gatto Nero Software"), ("Accountant", "Contabile & Daughters"), ("Graphic designer", "Studio Lampone"),
           ("Civil engineer", "Ponte Lungo Works")]
+# The first screen's board counts the jobs people look for and needs ten results for each (tools/build_board.py): two
+# postings of these in every country, so that there are more rows than it shows at once. No cook: e2e.mjs needs a job
+# with none.
+ON_BOARD = [("Baker", "Forno Due Lune"), ("Butcher", "Macelleria Finta"), ("Translator", "Parole Prestate"), ("Plumber", "Tubi & Figlie"),
+            ("Lawyer", "Studio Codicillo")]
+TRADES += [(title, f"{company} {n}") for title, company in ON_BOARD for n in (1, 2)]
 TRADE_TEXT = """{title} wanted at {company}, an employer that does not exist.
 What you will do:
 - Take on the everyday work of a {trade}, from the first request to the finished job
@@ -107,6 +114,7 @@ def build(out: Path, copies: int = 3) -> dict:
         "first_seen": "2026-11-01", "verified": "2026-12-08", "description": FRENCH_TEXT, "description_cut": False, "pay": None,
         "fresh": {"age_days": 7, "label": "recent", "reopened": 0, "flags": []},
     })
+    name_jobs([p for items in shards.values() for p in items], Esco.load())
     out.mkdir(parents=True, exist_ok=True)
     # Every other posting has its text apart, as most of the real feed does: similar titles together, a few to a file. The
     # trades have files of their own, which an HR search has no reason to fetch.

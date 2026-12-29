@@ -108,54 +108,71 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .row input{flex:1 1 220px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
 
-/* 1. start: the ways in, and beside them the board of jobs open tonight */
-.drop{margin-top:24px;padding:clamp(18px,3vw,28px);background:var(--card);border:2px dashed var(--field);border-radius:14px;
- text-align:center;position:relative;transition:background-color .15s ease,border-color .15s ease}
-.drop.over{border-color:var(--link);background:var(--drop)}
+/* 1. start: one field, or a CV, and beside them the board of what is open tonight */
+.start-in{max-width:620px}
+#h-start{font-size:clamp(36px,9.6vw,54px);line-height:1.02;text-wrap:balance}
+#view-start .lede{text-wrap:pretty}
+.ask{margin-top:22px}
+.ask-box{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;background:var(--card);border:2px solid var(--ink);border-radius:16px;
+ transition:border-color .15s ease}
+.ask-box:focus-within{border-color:var(--link);outline:3px solid var(--link);outline-offset:2px}
+.ask-box svg{width:24px;height:24px;flex:none}
+.ask-box input[type=text]{flex:1 1 0;min-width:0;min-height:48px;padding:4px 0;border:0;background:none;font-size:18px;outline:none}
+.ask-box input::placeholder{color:var(--muted);opacity:1}
+.ask-box .btn{min-height:48px;padding:0 22px;border-radius:11px;font-size:17px}
+/* Where to look reads as the rest of the sentence. */
+.ask-where{display:flex;align-items:center;gap:6px;margin:6px 0 0;color:var(--body)}
+.ask-where select{field-sizing:content;min-width:0;min-height:44px;padding:0 24px 0 0;border:0;border-radius:4px;color:var(--ink);font-weight:700;
+ -webkit-appearance:none;appearance:none;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px;cursor:pointer;
+ background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 7px center/7px 7px no-repeat,
+  linear-gradient(-45deg,transparent 50%,currentColor 50%) right 0 center/7px 7px no-repeat}
+@media (max-width:350px){.ask-where{font-size:15px}.ask-where select{font-size:15px;padding-right:20px}}
+.ask-where option{color:var(--ink);background:var(--card)}
+.drop{margin-top:12px;position:relative}
+.drop .btn{display:flex;gap:10px;width:100%;min-height:52px;border-width:2px;border-radius:16px;font-size:17px}
+.drop .btn svg{width:22px;height:22px;flex:none}
 .drop:focus-within .btn{outline:3px solid var(--link);outline-offset:3px}
-.drop-title{font-size:26px;font-weight:800;font-stretch:78%;margin:0;line-height:1.15}
-.drop-or{margin:4px 0 10px;color:var(--muted)}
-.drop .small{margin:10px 0 0}
+.drop .small{margin:10px 0 0;text-wrap:pretty}
+/* A file held over the page: the button is where it goes, and the whole screen takes it. */
+.drop-here,.over .drop-pick{display:none}
+.over .drop-here{display:inline}
+.over .drop .btn{border-style:dashed;border-color:var(--link);background:var(--drop);color:var(--link)}
 .file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-/* A finger does not drag files: the button alone. */
-@media (hover:none),(max-width:560px){.drop-title,.drop-or{display:none}}
 @media (min-width:960px){
-  .has-board #view-start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);grid-template-areas:"in board" "more board";
+  .has-board #view-start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);grid-template-areas:"in board" "more board";
    grid-template-rows:auto 1fr;gap:0 clamp(32px,4vw,56px);align-items:start}
   .has-board .start-in{grid-area:in}
   .has-board .start-more{grid-area:more}
   .has-board .depart{grid-area:board;margin-top:18px}
-  .has-board #h-start{font-size:clamp(40px,4.6vw,54px)}
 }
 .depart{margin-top:28px;padding:18px 0 14px;border-radius:18px;background:var(--board);border:1px solid var(--board-edge);color:var(--flap-ink);
  perspective:900px}
-.dep-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px 14px}
+.dep-head{padding:0 20px 14px}
 .dep-head h2{margin:0;font-size:26px;line-height:1.1}
-.dep-head select{background:var(--board-2);color:var(--flap-ink);border-color:var(--board-field);font-size:15px;font-weight:600;min-height:44px;max-width:190px}
+.dep-head p{margin:4px 0 0;font-size:15px;color:var(--night-ink)}
 .depart :focus-visible,.places :focus-visible{outline-color:var(--flap-ink)}
 .dep-rows{list-style:none;margin:0;padding:0}
 .dep-rows li{border-top:1px solid var(--board-line)}
-.dep{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 14px;
- padding:11px 20px;min-height:68px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s ease}
-.dep:hover{background:var(--board-2)}
+.dep{all:unset;box-sizing:border-box;width:100%;display:flex;gap:clamp(10px,3.4%,20px);padding:8px 20px;cursor:pointer;position:relative;
+ -webkit-tap-highlight-color:transparent}
 .dep:focus-visible{outline:3px solid var(--flap-ink);outline-offset:-3px}
 .dep-code{display:flex;gap:2px}
 .dep-code i{color:var(--flap-ink);display:grid;place-items:center;width:20px;height:32px;border-radius:4px;font-style:normal;font-size:19px;font-weight:700;font-stretch:72%;
  background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
-.dep:hover .dep-code i{background:var(--accent);color:var(--on-accent)}
-.dep-job,.dep-pay{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.25}
-.dep-job b{font-size:16px;font-weight:700;overflow-wrap:anywhere}
-.dep-job span,.dep-pay span{font-size:13px;color:var(--night-ink)}
-.dep-pay{align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums}
-.dep-pay b{font-size:18px;font-weight:750;font-stretch:76%;white-space:nowrap}
+/* Twelve flaps for the job and five for the number, as wide as the board lets them. */
+.dep-job,.dep-n{display:grid;gap:2px;min-width:0}
+.dep-job{flex:12 1 0;grid-template-columns:repeat(12,minmax(0,1fr))}
+.dep-n{flex:5 1 0;grid-template-columns:repeat(5,minmax(0,1fr))}
+.dep-job i,.dep-n i{display:grid;place-items:center;height:42px;border-radius:5px;font-style:normal;font-size:21px;font-weight:700;font-stretch:74%;
+ text-transform:uppercase;color:var(--flap-ink);
+ background:linear-gradient(var(--flap) 0 calc(50% - .5px),var(--seam) calc(50% - .5px) calc(50% + .5px),var(--flap-lo) calc(50% + .5px))}
+.dep-n i{color:var(--red-4)}
+/* The lit row: the first to go, or the one about to be chosen. */
+.dep-rows:not(:hover,:focus-within) li:first-child .dep i,.dep:hover i,.dep:focus-visible i{--flap:#FFF;--flap-lo:#F4F6F7;--seam:#AEB5BD;color:#121519}
+.dep-rows:not(:hover,:focus-within) li:first-child .dep-n i,.dep:hover .dep-n i,.dep:focus-visible .dep-n i{color:#C9211A}
 /* The flaps fall when the board first fills and each time the person turns it. */
 @keyframes flap{from{transform:rotateX(-88deg);opacity:.15}to{transform:none;opacity:1}}
-.dep-rows .turn .dep{animation:flap .36s cubic-bezier(.2,.75,.25,1) both;transform-origin:50% 0}
-.dep-rows .turn:nth-child(2) .dep{animation-delay:.05s}
-.dep-rows .turn:nth-child(3) .dep{animation-delay:.1s}
-.dep-rows .turn:nth-child(4) .dep{animation-delay:.15s}
-.dep-rows .turn:nth-child(5) .dep{animation-delay:.2s}
-.dep-rows .turn:nth-child(6) .dep{animation-delay:.25s}
+.dep-rows .turn{animation:flap .34s cubic-bezier(.2,.75,.25,1) both;transform-origin:50% 0}
 .dep-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px 0;border-top:1px solid var(--board-line)}
 .dep-foot p{margin:0;font-size:13px;color:var(--night-ink);text-wrap:pretty}
 .dep-more,.map-toggle{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--board-field);background:transparent;color:var(--flap-ink);
@@ -163,14 +180,9 @@ h3{font-size:18px;font-weight:750;font-stretch:85%;margin:24px 0 8px}
 .dep-more:hover,.map-toggle:hover{background:var(--board-2)}
 .to-where{margin:20px 0 0}
 .to-where a{color:var(--link);font-weight:600}
-.private{margin:16px 0 0;padding:12px 16px;border-radius:10px;background:var(--ok-bg);color:var(--ok);font-weight:600}
 .how{margin-top:10px}
 .how summary{cursor:pointer;font-weight:600;color:var(--link);min-height:32px;display:inline-flex;align-items:center}
 .how p{color:var(--body);max-width:720px}
-.title-form{margin-top:0}
-.title-form h2{margin-top:26px}
-.title-form label{display:block;margin-bottom:6px;font-weight:600}
-.title-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px) auto}
 
 /* 2. review */
 #view-review{max-width:880px}
@@ -656,7 +668,7 @@ dialog.sheet-job .d-end .close{position:static;float:none}
   .d-grid .d-why{grid-column:2;grid-row:1}
 }
 @media (max-width:860px){.d-why{border:1px solid var(--line);border-radius:14px;padding:2px 14px}.d-why[open]{padding-bottom:12px}}
-.d-open svg,.d-letter svg,.d-like svg,.l-back svg{width:18px;height:18px;flex:none}
+.d-open svg,.d-letter svg,.l-back svg{width:18px;height:18px;flex:none}
 .quick{display:flex;flex-wrap:wrap;gap:8px}
 .tile{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 16px;border-radius:10px;
  border:1px solid var(--field);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700;line-height:1.2;
@@ -842,16 +854,7 @@ dialog.wide .close{z-index:2}
   .nav-apps{min-height:44px}
   .brand{min-height:44px}
   .dep-head h2{font-size:22px}
-  .dep-head select{font-size:16px;max-width:144px}
-  /* The start: a CV or a job title, then the board. */
-  .drop{padding:0;border:0;background:none;text-align:left}
-  .drop .small{margin:8px 0 0}
-  .title-form h2{margin:22px 0 8px;font-size:20px}
-  .title-form label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .row{flex-wrap:nowrap}
-  /* The job on a line of its own; where, and the button, under it. */
-  .title-row{display:grid;grid-template-columns:minmax(0,1fr) auto}
-  .title-row input{grid-column:1 / -1}
   .search-line{flex-wrap:nowrap;overflow-x:auto;margin:10px -16px 0;padding:2px 16px;gap:6px;scrollbar-width:none}
   .search-line::-webkit-scrollbar{display:none}
   .search-line li{flex:none}
@@ -897,8 +900,11 @@ dialog.wide .close{z-index:2}
   #shown.all{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .jobs{margin-top:8px}
   .nav-word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .dep{grid-template-columns:auto minmax(0,1fr);align-items:start;padding:11px 16px}
-  .dep-pay{grid-column:2;flex-direction:row;align-items:baseline;gap:6px;text-align:left}
+  .dep{padding:7px 16px}
+  .dep-job,.dep-n{gap:1.5px}
+  .dep-job i,.dep-n i{height:36px;border-radius:4px;font-size:clamp(15px,4.8vw,19px)}
+  .ask-box{padding-left:13px;gap:8px}
+  .ask-box .btn{flex:none;width:auto;padding:0 18px}
   .dep-head,.dep-foot{padding-left:16px;padding-right:16px}
   .ticket{gap:0 14px;padding-top:6px}
   .ticket-job{padding-right:0}
@@ -1022,8 +1028,8 @@ dialog.wide .close{z-index:2}
 @media (forced-colors:active){
   header.top,.dock{-webkit-backdrop-filter:none;backdrop-filter:none}
   .summary,.dock,.job article,fieldset,.gaps,.f-rest,.empty,.marks-box,.choice,.score,.sum-chips li,.facts span,.tool-group,
-  .note,.badge,.sum-n i,.depart,.places,.place,.apps-board,.apps-sum i,.dep-code i,.ticket,.stage,.app-row{border:1px solid CanvasText}
-  .sum-n i,.apps-sum i,.dep-code i{background:Canvas;color:CanvasText}
+  .note,.badge,.sum-n i,.depart,.places,.place,.apps-board,.apps-sum i,.dep i,.dep-code i,.ticket,.stage,.app-row{border:1px solid CanvasText}
+  .sum-n i,.apps-sum i,.dep i,.dep-code i{background:Canvas;color:CanvasText}
   .dock-main,.dock-btn[aria-pressed=true],.btn[aria-pressed=true],.tile[aria-pressed=true],
   .place[aria-pressed=true],.stage[aria-pressed=true],.nav-apps[aria-pressed=true],.sum-chips .new button[aria-pressed=true]{border:2px solid Highlight}
   .dims .bar i{background:CanvasText}

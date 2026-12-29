@@ -806,13 +806,16 @@ check(errors.length === 0, `errors in the page: ${errors.slice(0, 3).join(' | ')
 await desktop.close();
 
 // ------------------------------------------------------------------ before any CV: the board
+const digits = (text) => Number(text.replace(/\D/g, ''));
+const onBoard = (page, job) => page.$eval(`#board-rows [data-job="${job}"] .dep-n`, (e) => e.textContent).then(digits);
+const counted = (page) => page.$eval('#shown', (e) => e.textContent.split(' of ')[1]).then(digits);
 {
   const context = await newContext({locale: 'en-GB', viewport: {width: 1280, height: 900}});
   const seen = watch(context);
   const first = await context.newPage();
   await first.goto(`${ORIGIN}/app/`);
   await atRest(first);
-  const rows = () => first.$$eval('#board-rows .dep', (els) => els.map((e) => e.dataset.id));
+  const rows = () => first.$$eval('#board-rows .dep', (els) => els.map((e) => e.dataset.job));
   const turn = await rows();
   check(turn.length === 6 && new Set(turn).size === 6, `the board shows ${turn.length} jobs`);
   check(!seen.some((r) => /jobs-[A-Za-z]+\.json\.gz$/.test(r.url)), 'the board made the page fetch a whole country');
@@ -820,32 +823,37 @@ await desktop.close();
   // Whoever only looks downloads the page and the board: the engine, some seven megabytes, waits for a first sign of use.
   const engine = () => seen.some((r) => /\/app\/(worker\.js|engine\.zip|pyodide\/|esco\/)/.test(r.url));
   await first.click('#board-more');
-  check((await rows()).join() !== turn.join(), '"More jobs" showed the same ones');
-  await first.selectOption('#board-country', 'IT');
-  check(await first.$$eval('#board-rows .dep-job span', (els) => els.length > 1 && els.every((e) => e.textContent.endsWith('Italy'))),
-    'with Italy chosen, the board shows other countries');
-  await first.locator('#board-rows .dep', {hasText: 'Accountant'}).click();
-  await first.waitForSelector('#d-body .description li');
-  check((await first.$eval('#d-body .description', (e) => e.textContent)).includes('nobody is hiring'), 'the text of a job on the board is not whole');
-  await axe(first, 'a job from the board, desktop');
-  await first.click('#d-body [data-tile="save"]');
-  check(await first.$eval('#nav-apps-n', (e) => e.textContent) === '1', 'a job saved from the board is not counted');
+  const next = await rows();
+  check(next.length === 6 && next.slice(0, 3).every((job) => !turn.includes(job)), `"More jobs" went from ${turn.join()} to ${next.join()}`);
+  check((await first.$eval('#board-line', (e) => e.textContent)) !== '', 'the date of the feed waits for the engine');
   check(!engine(), 'the engine was downloaded for someone who only looked at the board');
-  check((await first.$eval('#feed-line', (e) => e.textContent)) !== '', 'the date of the feed waits for the engine');
-  await first.keyboard.press('Escape');
-  await first.waitForFunction(() => document.activeElement && document.activeElement.classList.contains('dep'), null, {timeout: 2000}).catch(() => {});
-  check(await first.evaluate(() => document.activeElement.classList.contains('dep')), 'focus did not go back to the board');
   await first.focus('#title-input');
   await first.waitForFunction(() => document.querySelector('#status').textContent !== '', null, {timeout: 5000});
   check(engine(), 'a first touch on the title field did not start the engine');
-  await first.locator('#board-rows .dep', {hasText: 'Accountant'}).click();
-  await first.click('.d-like');
-  await first.waitForSelector('#view-review:not([hidden])', {timeout: 90000});
-  check(await first.$$eval('#occ-list input:checked + label .name', (els) => els.map((e) => e.textContent).join()) === 'Accountant', '"Jobs like this" did not choose its occupation');
-  check(await first.$$eval('#country-list input:checked', (els) => els.map((e) => e.value).join()) === 'IT', '"Jobs like this" did not choose its country');
-  await first.reload();
+  // A tap searches: as many jobs as the board said, wherever the search before had looked.
+  await first.waitForFunction(() => document.querySelector('#title-where option[value="DE"]'));
+  await first.selectOption('#title-where', 'DE');
+  const said = await onBoard(first, next[0]);
+  await first.click(`#board-rows [data-job="${next[0]}"]`);
+  await answered(first);
+  check(await first.isHidden('#view-review'), 'a tap on the board stopped at the review');
+  await first.waitForSelector('#jobs[aria-busy="false"]', {state: 'attached', timeout: 180000});
+  check(await counted(first) === said, `the board says ${said} for ${next[0]}, the list has ${await counted(first)}`);
+  // A file let go anywhere on the first screen is read, and the button says so while it is over the page.
+  await first.goBack();
   await first.waitForSelector('#board-rows .dep');
-  check(await first.$eval('#nav-apps-n', (e) => e.textContent) === '1', 'a job saved before any search was not kept');
+  const file = await first.evaluateHandle(() => {
+    const held = new window.DataTransfer();
+    held.items.add(new window.File(['Alex Rivera'], 'cv.txt', {type: 'text/plain'}));
+    return held;
+  });
+  const drag = (type) => first.dispatchEvent('#board', type, {dataTransfer: file});
+  await drag('dragover');
+  check(await first.isVisible('.drop-here') && await first.isHidden('.drop-pick'), 'with a file over the page, the button does not say to let it go');
+  await drag('drop');
+  check(await first.isHidden('.drop-here'), 'with the file let go, the button still waits for it');
+  await first.waitForSelector('#alert:not([hidden])', {timeout: 30000});
+  check(await first.$eval('#alert', (e) => e.textContent.startsWith(window.JSA_I18N.en.cv_short)), 'a file dropped beside the button was not read');
   await context.close();
 }
 
@@ -1073,15 +1081,11 @@ async function byTitle(options, where) {
     const wide = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(wide <= 1, `the page scrolls sideways (${view}, ${where}): ${wide}px`);
   };
+  const phone = /^phone/.test(where);
   await atRest(mobile);
   await sideways('start');
-  check(await mobile.$$eval('#board-rows .dep-job span', (els) => els.length > 1 && !els.some((e) => e.textContent.endsWith('Italia'))),
-    `the first screen, in Italian, offers jobs in Italy (${where})`);
   await axe(mobile, `start, ${where}`);
-  await mobile.locator('#board-rows .dep').first().click();
-  await mobile.waitForSelector('#d-body .description li');
-  await axe(mobile, `a job from the board, ${where}`);
-  await mobile.click('#d-close');
+  if (phone) check(await mobile.$$eval('#board-rows .dep', (els) => els.length) === 4, `the board has too many rows for a phone (${where})`);
   if (where === 'phone') {
     await mobile.setInputFiles('#cv', {name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF')});
     await mobile.waitForSelector('#alert:not([hidden])', {timeout: 90000});
@@ -1095,7 +1099,6 @@ async function byTitle(options, where) {
   await sideways('review');
   await axe(mobile, `review, ${where}`);
   // On a phone the button that goes on is in sight from the top of the page, and fields never make Safari zoom.
-  const phone = /^phone/.test(where);
   const inSight = (selector) => mobile.$eval(selector, (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight; });
   if (phone) {
     check(await inSight('#review-go'), `the button to the jobs is out of sight at the top of the review (${where})`);

@@ -12,7 +12,8 @@ after the feed, and on every change to the site or the engine:
     jsa/data/esco/         -> _site/app/esco/           ESCO, packed; the page fetches one language at a time
     the Pyodide package    -> _site/app/pyodide/        Python for the browser, pinned to PYODIDE_VERSION
     the night's feed       -> _site/app/feed/           index.json, sources.json, one file per country
-    a few of its postings  -> _site/app/feed/board.json the first screen's board (tools/build_board.py)
+    a search per job       -> _site/app/feed/board.json the first screen's board: jobs people look for, and how many are
+                                                        open (tools/build_board.py)
     all of them, counted   -> _site/app/feed/where.json the figures of docs/dove/ (tools/build_where.py)
                               _site/lavoro/             a page per job, per country and per job in a country, in Italian
                                                         (tools/jobs_page.py), linked from the others (tools/jobs_links.py)
