@@ -291,13 +291,21 @@ function make({$, el, T, S, HOME, persist, today, day, num, flaps, turnFlaps, co
     $('#prep-off').hidden = !S.preps[now.id];
     $('#prep-remember').hidden = S.remember || !S.preps[now.id];
     const gone = Boolean(now.found && now.found.gone);
-    $('#prep-gone').hidden = !gone;
+    sayGone();
     $('#prep-back-note').hidden = gone;
     list();
     when();
     ticks('#prep-back', 'back', prepOf().back);
     ticks('#prep-before', 'before', Object.keys(data.before));
     board();
+  }
+
+  // Why what the posting says is not here: it is no longer in the list, or there is no network to read it.
+  function sayGone() {
+    const line = $('#prep-gone'), away = Boolean(now.found && now.found.away);
+    line.hidden = !(now.found && now.found.gone);
+    line.dataset.i18n = away ? (S.preps[now.id] ? 'prep_away' : 'prep_away_first') : 'prep_gone';
+    line.textContent = T(line.dataset.i18n);
   }
 
   // The engine's answer, as this screen holds it. Without an engine there are still the questions of every interview.
@@ -325,13 +333,23 @@ function make({$, el, T, S, HOME, persist, today, day, num, flaps, turnFlaps, co
     const fresh = await ask(id, trackOf(id) || now.job).catch(() => null);
     if (!here()) return;
     now.found = fresh ? take(fresh) : now.found || {qs: FIRST, isco: '', written: '', back: BACK, pay: null, gone: true, fresh: null};
+    now.found.away = !fresh && S.away;
+    // Begun with no engine to say more, it had only the questions of every interview: now it has its own too.
+    const prep = S.preps[id];
+    if (kept && prep && fresh && !prep.isco && !prep.written && (now.found.isco || now.found.written) && !$('#view-prep').contains(document.activeElement)) {
+      const {isco, written, back, pay, qs} = now.found;
+      S.preps[id] = merge({...prep, isco, written, back, pay, qs}, prep);
+      persist();
+      show();
+      return;
+    }
     if (!kept) { show(); return; }
     // Already on the screen, and perhaps being written in: only what the CV and the posting offer is added.
     for (const line of document.querySelectorAll('#prep-qs .q-row')) {
       const q = questions().find((x) => x.id === line.dataset.q);
       if (q) line.querySelector('.q-material').replaceChildren(...material(q));
     }
-    $('#prep-gone').hidden = !now.found.gone;
+    sayGone();
   }
 
   function open(id, posting) {

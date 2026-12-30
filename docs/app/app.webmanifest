@@ -1,0 +1,22 @@
+{
+ "name": "Abroadway",
+ "short_name": "Abroadway",
+ "description": "Offerte di lavoro in Europa scelte sul tuo CV, candidature, piano di trasferimento e colloqui: tutto sul tuo dispositivo.",
+ "lang": "it",
+ "dir": "ltr",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#1C2026",
+ "theme_color": "#1C2026",
+ "categories": ["business", "productivity", "travel"],
+ "icons": [
+  {"src": "../brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "../brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "../brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ],
+ "shortcuts": [
+  {"name": "Le tue candidature", "short_name": "Candidature", "url": "./#open=apps", "icons": [{"src": "../brand/icon-192.png", "sizes": "192x192", "type": "image/png"}]}
+ ]
+}

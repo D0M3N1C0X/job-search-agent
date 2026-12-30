@@ -257,6 +257,22 @@ def commit() -> str:
         return ""
 
 
+def stamp_shell(app: Path) -> str:
+    """The app's pages as a device keeps them for when there is no network (sw.js): the script that keeps them says what
+    they are, so that a browser takes a new copy when one changes, and not for a new night's postings."""
+    script = app / "sw.js"
+    text = script.read_text(encoding="utf-8")
+    listed = re.search(r"const SHELL = \[(.*?)\];", text, re.S)
+    if listed is None or text.count("const BUILD = 'dev';") != 1:
+        raise ValueError("sw.js does not say what it keeps")
+    digest = hashlib.sha256()
+    for name in re.findall(r"'([^']+)'", listed[1]):
+        digest.update(name.encode() + (app / name).read_bytes())
+    stamp = digest.hexdigest()[:12]
+    script.write_text(text.replace("const BUILD = 'dev';", f"const BUILD = '{stamp}';"), encoding="utf-8")
+    return stamp
+
+
 def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None = None, site: str = SITE) -> dict:
     if out.exists():
         shutil.rmtree(out)
@@ -279,8 +295,9 @@ def build(out: Path, pyodide: Path | None, feed: Path | None, count: str | None 
     digest = hashlib.sha256(engine)
     digest.update(TOWNS.read_bytes())
     for name in ("app.js", "worker.js", "i18n.js", "map.js", "routes.js", "ticket.js", "plan.js", "plan.json", "money.js", "interview.js", "interview.json", "resume.js",
-                 "app.css", "index.html"):
+                 "phone.js", "app.css", "index.html"):
         digest.update((app / name).read_bytes())
+    stamp_shell(app)
     digest.update(json.dumps(index, sort_keys=True).encode())
     manifest = {
         "id": digest.hexdigest()[:16],

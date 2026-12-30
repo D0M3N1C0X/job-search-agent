@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Everything comes from this site. The worker that reads the CV locks its own requests down the same
      way (worker.js); tests/web/e2e.mjs checks both in a real browser. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Offerte di lavoro attive delle aziende europee, scelte sul tuo CV nel browser: il CV non lascia il dispositivo.">
 <meta name="theme-color" content="#F4F5F6" media="(prefers-color-scheme: light)">
@@ -13,6 +13,8 @@
 <title>Offerte di lavoro in Europa per il tuo CV · Abroadway</title>
 <link rel="icon" href="../brand/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+<link rel="manifest" href="app.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Abroadway">
 <link rel="preload" href="../fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -34,6 +36,13 @@
 <main id="main" class="wrap" tabindex="-1">
   <p id="status" class="status" role="status" aria-live="polite"></p>
   <div id="alert" class="alert" role="alert" hidden></div>
+  <!-- With no network: what opens all the same (phone.js) -->
+  <div id="away" class="away" role="status" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3l18 18M8.6 15.4a5 5 0 0 1 6.8 0M5.2 12a10 10 0 0 1 4.5-2.6M18.8 12a10 10 0 0 0-4.6-2.7M2 8.6a15 15 0 0 1 4.4-2.9M22 8.6A15 15 0 0 0 10.3 4.8M12 19h.01"/></svg>
+    <p id="away-why"><b data-i18n="away_h">Sei senza rete.</b> <span id="away-text"></span></p>
+    <button id="away-apps" class="btn btn-flap" type="button" data-i18n="apps_open" hidden>Candidature</button>
+    <button id="away-again" class="btn btn-flap" type="button" aria-describedby="away-why" data-i18n="away_again">Riprova</button>
+  </div>
 
   <!-- 1. Start: a CV, or a job title -->
   <section id="view-start" aria-labelledby="h-start">
@@ -68,6 +77,11 @@
           <span class="drop-pick" data-i18n="drop_pick">Oppure parti dal CV</span><span class="drop-here" data-i18n="drop_here">Lascia qui il CV</span></label>
         <input id="cv" class="file" type="file" accept=".pdf,.docx,.doc,.odt,.rtf,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.oasis.opendocument.text,application/rtf,text/rtf,text/plain" aria-describedby="drop-types">
         <p id="drop-types" class="small" data-i18n="drop_types"></p>
+      </div>
+      <!-- The app just put on an iPhone starts empty -->
+      <div id="phone-first" class="marks-box" hidden>
+        <p data-i18n="phone_first"></p>
+        <button id="phone-restore" class="btn btn-light" type="button" data-i18n="apps_import"></button>
       </div>
     </div>
 
@@ -387,6 +401,22 @@
       <button id="apps-import" class="btn btn-light" type="button" data-i18n="apps_import"></button>
       <input id="apps-file" class="file" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
     </div>
+    <section id="apps-phone" class="aboard" aria-labelledby="h-phone" hidden>
+      <div class="aboard-band"><svg viewBox="0 0 132 168" aria-hidden="true" focusable="false">
+        <rect class="aboard-phone" x="6" y="4" width="120" height="220" rx="24"/>
+        <rect class="aboard-glass" x="14" y="12" width="104" height="204" rx="17"/>
+        <rect class="aboard-phone" x="49" y="19" width="34" height="9" rx="4.5"/>
+        <g class="aboard-tiles"><rect x="19" y="40" width="26" height="26" rx="7"/><rect x="53" y="40" width="26" height="26" rx="7"/><rect x="87" y="40" width="26" height="26" rx="7"/><rect x="19" y="80" width="26" height="26" rx="7"/><rect x="87" y="80" width="26" height="26" rx="7"/><rect x="19" y="120" width="26" height="26" rx="7"/><rect x="53" y="120" width="26" height="26" rx="7"/><rect x="87" y="120" width="26" height="26" rx="7"/><rect x="19" y="160" width="26" height="26" rx="7"/><rect x="53" y="160" width="26" height="26" rx="7"/><rect x="87" y="160" width="26" height="26" rx="7"/></g>
+        <g transform="translate(47 74) scale(.95)"><path d="M9 2h22a7 7 0 0 1 7 7v10.3H2V9a7 7 0 0 1 7-7z" fill="#2E343D"/><path d="M2 20.7h36V31a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7z" fill="#1C2026"/><path fill="#F4F4F1" fill-rule="evenodd" d="M12.2 31.5 18 8.5h4l5.8 23h-4.1l-1.2-5h-5l-1.2 5zm5.6-8.6h4.4L20 14.6z"/><path d="M2 20h36" stroke="#111418" stroke-width="1.4"/><rect x="0" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/><rect x="36" y="17.5" width="4" height="5" rx="1.2" fill="#D7261E"/></g>
+      </svg></div>
+      <div class="aboard-in">
+        <h2 id="h-phone" tabindex="-1" data-i18n="phone_h">Abroadway come app</h2>
+        <p data-i18n="phone_help"></p>
+        <button id="phone-add" class="btn btn-night" type="button" data-i18n="phone_add" hidden></button>
+        <ol id="phone-steps" hidden></ol>
+        <p id="phone-note" class="small" hidden></p>
+      </div>
+    </section>
   </section>
 
   <!-- 5. From an offer to the first months there: what to do, by when, from which source (plan.js) -->
@@ -613,7 +643,8 @@
   <p id="feed-line"></p>
   <p id="engine-line"></p>
   <p><a href="https://github.com/D0M3N1C0X/job-search-agent" data-i18n="foot_code">Codice aperto</a> · <a href="../" data-i18n="foot_site">Il sito</a>
-    · <a href="../privacy.html" data-i18n="foot_privacy" data-i18n-href="foot_privacy_href">Privacy</a> · <a href="../termini.html" data-i18n="foot_terms" data-i18n-href="foot_terms_href">Termini d’uso</a></p>
+    · <a href="../privacy.html" data-i18n="foot_privacy" data-i18n-href="foot_privacy_href">Privacy</a> · <a href="../termini.html" data-i18n="foot_terms" data-i18n-href="foot_terms_href">Termini d’uso</a>
+    <button id="foot-phone" class="foot-phone" type="button" data-i18n="phone_h" hidden></button></p>
 </footer>
 <script src="i18n.js"></script>
 <script src="map.js"></script>
@@ -623,6 +654,7 @@
 <script src="interview.js"></script>
 <script src="resume.js"></script>
 <script src="ticket.js"></script>
+<script src="phone.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

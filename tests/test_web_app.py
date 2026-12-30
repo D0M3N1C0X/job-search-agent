@@ -7,7 +7,9 @@ asks for that no language has, an inline script the page's policy would block.
 
 import json
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -53,6 +55,7 @@ class Words(unittest.TestCase):
         cls.interview = (APP / "interview.js").read_text(encoding="utf-8")
         cls.resume = (APP / "resume.js").read_text(encoding="utf-8")
         cls.money = (APP / "money.js").read_text(encoding="utf-8")
+        cls.phone = (APP / "phone.js").read_text(encoding="utf-8")
 
     def test_italian_and_english_first(self):
         self.assertEqual(list(self.words)[:2], ["it", "en"])
@@ -82,6 +85,7 @@ class Words(unittest.TestCase):
         named |= {f"resume_{part}_h" for part in re.findall(r"\bpart\('(\w+)'", self.resume)}
         named |= {f"resume_{key}" for key in re.findall(r"\bfield\('(\w+)'", self.resume)}
         named |= set(re.findall(r"'(money_[a-z_]*[a-z])'", self.money)) | set(re.findall(r"\bT\('([a-z0-9_]+)'", self.money))
+        named |= set(re.findall(r"'(phone_[a-z_]*[a-z])'", self.phone)) | set(re.findall(r"\bT\('([a-z0-9_]+)'", self.phone))
         named |= {f"money_{part}_h" for part in re.findall(r"\bpart\('(\w+)'", self.money)} | {f"money_first_{n}" for n in (1, 2, 3)}
         named |= {f"plan_{phase}" for phase in (*WHEN, "own")} | {f"plan_topic_{topic}" for topic in TOPICS}
         named |= {f"plan_{kind}_{date}" for kind in ("date", "within") for date in DATES}
@@ -315,7 +319,7 @@ class Markup(unittest.TestCase):
         policy = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', self.page).group(1)
         rules = dict((part.split()[0], part.split()[1:]) for part in policy.split(";") if part.strip())
         self.assertEqual(rules["default-src"], ["'none'"])
-        for directive in ("script-src", "connect-src", "worker-src"):
+        for directive in ("script-src", "connect-src", "worker-src", "manifest-src"):
             self.assertEqual(rules[directive], ["'self'"], directive)
         self.assertEqual(rules["form-action"], ["'none'"])
         self.assertNotIn("unsafe", policy)
@@ -331,6 +335,55 @@ class Markup(unittest.TestCase):
     def test_no_address_outside_the_site_but_the_code(self):
         links = re.findall(r'(?:src|href)="(https?://[^"]+)"', self.page)
         self.assertEqual(links, ["https://github.com/D0M3N1C0X/job-search-agent"])
+
+    def test_what_opens_with_no_network_is_everything_the_page_asks_for(self):
+        kept = re.findall(r"'([^']+)'", re.search(r"const SHELL = \[(.*?)\];", (APP / "sw.js").read_text(encoding="utf-8"), re.S).group(1))
+        self.assertEqual(len(kept), len(set(kept)))
+        for name in set(kept) - {"plan.json"}:       # plan.json is written by the build, from relocation/
+            self.assertTrue((APP / name).is_file(), name)
+        asked = set(re.findall(r'<script[^>]* src="([^"]+)"', self.page)) | set(re.findall(r'<link[^>]*rel="(?:stylesheet|icon|manifest|preload)"[^>]*href="([^"]+)"', self.page))
+        asked |= set(re.findall(r'<link[^>]*href="([^"]+)"[^>]*rel="(?:stylesheet|icon|manifest|preload)"', self.page))
+        asked |= set(re.findall(r'url\("?([^")]+\.woff2)"?\)', (APP / "app.css").read_text(encoding="utf-8")))
+        for source in ((APP / name).read_text(encoding="utf-8") for name in ("plan.js", "interview.js")):
+            asked |= set(re.findall(r"fetch\(`([^?`]+)", source))
+        self.assertGreater(len(asked), 12)
+        self.assertEqual(sorted({name.split("?")[0] for name in asked} - set(kept)), [])
+
+    def test_the_app_on_a_home_screen(self):
+        manifest = json.loads((APP / "app.webmanifest").read_text(encoding="utf-8"))
+        self.assertEqual((manifest["name"], manifest["display"], manifest["start_url"], manifest["scope"]), ("Abroadway", "standalone", "./", "./"))
+        sizes = {}
+        for icon in manifest["icons"]:
+            data = (APP / icon["src"]).read_bytes()
+            sizes[icon.get("purpose", "any")] = sizes.get(icon.get("purpose", "any"), []) + [icon["sizes"]]
+            if icon["type"] == "image/png":
+                self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", icon["src"])
+                wide, high = (int.from_bytes(data[at:at + 4], "big") for at in (16, 20))
+                self.assertEqual(icon["sizes"], f"{wide}x{high}", icon["src"])
+        self.assertIn("192x192", sizes["any"])
+        self.assertIn("512x512", sizes["any"])
+        self.assertIn("512x512", sizes["maskable"])
+        self.assertIn("linked().get('open') === 'apps'", (APP / "app.js").read_text(encoding="utf-8"))
+        self.assertEqual([s["url"] for s in manifest["shortcuts"]], ["./#open=apps"])
+
+    def test_a_change_to_a_page_is_a_new_copy_and_a_new_night_is_not(self):
+        import build_web
+        with tempfile.TemporaryDirectory() as folder:
+            def stamped(change: str = "", night: str = "") -> str:
+                site = Path(tempfile.mkdtemp(dir=folder))
+                for part in ("app", "fonts", "brand"):
+                    shutil.copytree(APP.parent / part, site / part)
+                (site / "app" / "plan.json").write_text("{}", encoding="utf-8")
+                (site / "app" / "board.json").write_text(night, encoding="utf-8")
+                with (site / "app" / "money.js").open("a", encoding="utf-8") as script:
+                    script.write(change)
+                stamp = build_web.stamp_shell(site / "app")
+                self.assertIn(f"const BUILD = '{stamp}';", (site / "app" / "sw.js").read_text(encoding="utf-8"))
+                return stamp
+            first = stamped()
+            self.assertRegex(first, r"^[0-9a-f]{12}$")
+            self.assertEqual(stamped(night="{}"), first)
+            self.assertNotEqual(stamped(change="// changed"), first)
 
     def test_the_worker_locks_its_requests_down_before_loading_anything(self):
         worker = (APP / "worker.js").read_text(encoding="utf-8")

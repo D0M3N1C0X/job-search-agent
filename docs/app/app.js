@@ -150,6 +150,7 @@ const S = {
   plans: {}, plan: '', planJob: null, planFrom: 'start',
   // The interviews being prepared, by posting (interview.js): what the person writes, on this device alone, as long as the job is followed.
   preps: {}, prepFrom: 'apps',
+  away: navigator.onLine === false, waiting: false,      // no network; and a search that starts again when it is back (phone.js)
   unsaved: {},               // what was written about a job taken off the saved ones, for the tap that puts it back
   board: null, boardFrom: 0,
   // Letters being written, by language and posting, the language each was last read in, and who signs them: in
@@ -260,6 +261,7 @@ function persist() {
     if (S.remember) localStorage.setItem(STORE, JSON.stringify(saved()));
     else localStorage.setItem(STORE, JSON.stringify({v: 1, lang: S.lang, remember: false}));
   } catch { /* private mode: nothing is kept, which is fine */ }
+  phone.sync();
 }
 
 // The filters as this version has them, whatever kept them. "New only" is for the visit it was ticked in, and a number of
@@ -304,6 +306,7 @@ let seq = 0;
 const pending = new Map();
 function ask(cmd, args = {}, transfer = []) {
   return new Promise((resolve, reject) => {
+    if (S.away && !worker) { reject(new Error('away')); return; }
     const id = ++seq;
     pending.set(id, {resolve, reject});
     startEngine().postMessage({id, cmd, args}, transfer);
@@ -318,12 +321,26 @@ function startEngine() {
   return worker;
 }
 
+// At the first sign that someone will use it. Not with no network: it would only fail.
+const warm = () => { if (!S.away) startEngine(); };
+// Something could not be done: for want of a network, or for what the engine says.
+const failed = (e) => { if (S.away) { say(''); phone.refuse(); } else fail(T('error', {msg: e.message})); };
+
 // No engine, no search: whoever was waiting for one is told, on the first screen, rather than left to a board that turns.
-function engineFailed(msg) {
-  Object.assign(S, {asked: '', scoring: false, autostart: false});
+// The next to ask starts another.
+async function engineFailed(msg) {
+  const searched = S.autostart;
+  if (!S.ready && worker) { worker.terminate(); worker = null; }
+  const there = await phone.check();
+  if (!S.ready && !worker) {
+    for (const {reject} of pending.values()) reject(new Error(msg));
+    pending.clear();
+  }
+  Object.assign(S, {asked: '', scoring: false, autostart: false, waiting: !there && searched});
   if (S.aside) S.aside.scoring = false;
   if (S.view === 'results' && !half('me').analysed) show('start', 'instead');
-  fail(T('engine_failed', {msg}));
+  if (there) fail(T('engine_failed', {msg}));
+  else { say(''); phone.strip(); }
 }
 
 function onEngine(event) {
@@ -446,6 +463,7 @@ function show(view, how = '') {
   const heading = view === 'start' ? null : $(`#h-${view}`);
   if (heading) heading.focus({preventScroll: true});
   window.scrollTo(0, (how === 'back' && leftAt[view]) || 0);
+  phone.strip();
 }
 
 /* ------------------------------------------------------------- history */
@@ -522,6 +540,8 @@ function applyLang() {
   renderBoard();
   renderNav();
   renderWhere();
+  phone.render();
+  phone.strip();
   if (S.view === 'review') renderReview();
   if (S.view === 'results') renderResults();
   if (S.view === 'apps') renderApps();
@@ -754,7 +774,7 @@ async function readFile(file) {
     show('review');
     prepare();
   } catch (e) {
-    fail(T('error', {msg: e.message}));
+    failed(e);
   } finally {
     $('#cv').value = '';
   }
@@ -835,6 +855,7 @@ function expect(title) {
 // straight to the jobs, 'always' or only when the title is 'exact', the name of an occupation. Otherwise the review asks.
 async function fromTitle(title, {shown = title, only = '', go = '', names = ''} = {}) {
   clearAlert();
+  if (S.away && !worker) { phone.refuse(); return; }
   turnSide('me');
   $('#offer-note').hidden = true;
   if (go) {
@@ -878,7 +899,7 @@ async function fromTitle(title, {shown = title, only = '', go = '', names = ''} 
     S.asked = '';
     stopped();
     if (go) show('start', 'instead');
-    fail(T('error', {msg: e.message}));
+    failed(e);
   }
 }
 
@@ -969,7 +990,7 @@ async function findOccupation() {
     found = await ask('find', {title, settings: {...S.settings, ui: S.lang}});
   } catch (e) {
     out.replaceChildren();
-    fail(T('error', {msg: e.message}));
+    failed(e);
     return;
   }
   showFound(found);
@@ -1209,7 +1230,7 @@ async function run(behind = false) {
     if (S.turn !== turn) return;
     stopped();
     renderResults();
-    fail(T('error', {msg: e.message}));
+    failed(e);
   }
 }
 
@@ -1242,7 +1263,7 @@ async function readBoth() {
     S.both = out;
     if (S.view === 'results' && S.tab === 'both') renderResults(busy());
   } catch (e) {
-    if (S.turn === turn) fail(T('error', {msg: e.message}));
+    if (S.turn === turn) failed(e);
   }
 }
 
@@ -1258,7 +1279,7 @@ async function readRest(side = S.side) {
     out = {...out, ...await ask('rest', {other: side === 'other'}), everything: true};
   } catch (e) {
     if (half(side) === null || half(side).runId !== id) return;
-    fail(T('error', {msg: e.message}));
+    failed(e);
   }
   if (!half(side) || half(side).runId !== id) return;
   Object.assign(half(side), out);
@@ -2019,7 +2040,7 @@ async function takePartner() {
       const read = await ask('otherTitle', {title, settings: {...S.settings, languages: draft.languages, ui: S.lang}});
       Object.assign(draft, {title, choices: offered(read.suggestions), skills: read.skills, close: read.close, marks: {}, has: []});
     } catch (e) {
-      fieldError('#p-error', T('error', {msg: e.message}));
+      fieldError('#p-error', S.away ? T('away_search') : T('error', {msg: e.message}));
       return;
     } finally {
       $('#p-go').disabled = false;
@@ -2999,6 +3020,7 @@ function renderApps() {
   undo.hidden = !S.undo;
   undo.replaceChildren(...(S.undo ? [el('p', {text: T('apps_removed', {title: S.undo.job.title})}),
     el('button', {type: 'button', class: 'btn btn-light small-btn', onclick: undoRemove, text: T('apps_undo')})] : []));
+  phone.render();
   $('#apps-back').textContent = T(S.before === 'results' ? 'apps_back' : 'apps_back_start');
   $('#apps-export').hidden = !kept;
 }
@@ -3606,7 +3628,7 @@ async function askForget() {
 
 async function forget() {
   try { localStorage.removeItem(STORE); } catch { /* nothing stored */ }
-  await ask('forget');
+  if (worker) await ask('forget');
   Object.assign(S, {letters: {}, letterLang: {}, resumes: {}, resumeLang: {}, signature: {me: {}, other: {}}});
   setOther(null);
   $('#two-input').value = '';
@@ -3620,6 +3642,8 @@ async function forget() {
   S.visit = {seen: '', since: ''};
   S.opened = new Set();
   S.read = null;
+  phone.sync();
+  phone.render();
   renderNav();
   renderPairField();
   show('start');
@@ -3634,6 +3658,7 @@ async function loadFacts() {
     return response.ok ? response.json() : null;
   };
   const [build, feed] = await Promise.all(['build.json', 'feed/index.json'].map((path) => read(path).catch(() => null)));
+  if (!build && !feed) phone.check();
   if (S.ready) return;
   S.build = build || S.build;
   S.feed = feed || S.feed;
@@ -3662,10 +3687,10 @@ function wire() {
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
   // Choosing a file or typing a title takes a few seconds: enough for most of the engine to arrive meanwhile.
-  $('#drop').addEventListener('click', startEngine);
-  $('#cv').addEventListener('focus', startEngine);
-  $('#title-form').addEventListener('focusin', startEngine);
-  window.addEventListener('dragenter', startEngine);
+  $('#drop').addEventListener('click', warm);
+  $('#cv').addEventListener('focus', warm);
+  $('#title-form').addEventListener('focusin', warm);
+  window.addEventListener('dragenter', warm);
   $('#title-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const title = $('#title-input').value.trim();
@@ -3836,8 +3861,9 @@ function wire() {
   }).observe(document.body, {childList: true, subtree: true});
 }
 
-// The last search again: its board at once, and the jobs as soon as the engine has them.
+// The last search again: its board at once, and the jobs as soon as the engine has them, or the network is back.
 function resume() {
+  if (S.away) { S.waiting = true; phone.strip(); return; }
   S.autostart = true;
   S.arriving = true;
   startEngine();
@@ -3851,12 +3877,26 @@ function standAgain({view = '', plan = '', prep = ''}, facts, searched) {
   const plans = view === 'plan' && isCode(plan);
   if (!plans && view !== 'apps' && !(view === 'prep' && trackOf(prep))) return false;
   const under = searched ? 'results' : 'start';
-  Object.assign(S, {arriving: true, before: under, prepFrom: 'apps', autostart: searched});
-  if (searched) startEngine();
+  Object.assign(S, {arriving: true, before: under, prepFrom: 'apps', autostart: searched && !S.away, waiting: searched && S.away});
+  if (searched) warm();
   if (plans) { fromPlan(facts, plan, under); return true; }
   if (view === 'apps') renderApps(); else interviews.open(prep, null);
   show(view);
   return true;
+}
+
+// The network is back: what the first screen shows is read again, and the search that waited starts, behind the screen the
+// person is on unless it is the first and nothing is being typed there.
+function returned() {
+  loadFacts();
+  loadBoard();
+  if (S.view === 'prep' && !$('#view-prep').contains(document.activeElement)) interviews.render(interviews.id());
+  if (!S.waiting) return;
+  S.waiting = false;
+  if (S.view === 'start' && !$('#title-input').value.trim() && !$('dialog[open]')) { resume(); return; }
+  if (S.view === 'start') return;
+  S.autostart = true;
+  startEngine();
 }
 
 // A link from a country's guide, #plan=DE: the plan at once, with no engine and no search.
@@ -3874,7 +3914,7 @@ const planner = window.JSA_PLAN.make({$, el, T, S, HOME, persist, today, day, we
   moneyCard: (code) => budgets.card(code), changed: () => {}, leave: closePlan, seek: seekIn, look: (code) => `${location.origin}${location.pathname}#plan=${code}`});
 
 const interviews = window.JSA_INTERVIEW.make({$, el, T, S, HOME, persist, today, day, num, flaps, turnFlaps, country, icon,
-  ask: (id, job) => askOf('interview', {id, settings: letterSettings(), job}), record: jobRecord, where: (job) => { const at = whereParts(job, false); return [at.place, at.name]; },
+  ask: (id, job) => askOf('interview', {id, settings: {...letterSettings(), languages: person().languages, ui: S.lang}, job}), record: jobRecord, where: (job) => { const at = whereParts(job, false); return [at.place, at.name]; },
   follow: (id, job) => { S.saved[id] = {...jobRecord(job), ...S.unsaved[id]}; renderNav(); }, trackOf, stageOf, setStage, paid: paidOf,
   paySaid: (low, high, net = false) => `${ends(low, high)} ${T(net ? 'pay_unit_net' : 'pay_unit')}`, planButton, calendar: toCalendar, openOver, closedOver, leave: closePrep, copy: copyWords});
 
@@ -3886,10 +3926,13 @@ const budgets = window.JSA_MONEY.make({$, el, T, S, HOME, num, euros, turnFlaps,
   extra: (code) => (I18N.en[`worth_extra_${code.toLowerCase()}`] ? T(`worth_extra_${code.toLowerCase()}`) : ''),
   showDialog: showOver, back: (id) => openDetail(id, S.opener), close: closeDetail});
 
+const phone = window.JSA_PHONE.make({$, el, T, S, icon, say, kept: () => followed() > 0 || Object.keys(S.plans).length > 0, download: exportApps,
+  openApps: () => { if (S.view !== 'apps') openApps(); }, restore: () => $('#apps-file').click(), returned});
+
 history.scrollRestoration = 'manual';       // each screen is put back where it was left (show)
 window.addEventListener('popstate', onHistory);
 // Another link opened in the same tab changes only what follows the #: the page starts again from it.
-window.addEventListener('hashchange', () => { if (!history.state && ['offer', 'job', 'plan'].some((x) => linked().has(x))) location.reload(); });
+window.addEventListener('hashchange', () => { if (!history.state && ['offer', 'job', 'plan', 'open'].some((x) => linked().has(x))) location.reload(); });
 const stood = history.state || {};          // where this page was, when it is loaded again
 S.step = stood.n || 0;
 wire();
@@ -3898,6 +3941,9 @@ show('start');
 loadBoard();
 const facts = loadFacts();
 const back = restore();
+phone.sync();
+phone.render();
+phone.strip();
 renderNav();
 if (isCode(linked().get('plan'))) {
   fromPlan(facts, linked().get('plan'));
@@ -3906,6 +3952,9 @@ if (isCode(linked().get('plan'))) {
   fromOffer(facts);
 } else if ((linked().get('job') || '').trim()) {
   fromLink(facts);
+} else if (linked().get('open') === 'apps') {        // the icon's own shortcut (app.webmanifest)
+  forgetAddress();
+  standAgain({view: 'apps'}, facts, back);
 } else if (!standAgain(stood, facts, back) && back) {
   resume();
 }
